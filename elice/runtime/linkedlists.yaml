@@ -1,0 +1,313 @@
+- fragment: listdecl
+  code: |
+    #define LISTINDEX_INVALID -1000
+    struct ListElement {
+        struct ListElement *next;
+        struct ListElement *prev;
+        /* element data starts here */
+    };
+    class LinkedList {
+      public:
+        struct ListElement *root;
+        struct ListElement *current;
+        struct ListElement *last;
+        int length;
+        int index;  /* must recalculate if LISTINDEX_INVALID */
+        LinkedList() : root(0), current(0), last(0), length(0), index(-1) {};
+        virtual struct ListElement *alloc_elem() = 0;
+        virtual void del_elem(struct ListElement *elem) = 0;
+    };
+    template <typename T>
+    class TypedList : public LinkedList {
+      public:
+        struct ListElement *alloc_elem() {
+            char *space = new char [sizeof(struct ListElement) + sizeof(T)];
+            /* "placement new" to initialize the data part of the element */
+            new (space + sizeof(struct ListElement)) T();
+            return reinterpret_cast<struct ListElement *>(space);
+        }
+        void del_elem(struct ListElement *elem) {
+            T *realelem = reinterpret_cast<T *> (elem + 1);
+            realelem->~T();
+            delete[] reinterpret_cast<char *>(elem);
+        }
+        ~TypedList() {
+            struct ListElement *p;
+            while (this->root) {
+                p = this->root;
+                this->root = p->next;
+                this->del_elem(p);
+            }
+        }
+    };
+    #define LIST_CURRENT(list,type) (* (type *) ((list).current + 1))
+
+- fragment: listfuncs
+  code: |
+    static void insertonly(LinkedList& list, struct ListElement *elem) {
+        elem->next = 0;
+        elem->prev = 0;
+        list.root = elem;
+        list.last = elem;
+        list.current = elem;
+        list.length = 1;
+        list.index = 0;
+    }
+    static void insertfirst(LinkedList& list, struct ListElement *elem) {
+        elem->next = list.root;
+        elem->prev = 0;
+        list.root->prev = elem;
+        list.root = elem;
+        list.current = elem;
+        list.length += 1;
+        list.index = 0;
+    }
+    static void insertlast(LinkedList& list, struct ListElement *elem) {
+        elem->next = 0;
+        elem->prev = list.last;
+        list.last->next = elem;
+        list.last = elem;
+        list.current = elem;
+        list.length += 1;
+        list.index = list.length - 1;
+    }
+
+- fragment: findelem
+  code: |
+    static int findelem(LinkedList& list, struct ListElement *elem) {
+        struct ListElement *p;
+        int i;
+        if (!elem)
+            return -1;
+        for (i = 0, p = list.root; p; p = p->next, i++) {
+            if (p == elem)
+                return i;
+        }
+        return -1;
+    }
+
+- fragment: swap
+  code: |
+    template <typename T>
+    void swap(T& a, T& b) {
+        T t = a;
+        a = b;
+        b = t;
+    }
+
+- name: ResetList
+  params: [()]
+  code: |
+    p1.current = 0;
+    p1.index = -1;
+
+- name: FirstElement
+  params: [()]
+  return: *
+  code: |
+    if (!p1.root)
+        return 0;
+    p1.current = p1.root;
+    p1.index = 0;
+    return reinterpret_cast<char *>(p1.current);
+
+- name: LastElement
+  params: [()]
+  return: *
+  code: |
+    if (!p1.last)
+        return 0;
+    p1.current = p1.last;
+    p1.index = p1.length - 1;
+    return reinterpret_cast<char *>(p1.current);
+
+- name: NextElement
+  params: [()]
+  return: *
+  code: |
+    if (!p1.current) {
+      p1.current = p1.root;
+      p1.index = 0;
+      return reinterpret_cast<char *>(p1.current);
+    }
+    if (!p1.current->next)
+      return 0; /* Don't walk off the end */
+    p1.current = p1.current->next;
+    if (p1.index != LISTINDEX_INVALID)
+      p1.index += 1;
+    return reinterpret_cast<char *>(p1.current);
+
+- name: PreviousElement
+  params: [()]
+  return: *
+  code: |
+    if (!p1.current || !p1.current->prev)
+      return 0;
+    p1.current = p1.current->prev;
+    if (p1.index != LISTINDEX_INVALID)
+      p1.index -= 1;
+    return reinterpret_cast<char *>(p1.current);
+
+- name: ListIndex
+  params: [()]
+  return: i
+  fragments: [findelem]
+  code: |
+    if (p1.index == LISTINDEX_INVALID)
+        p1.index = findelem(p1, p1.current);
+    return p1.index;
+
+- name: CountList
+  params: [()]
+  return: i
+  code: return p1.length;
+
+- name: ClearList
+  params: [()]
+  code: |
+    struct ListElement *p = p1.root;
+    struct ListElement *n;
+    while (p) {
+        n = p->next;
+        p1.del_elem(p);
+        p = n;
+    }
+    p1.root = 0;
+    p1.current = 0;
+    p1.last = 0;
+    p1.length = 0;
+    p1.index = -1;
+
+- name: SelectElement
+  params: [(), i]
+  code: |
+    int i;
+    struct ListElement *p = p1.root;
+    for (i = 0; p && i < p2; i++) {
+        p = p->next;
+    }
+    if (p) {
+        p1.current = p;
+        p1.index = i;
+    }
+
+- name: ChangeCurrentElement
+  params: [(), *]
+  code: |
+    /* p2 is a pointer to the data part of a list element, or NULL */
+    if (!p2) {
+        p1.current = 0;
+        p1.index = -1;
+    } else {
+        p1.current = reinterpret_cast<ListElement *>(p2) - 1;
+        p1.index = LISTINDEX_INVALID;
+    }
+
+- name: SwapElements
+  params: [(), *, *]
+  fragments: [swap]
+  code: |
+    struct ListElement *a;
+    struct ListElement *b;
+    if (!p2 || !p3)
+        return;
+    if (p2 == p3)
+        return;
+    /* p2 and p3 point to the data parts of their elements */
+    a = reinterpret_cast<ListElement *>(p2) - 1;
+    b = reinterpret_cast<ListElement *>(p3) - 1;
+    /* Doing the swaps in this order happens to work right
+     * even if p2 and p3 are adjacent. */
+    if (!a->next) 
+        swap(p1.last, b->next->prev);
+    else if (!b->next)
+        swap(a->next->prev, p1.last);
+    else
+        swap(a->next->prev, b->next->prev); /* usual case */
+    swap(a->next, b->next);
+    if (!a->prev)
+        swap(p1.root, b->prev->next);
+    else if (!b->prev)
+        swap(a->prev->next, p1.root);
+    else
+        swap(a->prev->next, b->prev->next); /* usual case */
+    swap(a->prev, b->prev);
+    if (p1.current == a || p1.current == b) {
+       /* Swapped element remains the current element, but its index changes */
+       p1.index = LISTINDEX_INVALID;
+    }
+
+- name: InsertElement
+  params: [()]
+  return: *
+  fragments: [listfuncs]
+  code: |
+    struct ListElement *newelem = p1.alloc_elem();
+    if (!newelem)
+        return 0;
+    if (p1.length == 0) {
+        insertonly(p1, newelem);
+    } else if (!p1.current || p1.current == p1.root) {
+        insertfirst(p1, newelem);
+    } else {
+        newelem->next = p1.current;
+        newelem->prev = p1.current->prev;
+        newelem->next->prev = newelem;
+        newelem->prev->next = newelem;
+        p1.current = newelem;
+        p1.length += 1;
+    }
+    return reinterpret_cast<char *>(p1.current);
+
+- name: AddElement
+  params: [()]
+  return: *
+  fragments: [listfuncs]
+  code: |
+    struct ListElement *newelem = p1.alloc_elem();
+    if (!newelem)
+        return 0;
+    if (p1.length == 0) {
+        insertonly(p1, newelem);
+    } else if (!p1.current) {
+        insertfirst(p1, newelem);
+    } else if (p1.current == p1.last) {
+        insertlast(p1, newelem);
+    } else {
+        newelem->next = p1.current->next;
+        newelem->prev = p1.current;
+        newelem->next->prev = newelem;
+        newelem->prev->next = newelem;
+        p1.current = newelem;
+        p1.length += 1;
+        if (p1.index != LISTINDEX_INVALID)
+            p1.index += 1;
+    }
+    return reinterpret_cast<char *>(p1.current);
+
+- name: DeleteElement
+  params: [(), i]
+  defaults: [0]
+  code: |
+    /* Delete current element, and leave element before it as current.
+     * If deleting first element, leave new first element as current if p2. */
+    struct ListElement *e = p1.current;
+    if (!e)
+        return;
+    if (e->prev)
+        e->prev->next = e->next;
+    if (e->next)
+        e->next->prev = e->prev;
+    if (p1.root == e)
+        p1.root = e->next;
+    if (p1.last == e)
+        p1.last = e->prev;
+    p1.current = e->prev;
+    p1.del_elem(e);
+    if (p1.index != LISTINDEX_INVALID)
+        p1.index -= 1;
+    p1.length -= 1;
+    if (p2 && !p1.current && p1.root) {
+        p1.current = p1.root;
+        p1.index = 0;
+    }

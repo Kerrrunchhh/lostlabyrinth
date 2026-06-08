@@ -1,0 +1,75 @@
+#General data
+[NAME]: Book of Monsters
+[VALUE]: 10
+[ICON]: 0
+
+#Begin book text
+[CHAPTER_BEGIN]: The Book on Monsters
+By Elevendar Thanatlas. I have through my travels kept record 
+of any beast, creature and other vile monstrosity I have 
+encountered. In this book I will reveal some of the secrets 
+I have learned about them.
+{END}
+
+[CHAPTER_BEGIN]: Goblins
+Goblins are actually a subtype of Humanoids that include orcs, 
+giants, trolls and ogres (and any combination of those). These 
+monsters come in many formats, some armed to the teeth others 
+rely on magic or stealth and trickery.
+[INSERT_IMAGE]: goblin.png
+{END}
+
+
+[CHAPTER_BEGIN]: Animals
+Animals can be sometimes seen wandering into dungeons seeking 
+food or shelter. These are usually aggressive and highly territorial.
+Deeper into the delves of the earth, great and ancient beasts can be 
+encountered.
+[INSERT_IMAGE]: rat.png
+{END}
+
+
+[CHAPTER_BEGIN]: Undead
+These abominations can be seen stalking crypts, dungeons or other places 
+of death and decay. Magically animated by necromancy, the undead can be 
+very dangerous. Some undead spread disease and can even use magic. Having 
+no vital organs, these creatures are immune to critical attacks and fear.
+[INSERT_IMAGE]: undead.png
+{END}
+
+
+[CHAPTER_BEGIN]: Plant
+Even plants can be deadly. I have observed various forms of grapple-vines that 
+collects its own grisly fertilizer by grabbing and crushing animals and depositing 
+the carcasses near its roots. Fire effectively burns away most plants. Having no 
+morale, plants are immune to fear and sleep.
+[INSERT_IMAGE]: grapplevines.png
+{END}
+
+[CHAPTER_BEGIN]: Angel
+Not much is known about these mystical and celestial beings. But know this, they can
+be as deadly as they are beautiful.
+[INSERT_IMAGE]: angel.png
+{END}
+
+[CHAPTER_BEGIN]: Demon
+Demon, Devil or Daemon - all these are names for the vicious breed of hell-spawn that 
+the blight has brought us. Originally from the lower planes, these beings will stop 
+at nothing to cause mortals pain and destroy our world. 
+[INSERT_IMAGE]: demon.png
+{END}
+
+[CHAPTER_BEGIN]: Dragon
+A dragon is a legendary creature, typically with serpentine or reptilian traits, that feature 
+in the myths of many cultures. They are commonly described as having hard or armoured hide, 
+and are usually depicted as malevolent though there are exceptions. Where there are dragons, 
+there is treasure!
+[INSERT_IMAGE]: dragon.png
+{END}
+
+[CHAPTER_BEGIN]: Construct
+Beings of unnatural origin the constructs are usually created through magic. Typical constructs
+include golems of various materials. Constructs are usually immune to fear, poison, critical hits
+and even resistant to magic.
+[INSERT_IMAGE]: golem.png
+{END}

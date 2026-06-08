@@ -1,0 +1,1412 @@
+    Magia Podstawowa         Magia Powietrza          Magiczne Piesni  
+-----------------------------------------------------------------------
+01  Blask Ksiezyca           Pomocne Wiatry           Piosenka Podrozy 
+02  Ujrzenie Niewidzialnego  Piorospad                Piesn Bojowa     
+03  Leczenie                 Powietrzny Wir           Spiew Nadziei    
+04  Tarcza                   Ochrona Przed Pociskami  Nuta Samotnosci  
+05  Tajemny Pocisk           Chwyt Szoku              Piesn Smierci    
+06  Pokazanie Pulapek        Przyzwanie Ptaka         Piosenka Magii   
+07  Zniszczenie Pulapki      Piorun                   Piesn Zycia      
+08  Pokarmodyfikacja         Latanie                  Taniec Duchow    
+09                           Przywolanie Wiatru       Piesn Ochrony    
+10  Wir                      Zdmuchniecie                              
+11  Zniszczenie Runy         Proznia                  Spiew o Bogactwie
+12                           Rozpad                                    
+13  Pryzmatyczny rozprysk    Huragan                  Kolysanka        
+14                           Mistrz Wiatru                             
+15  Wedrowka                 Rozpad Obszaru           Hymn Smierci     
+ 
+ 
+    Czarna Magia                Magia Druidow               Magia Ziemi          
+---------------------------------------------------------------------------------
+01  Przyzwanie Szkieletu        Magiczne Jablko             Wyczuwanie Ziemi     
+02  Strach                      Wygnanie Zwierzat           Sila Ziemii          
+03  Martwe Zloto                Forma Ptaka                                      
+04  Forma Nietoperza            Roj Owadow                  Zniszczenie Golema   
+05  Wyssanie Zycia              Spokoj                      Portal               
+06  Przyzwanie Rycerza Smierci  Forma Wilka                 Ochrona: Skamienienie
+07  Mroczna Mana                Przyzwanie Satyra           Wykrywacz Pulapek    
+08  Przyzwanie Mumii            Zniszczenie Rosliny         Skamienienie         
+09  Uschniecie                  Zneutralizowanie Trucizny   Przyzwanie Golema    
+10  Przyzwanie Demona                                       Trzesienie Ziemi     
+11  Wampirza Aura               Regeneracja                 Rozbicie Glazu       
+12  Szept Smierci               Rozmowa ze zwierzetami      Usuniecie Pulapek    
+13  Chmura Smierci              Przyzwanie Starszej Wrozki  Wykopanie Skarbu     
+14  Oszukac Smierc              Zaraza                      Kamienna Skora       
+15  Ludobojstwo                 Reinkarnacja                                     
+ 
+ 
+    Magia Ognia                  Wysoka Magia            Magia Iluzji      
+---------------------------------------------------------------------------
+01  Iskra                        Chaos                   Slepota           
+02  Ognista Tarcza               Rozproszenie Magii      Bledny Ognik      
+03  Magiczny Plomien             Przyzwanie Homunkulusa  Iluzja            
+04  Ognisty Pocisk               Stabilizacja            Wyczuwanie Pulapek
+05  Zniszczenie Wodnego Potwora  Ochrona przed Magia     Dotyk Midasa      
+06  Plomienny Wybuch             Rozwidlenie             Telekineza        
+07  Lawa w Kamien                Tunel                   Sen               
+08  Smoczy Ogien                 Odnalezienie Nexusa     Znikniecie        
+09  Aura Ognia                                           Otwarcie          
+10  Kula Ognia                   Penetracja              Niewidzialnosc    
+11  Przyzwanie Zywiolaka Ognia   Rozszerzenie            Kontrzaklecie     
+12  Morze Plomieni               Przyspieszenie                            
+13  Dusza Ognia                  Potega                  Koszmar           
+14  Pieklo                       Syfon                   Sobowtor          
+15  Armagedon                    Nexus                   Przywolanie Dzina 
+ 
+ 
+    Magia Gwiazd                 Czarnoksieznik      Magia Wody               
+------------------------------------------------------------------------------
+01  Swiatlo Gwiazdy              Przeszywajacy Cios  Odswiezenie              
+02                               Upiorny Miecz       Lodowa Tarcza            
+03  Zorza Polarna                Magiczne Strzaly    Wygnanie Ognia           
+04  Czar Szczescia               Mocarne Uderzenie   Lodowy Pocisk            
+05  Sloneczny Blask              1000 Ostrzy         Chodzenie po Wodzie      
+06  Kosmiczny Ladunek            Magiczny Luk        Zamrozenie Wody          
+07  Przyzwanie Gwiezdnej Wrozki  Upiorna Tarcza      Oddech Zimy              
+08  Prawdziwe swiatlo            Mentalny Pocisk     Wieczna Zima             
+09  Gwiezdny Wzrok               Koncentracja        Fala                     
+10  Meteoryt                     Magiczna Zbroja     Odwodnienie              
+11  Blogoslawienstwo Gwiazd      Precyzja            Przyzwanie Zywiolaka Wody
+12  Ognista Gwiazda                                  Deszcz                   
+13                                                                            
+14                               Prawdziwy Cios      Zew Syreny               
+15                               Nietykalnosc                                 
+ 
+ 
+    Biala Magia                   Wiedzmiarstwo            Przyzywacz                     
+------------------------------------------------------------------------------------------
+01  Zlagodzenie Bolu              Potworne Oko                                            
+02  Wygnanie Umarlaka             Forma Kota                                              
+03  Biala ochrona                 Urok                     Leczenie Stworzenia            
+04  Leczenie Zatrucia             Wiedzmowate Widzenie                                    
+05  Leczenie Choroby              Kradziez Wody            Zaklinanie Stworzenia 1        
+06  Ochrona przed Truciznami      Zaba                     Uleczenie Trucizny u Stworzenia
+07  Uleczenie innych              Przyzwanie Tygrysa                                      
+08  Odnalezienie Sanktuarium      Ochrona przed Piorunami  Zaklinanie Stworzenia 2        
+09  Zdjecie Klatwy                Trucizna                 Usuniecie Run                  
+10  Prawdziwe Leczenie            Wygnanie Duchow                                         
+11  Przyzwanie Aniola             Stworzenie Miotly        Zaklinanie Stworzenia 3        
+12  Wyleczenie Zatrucia u Innych  Energia Kamieni                                         
+13  Przerwanie Klatwy u Innych    Samohipnoza                                             
+14  Egzorcyzm                     Wiezy Zycia              Zaklinanie Stworzenia 4        
+15  Wskrzeszenie                  Forma Smoka              Przyzwanie Smoka               
+ 
+ 
+    Magia Czasu             
+----------------------------
+01  Ujrzenie Przyszlosci    
+02  Tarcza Czasu            
+03  Pospiech                
+04  Tarcza Teleportu        
+05  Spowolnienie Czasu      
+06  Rownowaga               
+07  Rozpadlina Czasowa      
+08  Zmiana Wymiarow         
+09  Czas Stop               
+10  Teleport                
+11                          
+12  Utworzenie Kotwicy      
+13  Kotwiczy Teleport       
+14  Zawrocenie Czasu        
+15  Alternatywna Linia Czasu
+ 
+ 
+
+
+
+
+Blask Ksiezyca
+----------------
+Przyzywa blask ksiezyca
+aby podazal za magikiem (aktywny czar)
+
+
+Powietrzny Wir
+----------------
+Przyzywa maly wir,
+ktory atakuje wrogow
+
+
+Leczenie
+----------------
+Przywraca stracone Punkty Zycia
+czarujacego (3 razy na poziom)
+
+
+Wyczuwanie Ziemi
+----------------
+Pokazuje mape zawierajaca
+zarys scian obecnego poziomu
+
+
+Iskra
+----------------
+Przyzywa magiczna iskre,
+ktora rani najblizszego wroga
+
+
+Sila Ziemii
+----------------
+Zwieksza sile magika
+(czar aktywny)
+
+
+Ognista Tarcza
+----------------
+Chroni przed goracem i plomieniami
+(czar aktywny, daje 20 + Moc * 5% do odpornosci)
+
+
+Martwe Zloto
+----------------
+Zamienia szkielet
+w worek zlota
+
+
+Magiczny Plomien
+----------------
+Magiczny plomien rozswietla teren
+wokol maga (czar aktywny)
+
+
+Magiczne Jablko
+----------------
+Wyczarowuje magiczne jablko
+do zjedzenia
+
+
+Odswiezenie
+----------------
+Gasi pragnienie maga
+
+
+
+Swiatlo Gwiazdy
+----------------
+Przyzywa swiatlo gwiazd, ktore
+podoza za magiem (czar aktywny)
+
+
+Zlagodzenie Bolu
+----------------
+Leczy rany magika
+
+
+
+Piosenka Podrozy
+----------------
+Zwieksza ruchy barda
+o +2
+
+
+Piorospad
+----------------
+Pozwala magowi na opuszczenie sie
+w dol szybu
+
+
+Wygnanie Zwierzat
+----------------
+Pozbywa sie
+jednego zwierzecia
+
+
+Wygnanie Umarlaka
+----------------
+Wypedza jedna
+martwa istote
+
+
+Tarcza
+----------------
+
+(aktywny czar)
+
+
+Tajemny Pocisk
+----------------
+Ciska kula magii
+w najblizszego wroga
+
+
+Pokazanie Pulapek
+----------------
+Ukazuje pulapki wokol czarujacego
+(80% szansy)
+
+
+Portal
+----------------
+Tworzy magiczne przejscie
+przez sciane. Raz na poziom
+
+
+Smoczy Ogien
+----------------
+Rzuca smoczym ogniem
+w jednego wroga
+
+
+Morze Plomieni
+----------------
+W zasiegu wzroku pali
+wszystkich wrogow magicznym ogniem
+
+
+Strach
+----------------
+Sprawia, ze potwor
+ucieka ze strachu
+
+
+Wyssanie Zycia
+----------------
+Wysysa Punkty Zycia
+z wroga
+
+
+Wyczuwanie Pulapek
+----------------
+Zwieksza szanse na
+znalezienie pulapek
+
+
+Otwarcie
+----------------
+Otwiera zamkniete
+drzwi lub skrzynie
+
+
+Lodowy Pocisk
+----------------
+Rzuca lodowym pociskiem
+w najblizszego wroga
+
+
+Odwodnienie
+----------------
+Usuwa cala wode z pola
+i rani znajdujace sie na niej wodne potwory
+
+
+Zorza Polarna
+----------------
+Jasne swiatlo polnocy
+(czar aktywny)
+
+
+Sloneczny Blask
+----------------
+Silny czar swiatla
+(czar aktywny)
+
+
+Egzorcyzm
+----------------
+Niszczy upiory
+wokol rzucajacego zaklecie
+
+
+Biala ochrona
+----------------
+Ochrona przed atakami wrecz
+(czar aktywny)
+
+
+Leczenie Zatrucia
+----------------
+Redukuje czas trwania
+trucizny
+
+
+Piesn Bojowa
+----------------
+Atak +1 i Obrazenia +1
+w walce wrecz
+
+
+Spiew Nadziei
+----------------
++1 do zasiegu wzroku
+
+
+
+Nuta Samotnosci
+----------------
+Chroni przed zasadzkami
+
+
+
+Piesn Smierci
+----------------
+Zatrzymuje szkielety przed
+zamiana w umarlych
+
+
+Przywolanie Wiatru
+----------------
+Przyzywa silne wiatry,
+ktore rania latajacych wrogow
+
+
+Pomocne Wiatry
+----------------
++3 do Ruchu
+(aktywny czar)
+
+
+Bledny Ognik
+----------------
+Przyzywa Blednego Ognika,
+ktory oswietla teren (aktywny czar)
+
+
+Dotyk Midasa
+----------------
+Zamienia przedmiot
+w zloto
+
+
+Znikniecie
+----------------
+Gracz znika i pojawia sie
+w innym miejscu
+
+
+Rozproszenie Magii
+----------------
+Usuwa wszystkie aktywne zaklecia.
+Gracz otrzymuje 1 Punkt Many za czar
+
+
+Ochrona przed Magia
+----------------
+Chroni przed magia
+(20 + Moc * 5%)
+
+
+Ochrona Przed Pociskami
+----------------
+Zwieksza ochrone przez strzalami
+(aktywny czar)
+
+
+Rozszerzenie
+----------------
+Rozszerza czas dzialania
+wszystkich aktywnych zaklec
+
+
+Latanie
+----------------
+Gracz unosi sie nad
+woda i wilczymi dolami (aktywny czar)
+
+
+Chodzenie po Wodzie
+----------------
+Gracz moze przejsc po wodzie
+(czar aktywny)
+
+
+Potworne Oko
+----------------
+Pokazuje wszystkie atrybuty
+jednego wroga
+
+
+Urok
+----------------
+Pozwala na zaprzyjaznienie sie
+z potworem
+
+
+Wiedzmowate Widzenie
+----------------
+Zwieksza Percepcje
+(czar aktywny)
+
+
+Upiorny Miecz
+----------------
+Przyzywa magiczny miecz
+
+
+
+Magiczne Strzaly
+----------------
+Przyzywa troche magicznych strzal
+
+
+
+Zniszczenie Pulapki
+----------------
+Niszczy pulapke
+
+
+
+Pryzmatyczny rozprysk
+----------------
+Wielokolorowe promienie atakuja
+wszystkich wrogow w poblizu
+
+
+Wir
+----------------
+Magiczny wir atakuje
+pojedynczego wroga
+
+
+Teleport
+----------------
+Przesuwa Maga w inne miejsce
+
+
+
+Potega
+----------------
+Podwaja moc magika
+(aktywny czar)
+
+
+Wygnanie Ognia
+----------------
+Usuwa wszystkie ogniste pola
+wokol gracza
+
+
+Wykrywacz Pulapek
+----------------
+Zwieksza szanse na
+wykrycie pulapek (czar aktywny)
+
+
+Skamienienie
+----------------
+Zamienia wroga
+w kamien
+
+
+Trzesienie Ziemi
+----------------
+Potezne uderzenie atakuje
+wszystkich nielatajacych wrogow
+
+
+Usuniecie Pulapek
+----------------
+Niszczy wszystkie pulapki
+wokol maga
+
+
+Ognisty Pocisk
+----------------
+Rzuca pociskiem ognia
+w nablizszego wroga
+
+
+Mroczna Mana
+----------------
+Zamienia szkielet
+w Mane
+
+
+Szept Smierci
+----------------
+Zabija Humanoida
+Czlowiek, Orc, Elf, itd.)
+
+
+Lodowa Tarcza
+----------------
+Chroni przed lodem i zimnem
+(czar aktywny, 20 + Moc * 5% do ochrony)
+
+
+Uleczenie Trucizny u Stworzenia
+----------------
+Leczy Stworzenie
+z zatrucia
+
+
+Oddech Zimy
+----------------
+Gracz otrzymuje aure lodu
+(aktywny czar)
+
+
+Aura Ognia
+----------------
+Gracz otrzymuje aure ognia
+(aktywny czar)
+
+
+Wieczna Zima
+----------------
+
+
+
+
+Fala
+----------------
+Przyzywa gigantyczna
+fale
+
+
+Prawdziwe swiatlo
+----------------
+Jedyne prawdziwe swiatlo
+(czar aktywny)
+
+
+Czar Szczescia
+----------------
+Zwieksza szczescie
+(aktywny czar)
+
+
+Ognista Gwiazda
+----------------
+Ognista Gwiazda atakuje
+wszystkich wrogow w poblizu
+
+
+Zdjecie Klatwy
+----------------
+Usuwa wszystkie klatwy
+z magika
+
+
+Prawdziwe Leczenie
+----------------
+Gracz odzyskuje wszystkie
+utracone Punkty Zycia
+
+
+Piosenka Magii
+----------------
+Ochrona przed
+runicznymi pulapkami
+
+
+Piesn Zycia
+----------------
+Bard odzyskuje jeden
+Punkt Zycia co runde
+
+
+Piorun
+----------------
+Ciska smiertelnym
+piorunem we wroga
+
+
+Syfon
+----------------
+Zmniejsza o polowe koszt
+wszystkich zaklec
+
+
+Nexus
+----------------
+Tworzy nowy Nexus
+
+
+
+Upiorna Tarcza
+----------------
+Przywoluje magiczna tarcze
+
+
+
+Mocarne Uderzenie
+----------------
+Zwieksza obrazenia maga
+(czar aktywny)
+
+
+Forma Nietoperza
+----------------
+Zamienia gracza
+w nietoperza (czar aktywny)
+
+
+Forma Wilka
+----------------
+Przemienia Gracza w wilka
+(czar aktywny)
+
+
+Forma Ptaka
+----------------
+Przemienia grazca w
+ptaka (aktywny czar)
+
+
+Forma Kota
+----------------
+Zamienia Wiedzme w kota
+(czar aktywny)
+
+
+Forma Smoka
+----------------
+Zamienia wiedzme w smoka
+(czar aktywny)
+
+
+Przyzwanie Homunkulusa
+----------------
+Przyzywa magicznego sluge
+
+
+
+Przyzwanie Szkieletu
+----------------
+Przyzywa szkielet
+z kosci
+
+
+Przyzwanie Rycerza Smierci
+----------------
+Przyzywa Rycerza Smierci
+z kosci
+
+
+Przyzwanie Gwiezdnej Wrozki
+----------------
+Przyzywa mala Gwiezdna Wrozke
+(moze przechodzic przez sciany. Tylko Nexus!)
+
+
+Przyzwanie Tygrysa
+----------------
+Przyzywa straszliwego
+tygrysa na Nexusie
+
+
+Przyzwanie Mumii
+----------------
+Przyzywa starozytna mumie
+ze szkieletu
+
+
+Przyzwanie Demona
+----------------
+Przyzywa demona z glebi
+piekla (na Nexusie!)
+
+
+Przyzwanie Aniola
+----------------
+Przyzywa anielska istote
+(wymagane Sanktuarium)
+
+
+Przyzwanie Smoka
+----------------
+Przyzywa smoka
+(moze niszczyc drzwi!)
+
+
+Przyzwanie Starszej Wrozki
+----------------
+Przyzywa Starsza Wrozke, ktora moze
+rzucac czary (na Nexusie)
+
+
+Uleczenie innych
+----------------
+Leczy innego gracza
+
+
+
+Wyleczenie Zatrucia u Innych
+----------------
+Leczy z zatrucia
+innego gracza
+
+
+Iluzja
+----------------
+Potwory trafia Cie tylko
+polowe razy
+
+
+Sobowtor
+----------------
+Przyzywa kopie maga
+i umieszcza go przy Nexusie
+
+
+Magiczna Zbroja
+----------------
+Przyzywa magiczna zbroje
+
+
+
+Gwiezdny Wzrok
+----------------
+Pokazuje mape zawierajaca wszystkie
+szczegoly obecnego poziomu
+
+
+Rozbicie Glazu
+----------------
+Niszczy kamien
+
+
+
+Przerwanie Klatwy u Innych
+----------------
+Usuwa klatwe
+u innej osoby
+
+
+Huragan
+----------------
+Przyzywa huragan, ktory zdaje obrazenia
+i dewastuje otoczenie (przesuwa obiekty)
+
+
+Ujrzenie Niewidzialnego
+----------------
+Ujawnia wszystkie niewidoczne
+kreatury magowi
+
+
+Niewidzialnosc
+----------------
+Przeszkadza wrogom w
+ujrzeniu magika
+
+
+Wygnanie Duchow
+----------------
+Wygania jednego ducha
+
+
+
+Rozpad
+----------------
+Usuwa jedno pole
+
+
+
+Rozpad Obszaru
+----------------
+Niszczy obszar 3x3
+
+
+
+Mentalny Pocisk
+----------------
+Atak na pojedynczego
+wroga
+
+
+Plomienny Wybuch
+----------------
+Atakuje wszystkich wrogow
+w rzedzie
+
+
+Kula Ognia
+----------------
+Spala jedno pole
+i wszystkie go otaczajace
+
+
+Armagedon
+----------------
+Atakuje wszystkich wrogow na obecnym poziomie
+Kosztuje przedmiot! Raz na poziom
+
+
+Meteoryt
+----------------
+Niszczy pole i wszystkie go otaczajace
+
+
+
+Ochrona przed Piorunami
+----------------
+Chroni wiedzme przez piorunami!
+(20 + Moc * 5% do ochrony)
+
+
+Ochrona: Skamienienie
+----------------
+Chroni maga przed
+zostaniem zamienionym w kamien
+
+
+1000 Ostrzy
+----------------
+Zwieksza szanse na zadanie
+ciosu krytycznego
+
+
+Taniec Duchow
+----------------
+Bard moze ujrzec
+to co niewidzialne
+
+
+Odnalezienie Nexusa
+----------------
+Pokazuje mape z
+zaznaczonym Nexusem
+
+
+Odnalezienie Sanktuarium
+----------------
+Pokazuje na mapie
+miejsce Sanktuarium
+
+
+Nietykalnosc
+----------------
+Czarnoksieznik staje sie odporny na fizyczne
+obrazenia przez krotki czas (inne obrazenia dalej sie licza)
+
+
+Trucizna
+----------------
+Zatruwa najblizszego wroga
+
+
+
+Wskrzeszenie
+----------------
+(z iloscia PZ/2)
+
+
+
+Sen
+----------------
+Usypia wroga
+
+
+
+Zaraza
+----------------
+Atakuje wszystkie zywe potwory na
+tym poziomie. Kosztuje przedmiot. Raz na poziom
+
+
+Telekineza
+----------------
+Przesuwa przedmiot w zasiegu wzroku
+w strone magika
+
+
+Ochrona przed Truciznami
+----------------
+Chroni maga przed trucizna
+dajac 20 + Moc * 5% do ochrony
+
+
+Proznia
+----------------
+Wysysa powietrze z
+jednego wroga
+
+
+Zniszczenie Rosliny
+----------------
+Niszczy rosline
+
+
+
+Rozmowa ze zwierzetami
+----------------
+Zwierze staje sie przyjazne
+i pokazuje wyjscie
+
+
+Energia Kamieni
+----------------
+Wiedzma moze zamienic klejnot
+w Mane
+
+
+Magiczny Luk
+----------------
+Przyzywa magiczny luk
+
+
+
+Zdmuchniecie
+----------------
+Odrzuca potwora na inne
+pole w tym poziomie
+
+
+Slepota
+----------------
+Oslepia wroga
+(zmniejsza szanse na trafienie)
+
+
+Utworzenie Kotwicy
+----------------
+Tworzy zakotwiczenie
+dla Kotwiczego Teleportu
+
+
+Kotwiczy Teleport
+----------------
+Teleportuje Maga do
+zakotwiczonego miejsca
+
+
+Kradziez Wody
+----------------
+Okrada rosline z wody
+i zadaje lekkie obrazenia
+
+
+Zaba
+----------------
+Trwale zmienia cel w zabe
+
+
+
+Mistrz Wiatru
+----------------
+Kazdy gracz otrzymuje
++100% do Ruchu
+
+
+Samohipnoza
+----------------
+Obniza o polowe
+chec jedzenia i picia
+
+
+Piesn Ochrony
+----------------
+Zapobiega przed 3 punktami obrazen
+przy kazdym ataku wroga
+
+
+Zmiana Wymiarow
+----------------
+Mag zamienia sie miejscami
+z potworem
+
+
+Chwyt Szoku
+----------------
+Moc Czarow zostaje dodana
+do Ataku i Obrazen
+
+
+Oszukac Smierc
+----------------
+Zamienia czarny klejnot
+na Kamienne Serce
+
+
+Przyzwanie Ptaka
+----------------
+Przyzywa ptaka
+(Latanie)
+
+
+Zneutralizowanie Trucizny
+----------------
+Usuwa trucizne dookola celu
+(obszar zalezy od Mocy)
+
+
+Uschniecie
+----------------
+Zmniejsza o polowe
+Punkty Zycia potwora
+
+
+Chmura Smierci
+----------------
+Zabija wszystkich wrogow posiadajacych
+mniej niz Moc Czaru*3 Punkty Zycia
+
+
+Regeneracja
+----------------
+Regeneruje jeden Punkt Zycia
+co runde
+
+
+Przyzwanie Golema
+----------------
+Przyzywa magicznego sluge
+w Nexusie
+
+
+Przyzwanie Satyra
+----------------
+Przyzywa magiczego sluge
+Na Nexusie
+
+
+Przywolanie Dzina
+----------------
+Przyzywa magicznego sluge,
+ktory moze uzywac Magii Podstawowej
+
+
+Wiezy Zycia
+----------------
+Atakujacy otrzymuje tyle samo
+obrazen co wiedzma
+
+
+Roj Owadow
+----------------
+Atakuje wroga przez
+(Moc Czaru) tur
+
+
+Tunel
+----------------
+Pozwala na rzucanie czarow
+przez sciany (metamagia)
+
+
+Stabilizacja
+----------------
+Podwaja czas trwania nastepnego
+czaru (metamagia) 
+
+
+Przyspieszenie
+----------------
+Kolejne zaklecie
+nie konczy tury (metamagia)
+
+
+Przeszywajacy Cios
+----------------
+Twoje ataki beda ignorowac zbroje
+wrogow (czar aktywny)
+
+
+Penetracja
+----------------
+Rozproszenie i magiczna (nie elementarna) ochrona
+jest ignorowana (metamagia)
+
+
+Rozwidlenie
+----------------
+Rzuca nastepne zaklecie dwa razy
+(metamagia)
+
+
+Przyzwanie Zywiolaka Ognia
+----------------
+Przyzywa magicznego sluge
+przy Nexusie
+
+
+Przyzwanie Zywiolaka Wody
+----------------
+Przyzywa magicznego sluge
+na Nexusie
+
+
+Deszcz
+----------------
+Wypelnia labirynt pitna woda
+i gasi ogien
+
+
+Kolysanka
+----------------
+Kladzie spac potwory,
+ktore to slysza
+
+
+Hymn Smierci
+----------------
+Zabija kilka potworow,
+ktore uslysza ten Hymn
+
+
+Leczenie Stworzenia
+----------------
+Daje Stworzeniu utracone
+Punkty Zycia
+
+
+Zaklinanie Stworzenia 1
+----------------
+Daje stworzeniu +1 do Obrazen
+i do Ataku
+
+
+Zaklinanie Stworzenia 2
+----------------
+Daje stworzeniu +2 do Obrazen,
++2 do Ataku i +1 do Szybkosci
+
+
+Zaklinanie Stworzenia 3
+----------------
+Daje Stworzeniu +3
+do Obrazen i Ataku, oraz +2 do Szybkosci
+
+
+Zaklinanie Stworzenia 4
+----------------
+Daje stworzeniu +4 do Obrazen
+i Ataku, oraz +3 do Szybkosci
+
+
+Leczenie Choroby
+----------------
+Leczy z wszystkich chorob
+
+
+
+Chaos
+----------------
+Rzuca losowy czar 1 poziomu
+
+
+
+Wedrowka
+----------------
+Trwale zamienia Punkty Magii i Punkty Zycia
+Kosztuje przedmiot! Raz na poziom
+
+
+Koncentracja
+----------------
+Zwieksza Zrecznosc
+Czarnoksieznika
+
+
+Precyzja
+----------------
+Zwieksza atak
+Czarnoksieznika
+
+
+Stworzenie Miotly
+----------------
+Tworzy miotle, na ktorej
+mozna latac (tylko wiedzmy)
+
+
+Zniszczenie Runy
+----------------
+Niszczy rune
+
+
+
+Zamrozenie Wody
+----------------
+Zamienia pole Wody w pole Lodu
+
+
+
+Zniszczenie Golema
+----------------
+Niszczy zbudowanego
+
+
+
+Wykopanie Skarbu
+----------------
+Kopie ziemie w jednym miejscu
+
+
+
+Pokarmodyfikacja
+----------------
+Przeksztalca bron
+na jedzenie
+
+
+Spiew o Bogactwie
+----------------
+Bard uzyskuje jedna sztuke zlota
+co runde
+
+
+Usuniecie Run
+----------------
+Usuwa wszystkie runy
+w poblizu
+
+
+Kosmiczny Ladunek
+----------------
+Kosmiczny wybuch zadaje obrazenia wrogowi
+od ognia, zimna i blyskawic
+
+
+Kamienna Skora
+----------------
+Chroni gracza przed fizycznymi atakami
+(czar aktywny)
+
+
+Ujrzenie Przyszlosci
+----------------
+Identyfikuje pokoj bez wchodzenia
+do niego
+
+
+Tarcza Teleportu
+----------------
+Chroni przez polami teleportaci
+i potworami uzywajacymi czarow teleportacji
+
+
+Rownowaga
+----------------
+Potwor otrzymuje obrazenia zalezne
+od otrzymanych obrazen Gracza
+
+
+Tarcza Czasu
+----------------
+Mala szansa na to, ze pod koniec tury gracz
+zostanie cofniety do czasu przed otrzymaniem obrazen
+
+
+Zawrocenie Czasu
+----------------
+Gracz cofa sie w czasie o ture
+
+
+
+Alternatywna Linia Czasu
+----------------
+Przesuwa gracza do alternatywnej osi czasu
+gdzie obecny poziom jest inny
+
+
+Czas Stop
+----------------
+Zatrzymuje czas na okres trwania zaklecia
+(czar aktywny)
+
+
+Spowolnienie Czasu
+----------------
+Spowalnia odwodnienie i glod
+(aktywny czar)
+
+
+Pospiech
+----------------
++3 do Ruchu
+(czar aktywny)
+
+
+Rozpadlina Czasowa
+----------------
+Wysyla wroga do innego czasu
+
+
+
+Kontrzaklecie
+----------------
+Przerywa wrogowi nastepne zaklecie
+i zadaje obrazenia
+
+
+Wampirza Aura
+----------------
+Kazda smierc wroga przywraca Ci
+1 PZ (aktywny czar)
+
+
+Reinkarnacja
+----------------
+Jezeli gracz zotanie zabity gdy czar
+jest aktywny, to zostanie przywrocony do zycia
+
+
+Pieklo
+----------------
+Strzrla kulami ognia
+we wszystkich kierunkach
+
+
+Lawa w Kamien
+----------------
+Przemienia pole lawy w kamien
+
+
+
+Blogoslawienstwo Gwiazd
+----------------
++1 Sily, Zrecznosci, Szybkosci
+Szczescia, Mocy czarow i Percepcji
+
+
+Spokoj
+----------------
+Wszystkie potwory w okolicy
+przestaja byc zaalarmowane
+
+
+Zew Syreny
+----------------
+Oczrowuje wszystkie potwory
+w okolicy
+
+
+Zniszczenie Wodnego Potwora
+----------------
+Zabija jednego
+wodnego potwora
+
+
+Koszmar
+----------------
+Zabija spiacego wroga
+
+
+
+Dusza Ognia
+----------------
+Gracz leczy 2 PZ za kazdym razem
+gdy uzyje jakiegos czaru ognia (czar aktywny)
+
+
+Ludobojstwo
+----------------
+Usuwa cala wybrana rase wroga z gry
+
+
+
+Wydarcie Czasu
+----------------
+Wyrywa artefakt z odleglej
+przyszlosci
+
+
+Prawdziwy Cios
+----------------
+Ataki nigdy nie przegapisz
+(Mozna równiez uzyc niewidoczny)
+
+
+Przejscie przez Sciany
+----------------
+Pozwala na przechodzenie
+przez sciany
+
+
+Rozbicie Drzwi
+----------------
+Pozwala na przebijanie sie
+przez drzwi

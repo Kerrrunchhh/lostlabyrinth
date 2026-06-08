@@ -1,0 +1,56 @@
+#General data
+[NAME]: A labirintus története
+[VALUE]: 50
+[ICON]: 0
+
+#Begin book text
+[CHAPTER_BEGIN]: Bevezetö
+A labirintus több, mint egy sötét járatrendszer. Ez volt Mythrax, a nekromanta
+teljesítményének csúcsa, aki a Szövetség utolsó tagjának botját használta,
+hogy a halott követ életre keltse és akaratával életre keltse a valaha épített
+legnehezebben bevehetö erödítményt.
+
+{NEXT_PAGE}
+
+Aztán Mythrax eltünt. Évekig úgy üzemeltek a Mythrax által elhelyezett csapdák
+és varázslatok, ahogy azt tervezte. Ahogy azok tönkrementek, úgy bukkantak fel 
+az állatok és fészkelték be magukat a banditák a felsö szintekre, míg a 
+mélyben hosszú ideig raboskodó lények szabadultak el.
+
+[INSERT_IMAGE]: goblin.png
+
+{NEXT_PAGE}
+
+A közelmúltban Ulther hercegnek sikerült megszereznie egy ösi tekercset, 
+melyben az áll, hogy a Szövetség utolsó tagjának botja eltörött a labirintus 
+építése során, így annak darabjai még ott vannak. Ezt követöen hösök hada 
+lepte el a labirintust, akik a bot mellett más, felbecsülhetetlen értékü 
+kincsek utáni vágytól fütve szálltak alá.
+
+{NEXT_PAGE}
+
+Hányan fognak visszatérni?
+
+[INSERT_IMAGE]: knight.png
+
+{END}
+
+[CHAPTER_BEGIN]: Aktuális események
+Egyike vagy azon hösöknek, akik az Ismeretlen Labirintushoz utaztak. Remélve, 
+hogy a felszerelésed és képességeid elegendöek lesznek a föld alatti világ
+veszélyeinek túlélésére. Számtalan kegyetlen ellenféllel, halálos csapdákkal és
+hatalmas mennyiségü arannyal találod magad szemben. Fényre lesz szükséged 
+valamint Ételre és Italra. Sok szerencsét!
+{END}
+
+[CHAPTER_BEGIN]: Túlélés
+A labirintus elleni küzdelmet csak úgy tekintheted teljesnek, ha sikerül 
+begyüjteni a Szövetség utolsó tagjának botját vagy eléred a labirintus 
+legalsó, azaz 150. szintjét. Minden botdarabot a labirintus különbözö 
+helységeiben találhatod meg. Egyet minden 10. szinten. Néhol hatalmas szörnyek
+vigyázzák.
+
+[INSERT_IMAGE]: goldbag.png
+
+{END}
+

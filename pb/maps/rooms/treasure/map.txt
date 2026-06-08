@@ -1,0 +1,12 @@
+file_version = 5
+name = treasure
+size = 8
+author = markus
+created = 12.10.2011
+picture = 
+sound = 
+chance_multiplier = 1
+minlevel = 12
+standard_tile = 4
+message_color = 1
+staff_piece = 0

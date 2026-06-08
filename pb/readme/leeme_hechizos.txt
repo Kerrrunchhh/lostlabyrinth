@@ -1,0 +1,1412 @@
+    Magia Basica          Magia de Aire              Canciones Magicas        
+------------------------------------------------------------------------------
+01  Luz Lunar             Vientos amigos             Cancion de Viaje         
+02  Ver el Invisible      Peso Pluma                 Cancion de Batalla       
+03  Curacion              Torbellino                 Cancion de Esperanza     
+04  Escudo                Proteccion Contra Misiles  Cancion de Soledad       
+05  Rayo Secreto          Shock                      Cancion de Muerte        
+06  Muestra Trampas       Conjurar Pajaro            Cancion de Magia         
+07  Destruir Trampa       Relampago                  Cancion de Vida          
+08  de espadas en aradas  Volar                      Danza de Fantasmas       
+09                        Llamar a los Vientos       Cancion de Protecion     
+10  Vortice               Refaga de Viento                                    
+11  Destruye Runa         Vacuum                     Cnacion de la Riqueza    
+12                        Disintegracion                                      
+13  Espray prismatico     Huracan                    Canción de Cuna del Sueño
+14                        Maestro de Vientos                                  
+15  Transmigracion        Disintegracion             Himno de la Muerte       
+ 
+ 
+    Magia Negra                   Magia de Druida        Magia de Tierra    
+----------------------------------------------------------------------------
+01  Conjurar Esqueleto            Manzana Magica         Sentir la Tierra   
+02  Miedo                         Castigar Animales      Fuerza Terrestre   
+03  Oro del Muerto                Cuerpo de Pajaro                          
+04  Cuerpo de Murcielago          Nube de Insectos       Destruir Golem     
+05  Drenar Vida                   Calma                  Portal             
+06  Conjurar Caballero de Muerto  Cuerpo de Lobo         Proteccion: Piedra 
+07  Mana Oscuro                   Conjurar Satiro        Alarma de Trampas  
+08  Conjurar Momia                Destruir Planta        Convertir en Piedra
+09  Marchitarse                   Neutralizar Veneno     Conjurar Golem     
+10  Conjurar Demonio                                     Terremoto          
+11  Vampírica Aura                Regeneración           Destruye Piedra    
+12  Palabra de Muerte             Hablar con Animales    Quitar Trampas     
+13  Nube de Muerte                Conjurar Fay Antiguos  Tesoro Enterrado   
+14  Enganar al Muerte             Pestilencia            Pétrea             
+15  Genocidio                     Reencarnación                             
+ 
+ 
+    Magia de Fuego               Alta Magia           Ilusionismo              
+-------------------------------------------------------------------------------
+01  Chispa                       Chaos                Cegar                    
+02  Escudo de Fuego              Terminar             Voluntad de la Luciarnaga
+03  Llama Magica                 Conjurar Homunkulus  Illucion                 
+04  Rayo de Fuego                Persistente          Sentir Trampas           
+05  Destruir Monstruo del Agua   Proteccion Magica    Convertir en Oro         
+06  Lanza de Fuego               Doblar               Telequinesia             
+07  Lava a la Piedra             Tunel                Dormir                   
+08  Fuego de Dragon              Encontrar Nexo       Desvanecerse             
+09  Aura de Fuego                                     Abrir                    
+10  Bola de Fuego                Penetracion          Invisibilidad            
+11  Conjurar Elementar de Fuego  Extender             Contrahechizo            
+12  Mar de Fuego                 Hechizo Rapido                                
+13  Alma de Fuego                Poder                Pesadilla                
+14  Infierno                     Sifon                Gemelo                   
+15  Armagedon                    Nexo                 Conjurar Djinni          
+ 
+ 
+    Magia Estelar                   Arsenal            Magia de Agua             
+---------------------------------------------------------------------------------
+01  Luz Estelar                     Penetrante Ataque  Refrescar                 
+02                                  Espada Superior    Escudo Antihielo          
+03  Luz Polar                       Flechas Magicas    Extinguir Fuego           
+04  Conjuro de Suerte               Golpe de Fuerza    Bola de Hielo             
+05  Luz Solar                       1000 Espadas       Caminar Sobre el Agua     
+06  Explosión Cósmica               Arco Magico        Congelar Aqua             
+07  Conjurar Hada de las Estrellas  Escudo Superior    Aliento Invernal          
+08  Luz Verdadera                   Rayo Mental        Invierno Eterno           
+09  Vista de las Estrellas          Concentracion      Ola de la Marea           
+10  Meteoro                         Armadura Magica    Deshidratacion            
+11  Bendición de las Estrellas      Precicion          Conjurar Elementar de Aqua
+12  Fuego Estelar                                      Lluvia                    
+13                                                                               
+14                                  Impacto Verdadero  Llamado de la Sirena      
+15                                  Invulnerabilidad                             
+ 
+ 
+    Magia Blanca              Brujeria                Conjurador               
+-------------------------------------------------------------------------------
+01  Aliviar el Dolor          Ojo de Monstruo                                  
+02  Castigar No-Muertos       Cuerpo de Gata                                   
+03  Proteccion Blanca         Encanto                 Curar Kriatura           
+04  Curar Veneno              Vista de Bruja                                   
+05  Curar Enfermedad          Robar Aqua              Mejorar Kriatura 1       
+06  Proteccion Veneno         Sapo                    Curar Criatura Envenenada
+07  Curar Otros               Conjurar Tigre                                   
+08  Encontrar Santuario       Proteccion: Rayos       Mejorar Kriatura 2       
+09  Quitar Maldiciones        Envenenar               Destruya Runas           
+10  Cura Verdadera            Castigar Fantasman                               
+11  Conjurar Angelo           Crear Escoba            Mejorar Kriatura 3       
+12  Curar Veneno de Otros     Energia de las Piedras                           
+13  Fjern Andres Forbannelse  Hypnotizar uno Mismo                             
+14  Exorcismo                 Bondo de Vida           Mejorar Kriatura 4       
+15  Resureccion               Cuerpo de Dragon        Conjurar Dragon          
+ 
+ 
+    Magia del Tiempo        
+----------------------------
+01  Visión del Futuro       
+02  Crono Escudo            
+03  Prisa                   
+04  Telepuerto Escudo       
+05  Tiempo Lento            
+06  Equilibrio              
+07  Grieta Temporal         
+08  Cambiar Dimensiones     
+09  Tiempo de parada        
+10  Teletransporte          
+11                          
+12  Crear Ancla             
+13  Teleportacion a Ancla   
+14  Invertir Tiempo         
+15  Suplente Línea de Tiempo
+ 
+ 
+
+
+
+
+Luz Lunar
+----------------
+Hace que la luz de la luna siga 
+al mago (hechizo activo)
+
+
+Torbellino
+----------------
+Crea un pequeno torbellino para 
+atacar a un monstruo cercano
+
+
+Curacion
+----------------
+Recupera Puntos de Vida al 
+mago (3 veces por nivel)
+
+
+Sentir la Tierra
+----------------
+Muestra un mapa con los 
+obstaculos del nivel
+
+
+Chispa
+----------------
+Crea una chispa magica que 
+dana un monstruo cercano
+
+
+Fuerza Terrestre
+----------------
+Incrementa la fuerza del 
+mago (hechizo activo)
+
+
+Escudo de Fuego
+----------------
+Proteccion frente al calor y 
+las llamas (hechizo activo)
+
+
+Oro del Muerto
+----------------
+Convierte un esqueleto 
+en una bolsa de oro
+
+
+Llama Magica
+----------------
+Una llama magica alumbra 
+al mago (hechizo activo)
+
+
+Manzana Magica
+----------------
+Conjura una manzana 
+magica comestible
+
+
+Refrescar
+----------------
+Calma la sed 
+del mago
+
+
+Luz Estelar
+----------------
+Hace que la luz de las estrellas 
+siga al mago (hechizo activo)
+
+
+Aliviar el Dolor
+----------------
+Cura las heridas del mago
+
+
+
+Cancion de Viaje
+----------------
+Incrementa el movimiento 
+del bardo en +2
+
+
+Peso Pluma
+----------------
+Permita al mago descender 
+una chimenea
+
+
+Castigar Animales
+----------------
+Castiga un solo animal
+
+
+
+Castigar No-Muertos
+----------------
+Castigar un solo no-muerto
+
+
+
+Escudo
+----------------
+Proteccion contra ataques cuerpo 
+a cuerpo (hechizo activo)
+
+
+Rayo Secreto
+----------------
+Lanza una esfera de magia 
+a un enemigo cercano
+
+
+Muestra Trampas
+----------------
+Se muestran todas las trampas 
+cercanas del mago (con 80%)
+
+
+Portal
+----------------
+Crea un pasadizo magico a traves
+de una pared. 1 vez por nivel
+
+
+Fuego de Dragon
+----------------
+Lanza fuego de dragon 
+a un monstruo
+
+
+Mar de Fuego
+----------------
+Quema a todos los monstruos 
+visibles con fuego magico
+
+
+Miedo
+----------------
+Hace que un monstruo 
+huya despavorido
+
+
+Drenar Vida
+----------------
+Drena Puntos de Vida 
+de un monstruo
+
+
+Sentir Trampas
+----------------
+Incrementa las posibilidades 
+de detectar una trampa
+
+
+Abrir
+----------------
+Abre una puerta o 
+cerradura
+
+
+Bola de Hielo
+----------------
+Lanza una bola de hielo 
+a un enemigo proximo
+
+
+Deshidratacion
+----------------
+Evapora el aqua de un campo
+y dana a los montruos adentro
+
+
+Luz Polar
+----------------
+La luz clara del norte 
+(hechizo activo)
+
+
+Luz Solar
+----------------
+Un fuerte hechizo luminoso 
+(hechizo activo)
+
+
+Exorcismo
+----------------
+Destruye todos los 
+espectros proximos
+
+
+Proteccion Blanca
+----------------
+Proteccion contra ataques cuerpo 
+a cuerpo (hechizo activo)
+
+
+Curar Veneno
+----------------
+Reduce la duracion 
+del veneno
+
+
+Cancion de Batalla
+----------------
++1 al Ataque y +1 al Dano en 
+combate cuerpo a cuerpo
+
+
+Cancion de Esperanza
+----------------
++1 al radio de luz
+
+
+
+Cancion de Soledad
+----------------
+Proteccion contra emboscadas
+
+
+
+Cancion de Muerte
+----------------
+Priva a los esqueletos a convertirse 
+en no-muertos
+
+
+Llamar a los Vientos
+----------------
+Crea fuertes vientos que danan 
+los monstruos voladores
+
+
+Vientos amigos
+----------------
++3 Movimiento
+(hechizo activo)
+
+
+Voluntad de la Luciarnaga
+----------------
+Crea una Luciarnaga que 
+ilumina (hechizo activo)
+
+
+Convertir en Oro
+----------------
+Convierte un objeto en 
+monedas de oro
+
+
+Desvanecerse
+----------------
+El mago se desvanece y 
+aparece en otro lugar
+
+
+Terminar
+----------------
+Finaliza todos los hechizos activos. El
+mago gana 1 Punto de Mana por hechizo.
+
+
+Proteccion Magica
+----------------
+Incrementa la proteccion contra
+la magia (hechizo activo)
+
+
+Proteccion Contra Misiles
+----------------
+Incrementa la proteccion contra 
+flechas (hechizo activo)
+
+
+Extender
+----------------
+Extende la duracion de 
+los hechizos activos
+
+
+Volar
+----------------
+El mago vuela sobre agua y 
+trampas (hechizo activo)
+
+
+Caminar Sobre el Agua
+----------------
+El mago puede caminar sobre masas 
+de agua (hechizo activo)
+
+
+Ojo de Monstruo
+----------------
+Muestra todas las caracteristicas 
+de un monstruo
+
+
+Encanto
+----------------
+Convierte a un monstruo 
+en aliado
+
+
+Vista de Bruja
+----------------
+Incrementa la percepcion 
+(hechizo activo)
+
+
+Espada Superior
+----------------
+Crea una espada 
+magica
+
+
+Flechas Magicas
+----------------
+Creatunas cuantas 
+flechas magicas
+
+
+Destruir Trampa
+----------------
+Destruye una trampa
+
+
+
+Espray prismatico
+----------------
+Muchos rayos multicolores atacan 
+a todos los monstruos cercanos
+
+
+Vortice
+----------------
+Un vortice magico ataca 
+a un monstruo
+
+
+Teletransporte
+----------------
+Mueve el mago a otro lugar.
+
+
+
+Poder
+----------------
+Duplica el poder del mago 
+(hechizo activo)
+
+
+Extinguir Fuego
+----------------
+Apaga todos los fuegos 
+alrededor del mago
+
+
+Alarma de Trampas
+----------------
+Incrementa las posibilitades de detectar 
+trampas (hechizo activo)
+
+
+Convertir en Piedra
+----------------
+Convierte a un monstruo 
+en piedra
+
+
+Terremoto
+----------------
+Un poderoso temblor ataca todos 
+los monstruos no voladores
+
+
+Quitar Trampas
+----------------
+Destruye todas las trampas 
+cerca del mago
+
+
+Rayo de Fuego
+----------------
+Lanza una bola de fuego a 
+un enemigo cercano
+
+
+Mana Oscuro
+----------------
+Convierte a un esqueleto 
+en Mana
+
+
+Palabra de Muerte
+----------------
+Mata todo lo cercano 
+a un hombre
+
+
+Escudo Antihielo
+----------------
+Proteccion contra el frio y 
+el hielo (hechizo activo)
+
+
+Curar Criatura Envenenada
+----------------
+Cura una criatura envenenada
+
+
+
+Aliento Invernal
+----------------
+El mago recibe un aura de 
+frescor (hechizho activo)
+
+
+Aura de Fuego
+----------------
+El mago recibe un aura de 
+fuego (hechizo activo)
+
+
+Invierno Eterno
+----------------
+Convierte un monstruo en hielo
+
+
+
+Ola de la Marea
+----------------
+Envia una inundacion en 
+forma de ola gigante
+
+
+Luz Verdadera
+----------------
+La unica luz real 
+(hechizo activo)
+
+
+Conjuro de Suerte
+----------------
+Incrementa la Suerte 
+(hechizo activo)
+
+
+Fuego Estelar
+----------------
+Fuego estelar ataca todos 
+los monstruos cercanos
+
+
+Quitar Maldiciones
+----------------
+Quita todas las maldiciones 
+del mago
+
+
+Cura Verdadera
+----------------
+El mago recupera totos 
+los Puntos de Vida
+
+
+Cancion de Magia
+----------------
+Proteccion frente a 
+trampas de runa
+
+
+Cancion de Vida
+----------------
+El bardo gana un Punto 
+de Vida por turno
+
+
+Relampago
+----------------
+Lanza un relampago mortal
+contra un enemigo
+
+
+Sifon
+----------------
+Reduce el coste de los 
+hechizos a la mitad
+
+
+Nexo
+----------------
+Crea un nuevo 
+Nexo
+
+
+Escudo Superior
+----------------
+Crea un escudo 
+magico
+
+
+Golpe de Fuerza
+----------------
+Aumenta el dano del
+mago (hechizo activo)
+
+
+Cuerpo de Murcielago
+----------------
+Transforma el mago en un
+murcielago (hechizo activo)
+
+
+Cuerpo de Lobo
+----------------
+Transforma el mago en un
+lobo (hechizo activo)
+
+
+Cuerpo de Pajaro
+----------------
+Transforma el mago en un
+pajaro (hechizo activo)
+
+
+Cuerpo de Gata
+----------------
+Transforma la bruja en una
+gata (hechizo activo)
+
+
+Cuerpo de Dragon
+----------------
+Transforma la bruja en un
+dragon (hechizo activo)
+
+
+Conjurar Homunkulus
+----------------
+Conjura un criado magico
+
+
+
+Conjurar Esqueleto
+----------------
+Conjura un esqueleto luchador
+desde unos huesos
+
+
+Conjurar Caballero de Muerto
+----------------
+Conjura un caballero de muerto
+desde unos huesos
+
+
+Conjurar Hada de las Estrellas
+----------------
+Conjura una Haga pequena
+(Solo puede atravesar paredes y Nexos!)
+
+
+Conjurar Tigre
+----------------
+Conjura un tigre
+feroz en el Nexo
+
+
+Conjurar Momia
+----------------
+Conjura una viejano muerto
+momia de un eskeleto
+
+
+Conjurar Demonio
+----------------
+Conjura un demonio
+del infierno (Sobre Nexo!)
+
+
+Conjurar Angelo
+----------------
+Conjura un brillante
+angelo (de un sanctuario)
+
+
+Conjurar Dragon
+----------------
+Conjura un dragon
+(El quebra puertas!)
+
+
+Conjurar Fay Antiguos
+----------------
+Convoca a un anciano que Fay
+puede lanzar hechizos (en Nexus!)
+
+
+Curar Otros
+----------------
+Cura otro
+jugador
+
+
+Curar Veneno de Otros
+----------------
+Cura veneno de otro
+jugador
+
+
+Illucion
+----------------
+Monstrues te alcanzan
+con 50% de las posibilidades
+
+
+Gemelo
+----------------
+Conjura una copia del
+mago en el Nexo
+
+
+Armadura Magica
+----------------
+Conjura una armadura
+magica
+
+
+Vista de las Estrellas
+----------------
+Muestra un mapa con todos los 
+detalles del nivel
+
+
+Destruye Piedra
+----------------
+Destruye una piedra
+
+
+
+Fjern Andres Forbannelse
+----------------
+Remueve la maldicion de
+otro jugador
+
+
+Huracan
+----------------
+Invoca un huracán que los daños y los
+estragos de un área (los objetos se mueve)
+
+
+Ver el Invisible
+----------------
+El mago puede ver todo lo que
+es invisible
+
+
+Invisibilidad
+----------------
+Preventa que los monstuos
+miran el mago
+
+
+Castigar Fantasman
+----------------
+Castiga una sola fantasma
+
+
+
+Disintegracion
+----------------
+Limpia una zona
+
+
+
+Disintegracion
+----------------
+Limpia 3x3 campos
+
+
+
+Rayo Mental
+----------------
+Ataca un monstruo
+
+
+
+Lanza de Fuego
+----------------
+Ataca todos los monstruos
+en una linea
+
+
+Bola de Fuego
+----------------
+Quema un campo y todos
+los alrededores
+
+
+Armagedon
+----------------
+Ataaa a todos los monstruos en este
+nivel. Cuesta un objeto! 1 vez por nivel
+
+
+Meteoro
+----------------
+Destruye un campo y todos
+los alrededores (sin LOS!)
+
+
+Proteccion: Rayos
+----------------
+Protege la bruja de
+Rayos!
+
+
+Proteccion: Piedra
+----------------
+Protege el mago de
+convertir a piedra!
+
+
+1000 Espadas
+----------------
+Aumenta la posibilidad
+de hacer un golpe critico!
+
+
+Danza de Fantasmas
+----------------
+El cantante puede ver
+lo invisible!
+
+
+Encontrar Nexo
+----------------
+Muestra un mapa con
+los Nexo!
+
+
+Encontrar Santuario
+----------------
+Muestra un mapa con
+los Santuarios!
+
+
+Invulnerabilidad
+----------------
+Nadie puede danar al warlock
+por poco tiempo!
+
+
+Envenenar
+----------------
+Envenena un monstruo
+cercano
+
+
+Resureccion
+----------------
+Resucita todos los jugadores
+muertos! (Con PdV/2)
+
+
+Dormir
+----------------
+Hace dormir a un
+montruo
+
+
+Pestilencia
+----------------
+Ataca a todos los monstruos viviendos en
+este nivel. Cuesta un objeto! 1 vez por nivel
+
+
+Telequinesia
+----------------
+Mueve una cosa que este en
+la vista del mago
+
+
+Proteccion Veneno
+----------------
+Protege de veneno
+
+
+
+Vacuum
+----------------
+Roba todo el aire de
+un enemigo
+
+
+Destruir Planta
+----------------
+Destruye una planta
+
+
+
+Hablar con Animales
+----------------
+El animal se vuelve amistoso
+y te enseña la salida!
+
+
+Energia de las Piedras
+----------------
+La bruja puede transformar
+une piedra preciosa a Mana
+
+
+Arco Magico
+----------------
+Conjura un arco
+magico
+
+
+Refaga de Viento
+----------------
+Mueve un monstro a otro
+campo en el nivel
+
+
+Cegar
+----------------
+Deja ciego al monstro
+(alcanza peor en el combate)
+
+
+Crear Ancla
+----------------
+Crea an punto de ancla
+para ancla teleportacion
+
+
+Teleportacion a Ancla
+----------------
+Teleporta al mago al
+punto de ancla
+
+
+Robar Aqua
+----------------
+Roba el aqua de una planta
+y hace un poco de dano
+
+
+Sapo
+----------------
+Permanentemente se transforma
+en un monstruo objetivo de sapo
+
+
+Maestro de Vientos
+----------------
+Da todos los jugadores
++100% Movimiento
+
+
+Hypnotizar uno Mismo
+----------------
+Dobla el tiempo la bruja
+necesita aqua y comida
+
+
+Cancion de Protecion
+----------------
+Previene 3 puntos dano de cada
+ataque de un monstro
+
+
+Cambiar Dimensiones
+----------------
+El mago cambia campos con
+un monstro
+
+
+Shock
+----------------
+El Poder de Hechizos del mago
+aumeta Ataque y Dano
+
+
+Enganar al Muerte
+----------------
+Transforma una piedra preciosa
+negra en un corazon de piedra
+
+
+Conjurar Pajaro
+----------------
+Conjura un pajaro
+(Volando)
+
+
+Neutralizar Veneno
+----------------
+Remueve veneno de un area
+(Distancia se incremente de poder)
+
+
+Marchitarse
+----------------
+Corta los Puntos de Vida
+por la mitad
+
+
+Nube de Muerte
+----------------
+Mata a todos los monstruos con
+menos de Poder*3 Puntos de Vida
+
+
+Regeneración
+----------------
+Regenera un Punto de Vida
+por turno
+
+
+Conjurar Golem
+----------------
+Conjura un servidor
+magico en el Nexo
+
+
+Conjurar Satiro
+----------------
+Conjura un servidor
+magico en el Nexo
+
+
+Conjurar Djinni
+----------------
+Invoca un siervo mágicos que
+pueden utilizar magia básica
+
+
+Bondo de Vida
+----------------
+Monstros que ataquan reciben el
+mismo dano como la bruja
+
+
+Nube de Insectos
+----------------
+Atacan a un monstruo durante
+(Poder de Hechizos) turnos
+
+
+Tunel
+----------------
+Permite hechizar a traves de
+pareds (meta magia)
+
+
+Persistente
+----------------
+Dobla la duracion del hechizo
+proximo (meta magia)
+
+
+Hechizo Rapido
+----------------
+El hechizo proximo no te cuesta
+el turno (meta magia)
+
+
+Penetrante Ataque
+----------------
+Sus ataques ignoran la armadura de
+los monstruos (hechzico activo)
+
+
+Penetracion
+----------------
+Dispel y Imunidades de un monstruo no
+funcionan (meta magia)
+
+
+Doblar
+----------------
+Hechiza el proximo hechizo dos veces
+(meta magia)
+
+
+Conjurar Elementar de Fuego
+----------------
+Conjura un servidor
+magico en el Nexo
+
+
+Conjurar Elementar de Aqua
+----------------
+Conjura un servidor
+magico en el Nexo
+
+
+Lluvia
+----------------
+Llena el labirinto con campos de aqua
+bebibles y apaga el fuego
+
+
+Canción de Cuna del Sueño
+----------------
+Hace dormir a algunos monstruos que
+la oian
+
+
+Himno de la Muerte
+----------------
+Destruye algunos monstruos
+que la oian
+
+
+Curar Kriatura
+----------------
+Revuelve Puntos de Vida perdidas
+de una kriatura
+
+
+Mejorar Kriatura 1
+----------------
+Mejora una criatura de
+Ataque +1 and Dano +1
+
+
+Mejorar Kriatura 2
+----------------
+Mejora una criatura de
+Ataque +2, Dano +2 y Velocidad +1
+
+
+Mejorar Kriatura 3
+----------------
+Mejora una criatura de
+Ataque +3, Dano +3 y Velocidad +2
+
+
+Mejorar Kriatura 4
+----------------
+Mejora una criatura de
+Ataque +4, Dano +4 y Velocidad +3
+
+
+Curar Enfermedad
+----------------
+Cura todos los enfermedades
+
+
+
+Chaos
+----------------
+Hechiza un hechizo de circulo 1 de suerte
+
+
+
+Transmigracion
+----------------
+Cambia permanente Puntos de Mana y Vida
+Cuesta un objeto! 1 vez por nivel
+
+
+Concentracion
+----------------
+Aumenta la Destreza del warlock
+
+
+
+Precicion
+----------------
+Aumenta la ataque del warlock
+
+
+
+Crear Escoba
+----------------
+Crea un escoba volando
+Solo puede usar la bruja
+
+
+Destruye Runa
+----------------
+Destruye una runa
+
+
+
+Congelar Aqua
+----------------
+Transforma un campo de aqua
+a hielo
+
+
+Destruir Golem
+----------------
+Destruye al Golem
+
+
+
+Tesoro Enterrado
+----------------
+Cava en ese sitio
+
+
+
+de espadas en aradas
+----------------
+Transforma una arma
+a alimentos
+
+
+Cnacion de la Riqueza
+----------------
+El bardo recibe
+un oro por turno
+
+
+Destruya Runas
+----------------
+Borra todas la runas
+alrededor del mago
+
+
+Explosión Cósmica
+----------------
+Explosión cósmica daños a un
+monstruo con fuego, el frío y los rayos
+
+
+Pétrea
+----------------
+Protege al usuario de los
+daños físicos (hechizo activo)
+
+
+Visión del Futuro
+----------------
+Identificas habitaciones antes de entrar
+
+
+
+Telepuerto Escudo
+----------------
+Protege contra las baldosas teletransportador
+monstruos y hechizos telepuerto
+
+
+Equilibrio
+----------------
+Monstruo recibe daño dependiendo de
+la cantidad de daño que el mago ha tomado.
+
+
+Crono Escudo
+----------------
+Pocas posibilidades al final de cada turno para
+viajar atrás en el tiempo antes que el daño fue tomada
+
+
+Invertir Tiempo
+----------------
+Der Magier reist einen Zug in der
+Zeit zurück
+
+
+Suplente Línea de Tiempo
+----------------
+Los jugadores se mueve en una realidad
+alternativa donde el nivel actual es diferente
+
+
+Tiempo de parada
+----------------
+Congela el tiempo para la duración del
+hechizo. (hechizo activo)
+
+
+Tiempo Lento
+----------------
+Frena la deshidratación y el
+hambre (hechizo activo)
+
+
+Prisa
+----------------
++3 Movimiento
+(hechizo activo)
+
+
+Grieta Temporal
+----------------
+Envía a un monstruo a una línea de
+tiempo diferente
+
+
+Contrahechizo
+----------------
+Interrumpe hechizo próximo
+enemigo y causa daños
+
+
+Vampírica Aura
+----------------
+Cada monstruo que matar a
+un cura de HP (hechizo activo)
+
+
+Reencarnación
+----------------
+Si el usuario es asesinado mientras hechizo
+está activo, es llevado de nuevo a la vida
+
+
+Infierno
+----------------
+Dispara una bola de fuego en
+todas las direcciones
+
+
+Lava a la Piedra
+----------------
+Transforma un campo de lava
+a la piedra
+
+
+Bendición de las Estrellas
+----------------
++1 Fuerza, Destreza, Velocidad, Suerte,
+Poder con Hechizos y Percepción
+
+
+Calma
+----------------
+Todos los monstruos de la
+zona ya no están alerta
+
+
+Llamado de la Sirena
+----------------
+Encantos a todos los
+monstruos en el área
+
+
+Destruir Monstruo del Agua
+----------------
+Mata a un monstruo de
+agua sola
+
+
+Pesadilla
+----------------
+Mata a un monstruo dormido
+
+
+
+Alma de Fuego
+----------------
+Mago cura 2 LP cada vez que lanza
+un hechizo de fuego (activo hechizo)
+
+
+Genocidio
+----------------
+Elimina una raza de monstruos completa del juego
+
+
+
+Tiempo de Robo
+----------------
+Roba un artefacto del futuro
+
+
+
+Impacto Verdadero
+----------------
+Tus ataques simpre alcazan
+(También puedes golpear invisible)
+
+
+Camina Paredes
+----------------
+Permite caminar a
+traves de paredes
+
+
+Rompe puertas
+----------------
+Permite destruir
+puertas

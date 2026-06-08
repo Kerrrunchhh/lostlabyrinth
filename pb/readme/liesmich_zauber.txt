@@ -1,0 +1,1412 @@
+    Basismagie             Luftmagie              Zauberlieder       
+---------------------------------------------------------------------
+01  Mondlicht              Rückenwind             Lied der Reise     
+02  Unsichtbares sehen     Federfall              Lied des Kampfes   
+03  Heilung                Wirbelwind             Lied der Hoffnung  
+04  Schutzschild           Schutz vor Geschossen  Lied der Einsamkeit
+05  Arkaner Schlag         Schock                 Lied des Todes     
+06  Fallen Zeigen          Vogel Beschwören       Lied der Magie     
+07  Falle Zerstören        Blitzschlag            Lied des Lebens    
+08  Schwert zu Pflugschar  Fliegen                Geistertanz        
+09                         Winde Rufen            Lied des Schutzes  
+10  Vortex                 Wegblasen                                 
+11  Rune Zerstören         Vakuum                 Lied des Reichtums 
+12                         Disintegration                            
+13  Prismatisches Spray    Orkan                  Wiegenlied Schlaf  
+14                         Windmeister                               
+15  Transmigration         Disintegration Feld    Hymne des Todes    
+ 
+ 
+    Schwarze Magie          Druidenmagie          Erdmagie                
+--------------------------------------------------------------------------
+01  Skelett Beschwören      Magischer Apfel       Erde Spüren             
+02  Furcht                  Tiere Bannen          Erdstärke               
+03  Totengold               Vogelgestalt                                  
+04  Fledermausgestalt       Insektenschwarm       Golem zerstören         
+05  Dunkler Sog             Ruhe                  Portal                  
+06  Todesritter Beschwören  Wolfsgestalt          Schutz Gegen Versteinern
+07  Dunkles Mana            Satyr Beschwören      Fallensinn              
+08  Mumie Beschwören        Pflanze Zerstören     Versteinern             
+09  Verdorren               Gift Neutralisieren   Golem Beschwören        
+10  Dämon Beschwören                              Erdbeben                
+11  Vampirischen Aura       Regeneration          Stein Zerstören         
+12  Wort des Todes          Mit Tieren Reden      Fallen Entfernen        
+13  Todeswolke              Alter Fay Beschwören  Schatz ausgraben        
+14  Den Tod Austricksen     Pestilenz             Steinhaut               
+15  Völkermord              Reinkarnation                                 
+ 
+ 
+    Feuermagie                 Hohe Magie             Illusionsmagie
+--------------------------------------------------------------------
+01  Funke                      Chaos                  Blenden       
+02  Feuerschild                Terminus               Irrlicht      
+03  Magische Flamme            Homunkulus beschwören  Täuschung     
+04  Feuerschlag                Stabilisieren          Fallen Spüren 
+05  Wassermonster Zerstören    Magieschutz            Vergolden     
+06  Feuerlanze                 Verdoppeln             Telekinesis   
+07  Lava zu Stein              Tunnel                 Schlaf        
+08  Drachenfeuer               Nexus Finden           Verschwinden  
+09  Flammenaura                                       Öffnen        
+10  Feuerball                  Penetration            Unsichtbarkeit
+11  Feuerelementar Beschwören  Verlängern             Gegenzauber   
+12  Flammenmeer                Schnellzauber                        
+13  Seele des Feuers           Macht                  Albtraum      
+14  Inferno                    Syphon                 Doppelgänger  
+15  Armageddon                 Nexus                  Zaubern Djinni
+ 
+ 
+    Sternenmagie           Warlock                  Wassermagie               
+------------------------------------------------------------------------------
+01  Sternenlicht           Durchdringenden Angriff  Erfrischung               
+02                         Zauberschwert            Eisschild                 
+03  Nordlicht              Zauberpfeile             Feuer Bannen              
+04  Glückszauber           Schlagkraft              Frostschlag               
+05  Sonnenlicht            1000 Klingen             Übers Wasser gehen        
+06  Kosmische Explosion    Magischer Bogen          Wasser Gefrieren          
+07  Sternenfee beschwören  Zauberschild             Winteratem                
+08  Wahrlicht              Mentalschlag             Ewiger Winter             
+09  Sternensicht           Konzentration            Flutwelle                 
+10  Meteor                 Zauberrüstung            Dehydration               
+11  Segen der Sterne       Präzision                Wasserelementar Beschwören
+12  Sternenfeuer                                    Regen                     
+13                                                                            
+14                         Wahrer Schlag            Ruf der Sirene            
+15                         Unverwundbarkeit                                   
+ 
+ 
+    Weisse Magie       Hexerei              Beschwörer          
+----------------------------------------------------------------
+01  Schmerzen Lindern  Monster Auge                             
+02  Untote Bannen      Katzengestalt                            
+03  Weisser Schutz     Verhexen             Heile Kreatur       
+04  Vergiftung Heilen  Hexensicht                               
+05  Heile Krankheit    Wasser Stehlen       Verzaubere Kreatur 1
+06  Giftschutz         Kröte                Kreatur entgiften   
+07  Andere Heilen      Tiger Beschwören                         
+08  Sanktum Finden     Schutz Gegen Blitze  Verzaubere Kreatur 2
+09  Flüche Brechen     Vergiften            Runen entfernen     
+10  Allheilung         Geister Bannen                           
+11  Engel Beschwören   Erschaffe Besen      Verzaubere Kreatur 3
+12  Andere Entgiften   Energie der Steine                       
+13  Andere Entfluchen  Selbsthypnose                            
+14  Exorzismus         Lebensbund           Verzaubere Kreatur 4
+15  Wiederbelebung     Drachengestalt       Drache Beschwören   
+ 
+ 
+    Zeitmagie             
+--------------------------
+01  Vorausblick           
+02  Chrono Schild         
+03  Eile                  
+04  Teleport Schild       
+05  Langsam Zeit          
+06  Gleichgewicht         
+07  Temporal Rift         
+08  Dimensionentausch     
+09  Zeit stoppen          
+10  Teleport              
+11                        
+12  Anker erschaffen      
+13  Anker Teleportation   
+14  Zeitumkehr            
+15  Alternativen Zeitlinie
+ 
+ 
+
+
+
+
+Mondlicht
+----------------
+Ruft das Licht des Mondes herbei und 
+erhellt das Labyrinth (Aktiver Zauber)
+
+
+Wirbelwind
+----------------
+Ruft einen Wirbelwind herbei der 
+ein nahes Monster attackiert
+
+
+Heilung
+----------------
+Bringt dem Magier verlorene life
+zurück. (3 mal pro Level)
+
+
+Erde Spüren
+----------------
+Zeigt eine Karte mit allen 
+Mauern der näheren Umgebung
+
+
+Funke
+----------------
+Beschwört einen magischen Funken, 
+um ein Monster zu attackieren
+
+
+Erdstärke
+----------------
+Erhöht die Stärke des 
+Magiers (Aktiver Zauber)
+
+
+Feuerschild
+----------------
+Schützt den Magier vor Feuer und Hitze
+(aktiver Zauber, Schutz: 20 + power * 5 % )
+
+
+Totengold
+----------------
+Verwandelt ein Skelett 
+in einen Goldsack
+
+
+Magische Flamme
+----------------
+Eine magische Flamme spendet 
+dem Zauberer Licht (Aktiver Zauber)
+
+
+Magischer Apfel
+----------------
+Beschwört einen magischen 
+Apfel zum Essen
+
+
+Erfrischung
+----------------
+Löscht den Durst 
+des Magiers
+
+
+Sternenlicht
+----------------
+Ruft das Licht der Sterne herbei und
+erhellt das Labyrinth (Aktiver Zauber)
+
+
+Schmerzen Lindern
+----------------
+Heilt die Wunden des Magiers
+
+
+
+Lied der Reise
+----------------
+Erhöht die Zugweite des Barden um +2
+
+
+
+Federfall
+----------------
+Lässt den Magier einen Schacht 
+hinabschweben
+
+
+Tiere Bannen
+----------------
+Vertreibt ein einzelnes
+Tier
+
+
+Untote Bannen
+----------------
+Vertreibt einen einzelnen
+Untoten
+
+
+Schutzschild
+----------------
+Schützt vor Nahkampf-
+Attacken (aktiver Zauber)
+
+
+Arkaner Schlag
+----------------
+Wirft eine Sphäre aus Magie
+auf einen Gegner
+
+
+Fallen Zeigen
+----------------
+Deckt Fallen in nächster
+Nähe auf (mit 80%)
+
+
+Portal
+----------------
+Erzeugt eine magische Öffnung
+in einer Mauer. 1 mal pro Ebene
+
+
+Drachenfeuer
+----------------
+Wirft Drachenfeuer auf ein
+Monster
+
+
+Flammenmeer
+----------------
+Verbrennt alle Monster in
+Sichtweite mit magischem Feuer
+
+
+Furcht
+----------------
+Bringt ein Monster dazu
+vor Furcht zu fliehen
+
+
+Dunkler Sog
+----------------
+Stiehlt einem Monster
+life
+
+
+Fallen Spüren
+----------------
+Erhöht die Chance eine
+Falle zu entdecken
+
+
+Öffnen
+----------------
+Öffnet eine verschlossene
+Tür oder Truhe
+
+
+Frostschlag
+----------------
+Wirft eine Kugel aus Eis
+auf einen Gegner
+
+
+Dehydration
+----------------
+Verdunstet das Wasser eines Feldes
+und verletzt Monster darin
+
+
+Nordlicht
+----------------
+Das helle Licht
+des Nordens (aktiver Zauber)
+
+
+Sonnenlicht
+----------------
+Ein starker Licht-
+zauber (aktiver Zauber)
+
+
+Exorzismus
+----------------
+Zerstört alle Wiedergänger
+in der Umgebung
+
+
+Weisser Schutz
+----------------
+Schützt vor Nahkampf-
+Attacken (aktiver Zauber)
+
+
+Vergiftung Heilen
+----------------
+Reduziert die Dauer einer
+Vergiftung
+
+
+Lied des Kampfes
+----------------
++1 auf Angriff und
++1 auf Schaden im Nahkampf
+
+
+Lied der Hoffnung
+----------------
++1 auf Lichtradius
+
+
+
+Lied der Einsamkeit
+----------------
+Schützt gegen Hinterhalte
+
+
+
+Lied des Todes
+----------------
+Hindert Skelette daran
+sich zu erheben
+
+
+Winde Rufen
+----------------
+Ruft starke Winde herbei
+die fliegende Wesen attackieren
+
+
+Rückenwind
+----------------
++3 Zugweite
+(aktiver Zauber)
+
+
+Irrlicht
+----------------
+Beschwört ein Irrlicht das
+Licht spendet (Akiver Zauber)
+
+
+Vergolden
+----------------
+Verwandelt einen
+Gegenstand in Goldmünzen
+
+
+Verschwinden
+----------------
+Der Magier verschwindet und
+taucht an einem anderen Ort auf
+
+
+Terminus
+----------------
+Beendet alle aktiven Zauber. Der Magier
+erhält 1 Punkt Mana pro Zauber zurück
+
+
+Magieschutz
+----------------
+Erhöht den Schutz gegen Magie
+( 20 + power * 5 % )
+
+
+Schutz vor Geschossen
+----------------
+Erhöht den Schutz des Magiers
+gegen Geschosse (aktiver Zauber)
+
+
+Verlängern
+----------------
+Verlängert die Dauer
+aller aktiven Zauber
+
+
+Fliegen
+----------------
+Der Zauberer schwebt über Wasser
+und Fallgruben hinweg (Aktiver Zauber)
+
+
+Übers Wasser gehen
+----------------
+Der Magier kann über Wasser-
+flächen gehen (Aktiver Zauber)
+
+
+Monster Auge
+----------------
+Zeigt der Hexe alle Werte
+eines bestimmen Monsters
+
+
+Verhexen
+----------------
+Bringt ein Monster dazu
+die Hexe als Freund zu sehen
+
+
+Hexensicht
+----------------
+Erhöht die Wahrnehmung
+(Aktiver Zauber)
+
+
+Zauberschwert
+----------------
+Konjuriert ein magisches
+Schwert
+
+
+Zauberpfeile
+----------------
+Konjuriert einige magische Pfeile
+
+
+
+Falle Zerstören
+----------------
+Zerstört eine Falle
+
+
+
+Prismatisches Spray
+----------------
+Vielfarbige Strahlen attackieren
+alle Monster in der Umgebung
+
+
+Vortex
+----------------
+Ein magischer Wirbel attackiert
+ein Monster
+
+
+Teleport
+----------------
+Versetzt den Magier an einen
+anderen Ort.
+
+
+Macht
+----------------
+Verdoppelt die Macht des
+Zauberers (aktiver Zauber)
+
+
+Feuer Bannen
+----------------
+Löscht alle Feuerfelder
+in der näheren Umgebung
+
+
+Fallensinn
+----------------
+Erhöht die Chance Fallen
+zu entdecken (Aktiver Zauber)
+
+
+Versteinern
+----------------
+Lässt ein Monster
+versteinern
+
+
+Erdbeben
+----------------
+Ein gewaltiger Erdschlag trifft
+alle nicht-fliegenden Monster
+
+
+Fallen Entfernen
+----------------
+Zerstört alle Fallen in
+der unmittelbaren Umgebung
+
+
+Feuerschlag
+----------------
+Wirft einen Feuerball auf
+einen Gegner
+
+
+Dunkles Mana
+----------------
+Verwandelt ein Skelett
+in Mana
+
+
+Wort des Todes
+----------------
+Tötet einen Humanoiden
+(Mensch, Ork, Elf etc.)
+
+
+Eisschild
+----------------
+Schützt den Magier vor Schaden durch Kälte
+(Aktiver Zauber, Schutz: 20 + power * 5 % )
+
+
+Kreatur entgiften
+----------------
+Heilt Vergiftungen einer Kreatur
+
+
+
+Winteratem
+----------------
+Umhüllt den Magier mit einer
+Aura der Kälte (Aktiver Zauber)
+
+
+Flammenaura
+----------------
+Umhüllt den Magier mit einer
+Aura der Hitze (Aktiver Zauber)
+
+
+Ewiger Winter
+----------------
+Lässt ein Monster einfrieren
+
+
+
+Flutwelle
+----------------
+Beschwört eine gewaltige
+Flutwelle herbei
+
+
+Wahrlicht
+----------------
+Das einzig wahre Licht
+(aktiver Zauber)
+
+
+Glückszauber
+----------------
+Erhöht den Glückswert
+(aktiver Zauber)
+
+
+Sternenfeuer
+----------------
+Sternenfeuer attackiert alle
+nahen Monster
+
+
+Flüche Brechen
+----------------
+Befreit den Magier von
+allen Flüchen
+
+
+Allheilung
+----------------
+Der Magier erhält alle verlorenen
+Lebenspunkte zurück
+
+
+Lied der Magie
+----------------
+Schützt den Barden gegen
+Runenfallen
+
+
+Lied des Lebens
+----------------
+Der Barde gewinnt pro Runde einen
+verlorenen Lebenspunkt zurück
+
+
+Blitzschlag
+----------------
+Wirft einen tödlichen
+Blitz auf einen Gegner
+
+
+Syphon
+----------------
+Halbiert Manakosten
+aller Zauber
+
+
+Nexus
+----------------
+Erschafft einen neuen
+Nexus
+
+
+Zauberschild
+----------------
+Konjuriert ein magisches
+Schild
+
+
+Schlagkraft
+----------------
+Erhöht den Schaden des
+Magiers (aktiver Zauber)
+
+
+Fledermausgestalt
+----------------
+Verwandelt den Magier in
+eine Fledermaus (aktiver Zauber)
+
+
+Wolfsgestalt
+----------------
+Verwandelt den Magier in
+einen Wolf (aktiver Zauber)
+
+
+Vogelgestalt
+----------------
+Verwandelt den Magier in
+einen Vogel (aktiver Zauber)
+
+
+Katzengestalt
+----------------
+Verwandelt die Hexe in
+eine Katze (aktiver Zauber)
+
+
+Drachengestalt
+----------------
+Verwandelt die Hexe in
+einen Drachen (aktiver Zauber)
+
+
+Homunkulus beschwören
+----------------
+Beschwört einen magischen
+Diener
+
+
+Skelett Beschwören
+----------------
+Beschwört einen Skelettkrieger
+aus einem Skelett
+
+
+Todesritter Beschwören
+----------------
+Beschwört einen Todesritter
+aus einem Skelett
+
+
+Sternenfee beschwören
+----------------
+Beschwört eine Sternenfee
+(Kann durch Wände laufen, Nur Nexus!)
+
+
+Tiger Beschwören
+----------------
+Beschwört einen wilden
+Tiger auf dem Nexus herbei
+
+
+Mumie Beschwören
+----------------
+Beschwört eine uralte untote
+Mumie aus einem Skelett herbei
+
+
+Dämon Beschwören
+----------------
+Beschwört einen Dämon aus
+den Tiefen Gehennas (Auf Nexus!)
+
+
+Engel Beschwören
+----------------
+Beschwört einen strahlenden
+Engel (benötigt Sanktum)
+
+
+Drache Beschwören
+----------------
+Beschwört einen Drachen
+(Dieser schlägt Türen ein!)
+
+
+Alter Fay Beschwören
+----------------
+Beschwört ein Elder Fay,
+die Zaubersprüche (auf Nexus!)
+
+
+Andere Heilen
+----------------
+Heilt einen anderen
+Spieler
+
+
+Andere Entgiften
+----------------
+Entfernt vergiftung eines
+anderen Spielers
+
+
+Täuschung
+----------------
+Monster treffen nur noch
+mit 50%
+
+
+Doppelgänger
+----------------
+Erschafft eine Kopie
+des Magiers auf dem Nexus
+
+
+Zauberrüstung
+----------------
+Erschafft eine
+magische Rüstung
+
+
+Sternensicht
+----------------
+Zeigt eine Karte mit allen 
+Details des Labyrinths
+
+
+Stein Zerstören
+----------------
+Zerstört einen Stein
+
+
+
+Andere Entfluchen
+----------------
+Entfernt Fluch eines
+anderen Spielers
+
+
+Orkan
+----------------
+Beschwört ein Hurrikan, der Schäden und
+Verwüstungen einer Fläche (bewegt Objekte)
+
+
+Unsichtbares sehen
+----------------
+Ermöglicht dem Magier alles
+Unsichtbare zu sehen
+
+
+Unsichtbarkeit
+----------------
+Verhindert das Monster den
+Magier sehen
+
+
+Geister Bannen
+----------------
+Vertreibt einen einzelnen
+Geist
+
+
+Disintegration
+----------------
+Löst ein Feld auf
+
+
+
+Disintegration Feld
+----------------
+Löst 3x3 Felden auf
+
+
+
+Mentalschlag
+----------------
+Greift ein einzelnes
+Monster an
+
+
+Feuerlanze
+----------------
+Greift alle Monster in
+einer Reihe an
+
+
+Feuerball
+----------------
+Verbrennt ein Feld und
+alle umliegenden
+
+
+Armageddon
+----------------
+Greift alle Monster der Ebene an
+Kostet Gegenstand! 1 mal pro Ebene
+
+
+Meteor
+----------------
+Zerstört ein Feld und
+alle umliegenden (ohne LOS!)
+
+
+Schutz Gegen Blitze
+----------------
+Beschützt die Hexe vor Blitzen!
+Schutz: 20 + Power * 5 %
+
+
+Schutz Gegen Versteinern
+----------------
+Beschützt den Magier vor
+Versteinerung!
+
+
+1000 Klingen
+----------------
+Erhöht Chance auf
+kritische Treffer!
+
+
+Geistertanz
+----------------
+Der Barde kann
+Unsichtbares sehen!
+
+
+Nexus Finden
+----------------
+Zeigt eine Karte mit
+dem Nexus!
+
+
+Sanktum Finden
+----------------
+Zeigt eine Karte mit
+dem Sanktum!
+
+
+Unverwundbarkeit
+----------------
+Macht den Warlock für kurze Zeit unverwundbar gegen
+physischen Schaden! (hilft nicht gegen Gift,Feuer etc.)
+
+
+Vergiften
+----------------
+Vergiftet ein nahes
+Monster
+
+
+Wiederbelebung
+----------------
+Belebt alle toten
+Spieler wieder! (Mit LP/2)
+
+
+Schlaf
+----------------
+Versetzt ein Monster in
+schlafenden Zustand
+
+
+Pestilenz
+----------------
+Greift alle lebenden Monster der Ebene
+an. Kostet Gegenstand! 1 mal pro Ebene
+
+
+Telekinesis
+----------------
+Befördert einen Gegenstand
+in Sichtweite zum Magier
+
+
+Giftschutz
+----------------
+Schützt vor Vergiftung
+Schutz: 20 + Power * 5 %
+
+
+Vakuum
+----------------
+Entzieht einem Gegner
+jegliche Luft
+
+
+Pflanze Zerstören
+----------------
+Zerstört eine Pflanze
+
+
+
+Mit Tieren Reden
+----------------
+Das Tier wird freundlich und
+zeigt den Ausgang!
+
+
+Energie der Steine
+----------------
+Die Hexe kann einen Edelstein
+in Mana verwandeln
+
+
+Magischer Bogen
+----------------
+Erschafft einen
+magischen Bogen
+
+
+Wegblasen
+----------------
+Bläst ein Monster auf ein
+anderes Feld im Level
+
+
+Blenden
+----------------
+Macht ein Monster blind
+(Trifft schlechter)
+
+
+Anker erschaffen
+----------------
+Erschafft einen Ankerpunkt
+für Anker Teleportation
+
+
+Anker Teleportation
+----------------
+Teleportiert den Magier
+zum Ankerpunkt
+
+
+Wasser Stehlen
+----------------
+Stiehlt einer Pflanze Wasser
+und richtet ein wenig Schaden an
+
+
+Kröte
+----------------
+Dauerhaft verwandelt Ziel
+Monster in eine Kröte
+
+
+Windmeister
+----------------
+Gibt allen Spielern
++100% Zugweite
+
+
+Selbsthypnose
+----------------
+Verdoppelt die Zeit für
+Verdursten/Verhungern der Hexe
+
+
+Lied des Schutzes
+----------------
+Verhindert 3 Punkte Schaden
+jeder Monsterattacke
+
+
+Dimensionentausch
+----------------
+Der Magier tauscht den Platz
+mit einem Monster
+
+
+Schock
+----------------
+Die Zauberkraft des Magiers
+addiert sich zu Angriff und Schaden
+
+
+Den Tod Austricksen
+----------------
+Verwandelt einen schwarzen
+Edelstein in steinernes Herz
+
+
+Vogel Beschwören
+----------------
+Beschwört einen Vogel
+herbei. (Fliegt)
+
+
+Gift Neutralisieren
+----------------
+Entfernt Gift von einem Bereich
+(Fläche steigt mit Zauberkraft)
+
+
+Verdorren
+----------------
+Halbiert die life
+eines Monsters
+
+
+Todeswolke
+----------------
+Tötet alle Monster mit weniger
+als Zaubermacht*3 lifen
+
+
+Regeneration
+----------------
+Regeneriert einen Lebenspunkt
+pro Runde
+
+
+Golem Beschwören
+----------------
+Erschafft einen magischen
+Diener auf dem Nexus
+
+
+Satyr Beschwören
+----------------
+Erschafft einen magischen
+Diener auf dem Nexus
+
+
+Zaubern Djinni
+----------------
+Erschafft einen magischen Diener,
+dass Basis Magie verwenden können
+
+
+Lebensbund
+----------------
+Angreifende Monster bekommen
+den selben Schaden wie die Hexe
+
+
+Insektenschwarm
+----------------
+Sie attackieren ein Monster
+für Zauberkraft Runden
+
+
+Tunnel
+----------------
+Ermöglicht Zaubern durch
+Wände (Meta Magie)
+
+
+Stabilisieren
+----------------
+Verdoppelt die Dauer des nächsten
+Zaubers (Meta Magie)
+
+
+Schnellzauber
+----------------
+Der nächste Spruch kostet nicht
+den Zug (Meta Magie)
+
+
+Durchdringenden Angriff
+----------------
+Eure Angriffe ignorieren die Rüstung
+von Monstern (aktive Zauber)
+
+
+Penetration
+----------------
+Dispel und Magieresistenz
+werden ignoriert (Meta Magie)
+
+
+Verdoppeln
+----------------
+Zaubert den nächsten Zauber zweimal
+(Meta Magie)
+
+
+Feuerelementar Beschwören
+----------------
+Beschwört einen magischen
+Diener auf dem Nexus
+
+
+Wasserelementar Beschwören
+----------------
+Beschwört einen magischen
+Diener auf dem Nexus
+
+
+Regen
+----------------
+Füllt das Labyrinth mit trinkbaren
+Wasserfeldern und löscht das Feuer
+
+
+Wiegenlied Schlaf
+----------------
+Lässt manche monster die ihn hören
+einschlafen
+
+
+Hymne des Todes
+----------------
+Tötet einige monster die ihn
+hören
+
+
+Heile Kreatur
+----------------
+Gibt einer Kreatur verlorene
+life zurück
+
+
+Verzaubere Kreatur 1
+----------------
+Gibt einer Kreatur schaden +1
+und attacke +1
+
+
+Verzaubere Kreatur 2
+----------------
+Gibt einer Kreatur Schaden +2,
+Attacke +2 und Geschwindigkeit +1
+
+
+Verzaubere Kreatur 3
+----------------
+Gibt einer Kreatur schaden +3,
+attacke +3 und Geschwindigkeit +2
+
+
+Verzaubere Kreatur 4
+----------------
+Gibt einer Kreatur Schaden +4,
+Attacke +4 und Geschwindigkeit +3
+
+
+Heile Krankheit
+----------------
+Heilt jegliche Krankheit des weissen
+Magiers
+
+
+Chaos
+----------------
+Zaubert einen zufälligen Level 1 Spruch
+
+
+
+Transmigration
+----------------
+Vertauscht permanent Mana/life
+Kostet Gegenstand! 1 mal pro Ebene
+
+
+Konzentration
+----------------
+Erhöht die Geschicklichkeit des Warlock
+
+
+
+Präzision
+----------------
+Erhöht den Angriff des Warlock
+
+
+
+Erschaffe Besen
+----------------
+Erschafft einen fliegenden
+Besen (nur für Hexen)
+
+
+Rune Zerstören
+----------------
+Zerstört eine Rune
+
+
+
+Wasser Gefrieren
+----------------
+Wandelt ein Wasser in Eis
+
+
+
+Golem zerstören
+----------------
+Vernichtet einen Golem
+
+
+
+Schatz ausgraben
+----------------
+Auf einem Feld graben
+
+
+
+Schwert zu Pflugschar
+----------------
+Verwandelt eine Waffe
+in Nahrung
+
+
+Lied des Reichtums
+----------------
+Der Barde bekommt ein
+Goldstück pro Runde
+
+
+Runen entfernen
+----------------
+Entfernt alle Runen in der
+Umgebung des Magiers
+
+
+Kosmische Explosion
+----------------
+Kosmische Explosion Schäden ein
+Monster mit Feuer, Kälte und Blitz
+
+
+Steinhaut
+----------------
+Schützt den Anwender vor
+normales Schäden (aktiver Zauber)
+
+
+Vorausblick
+----------------
+Erkennt Räume bevor man sie betritt
+
+
+
+Teleport Schild
+----------------
+Schützt vor Teleport Feldern
+und Monster Teleportzaubern
+
+
+Gleichgewicht
+----------------
+Monster nimmt Schaden, je nachdem
+wie viel Schaden der Magier getroffen hat.
+
+
+Chrono Schild
+----------------
+Chance am Ende eines Zuges dahin zurück
+versetzt zu werden bevor man Schaden genommen hat
+
+
+Zeitumkehr
+----------------
+Personaje viaja a una vuelta
+atrás en el tiempo
+
+
+Alternativen Zeitlinie
+----------------
+Verschiebt die Spieler in eine alternative
+Zeitlinie, wo die aktuellen Ebene anders ist
+
+
+Zeit stoppen
+----------------
+Friert die Zeit für die Dauer des Zaubers ein
+(aktive Zauber)
+
+
+Langsam Zeit
+----------------
+Verlangsamt Dehydrierung und
+Hunger
+
+
+Eile
+----------------
++3 Zugweite
+(aktiver Zauber)
+
+
+Temporal Rift
+----------------
+Sendet ein Monster in eine andere
+Zeitlinie
+
+
+Gegenzauber
+----------------
+Unterbricht nächsten Gegner
+Zauber und verursacht Schaden
+
+
+Vampirischen Aura
+----------------
+Jedes Monster töten heilt
+dich 1 HP (aktiver Zauber)
+
+
+Reinkarnation
+----------------
+Wenn der Benutzer getötet wird, während Zauber
+aktiv ist, wird er wieder zum Leben erweckt
+
+
+Inferno
+----------------
+Schießt einen Feuerball
+in alle Richtungen
+
+
+Lava zu Stein
+----------------
+Verwandelt ein Lavafeld zu Stein
+
+
+
+Segen der Sterne
+----------------
++1 Stärke, Geschicklichkeit, Schnelligkeit
+Glüeck, Zaubermacht und Wahrnehmung
+
+
+Ruhe
+----------------
+Alle Monster in der Umgebung
+sind nicht mehr alert
+
+
+Ruf der Sirene
+----------------
+Reizen alle Monster auf dem
+Gebiet
+
+
+Wassermonster Zerstören
+----------------
+Zerstört ein einzelnes
+Wassermonster
+
+
+Albtraum
+----------------
+Tötet ein schlafendes Monster
+
+
+
+Seele des Feuers
+----------------
+Magier heilt 2 LP jedes Mal, wenn
+er wirft ein Feuerzauber (aktiv Zauber)
+
+
+Völkermord
+----------------
+Entfernt eine ganze Rasse von Monstern aus dem Spiel
+
+
+
+Zeitdiebstal
+----------------
+Stiehlt ein Artefakt aus der Zukunft
+
+
+
+Wahrer Schlag
+----------------
+Deine ANgriffe verfehlen nie
+(Du triffst auch unsichtbare)
+
+
+Wandwandern
+----------------
+Ermöglicht durch
+Wände zu gehen
+
+
+Tür einschlagen
+----------------
+Erlaubt Türen
+zu zertrümmern

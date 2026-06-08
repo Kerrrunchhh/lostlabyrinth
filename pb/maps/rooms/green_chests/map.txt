@@ -1,0 +1,11 @@
+file_version = 5
+name = green_chests
+size = 8
+author = markus
+created = 12.10.2011
+picture = 
+sound = 
+chance_multiplier = 1
+minlevel = 1
+standard_tile = 4
+message_color = 1

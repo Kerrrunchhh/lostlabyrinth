@@ -1,0 +1,177 @@
+#! /usr/bin/ruby
+
+# Copyright 2006-2010 Richard Braakman <eligo@clueonic.net>
+# See the COPYING file for details.
+
+if ARGV.length == 0
+  puts "Usage: ruby #{$0} filename.pb"
+  exit 2
+end
+
+require 'pathname'
+
+$LIBDIR="%LIBDIR%"
+if $LIBDIR == "%LIB" + "DIR%"
+    # macro substitution failed somehow; might be a development version
+    $LIBDIR = Pathname.new($0).dirname
+else
+  $LIBDIR = Pathname.new($LIBDIR)
+end
+
+require ($LIBDIR + "ruby/builtins.rb")
+require ($LIBDIR + "ruby/elice.tab.rb")
+require ($LIBDIR + "ruby/scan.rb")
+require ($LIBDIR + "ruby/util.rb")
+require ($LIBDIR + "ruby/warn.rb")
+require ($LIBDIR + "ruby/emit.rb")
+require ($LIBDIR + "ruby/modules.rb")
+
+class Options
+  attr_accessor :sources, :passthrough, :pointersize
+  attr_writer :outfilename
+  attr_writer :savetemps, :verbose
+
+  def initialize
+    @sources = []
+    @passthrough = []
+    @warn = Hash.new(false)
+  end
+
+  def outfilename
+    return @outfilename if @outfilename
+    return Pathname.new(@sources[0].to_s.sub(/\.[^.]*$/, ''))   # strip suffix
+  end
+
+  def with_ccfile(&block)
+    if @savetemps
+      # g++ puts its temp files in the current directory, regardless
+      # of where the source or object files are. Match its behavior.
+      filename = outfilename.basename
+      filename = Pathname.new(filename.to_s + ".cc")
+      filename.open("w", &block)
+    else
+      with_tempfile("cc", &block)
+    end
+  end
+
+  def verbose?
+    @verbose
+  end
+
+  def warn_all
+    @warn = Hash.new(true)
+  end
+
+  def warn_on(warning)
+    @warn[warning] = true
+  end
+
+  def warn?(warning)
+    return @warn[warning]
+  end
+
+end
+
+def parse_commandline(opts, args)
+  args = args.clone  # avoid destroying caller's array
+  while !args.empty?
+    arg = args.shift
+    case arg
+    when "--"
+      opts.sources += args.map { |a| Pathname.new(a) }
+      return 
+    when "-o"
+      opts.outfilename = Pathname.new(args.shift)
+    when "-save-temps"
+      opts.savetemps = true
+      opts.passthrough << arg
+    when "-v"
+      opts.verbose = true
+      opts.passthrough << arg
+    when "-Wall"
+      opts.warn_all
+    when "-Wunused"
+      opts.warn_on :unused_procs
+    when "-Wunused-procs"
+      opts.warn_on :unused_procs
+    when "-Wproc-return"
+      opts.warn_on :proc_return
+    when "-Wsingle-vars"
+      opts.warn_on :single_vars
+    when /^-/  # Pass unknown options to C++ compiler
+      opts.passthrough << arg
+    else
+      opts.sources << Pathname.new(arg)
+    end
+  end
+end
+
+$opts = Options.new
+parse_commandline($opts, ARGV)
+
+if $opts.sources.empty?
+  $stderr.puts "elice: no input files"
+  exit 1
+end
+
+p = Parser.new
+r = Program.new
+p.parse_file(Pathname.new("prelude"), r, ($LIBDIR + "prelude.pb").read)
+
+def scan_modules(path, program)
+  return unless path.directory?
+  path.children.each do |entry|
+    next unless entry.directory?
+    mod = LibraryModule.new(entry.basename.to_s.to_sym, entry)
+    iface = mod.interface_path
+    if iface.readable? && register_module(mod)
+      p.parse_file(iface, program, iface.read, mod)
+    end
+  end
+end
+
+register_builtins(:builtin, $LIBDIR + "runtime")
+
+# FHS (Filesystem Hierarchy Specification) conformant installation?
+# then check /usr/local as well. Otherwise, assume self-contained install.
+fhs = $LIBDIR.to_s == "/usr/share/elice"
+scan_modules(Pathname.new("/usr/local/share/elice/modules"), r) if fhs
+scan_modules($LIBDIR + "modules", r)
+scan_modules($LIBDIR + "extra-modules", r)
+scan_modules(Pathname.new("/usr/local/share/elice/extra-modules"), r) if fhs
+
+$opts.sources.each { |source| p.parse_file(source, r, source.read) }
+r.warn_procedure_return if $opts.warn? :proc_return
+r.warn_singleref_vars if $opts.warn? :single_vars
+
+status = $opts.with_ccfile do |ccfile|
+  begin
+    r.c_program(ccfile)
+  rescue ProgramError => e
+    $stderr.puts "elice: #{e}\n"
+    exit 1
+  end
+  ccfile.close
+  cmdline = ["g++"] + $opts.passthrough
+  cmdline += r.includepaths_needed.map { |path| "-I#{path}" }
+  cmdline += r.libs_needed.map { |lib| "-l#{lib}" }
+  cmdline += [ ccfile.path, "-o", $opts.outfilename.to_s ]
+  $stderr.puts(" " + show_cmdline(cmdline)) if $opts.verbose?
+  system(*cmdline)
+  code = $? >> 8
+  if code != 0
+    $stderr.puts("elice: error invoking g++")
+    if code == 127
+      # 127 is convention for program not found.
+      $stderr.puts("perhaps g++ is not installed")
+    end
+    unless $opts.verbose?
+      # show command line if wasn't shown already
+      $stderr.puts("elice: g++ command line was:")
+      $stderr.puts(" " + show_cmdline(cmdline))
+    end
+  end
+  code  # block's return value
+end
+
+exit status

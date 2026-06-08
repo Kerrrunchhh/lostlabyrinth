@@ -1,0 +1,12 @@
+file_version = 5
+name = firedemon2
+size = 8
+author = markus
+created = 12.10.2011
+picture = fsi0.jpg
+sound = hohoho.ogg
+chance_multiplier = 1
+minlevel = 10
+standard_tile = 4
+message_color = 0
+staff_piece = 0

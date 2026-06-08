@@ -1,0 +1,141 @@
+- name: RSet
+  return: s
+  params: [s, i]
+  code: |
+    int spaces;
+    spaces = p2 - p1.length();
+    if (spaces < 0)
+      spaces = 0;
+    return std::string(spaces, ' ') + p1.substr(0, p2);
+
+- name: Mid
+  return: s
+  params: [s, i, i]
+  code: |
+    if (p2 > (int32_t) p1.length())
+      return "";
+    if (p2 <= 0)
+      p2 = 1;
+    if (p3 < 0)
+      p3 = 0;
+    return p1.substr(p2 - 1, p3);
+
+- name: Right
+  return: s
+  params: [s, i]
+  code: |
+    if (p2 >= (int32_t) p1.length())
+      return p1;
+    if (p2 <= 0)
+      return "";
+    return p1.substr(p1.length() - p2);
+
+- name: Left
+  return: s
+  params: [s, i]
+  code: |
+    if (p2 >= (int32_t) p1.length())
+      return p1;
+    if (p2 <= 0)
+      return "";
+    return p1.substr(0, p2);
+
+- name: Len
+  return: i
+  params: [s]
+  code: return p1.length();
+
+- name: FindString
+  return: i
+  params: [s, s, i]
+  includes: [string.h]
+  code: |
+    size_t pos;
+    p3--;  /* Convert to 0-based offset */
+    if (p3 >= (int32_t) p1.length())
+      return 0;
+    if (p3 < 0)
+      p3 = 0;
+    pos = p1.find(p2, p3);
+    return pos == std::string::npos ? 0 : pos + 1;
+
+- name: ReplaceString
+  return: s
+  params: [s, s, s]
+  code: |
+    size_t pos;
+    if (p2.empty()) /* avoid infinite loop */
+        return p1;
+    pos = p1.find(p2);
+    while (pos != std::string::npos) {
+        p1.replace(pos, p2.length(), p3);
+        pos = p1.find(p2, pos + p3.length());
+    }
+    return p1;
+
+- name: Val
+  return: q
+  params: [s]
+  includes: stdlib.h
+  code: return strtoll(p1.c_str(), 0, 10);
+
+- name: Str
+  return: s
+  params: [q]
+  includes: stdio.h
+  code: |
+    char s[256];
+    sprintf(s, "%lld", (long long) p1);
+    return s;
+
+- name: StrF
+  return: s
+  params: [f, i]
+  defaults: [7]
+  includes: stdio.h
+  code: |
+    char s[256];
+    sprintf(s, "%.*g", p1, p2);
+    return s;
+
+- name: StrD
+  return: s
+  params: [d, i]
+  defaults: [15]
+  includes: stdio.h
+  code: |
+    char s[256];
+    sprintf(s, "%.*g", p1, p2);
+    return s;
+
+- name: Chr
+  return: s
+  params: [c]
+  includes: stdlib.h
+  code: |
+    char s[2];
+    s[0] = p1;
+    s[1] = 0;
+    return s;
+
+- name: LCase
+  return: s
+  params: [s]
+  includes: [cctype]
+  code: |
+    std::string::iterator it;
+    for (it = p1.begin(); it < p1.end(); it++) {
+      *it = tolower(*it);
+    }
+    return p1;
+
+- name: UCase
+  return: s
+  params: [s]
+  includes: [cctype]
+  code: |
+    std::string::iterator it;
+    for (it = p1.begin(); it < p1.end(); it++) {
+      *it = toupper(*it);
+    }
+    return p1;

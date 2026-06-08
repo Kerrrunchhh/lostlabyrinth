@@ -1,0 +1,1412 @@
+    Alapmágia                Légmágia                Dalmágia         
+----------------------------------------------------------------------
+01  Holdfény                 Segítö szelek           Utazók dala      
+02  Láthatatlan felfedezése  Tollesö                 Csatadal         
+03  Gyógyítás                Forgószél               Remény dala      
+04  Pajzs                    Védelem a töltényektöl  Magány dala      
+05  Misztikus nyíl           Megdöbbentö hatalom     Halál dala       
+06  Csapdák felderítése      Madár megidézése        Mágia dala       
+07  Csapda elpusztítása      Villámnyíl              Élet dala        
+08  Ekevas kardja            Repülés                 Szellemek tánca  
+09                           Szelek hívása           Védelem dala     
+10  Örvény                   Szélfújás                                
+11  Rúna elpuszítása         Vákuum                  Jólét dala       
+12                           Elporladás                               
+13  Prizmatikus permet       Hurrikán                Altatódal        
+14                           Szél mestere                             
+15  Lélekvándorlás           Elporladás              Öngyilkosság dala
+ 
+ 
+    Feketemágia            Druida mágia           Földmágia               
+--------------------------------------------------------------------------
+01  Csontváz megidézése    Varázsalma             Föld érzékelése         
+02  Félelem                Állatok elüzése        Föld ereje              
+03  Holt ember aranya      Madár alak                                     
+04  Denevér alak           Bogárraj               Gólem elpusztítása      
+05  Életerö csapolása      Nyugodt                Portál                  
+06  Halállovag megidézése  Farkas alak            Védelem: kövé dermesztés
+07  Sötét mana             Szatír megidézése      Készenlét               
+08  Múmia megidézése       Növény elpusztítása    Kövé dermesztés         
+09  Elsorvaszt             Méreg semlegesítése    Gólem megidézése        
+10  Démon megidézése                              Földrengés              
+11  Vámpír Aura            Regeneráció            Szikla törése           
+12  Halál szava            Állatok nyelve         Csapda eltávolítás      
+13  Halálfelhö             Osi Tündér Megidézése  Kincs felfedése         
+14  Hamis halál            Pusztító betegség      Ko Bor                  
+15  Népirtás               Reinkarnáció                                   
+ 
+ 
+    Tüzmágia                      Mágia magasiskolája      Illúziómágia       
+------------------------------------------------------------------------------
+01  Szikra                        Káosz                    Vakítás            
+02  Tüzpajzs                      Varázslat megszüntetése  Lidércfény         
+03  Varázsláng                    Homunkulusz megidézése   Illúzió            
+04  Tüznyíl                       Rögzítés                 Csapdák érzékelése 
+05  Elpusztítja a Víz Szörnyeteg  Mágiavédelem             Arannyá változtatás
+06  Lángkitörés                   Összefolyás              Távolbahatás       
+07  Lava a Ko                     Csatorna                 Altatás            
+08  Sárkánytüz                    Nexus keresése           Eltünés            
+09  Tüzaura                                                Nyitás             
+10  Tüzlabda                      Áthatolás                Láthatatlanság     
+11  Tüzelementál megidézése       Kiterjesztés             Elleni Varázslat   
+12  Lángtenger                    Gyorsítás                                   
+13  Lelke a Tuz                   Erö                      Lidércnyomás       
+14  Pokol                         Szifon                   Alakmás            
+15  Armageddon                    Nexus teremtése          Felidéz Djinni     
+ 
+ 
+    Csillagok mágiája         Boszorkánymester   Vízmágia               
+------------------------------------------------------------------------
+01  Csillagfény               Átszúrása Támadás  Frissítö               
+02                            Mágikus kard       Jégpajzs               
+03  Sarki fény                Varázsnyilak       Tüz elüzése            
+04  Szerencsevarázs           Erö varázsa        Fagyos nyíl            
+05  Napfény                   1000 penge         Vizen járás            
+06  Kozmikus Robbanás         Mágikus íj         Vízfagyasztás          
+07  Csillagtündér megidézése  Mágikus pajzs      Téli fuvallat          
+08  Valódi fény               Mentálnyíl         Örök tél               
+09  Csillagok látómezeje      Összpontosítás     Szököár                
+10  Meteor                    Mágikus páncél     Kiszárítás             
+11  Áldását a Csillagok       Pontosság          Vízelementál megidézése
+12  Csillagtüz                                   Esö                    
+13                                                                      
+14                            Igaz Fúj           Hívja a Sziréna        
+15                            Sebezhetetlenség                          
+ 
+ 
+    Fehér mágia                   Boszorkányság            Idézö mágia             
+-----------------------------------------------------------------------------------
+01  Fájdalom enyhítése            Szörnyek szeme                                   
+02  Élöholt elüzése               Macska alak                                      
+03  Fehér védelem                 Büvölet                  Teremtmény gyógyítása   
+04  Mérgezés gyógyítása           Boszorkány látóképesség                          
+05  Betegség gyógyítása           Víz rablása              Teremtmény büvölése 1   
+06  Méreg elleni védelem          Varangy                  Teremény méregtelenítése
+07  Társ gyógyítása               Tigris megidézése                                
+08  Szentély keresése             Védelem: villám          Teremtmény büvölése 2   
+09  Átok eltávolítása             Mérgezés                 Rúnák eltávolítása      
+10  Teljes gyógyítás              Szellemek elüzése                                
+11  Angyal megidézése             Seprünyél létrehozása    Teremtmény büvölése 3   
+12  Társ mérgezésének gyógyítása  Kövek energiája                                  
+13  Társ átkának feloldása        Önhipnózis                                       
+14  Ördögüzés                     Életerö összefonódás     Teremtmény büvölése 4   
+15  Feltámasztás                  Sárkány alak             Sárkány megidézése      
+ 
+ 
+    Time Magic            
+--------------------------
+01  Jövo Látvány          
+02  Chrono Pajzs          
+03  Sietség               
+04  Teleport Pajzs        
+05  Lassú Ido             
+06  Mérleg                
+07  Idobeli Szakadék      
+08  Dimenzionális csere   
+09  Ido Stop              
+10  Teleportáció          
+11                        
+12  Kapcsoló létrehozása  
+13  Teleport a kapcsolóhoz
+14  Fordított Ido         
+15  Alternatív Idovonal   
+ 
+ 
+
+
+
+
+Holdfény
+----------------
+Megidézi a hold fényét, hogy kövesse 
+a varázslót (aktív varázslat)
+
+
+Forgószél
+----------------
+Egy kisebb forgószelet idéz, hogy 
+egy közeli ellenfélre támadjon
+
+
+Gyógyítás
+----------------
+A varázsló elvesztett életpontjait 
+visszaadja (3 alkalom/szint)
+
+
+Föld érzékelése
+----------------
+Egy térképet rajzol, 
+az aktuális szint falaival
+
+
+Szikra
+----------------
+Egy mágikus szikrát idéz, amely 
+egy közeli ellenséget sebez
+
+
+Föld ereje
+----------------
+Növeli a varázsló erejét 
+(aktív varázslat)
+
+
+Tüzpajzs
+----------------
+Védelem a hö és lángok ellen 
+(aktív varázslat, ad 20+erösség*5% ellenállást)
+
+
+Holt ember aranya
+----------------
+Egy csontvázat arannyá változtat 
+
+
+
+Varázsláng
+----------------
+Egy varázsláng, mely fényt ad 
+a varázslónak (aktív varázslat)
+
+
+Varázsalma
+----------------
+Egy varázsalmát varázsol, 
+melyet megehet a varázsló
+
+
+Frissítö
+----------------
+Csillapítja a varázsló szomját 
+
+
+
+Csillagfény
+----------------
+A csillagok fényét idézi mely követi 
+a varázslót (aktív varázslat)
+
+
+Fájdalom enyhítése
+----------------
+A varázsló sérüléseit begyógyítja
+
+
+
+Utazók dala
+----------------
+Növeli a bárd mozgását +2-gyel 
+
+
+
+Tollesö
+----------------
+A varázsló átlebeghet egy járaton 
+vagy aknán keresztül
+
+
+Állatok elüzése
+----------------
+Elüz egyetlen állatot
+
+
+
+Élöholt elüzése
+----------------
+Elüz egyetlen élöholt 
+teremtményt
+
+
+Pajzs
+----------------
+Közelharcban véd a támadások 
+ellen (aktív varázslat)
+
+
+Misztikus nyíl
+----------------
+Egy varázsgömböt lö a 
+közeli ellenfélre
+
+
+Csapdák felderítése
+----------------
+A varázsló körül felfedi 
+a csapdákat (80%-os eséllyel)
+
+
+Portál
+----------------
+Egy mágikus átjárót hoz létre egy 
+falon át. Szintenként egyszer.
+
+
+Sárkánytüz
+----------------
+Sárkánytüzet dob 
+egy ellenfélre
+
+
+Lángtenger
+----------------
+Mágikus tüzzel sebzi a 
+látómezöbe esö összes ellenfelet
+
+
+Félelem
+----------------
+Egy szörnyet megfélemlít, 
+amely menekülni kezd
+
+
+Életerö csapolása
+----------------
+Életpontot szív egy 
+ellenfélböl
+
+
+Csapdák érzékelése
+----------------
+Növeli a csapdák észrevételének 
+esélyét
+
+
+Nyitás
+----------------
+Kinyit egy zárt ajtót
+vagy ládát
+
+
+Fagyos nyíl
+----------------
+Egy jéglabdát lö egy közeli 
+ellenfélre
+
+
+Kiszárítás
+----------------
+Egy ellenfélben lévö vizet 
+pusztítja, ezáltal sebzi is
+
+
+Sarki fény
+----------------
+Észak vakító fénye 
+(aktív varázslat)
+
+
+Napfény
+----------------
+Egy erös fényvarázslat 
+(aktív varázslat)
+
+
+Ördögüzés
+----------------
+Minden közeli kísértetet 
+számüz
+
+
+Fehér védelem
+----------------
+Védelem a közelharcban 
+(aktív varázslat)
+
+
+Mérgezés gyógyítása
+----------------
+Csökkenti a mérgezés 
+idötartamát
+
+
+Csatadal
+----------------
++1 támadó és +1 sebzés 
+közelharcban
+
+
+Remény dala
+----------------
++1 látómezö
+
+
+
+Magány dala
+----------------
+Védelem a rejtett támadásokkal 
+szemben
+
+
+Halál dala
+----------------
+Megakadályozza, hogy a csontvázak 
+életre keljenek
+
+
+Szelek hívása
+----------------
+Erös szeleket idéz, amelyek 
+a repülö ellenfeleket sebzik
+
+
+Segítö szelek
+----------------
++3 mozgás
+(aktív varázslat)
+
+
+Lidércfény
+----------------
+Egy lidércfényt idéz meg, 
+amely fényt ad (aktív varázslat)
+
+
+Arannyá változtatás
+----------------
+Egy tárgyat arannyá változtat
+
+
+
+Eltünés
+----------------
+A varázsló eltüník, majd 
+egy másik helyen megjelenik
+
+
+Varázslat megszüntetése
+----------------
+Minden aktív varázslatot megszüntet. 
+A varázsló 1 manapontot kap vissza varázslatonként
+
+
+Mágiavédelem
+----------------
+Növeli a mágiával szembeni ellenállást
+(20 + erösség*5%)
+
+
+Védelem a töltényektöl
+----------------
+Növeli a nyilakkal szembeni 
+ellenállásod (aktív varázslat)
+
+
+Kiterjesztés
+----------------
+Minden aktív varázslat
+idötartamát kiterjeszti
+
+
+Repülés
+----------------
+A varázsló lebeg a víz és 
+gödörcsapdák felett (aktív varázslat)
+
+
+Vizen járás
+----------------
+A varázsló képes átsétálni a 
+vizek felett (aktív varázslat)
+
+
+Szörnyek szeme
+----------------
+Egy ellenség minden tulajdonságát 
+megmutatja
+
+
+Büvölet
+----------------
+Egy ellenséget barátoddá 
+tehetsz
+
+
+Boszorkány látóképesség
+----------------
+Növeli a varázsló pontosságát 
+(aktív varázslat)
+
+
+Mágikus kard
+----------------
+Megidéz egy mágikus kardot
+
+
+
+Varázsnyilak
+----------------
+Néhány mágikus nyilvesszöt idéz
+
+
+
+Csapda elpusztítása
+----------------
+Elpusztít egy csapdát 
+
+
+
+Prizmatikus permet
+----------------
+Több, sokszínü sugár támad az összes 
+közelben tartózkodó ellenfélre
+
+
+Örvény
+----------------
+Egy ellenfélre mágikus örvény 
+támad rá
+
+
+Teleportáció
+----------------
+A varázslót egy másik helyre mozgatja 
+Egy tárgyat emészt fel.
+
+
+Erö
+----------------
+Megkétszerezi a varázsló hatalmát 
+(aktív varázslat)
+
+
+Tüz elüzése
+----------------
+Minden tüzes mezöt elpusztít 
+a varázsló körül
+
+
+Készenlét
+----------------
+A csapdák észlelésének esélyét 
+növeli (aktív varázslat)
+
+
+Kövé dermesztés
+----------------
+Kövé változtat 
+egy ellenfelet
+
+
+Földrengés
+----------------
+Egy hatalmas csapás, amely minden, 
+nem repülö ellenfélre támad
+
+
+Csapda eltávolítás
+----------------
+Elpusztít minden csapdát a 
+varászló körül
+
+
+Tüznyíl
+----------------
+Egy tüzlabdát lö egy közeli
+ellenfélre
+
+
+Sötét mana
+----------------
+Egy csontvázat manává 
+változtat
+
+
+Halál szava
+----------------
+Megöl minden humanoidot 
+(ember, ork, elf stb.)
+
+
+Jégpajzs
+----------------
+Védelema hideg- és fagyvarázslatok ellen 
+(aktív varázslat, 20 + erösség*5% ellenállást ad)
+
+
+Teremény méregtelenítése
+----------------
+Egy mérgezett teremtményböl eltávolítja 
+a mérget
+
+
+Téli fuvallat
+----------------
+A varázsló egy fagyaurát kap 
+(aktív varázslat)
+
+
+Tüzaura
+----------------
+A varázsló egy tüzaurát kap 
+(aktív varázslat)
+
+
+Örök tél
+----------------
+Jéggé változtat egy ellenfelet 
+
+
+
+Szököár
+----------------
+Egy hatalmas szököárat 
+idéz
+
+
+Valódi fény
+----------------
+Az egyetlen, igazi fény 
+(aktív varázslat)
+
+
+Szerencsevarázs
+----------------
+Növeli a szerencsét 
+(aktív varázslat)
+
+
+Csillagtüz
+----------------
+Csillagtüz támad minden 
+ellenfélre
+
+
+Átok eltávolítása
+----------------
+Minden átkot eltávolít 
+a varázslóról
+
+
+Teljes gyógyítás
+----------------
+A varázsló visszanyeri minden 
+elvesztett életeröpontját
+
+
+Mágia dala
+----------------
+Védelem a rúnacsapdák ellen 
+
+
+
+Élet dala
+----------------
+A bárd egy elveszetett életpontot 
+nyer vissza körönként
+
+
+Villámnyíl
+----------------
+Egy halálos villámnyilat lö 
+egy ellenfélre
+
+
+Szifon
+----------------
+Minden varázslat költségét 
+felezi
+
+
+Nexus teremtése
+----------------
+Létrehoz egy új nexust 
+
+
+
+Mágikus pajzs
+----------------
+Létrehoz egy mágikus 
+pajzsot
+
+
+Erö varázsa
+----------------
+Növeli a varázsló erejét 
+(aktív varázslat)
+
+
+Denevér alak
+----------------
+A varázsló denevérré változik 
+(aktív varázslat)
+
+
+Farkas alak
+----------------
+A varászló egy farkassá változik 
+(aktív varázslat)
+
+
+Madár alak
+----------------
+A varázsló egy madárrá változik 
+(aktív varázslat)
+
+
+Macska alak
+----------------
+A boszorkány egy macskává 
+változik (aktív varázslat)
+
+
+Sárkány alak
+----------------
+A boszorkány egy sárkánnyá 
+változik (aktív varázslat)
+
+
+Homunkulusz megidézése
+----------------
+Egy mágikus szolgát idéz 
+a nexusra
+
+
+Csontváz megidézése
+----------------
+Csontvázharcost idéz meg a 
+csontokból
+
+
+Halállovag megidézése
+----------------
+Csontokból megidézi a 
+halállovagot
+
+
+Csillagtündér megidézése
+----------------
+Egy apró csillagtündért idéz meg 
+(Csak nexusra! Keresztülmehet a falakon.)
+
+
+Tigris megidézése
+----------------
+Megidéz egy kegyetlen 
+tigrist a nexusra
+
+
+Múmia megidézése
+----------------
+Egy csontvázból megidéz egy ösi,
+élöhalott múmiát
+
+
+Démon megidézése
+----------------
+Egy démont idéz a pokol 
+mélyéböl (nexusra)
+
+
+Angyal megidézése
+----------------
+Megidéz egy csodálatos angyali lényt
+(Az idézéshez szentélyre van szükség)
+
+
+Sárkány megidézése
+----------------
+Megidéz egy sárkányt 
+(Szétzúzza az ajtókat!)
+
+
+Osi Tündér Megidézése
+----------------
+Idézést egy Vén Fay, hogy a
+leadott varázslatok (A Nexus!)
+
+
+Társ gyógyítása
+----------------
+Meggyógyít egy másik 
+játékost
+
+
+Társ mérgezésének gyógyítása
+----------------
+Egy másik játékost kigyógyít 
+a mérgezésböl
+
+
+Illúzió
+----------------
+Az ellenfelek csak az esetek 
+felében találnak el
+
+
+Alakmás
+----------------
+A nexusra megidézi a 
+varázsló másolatát
+
+
+Mágikus páncél
+----------------
+Megidéz egy mágikus 
+páncélt
+
+
+Csillagok látómezeje
+----------------
+Megmutatja az aktuális szint 
+részletes térképét
+
+
+Szikla törése
+----------------
+Elpusztít egy követ 
+
+
+
+Társ átkának feloldása
+----------------
+Feloldja egy másik játékos 
+átkát
+
+
+Hurrikán
+----------------
+Idézést a hurrikán, amely károsítja és
+pusztításának terület (mozog objektumok)
+
+
+Láthatatlan felfedezése
+----------------
+Felfed minden láthatatlan 
+teremtményt a varzsló elött
+
+
+Láthatatlanság
+----------------
+Megakadályozza, hogy az ellenfelek 
+láthassák a varázslót
+
+
+Szellemek elüzése
+----------------
+Elüz egyetlen szellemet 
+
+
+
+Elporladás
+----------------
+Elpusztít egyetlen mezöt 
+
+
+
+Elporladás
+----------------
+Elpusztít egyetlen mezöt 
+
+
+
+Mentálnyíl
+----------------
+Egyetlen ellenfélre támad 
+
+
+
+Lángkitörés
+----------------
+Minden, egy volnalba esö 
+ellenfelet támad
+
+
+Tüzlabda
+----------------
+Egy mezöt és szomszédait 
+lángba borítja
+
+
+Armageddon
+----------------
+Minden, az aktuális szinten levö ellenfelet 
+támad. Tárgyat emészt fel! Szintenként 1-szer
+
+
+Meteor
+----------------
+Elpusztít egy mezöt és annak szomszédait 
+(a látómezö nélkül!)
+
+
+Védelem: villám
+----------------
+Megvédi a boszorkányt a villámmágiával szemben!
+Ad ( 20 + erösség*5%) ellenállást.
+
+
+Védelem: kövé dermesztés
+----------------
+Megvédi a varázslót a kövé 
+válástól!
+
+
+1000 penge
+----------------
+Növeli a kritikus találat 
+esélyét!
+
+
+Szellemek tánca
+----------------
+A bárd láthatja a 
+láthatatlanokat!
+
+
+Nexus keresése
+----------------
+Megmutat egy térképet, és 
+jelzi a nexus helyét!
+
+
+Szentély keresése
+----------------
+Megmutat egy térképet, és 
+jelzi a szentély helyét!
+
+
+Sebezhetetlenség
+----------------
+A boszorkánymester egy rövid 
+idöre sebezhetetlenné válik!
+
+
+Mérgezés
+----------------
+Mérget juttat egy közeli 
+ellenfél szervezetébe
+
+
+Feltámasztás
+----------------
+Feléleszt minden holt 
+játékost! (ÉP/2 életponttal)
+
+
+Altatás
+----------------
+Egy ellenfelet elaltat 
+
+
+
+Pusztító betegség
+----------------
+Minden, a szinten tartózkodó élö ellenfelet 
+sebez. Tárgyat emészt fel! Szintenként 1-szer
+
+
+Távolbahatás
+----------------
+Egy tárgyat a varázsló felé 
+mozgat
+
+
+Méreg elleni védelem
+----------------
+Megvédi a druidát a mérgektöl 
+ad 20 + erösség*5% ellenállást
+
+
+Vákuum
+----------------
+Kiszív minden levegöt 
+egyik ellenfeledböl
+
+
+Növény elpusztítása
+----------------
+Elpusztít egy növényt 
+
+
+
+Állatok nyelve
+----------------
+A boszorkány kikérdezhet egy 
+állatot a kijárat felõl!
+
+
+Kövek energiája
+----------------
+A boszorkány egy ékkövet 
+manává alakít
+
+
+Mágikus íj
+----------------
+Megidéz egy mágikus
+íjat
+
+
+Szélfújás
+----------------
+A szinten egy másik mezöre 
+fújja egyik ellenfeled
+
+
+Vakítás
+----------------
+Megvakít egy ellenfelet
+(Csökkenti a találat esélyét)
+
+
+Kapcsoló létrehozása
+----------------
+Létrehoz egy kapcsolópontot 
+egy teleport varázslathoz
+
+
+Teleport a kapcsolóhoz
+----------------
+A kapcsolópontra teleportálja 
+a varázslót
+
+
+Víz rablása
+----------------
+Egy növényt megfoszt vizétöl 
+és kisebb sebzést is okoz
+
+
+Varangy
+----------------
+Tartósan át célpont szörny egy
+varangyot
+
+
+Szél mestere
+----------------
+Minden játékosnak 
++100% mozgást ad
+
+
+Önhipnózis
+----------------
+Lefelezi a boszorkány szükségleteinek 
+(étel, ital) fedezéséhez szükséges idöt
+
+
+Védelem dala
+----------------
+Minden ellenséges támadásból 
+felfog 3 pontnyi sebzést
+
+
+Dimenzionális csere
+----------------
+A varázsló helyet cserél 
+egyik ellenfelével
+
+
+Megdöbbentö hatalom
+----------------
+A varázsló varázsereje hozzáadódik 
+a támadójához és sebzéséhez
+
+
+Hamis halál
+----------------
+Egy fekete ékkövet köszívvé 
+formáz
+
+
+Madár megidézése
+----------------
+Megidéz egy madarat
+(Repül)
+
+
+Méreg semlegesítése
+----------------
+Eltávolítja a mérgeket 
+egy mezöröl
+
+
+Elsorvaszt
+----------------
+Lefelezi egy ellenfél 
+életpontjait
+
+
+Halálfelhö
+----------------
+Minden, Varázserö*3 életerövel nem 
+rendelkezö ellenfelet elpusztít
+
+
+Regeneráció
+----------------
+Egy életpontot regenerál 
+körönként
+
+
+Gólem megidézése
+----------------
+Egy mágikus szolgát idéz 
+a nexusra
+
+
+Szatír megidézése
+----------------
+Egy mágikus szolgát idéz 
+a nexusra
+
+
+Felidéz Djinni
+----------------
+Megidéz egy mágikus szolgája,
+hogy lehet alapveto Magic
+
+
+Életerö összefonódás
+----------------
+A támadó ellenfelek ugyanakkora 
+sebzést kapnak, mint a boszorkány
+
+
+Bogárraj
+----------------
+Egy ellenfelet a varázserövel 
+(hatalommal) megegyezö körig támadnak 
+
+
+Csatorna
+----------------
+Egy varázslatot a falakon túl is 
+létrehozhatunk (Metamágia)
+
+
+Rögzítés
+----------------
+A következö varázslat 
+idötartamát megduplázza (Metamágia)
+
+
+Gyorsítás
+----------------
+A következö varázslat nem 
+emészti fel a körödet (Metamágia)
+
+
+Átszúrása Támadás
+----------------
+A támadások figyelmen kívül hagyja a
+páncélt, a szörnyek (aktív varázslatok)
+
+
+Áthatolás
+----------------
+Mágia hatástalanítása és az ellenfél 
+immunitása nem érvényesül (Metamágia)
+
+
+Összefolyás
+----------------
+A következö varázslatot kétszer 
+hozza létre (Metamágia)
+
+
+Tüzelementál megidézése
+----------------
+Egy mágikus szolgát idéz
+a nexusra
+
+
+Vízelementál megidézése
+----------------
+Egy mágikus szolgát idéz 
+a nexusra
+
+
+Esö
+----------------
+A labirintust iható mezökkel 
+tölti fel és kialszik tuz
+
+
+Altatódal
+----------------
+Ellenfeleid, ha meghallják 
+álomra szenderülnek
+
+
+Öngyilkosság dala
+----------------
+Ellenségeid, ha meghallják 
+elpusztulnak
+
+
+Teremtmény gyógyítása
+----------------
+Egy teremtmény elvesztett 
+életpontjait tölti vissza
+
+
+Teremtmény büvölése 1
+----------------
+A teremtmény +1 sebzést 
+és +1 támadót kap
+
+
+Teremtmény büvölése 2
+----------------
+A teremtmény +2 sebzést, 
++2 támadót, +1 sebességet kap
+
+
+Teremtmény büvölése 3
+----------------
+A teremtmény +3 sebzést, 
++3 támadót, +2 sebességet kap
+
+
+Teremtmény büvölése 4
+----------------
+A teremtménynek +4 sebzést, 
++4 támadót és +3 sebességet ad
+
+
+Betegség gyógyítása
+----------------
+A fehér varázsló minden betegségét 
+meggyógyítja
+
+
+Káosz
+----------------
+Létrehoz egy véletlenszerüen 
+választott 1. szintü varázslatot
+
+
+Lélekvándorlás
+----------------
+Véglegesen felcseréli a mana- és életpontokat
+Tárgyáldozattal jár! 1 alkalommal szintenként
+
+
+Összpontosítás
+----------------
+A boszorkánymester ügyességét növeli 
+
+
+
+Pontosság
+----------------
+A boszorkánymester támadóját növeli 
+
+
+
+Seprünyél létrehozása
+----------------
+Létrehoz egy seprünyelet a repüléshez
+(csak boszorkányok számára)
+
+
+Rúna elpuszítása
+----------------
+Elpusztít egy rúnát
+
+
+
+Vízfagyasztás
+----------------
+Egy vizes mezöt jéggé változtat
+
+
+
+Gólem elpusztítása
+----------------
+Elpusztít egy gólemet
+
+
+
+Kincs felfedése
+----------------
+Egy helyen ásást végez
+
+
+
+Ekevas kardja
+----------------
+Egy fegyvert
+étellé alakít
+
+
+Jólét dala
+----------------
+A bárd minden körben
+egy aranyat kap
+
+
+Rúnák eltávolítása
+----------------
+A varázsló körül minden rúnát
+eltávolít
+
+
+Kozmikus Robbanás
+----------------
+Kozmikus robbanás károk egy szörny
+tuz, hideg-és villámvédelem
+
+
+Ko Bor
+----------------
+Védi a felhasználót a fizikai
+behatásoktól (aktív varázslat)
+
+
+Jövo Látvány
+----------------
+Belépés elõtt azonosítja a szobát
+
+
+
+Teleport Pajzs
+----------------
+Véd a teleportáló cserép és
+szörnyek teleport varázslat
+
+
+Mérleg
+----------------
+Monster sebzodik attól függoen,
+hogy mennyi kárt a mágus vette.
+
+
+Chrono Pajzs
+----------------
+Kis esély, a végén minden alkalommal utazik
+vissza az idoben, mielott kárt tett
+
+
+Fordított Ido
+----------------
+Karakter utazik 1 kapcsolja vissza
+az idoben
+
+
+Alternatív Idovonal
+----------------
+Költözik a játékosokat egy alternatív
+idovonal, ahol az aktuális szint a különbözo
+
+
+Ido Stop
+----------------
+Fázik ideje tart a varázslat
+(aktív varázslat)
+
+
+Lassú Ido
+----------------
+Lassítja a kiszáradás és az
+éhezés (aktív varázslat)
+
+
+Sietség
+----------------
++3 mozgás
+(aktív varázslat)
+
+
+Idobeli Szakadék
+----------------
+Küld egy szörnyet egy másik idovonal
+
+
+
+Elleni Varázslat
+----------------
+Megszakítások következo ellenséges
+varázslatot, és kárt okoz
+
+
+Vámpír Aura
+----------------
+Minden szörny ölni gyógyítja
+meg 1 HP (aktív varázslat)
+
+
+Reinkarnáció
+----------------
+Ha a felhasználó meghal, míg spell aktív,
+o hozta vissza az életbe
+
+
+Pokol
+----------------
+Lo egy ciklon minden irányban
+
+
+
+Lava a Ko
+----------------
+Át egy láva mezo ko
+
+
+
+Áldását a Csillagok
+----------------
++1 Ero, Ügyesség, Gyorsaság, Szerencse,
+Mágikus Ero és Percepció
+
+
+Nyugodt
+----------------
+Minden szörnyek a környéken
+már nem figyelmeztetés
+
+
+Hívja a Sziréna
+----------------
+Varázsa az összes
+szörnyet, a területen
+
+
+Elpusztítja a Víz Szörnyeteg
+----------------
+Megöl egy vízzel
+szörnyeteg
+
+
+Lidércnyomás
+----------------
+Megöl egy alvó szörnyeteg
+
+
+
+Lelke a Tuz
+----------------
+Mágus gyógyít 2 LP minden alkalommal,
+mikor vet a tuz spell (aktív varázslat)
+
+
+Népirtás
+----------------
+Megszünteti egy egész faj szörnyek a játékból
+
+
+
+Ido Tolvajlás
+----------------
+Lopni egy mualkotás a jövo
+
+
+
+Igaz Fúj
+----------------
+A támadások soha nem hagyja ki
+(is hit láthatatlan)
+
+
+Falon átjárás
+----------------
+A varázslat használója átmehet 
+a falakon
+
+
+Ajtók zúzása
+----------------
+A varázskat használója 
+lezúzhatja az ajtókat

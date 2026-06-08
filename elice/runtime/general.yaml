@@ -1,0 +1,35 @@
+- fragment: arrays
+  includes: iostream
+  file: array.cc
+
+- fragment: offsetof
+  code: |
+    /* The usual trick of basing offsetof on an offset from the NULL pointer
+     * does not work in C++ with classes that have constructors. And because
+     * of the use of std::string, the st_ types have constructors.
+     * Workaround is to base offsetof on an instance of the class. */
+    template<typename T>
+    class empty_wrap {
+        public:
+        static T empty_T;
+    };
+    template <typename T>
+    T empty_wrap<T>::empty_T;
+    #define OFFSETOF(STRUCT, FIELD) (int32_t) (((char *) &(empty_wrap<STRUCT>::empty_T.FIELD)) - ((char *) &(empty_wrap<STRUCT>::empty_T)))
+
+- name: Delay
+  params: [i]
+  includes: unistd.h
+  code: usleep(p1*1000);
+
+- name: RunProgram
+  params: [s]
+  code: /* stub */
+
+- name: GetEnvironmentVariable
+  params: [s]
+  return: s
+  includes: stdlib.h
+  code: |
+    char *s = getenv(p1.c_str());
+    return s ? s : "";

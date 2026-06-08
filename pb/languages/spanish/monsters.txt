@@ -1,0 +1,75 @@
+#General data
+[NAME]: Libro de los monstruos
+[VALUE]: 10
+[ICON]: 0
+
+#Begin book text
+[CHAPTER_BEGIN]: El libro de los monstruos
+De Elevendar Thanatlas. Me he mantenido en mis viajes registro
+de cualquier monstruosidad bestia, criatura vil y otro que
+encontre. En este libro voy a revelar algunos de los secretos
+He aprendido acerca de ellos.
+{END}
+
+[CHAPTER_BEGIN]: Goblins
+Los goblins son en realidad un subtipo de humanoides que incluyen orcos,
+gigantes, trolls, ogros (y cualquier combinación de ellas). Estos
+monstruos vienen en muchos formatos, algunos armados hasta los dientes otros
+confian en la magia o el sigilo y el engaño.
+[INSERT_IMAGE]: goblin.png
+{END}
+
+
+[CHAPTER_BEGIN]: Animales
+Los animales pueden ser a veces visto deambulando en la búsqueda de mazmorras
+alimento o refugio. Estos suelen ser muy agresivos y territoriales.
+Más profundo en la cava de la tierra, las bestias grandes y antiguas pueden ser
+encontrado.
+[INSERT_IMAGE]: rat.png
+{END}
+
+
+[CHAPTER_BEGIN]: No-muertos
+Estas abominaciones se puede ver en criptas, mazmorras o en otros lugares
+de la muerte y la decadencia. Por arte de magia animada por la nigromancia, los no muertos pueden ser
+muy peligroso. Algunos no-muertos propagan enfermedades o usar la magia.
+Sin órganos vitales, estas criaturas son inmunes a los ataques críticos y el miedo.
+[INSERT_IMAGE]: undead.png
+{END}
+
+
+[CHAPTER_BEGIN]: Plantas
+Incluso las plantas pueden ser mortales. He observado varias formas de grapplevines
+recoge su propio fertilizante espeluznante por el acaparamiento y aplastando los animales y deposita
+los cadáveres cerca de sus raíces. Fuego efectivamente quema la mayoría de las plantas. Al no tener
+una moral, las plantas son inmunes al miedo y el sueño.
+[INSERT_IMAGE]: grapplevines.png
+{END}
+
+[CHAPTER_BEGIN]: Angeles
+No se sabe mucho acerca de estos seres místicos y celestiales. Pero saben esto, que pueden
+ser tan mortales como hermosas.
+[INSERT_IMAGE]: angel.png
+{END}
+
+[CHAPTER_BEGIN]: Demonios
+Demonio, Diablo o Demoniaco - todos estos son nombres de la raza vicioso de engendro del infierno que
+la plaga que nos ha traído. Originario de los planos inferiores, estos seres se detendrá
+ante nada para causar dolor a los mortales y destruir nuestro mundo.
+[INSERT_IMAGE]: demon.png
+{END}
+
+[CHAPTER_BEGIN]: Dragones
+Un dragón es una criatura legendaria, normalmente con rasgos serpentinos o reptil, que se encuentra
+en los mitos de muchas culturas. Ellos son comúnmente descrito como teniendo piel dura o blindado,
+y se representan generalmente como malévolo, aunque hay excepciones. Donde hay dragones,
+hay tesoro!
+[INSERT_IMAGE]: dragon.png
+{END}
+
+[CHAPTER_BEGIN]: Constructas
+Seres de origen unatural las construcciones se crean normalmente a través de la magia. Construcciones típicas
+incluyen golems de diversos materiales. Las construcciones suelen ser inmune al miedo, veneno, los golpes críticos
+e incluso resistentes a la magia.
+[INSERT_IMAGE]: golem.png
+{END}

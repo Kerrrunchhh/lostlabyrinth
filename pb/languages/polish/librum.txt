@@ -1,0 +1,15 @@
+#General data
+[NAME]: Librum
+[VALUE]: 10
+[ICON]: 0
+
+#Begin book text
+[CHAPTER_BEGIN]: Librum Index
+Tajemnice sanktuarium. 
+Wszystko o lowcach kosci. 
+Przewodnik po truciznach. 
+Podrecznik zielarza.
+Ksiega potworow
+Zagadki
+Berlo Legend
+{END}

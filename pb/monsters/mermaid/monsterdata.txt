@@ -1,0 +1,35 @@
+#Monster Type (ANIMAL, HUMANOID, UNDEAD, PLANT, ANGEL, OTHER, DEMON, DRAGON, CONSTRUCT, GHOST)
+[MONSTER_TYPE]: HUMAN
+[MONSTER_SUBTYPE]: WATER
+[DUNGEON_LEVEL]: 6
+
+
+
+
+
+
+
+
+
+
+#Resources
+[IMAGE]: mermaid.png
+[SOUND]: screaming_woman.ogg
+
+#Statistics
+[LIFE]: 3
+[ATTACK]: 5
+[DAMAGE]: 2
+[ARMOR]: 0
+[DEFENSE]: 5
+
+#Resistances
+[FIRE_RESIST]: -100
+[COLD_RESIST]: 0
+[LIGHTNING_RESIST]: 0
+[POISON_RESIST]: 0
+[MAGIC_RESIST]: 0
+
+#Abilities
+[TRAIT_ADD]: BACKUP
+[TRAIT_ADD]: THIEVERY

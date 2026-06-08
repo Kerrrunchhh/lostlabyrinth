@@ -1,0 +1,33 @@
+#Monster Type (ANIMAL, HUMANOID, UNDEAD, PLANT, ANGEL, OTHER, DEMON, DRAGON, CONSTRUCT, GHOST)
+[MONSTER_TYPE]: HUMAN
+[DUNGEON_LEVEL]: 7
+
+
+
+
+
+
+
+
+
+
+#Resources
+[IMAGE]: humansnake.png
+
+#Statistics
+[LIFE]: 11
+[ATTACK]: 6
+[DAMAGE]: 6
+[ARMOR]: 2
+[DEFENSE]: 5
+
+#Resistances
+[FIRE_RESIST]: 0
+[COLD_RESIST]: 0
+[LIGHTNING_RESIST]: 0
+[POISON_RESIST]: 0
+[MAGIC_RESIST]: 0
+
+#Abilities
+[TRAIT_ADD]: AMBUSH
+[TRAIT_ADD]: TREASURE

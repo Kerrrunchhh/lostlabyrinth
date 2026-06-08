@@ -1,0 +1,12 @@
+file_version = 5
+name = big_dragon2
+size = 8
+author = markus
+created = 12.10.2011
+picture = fsi24.jpg
+sound = roar.ogg
+chance_multiplier = 0
+minlevel = 50
+standard_tile = 4
+message_color = 1
+staff_piece = 0

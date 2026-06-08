@@ -1,0 +1,11 @@
+file_version = 5
+name = traps_n_treasure
+size = 8
+author = markus
+created = 12.10.2011
+picture = fsi25.jpg
+sound = 
+chance_multiplier = 1
+minlevel = 1
+standard_tile = 7
+message_color = 2

@@ -1,0 +1,70 @@
+#General data
+[NAME]: Ksiega Potworow
+[VALUE]: 10
+[ICON]: 0
+
+#Begin book text
+[CHAPTER_BEGIN]: Ksiega Potworow
+Napisana przez Elevendara Thanatlasa. Podczas swoich podrozy
+zapisywalem wszystko dotyczace stworzen, kreatur i
+innych potwornosci na swojej drodze. 
+W tej ksiazce odkryje kilka sekretow, 
+ktore sam poznalem.
+{END}
+
+[CHAPTER_BEGIN]: Gobliny
+Gobliny to podtyp Humanoidow takich jak Orkowie, 
+giganty, trolle czy ogry (i ich kombinacje). Te stworzenia zyja... 
+roznie. Jedne uzbrojone po zeby, inne opieraja sie na magii czy zlodziejstwie.
+[INSERT_IMAGE]: goblin.png
+{END}
+
+
+[CHAPTER_BEGIN]: Zwierzeta
+Czasami nawet w lochach mozna napotkac zwierzeta szukajace schronienia
+czy jedzenia.
+Glebiej, w podziemiach mozna napotkach wielkie i starozytne kreatury.
+[INSERT_IMAGE]: rat.png
+{END}
+
+
+[CHAPTER_BEGIN]: Nieumarli
+Te nienormalnosci mozna napotkach w lochach, kryptach i
+tego typu miejscach pelnych smierci i rozkladu. Magicznie reanimowane przez nekromancje, 
+zmarli potrafia byc bardzo niebezpieczni. Niektorzy roznosza choroby, a sa tacy co uzywaja magii. 
+Nie posiadajac dzialajacych organow, nieumarli sa odporni na krytyczne ataki czy strach.
+[INSERT_IMAGE]: undead.png
+{END}
+
+
+[CHAPTER_BEGIN]: Rosliny
+Nawet rosliny potrafia byc zabojcze. Widzialem wiele typow winorosli, ktore odzywiaja sie przez
+chwytanie cial zwierzat i rozkladanie je w poblizu korzeni. Ogien radzi sobie z wiekszoscia roslin. 
+Rosliny sa odporne na sen czy strach.
+[INSERT_IMAGE]: grapplevines.png
+{END}
+
+[CHAPTER_BEGIN]: Anioly.
+Malo wiadomo o tych mistycznych stworzeniach. Wiedzcie tylko to, 
+ze jak sa piekne tak sa niebezpieczne.
+[INSERT_IMAGE]: angel.png
+{END}
+
+[CHAPTER_BEGIN]: Demony
+Demony, diably czy daemony - wszystkie te nazwy okreslaja stworzenia, ktory wyszly z pod ziemi
+by nas zniszczyc. Nic ich nie powstrzyma przez zadawaniem nam cierpienia.
+[INSERT_IMAGE]: demon.png
+{END}
+
+[CHAPTER_BEGIN]: Smoki
+Smoki sa legendarnymi istotami, przewaznie z cechami gadow, ktore wystepowaly juz w wielu
+legendach czy mitach. Zazwyczaj opisane sa jako posiadajace twarde luski i 
+czesto wrogo nastawieni, ale nie zawsze. Gdzie smok tam skarb!
+[INSERT_IMAGE]: dragon.png
+{END}
+
+[CHAPTER_BEGIN]: Mechaniczne istoty
+Przewaznie stworzone przy uzyciu magii. Zazwyczaj to golemy roznego gatunku. 
+Odporni na strach, trucizny, a nawet magie.
+[INSERT_IMAGE]: golem.png
+{END}

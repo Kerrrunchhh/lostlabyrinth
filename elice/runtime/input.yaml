@@ -1,0 +1,157 @@
+- fragment: keyboard
+  includes: SDL.h
+  code: |
+    static Uint8 *keystate;  /* for KeyboardPushed */
+    static int numkeys;
+    static Uint8 keyrel[SDLK_LAST];  /* for KeyboardReleased */
+
+- name: InitKeyboard
+  return: i
+  code: |
+    keystate = SDL_GetKeyState(&numkeys);
+    return 1;
+
+- name: ExamineKeyboard
+  fragments: [keyboard]
+  includes: SDL.h
+  code: |
+    SDL_Event event;
+
+    /* KeyboardReleased needs to report whether a key has actually gone
+     * from pressed to released since the last poll. Unlike KeyboardPushed,
+     * this cannot be done via the implicitly updated keystate array. */
+    memset(keyrel, 0, SDLK_LAST);
+    while (SDL_PollEvent(&event)) {
+        if (event.type == SDL_KEYUP) {
+            SDLKey sym = event.key.keysym.sym;
+            if (sym >= 0 && sym < SDLK_LAST) {
+                keyrel[sym] = 1;
+            }
+            break;
+        }
+    }
+
+- name: KeyboardPushed
+  params: [i]
+  return: i
+  fragments: [keyboard]
+  includes: SDL.h
+  code: |
+    if (p1 >= numkeys)
+      return 0;
+    if (p1 < 0)
+      return 0;
+    return keystate[p1] != 0;
+
+- name: KeyboardReleased
+  params: [i]
+  return: i
+  fragments: [keyboard]
+  includes: SDL.h
+  code: |
+    if (p1 >= numkeys)
+      return 0;
+    if (p1 < 0)
+      return 0;
+    return keyrel[p1] != 0;
+
+- fragment: joystick
+  code: |
+    static SDL_Joystick *joystick;
+
+- name: InitJoystick
+  return: i
+  includes: SDL.h
+  fragments: [joystick]
+  code: |
+    if (SDL_InitSubSystem(SDL_INIT_JOYSTICK) != 0)
+        return 0;
+    if (SDL_NumJoysticks() == 0)
+        return 0;
+    joystick = SDL_JoystickOpen(0);
+    if (!joystick)
+        return 0;
+    return 1;
+
+- name: ExamineJoystick
+  includes: SDL.h
+  code: SDL_JoystickUpdate();
+
+- name: JoystickAxisX
+  return: i
+  includes: SDL.h
+  fragments: [joystick]
+  code: |
+    int x = SDL_JoystickGetAxis(joystick, 0);
+    if (x < -100) return -1;
+    if (x > 100) return 1;
+    return 0;
+
+- name: JoystickAxisY
+  return: i
+  fragments: [joystick]
+  includes: SDL.h
+  code: |
+    int y = SDL_JoystickGetAxis(joystick, 1);
+    if (y < -100) return -1;
+    if (y > 100) return 1;
+    return 0;
+
+- name: JoystickButton
+  params: [i]
+  return: i
+  fragments: [joystick]
+  includes: SDL.h
+  code: return SDL_JoystickGetButton(joystick, p1-1);
+
+- fragment: mouse
+  code: |
+    static Uint8 mousebuttons;
+    static int mousex;
+    static int mousey;
+
+- name: InitMouse
+  return: i
+  code: return 1;
+
+- name: ExamineMouse
+  return: i
+  includes: SDL.h
+  fragments: [mouse]
+  code: |
+    SDL_PumpEvents();
+    mousebuttons = SDL_GetMouseState(&mousex, &mousey);
+    return 1;
+
+- name: MouseX
+  return: i
+  fragments: [mouse]
+  code: return mousex;
+
+- name: MouseY
+  return: i
+  fragments: [mouse]
+  code: return mousey;
+
+- name: MouseButton
+  params: [i]
+  return: i
+  fragments: [mouse]
+  includes: SDL.h
+  code: |
+    if (p1 == 1)
+        return (mousebuttons & SDL_BUTTON(SDL_BUTTON_LEFT)) != 0;
+    if (p1 == 2)
+        return (mousebuttons & SDL_BUTTON(SDL_BUTTON_RIGHT)) != 0;
+
+- name: ReleaseMouse
+  params: [i]
+  return: i
+  includes: SDL.h
+  code: |
+    SDL_WM_GrabInput(p1 ? SDL_GRAB_OFF : SDL_GRAB_ON);
+
+- name: MouseLocate
+  params: [i, i]
+  includes: SDL.h
+  code: SDL_WarpMouse(p1, p2);

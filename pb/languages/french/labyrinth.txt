@@ -1,0 +1,55 @@
+#General data
+[NAME]: L'Histoire du Labyrinthe
+[VALUE]: 50
+[ICON]: 0
+
+#Begin book text
+[CHAPTER_BEGIN]: Prologue
+Le Labyrinthe est plus qu'un donjon. Ce fut le couronnement final du
+nécromancien Mythrax. A l'aide du Bâton de la Dernière Alliance, il ramena
+à la vie les vieilles pierres, les façonna avec son esprit pour bâtir la
+plus impénétrable des forteresses jamais construites.
+
+{NEXT_PAGE}
+
+Puis Mythrax disparut. Pendant des années, les pièges et sorts protégèrent
+le Labyrinthe comme Mythrax l'avait décidé. Lorsqu'ils cessèrent de
+fonctionner, la vie sauvage et les bandits trouvèrent un paradis dans
+les niveaux les plus hauts tandis que les créatures des profondeurs,
+depuis trop longtemps enfermées, retrouvèrent leur liberté.
+
+[INSERT_IMAGE]: goblin.png
+
+{NEXT_PAGE}
+
+Récemment, le Prince d'Ulther retrouva un ancien parchemin. Ce dernier
+suggère que le Bâton de la Dernière Alliance a été brisé lors de la
+construction du Labyrinthe, et que ses pièces sont toujours à l'intérieur.
+Dès lors, des vagues de héros vont braver le Labyrinthe à la recherche du
+bâton et des trésors qui y sont enfouis.
+
+{NEXT_PAGE}
+
+Combien seront de retour ?
+
+[INSERT_IMAGE]: knight.png
+
+{END}
+
+[CHAPTER_BEGIN]: Actualités
+Vous êtes un de ces courageux aventuriers en route pour le Labyrinthe.
+Heureusement vos compétences et votre équipement sont assez bons pour
+survivre au donjon. Il y a des monstres féroces, des pièges dangereux et
+beaucoup d'or ; vous aurez besoin de Lumière, de Nourriture et d'Eau.
+Bonne chance !
+{END}
+
+[CHAPTER_BEGIN]: Survivre
+Le donjon peut se terminer soit en trouvant les 9 pièces du Bâton de la Dernière
+Alliance ou en atteignant le niveau 150. Chaque morceau est caché dans une salle
+du donjon, un tous les 10 niveaux. Parfois gardé par des monstres impressionnants.
+
+[INSERT_IMAGE]: goldbag.png
+
+{END}
+

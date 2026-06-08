@@ -1,0 +1,6 @@
+#! /bin/sh
+set -e
+
+rmdir "/usr/local/share/elice/extra-modules" 2>/dev/null || true
+rmdir "/usr/local/share/elice/modules" 2>/dev/null || true
+rmdir "/usr/local/share/elice" 2>/dev/null || true

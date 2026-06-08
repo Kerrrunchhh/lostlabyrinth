@@ -1,0 +1,12 @@
+file_version = 5
+name = orc_village
+size = 8
+author = Foxie
+created = 13.10.2011
+picture = fsi17.jpg
+sound = 
+chance_multiplier = 1
+minlevel = 1
+standard_tile = 4
+message_color = 0
+staff_piece = 0

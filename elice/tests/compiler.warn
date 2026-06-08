@@ -1,0 +1,2 @@
+../tests/compiler.pb:8: Implicitly declaring variable y
+../tests/compiler.pb:20: Implicitly declaring shared variable a

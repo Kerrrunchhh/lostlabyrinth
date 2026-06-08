@@ -1,0 +1,414 @@
+- fragment: screen
+  includes: SDL.h
+  code: |
+    static SDL_Surface *screen;
+
+- name: ScreenOutput
+  return: i
+  code: return 1;  /* cheat -- all output to main screen */
+
+- name: OpenScreen
+  return: i
+  params: [i, i, i, s]
+  includes: SDL.h
+  fragments: [screen]
+  code: |
+    uint32_t flags = SDL_HWSURFACE | SDL_DOUBLEBUF | SDL_FULLSCREEN;
+    if (!SDL_WasInit(SDL_INIT_VIDEO)) {
+        SDL_InitSubSystem(SDL_INIT_VIDEO);
+    }
+    screen = SDL_SetVideoMode(p1, p2, p3, flags);
+    if (!screen)
+        return 0;
+    SDL_WM_SetCaption(p4.c_str(), "");
+    SDL_ShowCursor(SDL_DISABLE);
+    return 1;
+
+- name: CloseScreen
+  includes: SDL.h
+  fragments: [screen]
+  code: |
+    SDL_QuitSubSystem(SDL_INIT_VIDEO);
+    screen = 0;
+
+- name: OpenWindowedScreen
+  return: i
+  params: [i, i, i, i, i, i, i, i]
+  fragments: [screen]
+  includes: SDL.h
+  code: |
+    uint32_t flags = SDL_HWSURFACE | SDL_DOUBLEBUF;
+    if (p6) {
+        flags |= SDL_RESIZABLE;
+    }
+    if (!SDL_WasInit(SDL_INIT_VIDEO)) {
+        SDL_InitSubSystem(SDL_INIT_VIDEO);
+    }
+    screen = SDL_SetVideoMode(p4, p5, 0, flags);
+    if (!screen)
+        return 0;
+    SDL_ShowCursor(SDL_DISABLE);
+    /* SDL_WM_GrabInput(SDL_GRAB_ON);    too annoying while debugging */
+    return 1;
+
+- name: StartDrawing
+  params: [i]
+  code: ;  /* cheat -- all output to main screen */
+
+- name: StopDrawing
+  code: ;  /* cheat -- all output to main screen */
+
+- fragment: framerate
+  code: static int framerate = 60;
+
+- name: SetFrameRate
+  params: [i]
+  fragments: [framerate]
+  code: framerate = p1;
+
+- name: FlipBuffers
+  params: [i]
+  defaults: [1]
+  fragments: [framerate, screen]
+  includes: [SDL.h, sys/time.h, time.h]
+  code: |
+    static struct timeval lastflip;
+    struct timeval now;
+    long elapsed;
+    if (!screen)
+        return;
+    gettimeofday(&now, 0);
+    /* Convert new.tv_sec - lastflip.tv_sec to 0 or 1 to avoid overflow
+     * in elapsed microseconds. */
+    elapsed = now.tv_usec - lastflip.tv_usec
+            + !!(now.tv_sec - lastflip.tv_sec) * 1000000;
+    if (elapsed < 1000000 / framerate)
+        usleep(1000000 / framerate - elapsed);
+    SDL_Flip(screen);
+    gettimeofday(&lastflip, 0);
+
+- name: DrawingMode
+  params: [i]
+  code: ;  /* cheat -- always draw in mode 1 */
+
+- name: ClearScreen
+  params: [i]
+  includes: SDL.h
+  fragments: [screen]
+  code: |
+    int r, g, b;
+    uint32_t color;
+    if (!screen)
+        return;
+    r = (p1 >> 16) & 0xff;
+    g = (p1 >> 8) & 0xff;
+    b = p1 & 0xff;
+    color = SDL_MapRGB(screen->format, r, g, b);
+    SDL_FillRect(screen, 0, color);
+
+- fragment: frontcolor
+  includes: SDL.h
+  code: |
+    static SDL_Color frontcolor;
+
+- name: RGB
+  params: [b, b, b]
+  return: i
+  code: return ((uint8_t) p1 << 16) | ((uint8_t) p2 << 8) | (uint8_t) p3;
+
+- name: FrontColor
+  params: [i]
+  fragments: [frontcolor]
+  code: |
+    frontcolor.r = (p1 >> 16) & 0xff;
+    frontcolor.g = (p1 >> 8) & 0xff;;
+    frontcolor.b = p1 & 0xff;
+
+- name: InitSprite
+  return: i
+  includes: SDL.h
+  code: return SDL_Init(SDL_INIT_VIDEO) == 0;
+
+- fragment: spritemap
+  includes: [map, SDL.h]
+  code: |
+    struct spriteinfo {
+        SDL_Surface *surface;
+        SDL_Rect clip;
+        spriteinfo() : surface(0) {}
+        ~spriteinfo() {
+            if (surface)
+                SDL_FreeSurface(surface);
+        }
+    };
+    static std::map<intptr_t, spriteinfo> spritemap;
+    static intptr_t spritemap_last_dynamic;
+
+- name: IsSprite
+  return: i
+  params: [i]
+  fragments: [spritemap]
+  code: return spritemap.count(p1) > 0;
+
+- name: FreeSprite
+  params: [i]
+  fragments: [spritemap]
+  includes: SDL.h
+  code: |
+    spritemap.erase(p1);
+
+- name: CopySprite
+  params: [i, i]
+  return: i
+  fragments: [spritemap]
+  includes: SDL.h
+  code: |
+    if (spritemap.count(p1) == 0)
+        return 0;
+    if (p2 < 0)
+        p2 = --spritemap_last_dynamic;
+    if (p2 == p1)
+        return (p2 < 0) ? p2 : 1;
+    spritemap.erase(p2);
+    SDL_Surface *src = spritemap[p1].surface;
+    SDL_Surface *surface = SDL_CreateRGBSurface(SDL_HWSURFACE,
+        src->w, src->h, src->format->BitsPerPixel, src->format->Rmask,
+        src->format->Gmask, src->format->Bmask, src->format->Amask);
+    if (!surface)
+        return 0;
+    SDL_BlitSurface(src, NULL, surface, NULL);
+    spritemap[p2].surface = surface;
+    SDLRect clip = { 0, 0, src->w, src->h };
+    spritemap[p2].clip = clip;
+    return (p2 < 0) ? p2 : 1;
+
+- name: LoadSprite
+  return: i
+  params: [i, s]
+
+- name: CatchSprite
+  params: [i, i]
+  return: i
+  fragments: [spritemap]
+  includes: [SDL.h, SDL_image.h]
+  code: |
+    if (p1 < 0)
+        p1 = --spritemap_last_dynamic;
+    spritemap.erase(p1);
+    /* Cheat: ignore p2, assume that the source is the current packfile */
+    if (!packfile)
+        return 0;
+    SDL_Surface *surf = IMG_Load_RW(SDL_RWFromMem(packfile, packfilesize), 1);
+    delete[] packfile;
+    packfile = 0;
+    packfilesize = 0;
+    if (!surf)
+        return 0;
+    spritemap[p1].surface = surf;
+    SDL_Rect clip = { 0, 0, surf->w, surf->h };
+    spritemap[p1].clip = clip;
+    return (p1 < 0) ? p1 : 1;
+
+- name: CreateSprite
+  return: i
+  params: [i, i, i]
+  fragments: [spritemap, screen]
+  includes: SDL.h
+  code: |
+    uint32_t color;
+    if (p1 < 0)
+        p1 = --spritemap_last_dynamic;
+    spritemap.erase(p1);
+    SDL_Surface *surface = SDL_CreateRGBSurface(SDL_HWSURFACE,
+        p2, p3, screen->format->BitsPerPixel, screen->format->Rmask,
+        screen->format->Gmask, screen->format->Bmask, screen->format->Amask);
+    if (!surface)
+        return 0;
+    color = SDL_MapRGB(surface->format, 0, 0, 0);
+    SDL_FillRect(surface, 0, color);
+    spritemap[p1].surface = surface;
+    SDL_Rect clip = { 0, 0, p2, p3 };
+    spritemap[p1].clip = clip;
+    return (p1 < 0) ? p1 : 1;
+
+- name: ClipSprite
+  params: [i, i, i, i, i]
+  fragments: [spritemap]
+  code: |
+    if (spritemap.count(p1) == 0)
+        return;
+    SDL_Rect clip = { p2, p3, p4, p5 };
+    spritemap[p1].clip = clip;
+
+- name: DisplaySprite
+  params: [i, i, i]
+  fragments: [spritemap, screen]
+  includes: SDL.h
+  code: |
+    if (spritemap.count(p1) == 0)
+        return;
+    SDL_Rect dstrect = { p2, p3, 0, 0 };
+    SDL_Surface *surface = spritemap[p1].surface;
+    SDL_SetColorKey(surface, 0, 0);
+    SDL_SetAlpha(surface, 0, 0);
+    SDL_BlitSurface(surface, &spritemap[p1].clip, screen, &dstrect);
+
+- name: DisplayTransparentSprite
+  params: [i, i, i]
+  fragments: [spritemap]
+  includes: SDL.h
+  code: |
+    if (spritemap.count(p1) == 0)
+        return;
+    SDL_Rect dstrect = { p2, p3, 0, 0 };
+    SDL_Surface *surface = spritemap[p1].surface;
+    uint32_t color = SDL_MapRGB(surface->format, 0, 0, 0);
+    SDL_SetColorKey(surface, SDL_SRCCOLORKEY, color);
+    SDL_SetAlpha(surface, 0, 0);
+    SDL_BlitSurface(surface, &spritemap[p1].clip, screen, &dstrect);
+
+- name: DisplayTranslucentSprite
+  params: [i, i, i, i]
+  fragments: [spritemap]
+  includes: SDL.h
+  code: |
+    if (spritemap.count(p1) == 0)
+        return;
+    SDL_Rect dstrect = { p2, p3, 0, 0 };
+    SDL_Surface *surface = spritemap[p1].surface;
+    uint32_t color = SDL_MapRGB(surface->format, 0, 0, 0);
+    SDL_SetColorKey(surface, SDL_SRCCOLORKEY, color);
+    SDL_SetAlpha(surface, SDL_SRCALPHA, p4);
+    SDL_BlitSurface(surface, &spritemap[p1].clip, screen, &dstrect);
+
+- name: Box
+  params: [i, i, i, i, i]
+  defaults: [-1]
+  includes: SDL.h
+  fragments: [screen]
+  code: |
+    SDL_Rect dstrect = { p1, p2, p3, p4 };
+    Uint32 color;
+    if (p5 < 0) {
+      color = SDL_MapRGB(screen->format, frontcolor.r, frontcolor.g, frontcolor.b);
+    } else {
+      color = SDL_MapRGB(screen->format, (p5 >> 16) && 0xff, (p5 >> 8) && 0xff, p5 && 0xff);
+    }
+    SDL_FillRect(screen, &dstrect, color);
+
+- fragment: linedraw
+  includes: [SDL.h, math.h]
+  fragments: [screen]
+  file: linedraw.c
+
+- name: Line
+  params: [i, i, i, i, i]
+  defaults: [-1]
+  fragments: [linedraw]
+  code: |
+    Uint32 color;
+    if (p5 < 0) {
+      color = SDL_MapRGB(screen->format, frontcolor.r, frontcolor.g, frontcolor.b);
+    } else {
+      color = SDL_MapRGB(screen->format, (p5 >> 16) && 0xff, (p5 >> 8) && 0xff, p5 && 0xff);
+    }
+    linedraw(p1, p2, p3, p4, color);
+
+- name: LineXY
+  params: [i, i, i, i]
+  fragments: [linedraw]
+  code: linedraw(p1, p2, p3 - p1, p4 - p2, -1);
+
+- name: Circle
+  params: [i, i, i, i]
+  defaults: [-1]
+  fragments: [linedraw]
+  code: |
+    Uint32 color;
+    if (p4 < 0) {
+      color = SDL_MapRGB(screen->format, frontcolor.r, frontcolor.g, frontcolor.b);
+    } else {
+      color = SDL_MapRGB(screen->format, (p4 >> 16) && 0xff, (p4 >> 8) && 0xff, p4 && 0xff);
+    }
+    circledraw(p1, p2, p3, color);
+
+- fragment: basicfont
+  file: font.c
+
+- fragment: ttf
+  includes: SDL_ttf.h
+  initialize: init_text();
+  fragments: basicfont
+  code: |
+    static TTF_Font *font;
+    static void init_text() {
+        SDL_RWops *fontrw = SDL_RWFromMem((void *)fontbits, sizeof(fontbits));
+        if (!TTF_WasInit()) {
+            TTF_Init();
+            font = TTF_OpenFontRW(fontrw, 0, 12);
+        }
+    }
+    
+- name: DrawText
+  params: [i, i, s, i, i]
+  defaults: [-1, 0]
+  return: i
+  includes: SDL_ttf.h
+  fragments: [ttf, screen]
+  code: |
+    SDL_Rect textpos;
+    SDL_Surface *textsurf;
+    int w;
+    textpos.x = p1;
+    textpos.y = p2;
+    if (!screen)
+        return textpos.x;
+    /* background color is in p5, but it's not actually supported yet. */
+    if (p4 < 0) {
+        textsurf = TTF_RenderText_Blended(font, p3.c_str(), frontcolor);
+    } else {
+        SDL_Color color;
+        color.r = (p4 >> 16) & 0xff;
+        color.g = (p4 >> 8) & 0xff;
+        color.b = p4 & 0xff;
+        textsurf = TTF_RenderText_Blended(font, p3.c_str(), color);
+    }
+    if (!textsurf)
+        return textpos.x;
+    SDL_BlitSurface(textsurf, NULL, screen, &textpos);
+    w = textsurf->w;
+    SDL_FreeSurface(textsurf);  /* cache this? */
+    return textpos.x + w;
+
+- name: TextWidth
+  params: [s]
+  return: i
+  includes: SDL_ttf.h
+  fragments: [ttf, screen]
+  code: |
+    int w = 0;
+    TTF_SizeText(font, p1.c_str(), &w, 0);
+    return w;
+
+- name: TextHeight
+  params: [s]
+  return: i
+  includes: SDL_ttf.h
+  fragments: [ttf, screen]
+  code: |
+    int h = 0;
+    TTF_SizeText(font, p1.c_str(), 0, &h);
+    return h;
+
+- name: SDL_WM_SetCaption_
+  params: [s, s]
+  includes: SDL.h
+  code: SDL_WM_SetCaption(p1.c_str(), p2.c_str());
+
+- name: UseJPEGImageDecoder
+  return: i
+  code: return 1;
+
+- name: UsePNGImageDecoder
+  return: i
+  code: return 1;

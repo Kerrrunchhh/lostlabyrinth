@@ -1,0 +1,85 @@
+- name: InitSound
+  return: i
+  includes: SDL.h
+  code: |
+    SDL_InitSubSystem(SDL_INIT_AUDIO);
+    Mix_OpenAudio(44100, AUDIO_S16SYS, 2, 4096);
+
+- fragment: soundmap
+  includes: [map, SDL_mixer.h]
+  code: |
+    static std::map<intptr_t, Mix_Chunk *> soundmap;
+    static intptr_t soundmap_last_dynamic;
+
+- name: PlaySound
+  params: [i]
+  fragments: [soundmap]
+  includes: SDL_mixer.h
+  code: |
+    if (soundmap.count(p1) == 0)
+        return;
+    Mix_PlayChannel(-1, soundmap[p1], 0);
+
+- name: CatchSound
+  params: [i, i]
+  return: i
+  fragments: [packfile, soundmap]
+  includes: SDL_mixer.h
+  code: |
+    if (p1 < 0)
+        p1 = --soundmap_last_dynamic;
+    if (soundmap.count(p1) > 0) {
+        Mix_FreeChunk(soundmap[p1]);
+        soundmap.erase(p1);
+    }
+    SDL_RWops *rw = SDL_RWFromMem(packfile, packfilesize);
+    if (!rw)
+        return 0;
+    Mix_Chunk *chunk = Mix_LoadWAV_RW(rw, 0);
+    SDL_RWclose(rw);
+    if (!chunk)
+        return 0;
+    soundmap[p1] = chunk;
+    delete[] packfile;
+    packfile = 0;
+    packfilesize = 0;
+    return (p1 < 0) ? p1 : 1;
+
+- fragment: modmap
+  includes: [map, SDL_mixer.h]
+  code: |
+    static std::map<intptr_t, Mix_Music *> modmap;
+    static intptr_t modmap_last_dynamic;
+
+- name: LoadModule
+  params: [i, s]
+  return: i
+  includes: SDL_mixer.h
+  fragments: [modmap]
+  code: |
+    if (p1 < 0)
+        p1 = --modmap_last_dynamic;
+    if (modmap.count(p1) > 0) {
+        Mix_FreeMusic(modmap[p1]);
+        modmap.erase(p1);
+    }
+    Mix_Music *music = Mix_LoadMUS(p2.c_str());
+    if (!music)
+        return 0;
+    modmap[p1] = music;
+    return (p1 < 0) ? p1 : 1;
+
+- name: PlayModule
+  params: [i]
+  includes: SDL_mixer.h
+  fragments: [modmap]
+  code: |
+    if (modmap.count(p1) == 0)
+        return;
+    Mix_PlayMusic(modmap[p1], -1);
+
+- name: StopModule
+  params: [i]
+  includes: SDL_mixer.h
+  code: |
+    Mix_HaltMusic();

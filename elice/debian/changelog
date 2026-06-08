@@ -1,0 +1,56 @@
+elice (1.7-1) unstable; urgency=low
+
+  * New upstream version 
+
+ -- Richard Braakman <eligo@clueonic.net>  Tue, 04 May 2010 12:29:13 +0300
+
+elice (1.6-1) unstable; urgency=low
+
+  * New upstream version
+
+ -- Richard Braakman <eligo@clueonic.net>  Thu, 15 Apr 2010 10:37:25 +0300
+
+elice (1.5-1) unstable; urgency=low
+
+  * New upstream version
+  * Adds support for runtime library modules (does not work yet)
+  * debian/postinst, debian/prerm: manage module directories in /usr/local
+  * debian/control: update Standards-Version
+  * debian/control: add ${misc:Depends} dependency for debhelper's use
+
+ -- Richard Braakman <eligo@clueonic.net>  Sat, 10 Apr 2010 15:24:52 +0300
+
+elice (1.4-1) unstable; urgency=low
+
+  * New upstream version
+  * Bugfixes in language support
+  * debian/control: added racc and ruby to Build-Depends
+
+ -- Richard Braakman <eligo@clueonic.net>  Tue, 16 Mar 2010 20:38:31 +0200
+
+elice (1.3-1) unstable; urgency=low
+
+  * New upstream version
+  * First SourceForge release
+
+ -- Richard Braakman <eligo@clueonic.net>  Sat, 13 Mar 2010 02:54:00 +0200
+
+elice (1.2-1) unstable; urgency=low
+
+  * New upstream version
+  * More warnings, and command-line warning options. Use -Wall to get them all.
+
+ -- Richard Braakman <eligo@clueonic.net>  Tue, 01 Dec 2009 11:14:13 +0200
+
+elice (1.1-1) unstable; urgency=low
+
+  * Support for arrays and lists of pointers
+  * Support for multilevel Break statement
+
+ -- Richard Braakman <eligo@clueonic.net>  Sun, 29 Nov 2009 02:53:43 +0200
+
+elice (1.0-1) unstable; urgency=low
+
+  * First official Debian packaging
+
+ -- Richard Braakman <eligo@clueonic.net>  Thu, 26 Nov 2009 20:22:10 +0200

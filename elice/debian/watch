@@ -1,0 +1,4 @@
+# file format version number
+version=3
+
+http://clueonic.org/elice/archive/elice-([\d\.]+).tar.gz

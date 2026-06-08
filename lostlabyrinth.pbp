@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<project xmlns="http://www.purebasic.com/namespace" version="1.0" creator="PureBasic 6.30 (Linux - x64)">
+  <section name="config">
+    <options closefiles="1" openmode="0" name="Lost Labyrinth"/>
+  </section>
+  <section name="data">
+    <explorer view="pb/levelgeneration/" pattern="0"/>
+    <log show="1"/>
+    <lastopen date="2026-06-08 09:47" user="markus" host="markus-ThinkPad-E14-Gen-2"/>
+  </section>
+  <section name="files">
+    <file name="pb/constants.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="1" sortindex="1" panelstate="+-"/>
+    </file>
+    <file name="pb/laby.pb">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="1" sortindex="2" panelstate="+-"/>
+    </file>
+    <file name="pb/structures.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="1" sortindex="3" panelstate="+-"/>
+    </file>
+    <file name="pb/testswitches.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="1" sortindex="4" panelstate="+-"/>
+    </file>
+    <file name="pb/autoupdate.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="1" sortindex="5" panelstate="+-"/>
+    </file>
+    <file name="pb/procs_graphics.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="1" sortindex="6" panelstate="+-"/>
+    </file>
+    <file name="pb/load_graphics.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="1" sortindex="7" panelstate="+-"/>
+    </file>
+    <file name="pb/load_graphics_file.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="1" sortindex="8" panelstate="+-"/>
+    </file>
+    <file name="pb/attributes.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/input.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/inventory.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/itemtest.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/load_monsters.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/options.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/activate_skills.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/advance.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/after_turn.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/astar.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/book.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/button_actions.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/buttons.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/check_spells.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/checksum.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/cinfo.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/combat.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/conversation.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/credits.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/death.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/error_handler.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/event_screen.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/gain_experience.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/gambling.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/help.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/highscore.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/highscore_upload.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/init_creatures.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/init_curses.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/init_fields.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/init_items.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/init_messages.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/init_skills.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/init_spells.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/levelgeneration/archpielgo.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+--"/>
+    </file>
+    <file name="pb/levelgeneration/caves.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+--"/>
+    </file>
+    <file name="pb/levelgeneration/desert.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+--"/>
+    </file>
+    <file name="pb/levelgeneration/dungeon.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+--"/>
+    </file>
+    <file name="pb/levelgeneration/labyrinth.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+--"/>
+    </file>
+    <file name="pb/levelgeneration/town.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+--"/>
+    </file>
+    <file name="pb/levelgeneration/worldmap.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+--"/>
+    </file>
+    <file name="pb/levels.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/load_sounds.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/log.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/los.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/magic.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/mainscreen.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/map.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/monster_random.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/monsterlore.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/movement.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/old_messages.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/other_procs.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/people.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/pick_inventory.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/players.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/playing_piece.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/quickbar.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/random_treasure.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/ranged_combat.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/roomeditor.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/rooms.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/save_games.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/skills.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/special_field.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/the_end.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/tiles.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/title.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/trader.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/traps.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/trigger.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/tutorial.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+    <file name="pb/variables.pbi">
+      <config load="0" scan="1" panel="1" warn="0" lastopen="0" sortindex="999" panelstate="+-"/>
+    </file>
+  </section>
+  <section name="targets">
+    <target name="Normal Version" enabled="1" default="0">
+      <inputfile value="pb\laby.pb"/>
+      <outputfile value="..\..\Desktop\laby.exe"/>
+      <compiler version="PureBasic 6.30 (Linux - x64)"/>
+      <executable value="../../Desktop/neu_sound/laby.exe"/>
+      <options unicode="1" xpskin="1" onerror="1" debug="1" optimizer="0"/>
+      <purifier enable="1"/>
+      <temporaryexe value="source"/>
+      <icon enable="1">pb\laby.ico</icon>
+      <format exe="default" cpu="1"/>
+      <warnings custom="1" type="display"/>
+      <constants>
+        <constant value="#EXTENDED_VERSION = 0" enable="1"/>
+      </constants>
+    </target>
+    <target name="Extended Version" enabled="1" default="1">
+      <inputfile value="pb\laby.pb"/>
+      <outputfile value="..\..\Desktop\laby_extended.exe"/>
+      <compiler version="PureBasic 6.30 - C Backend (Linux - x64)"/>
+      <executable value="../../Desktop/neu_sound/laby_extended.exe"/>
+      <options unicode="1" xpskin="1" onerror="1" debug="1" optimizer="0"/>
+      <icon enable="1">pb\laby-extended.ico</icon>
+      <format exe="default" cpu="1"/>
+      <constants>
+        <constant value="#EXTENDED_VERSION = 1" enable="1"/>
+      </constants>
+    </target>
+    <target name="extended checksumOnly" enabled="1" default="0">
+      <inputfile value="pb\laby.pb"/>
+      <outputfile value="..\..\Desktop\labychecksum.exe"/>
+      <options unicode="1" xpskin="1" onerror="1" optimizer="0"/>
+      <format exe="console" cpu="0"/>
+      <constants>
+        <constant value="#EXTENDED_VERSION = 1" enable="1"/>
+        <constant value="#ONLY_CHECKSUM = 1" enable="1"/>
+      </constants>
+    </target>
+  </section>
+</project>

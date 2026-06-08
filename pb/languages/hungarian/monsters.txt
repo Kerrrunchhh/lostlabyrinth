@@ -1,0 +1,80 @@
+#General data
+[NAME]: Szörnyek könyve
+[VALUE]: 10
+[ICON]: 0
+
+#Begin book text
+[CHAPTER_BEGIN]: Könyv a szörnyetegekröl
+Írta: Elevendar Thantlas. Utazásaim során feljegyzéseket készítettem
+azon teremtményekröl, szörnyekröl és gonosz lényekröl, amelyekkel
+találkoztam. Ebben a könyvben felfedek róluk néhány titkot, amelyet 
+megismertem.
+{END}
+
+[CHAPTER_BEGIN]: Goblinok
+A goblinok egy humanoid alcsoportba tartoznak, és magába foglalja az 
+ork, óriás és ogre típusokat (és azok valamennyi alfaját). Ezek a szörnyek 
+különbözö módon jelenhetnek meg, van amely teljesen fel van vértezve, míg 
+mások varázslatokkal vagy más eszközökkel trökköznek.
+[INSERT_IMAGE]: goblin.png
+{END}
+
+
+[CHAPTER_BEGIN]: Állatok
+A labirintusba kerülö állatok általában élelmiszert vagy búvóhelyet keresve 
+kerülnek be. Gyakran agresszívan viselkednek és védik a saját területüket.
+A föld középpontja felé haladva, a mélyben már hatalmas és ösi lényekkel 
+találkozhat az, aki oda bemerészkedik.
+[INSERT_IMAGE]: rat.png
+{END}
+
+
+[CHAPTER_BEGIN]: Élöholtak
+Ezek a rendellenességek kripták és cellák közelében mászkálnak vagy a halál 
+közeledtét érezve gyülekeznek. A lények a nekromácia varázslatai által 
+kerülnek mozgatásra és némelyik igen veszélyes tud lenni. Az élöholtak 
+betegségeket és fertözéseket terjeszthetnek, van amelyik varázsolni is képes. 
+Mivel nincsennek élö szerveik ezek a lények immunisak a kritikus sebzéssel 
+szemben és nem félemlíthetöek meg.
+[INSERT_IMAGE]: undead.png
+{END}
+
+
+[CHAPTER_BEGIN]: Növények
+Még a növények is halálosak lehetnek. a különbözö formájú futónövények gyakran 
+úgy tesznek szert tápanyagra, hogy állatokat vagy az óvatlanokat megragadják 
+és elbomlasztják a gyökereik közelében. A legtöbb növényt a tüz hatékonyan 
+pusztítja. Mivel nincs moráljuk immunisak a félelemmel és altatással szemben.
+[INSERT_IMAGE]: grapplevines.png
+{END}
+
+[CHAPTER_BEGIN]: Angyalok
+Ezekröl a misztikus és mennyei lényekröl nem sok ismeret áll rendelkezésre. De 
+tudnod kell, hogy olyan halálosak, mint amilyen szépek.
+[INSERT_IMAGE]: angel.png
+{END}
+
+[CHAPTER_BEGIN]: Démonok
+Démon vagy ördög - ezek a nevek mind a pokol szülötteinek neve, amely romlásba 
+taszít bennünket. Eredetileg az alacsonyabb rétegekröl származnak, ám ezeket a 
+lényeket semmi sem állítja meg, hogy fájdalmat okozzanak a halandóknak és 
+elpuszítsák világunkat. 
+[INSERT_IMAGE]: demon.png
+{END}
+
+[CHAPTER_BEGIN]: Sárkányok
+A sárkányok legendás lények, amelyek valamilyen hüllö- vagy ragadozó 
+jellemzöivel bír és ez szerepel a legtöbb kultúra mítoszaiban. Általában úgy 
+jellemzik öket, hogy kemény vagy páncélos börük van és úgy rosszindulatúaknak
+ábrázolják öket, bár vannak kivételek. Ahol sárkányok vannak, ott kincsnek is 
+lennie kell!
+[INSERT_IMAGE]: dragon.png
+{END}
+
+[CHAPTER_BEGIN]: Építmények
+Az építmények általában mágia útján létrehozott természetellenes eredetü 
+lények. Az építmények közé tartoznak a különbözö anyagokból készített gólemek.
+Az építmények gyakran immunisak a félelemre, a mérgezésre és a kritikus 
+találatokra, de még a varázslatokkal szemben is ellenállóak lehetnek.
+[INSERT_IMAGE]: golem.png
+{END}

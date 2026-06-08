@@ -1,0 +1,38 @@
+#General data
+[NAME]: Historia Labyrintu
+[VALUE]: 50
+[ICON]: 0
+
+#Begin book text
+[CHAPTER_BEGIN]: Poczatek
+Labitynt by³ czyms wiecej. Byl ukoronowaniem wysilkow nekromanty Mythraxa, ktory dzierzyl Berlo Ostatniego Paktu, by przywrocic zycie skalom i przeobrazic je w najpotezniejsza fortece jaka kiedykolwiek zbudowano.
+
+{NEXT_PAGE}
+
+Potem Mythrax znikl. Przez lata pulapki i czary pracowaly tak jak zyczyl tego sobie nekromanta. Gdy przestaly dzialac, dzika przyroda i bandyci znalezli schronienie na gornych poziomach labiryntu, nawet dlugo uwiezone potwory, ktore uciekly z glebin."
+
+[INSERT_IMAGE]: goblin.png
+
+{NEXT_PAGE}
+
+Niedawno Ksiaze krainy Ulther odzyskal starozytny zwoj sugerujacy, ze Berlo Ostatniego Paktu zostalo uszkodzone podczas tworzenia sie Labiryntu, a jego czesci znajduja sie w srodku. Juz niedlugo horda poszukiwaczy przygod wejdzie do Labiryntu, by odnalezc czesci Berla, a takze ukryte w glebinach skarby.
+
+{NEXT_PAGE}
+
+Ilu powroci?
+
+[INSERT_IMAGE]: knight.png
+
+{END}
+
+[CHAPTER_BEGIN]: Obecne wydazenia
+Jestes jednym z tych odwaznych bohaterow podrozujacych do Zaginionego Labiryntu. Masz nadzieje, ze zdobyte umiejetnosci i sprzet pozwola Ci przetwac. Sa tam niebezpieczne potwory, pulapki i duzo zlota. Bedziesz potrzebowal swiatla, wody i jedzenia. Powodzenia!"
+{END}
+
+[CHAPTER_BEGIN]: Przezycie
+Gre mozna ukonczyc przez odzyskanie 9 czesci Berla Ostatniego Paktu, lub zdobycie 150 poziomu. Kazda czesc znajduje sie w innej czesci labiryntu. Jedna na 10 poziomow. Czasami sa strzezone przez wielkie potwory.
+
+[INSERT_IMAGE]: goldbag.png
+
+{END}
+

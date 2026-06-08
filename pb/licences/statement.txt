@@ -1,0 +1,288 @@
+Different parts of lost labyrinth have different licencing
+-------------------------------------------------------------
+
+Lost Labyrinth: Copyright 2006-2012 by Markus Doebele
+
+dungeon tiles And items: some are from angband With allowance from the artist david gervais To use them For lost labyrinth
+                         some are from rpgmaker 2000 (http://rpg2000.4players.de/)
+                         some are from the rltiles page on sourceforge (http://rltiles.sf.net)
+                         some are drawn by Massimiliano De Ruvo (wizball72@tiscali.it)
+                         some are drawn by Patrik Broberg (paedie@gmail.com)
+spell icons: J.W. Bjerk
+             Paulius Jurgelevičius
+          
+Art:      End.jpg   named "staring contest between the grim reaper and the white bunny "
+          fsi17.jpg named "Advanced Dungeons and Lawyers"
+                          are drawn by Cyril van der Haegen (www.tegehel.org) - used With his permission
+                          
+          fsi0.jpg  named "Would you condemn me?"
+          fsi3.jpg  named "The Beast within"
+          fsi4.jpg  named "Guardian of the Necropolis"
+          fsi9.jpg  named "True Grit"
+          fsi10.jpg named "Living Death"
+          fsi14.jpg named "Skinner"
+          fsi18.jpg named "Ambush at the Swamp"
+                        are drawn by Martine Seedydeedee Davies (http://www.seedydeedee.co.uk) - used With his permission
+                        
+          fsi2.jpg named "Experience Screen"
+                        is drawn by David Gervais - used With his permission
+                        
+          fsi7.jpg named "Goblin"
+                        is drawn by Zii Genek (http://www.elfwood.com/~zii) - used With her permission
+                        
+          fsi11.jpg named "Spider"
+                        is drawn by Lukasz "Ortheza" Matuszek (http://www.elfwood.com/~luk) - used With his permission
+                        
+          fsi12.jpg named "The Writhing Hydra"
+                        is drawn by Joshua R. Pinkas (http://www.elfwood.com/~pinkas) - used With his permission
+                        
+          fsi13.jpg named "Shadow"
+                        is drawn by Ellinor Sutt (http://www.elfwood.com/~ellisutt) - used With her permission
+                 
+          fsi5.jpg   named "Ice Queen"
+          fsi15.jpg  named "Lyoness"
+          fsi19.jpg  named "Visions of the otherworld"
+          fsi24.jpg  named "Lord of the Rocks"
+                        are drawn by J. 'Kythera' Contreras (http://www.elfwood.com/~jcontreras) - used With her permission
+                 
+          fsi8.jpg   named "Dark Elf"
+          fsi16.jpg  named "Lich"
+                        are drawn by Camille Kuo (http://www.elfwood.com/~camilkuo) - used With her permission
+                        
+          fsi6.jpg   named "Lava World"
+                        is drawn by Stacie Harris (http://www.elfwood.com/~zadieyek) - used With her permission
+                        
+          fsi17.ppg  named "Goblin Shaman"
+                        is drawn by Alex Pass (http://www.elfwood.com/~alexpass) - used With his permission
+                        
+          fsi21.jpg  named 
+                        is drawn by Terry A Ernest (http://www.elfwood.com/~terry) - used With his permission
+          
+          fsi22.jpg  named "The Dark Wizard"
+                        is drawn by Jimmy Gustafsson (http://www.elfwood.com/~jimmygzon) - used With his permission
+                        
+          fsi23.jpg  named "Airstaff"
+                        is drawn by Caitlin Brenna Johnston (http://www.elfwood.com/~caellinn) - used With her permission
+                        
+          fsi20.jpg  named "Pyramid"
+                        is drawn by Bart (http://opengameart.org)
+                        
+          fsi25.jpg  named "Tooth Cave"
+                        is drawn by Shaun Yow KenJie (http://www.elfwood.com/~xiven) - used With his permission
+                        
+          fsi28.jpg  named "Rivfader"
+                        is drawn by Johan Aronson (http://www.elfwood.com/~amf) - used With his permission
+                          
+          fsi29.jpg  named "King"
+                        is drawn by Nicola Andrea Nagl (http://www.elfwood.com/~elfanta) - used With his permission
+                            
+          fsi30.jpg named "Wizard"
+                        is drawn by Edward Zig Arnold (http://www.elfwood.com/~blackzig) - used With his permission
+                          
+          fsi31.jpg named "Elf King"
+                        is drawn by Santiago Iborra (http://www.elfwood.com/~santi) - used With his permission
+                        
+          help.jpg   named "Cave of Fate"
+                        is drawn by Kath Powell (http://www.elfwood.com/~kath13) - used With her permission
+				
+		      magiclamp.jpg named "Magic Lamp"
+                        is drawn by Stefani
+                        
+          Goblin Monsters
+                        by Stephen Challener (Redshrike) from Open Game Art (http://opengameart.org/sites/Default/files/goblins2.PNG)
+                        
+          The art used For the custom monsters were contributed by the roleplaying community And are under the GPL
+          (http://www.enworld.org/forum/media-lounge-miscellaneous-geek-stuff/225315-sources-images-use-tokens.html)
+          
+modules: ballada is composed by xtd And he allowed us To use it For lost labyrinth
+         archonsoflight is composed by archangel And he allowed us To use it For lost labyrinth
+         creature (Creature of the Woods) is composed by Asbjoern Andersen and he allowed us to use it for lost labyrinth
+         ancientstories is composed by Virgill And he has allowed his song To be used For anything
+         mistylake is composed by unknown And he has allowed his song To be used For anything
+         illusions is composed by unknown And he has allowed his song To be used For anything
+         the modules have been found in the mod archive (http://modarchive.org/index.php)
+         
+sounds: the sounds from the freesounds project (http://www.freesound.org/index.php)
+        And from (http://opengameart.org) 
+        are under the creative commons licence (see separate file)
+
+
+Samples used from Freesound 
+        By smidoid
+            cracking.wav (http://www.freesound.org/samplesViewSingle.php?id=49139)
+
+        By mad-monkey
+           power06.wav (http://www.freesound.org/samplesViewSingle.php?id=66692)
+
+        By reinsamba
+           crystal_glass.wav (http://www.freesound.org/samplesViewSingle.php?id=35631)
+           moan.wav (http://www.freesound.org/samplesViewSingle.php?id=48405)
+
+        By Erdie
+            bow.wav (http://www.freesound.org/samplesViewSingle.php?id=65733)
+            lightning.wav (http://www.freesound.org/samplesViewSingle.php?id=23779)
+
+        By Percy Duke
+            open.wav (http://www.freesound.org/samplesViewSingle.php?id=23451)
+
+        By Syna Max
+            fall.wav (http://www.freesound.org/samplesViewSingle.php?id=58793)
+            woman_screaming.wav (http://www.freesound.org/samplesViewSingle.php?id=58796)
+            blow4.wav-blow13.wav (http://www.freesound.org/samplesViewSingle.php?id=43586)
+
+        By Benboncan
+            buy.wav (http://www.freesound.org/samplesViewSingle.php?id=91924)
+            metal.wav (http://www.freesound.org/samplesViewSingle.php?id=103632)
+            wolf.wav (http://www.freesound.org/samplesViewSingle.php?id=78324)
+            earth.wav (http://www.freesound.org/samplesViewSingle.php?id=60085)
+
+        By engreitz
+            gold.wav (http://www.freesound.org/samplesViewSingle.php?id=79373)
+            gold1.wav (http://www.freesound.org/samplesViewSingle.php?id=79212)
+
+        By Ekokubza123
+            blow1.wav (http://www.freesound.org/samplesViewSingle.php?id=104183)
+
+        By nextmaking
+            blow2.wav (http://www.freesound.org/samplesViewSingle.php?id=86018)
+            blow3.wav (http://www.freesound.org/samplesViewSingle.php?id=86019)
+
+        By dobroide
+            insect.wav (http://www.freesound.org/samplesViewSingle.php?id=95817)
+
+        By Sea Fury
+            roar.wav (http://www.freesound.org/samplesViewSingle.php?id=48673)
+
+        By plagasul
+            jawa.wav (http://www.freesound.org/samplesViewSingle.php?id=77)
+
+        By Bernd Edler (Grunz) (released under creative commons license)
+            huh.wav
+            deathcry.wav
+            ow.wav
+            success.wav
+            chaos.wav
+            darkness.wav
+            harp.wav
+
+        By ERH
+            howl.wav (http://www.freesound.org/samplesViewSingle.php?id=31135)
+
+        By axiyee
+            horse.wav (http://www.freesound.org/samplesViewSingle.php?id=79085)
+
+        By Miselaineous
+            blackcat.wav (http://www.freesound.org/samplesViewSingle.php?id=63668)
+
+        By inferno.wav
+            cannon.wav (http://www.freesound.org/samplesViewSingle.php?id=18403)
+            cannon2.wav (http://www.freesound.org/samplesViewSingle.php?id=18390)
+
+        By Dynamicell
+            flame2.wav (http://www.freesound.org/samplesViewSingle.php?id=17548)
+
+        By homejrande
+            flame.wav (http://www.freesound.org/samplesViewSingle.php?id=17375)
+
+        By wildweasel
+            fireball.wav (http://www.freesound.org/samplesViewSingle.php?id=39016)
+
+        By daveincamas
+            frog.wav (http://www.freesound.org/samplesViewSingle.php?id=32807)
+
+        By timtube
+            hohoho.wav (http://www.freesound.org/samplesViewSingle.php?id=61042)
+
+        By Robinhood76
+            chicken.wav (http://www.freesound.org/samplesViewSingle.php?id=75726)
+            boar.wav (http://www.freesound.org/samplesViewSingle.php?id=76796)
+            splish.wav (http://www.freesound.org/samplesViewSingle.php?id=79657)
+
+        By Timbre
+            glass.wav (http://www.freesound.org/samplesViewSingle.php?id=86324)
+
+        By jaimedaniel
+            wind.wav (http://www.freesound.org/samplesViewSingle.php?id=17817)
+
+        By duckboy80
+            splash.wav (http://www.freesound.org/samplesViewSingle.php?id=42142)
+
+        By Heigh hoo
+            fillup.wav (http://www.freesound.org/samplesViewSingle.php?id=44775)
+
+        By Pogotron
+            evasion.wav (http://www.freesound.org/samplesViewSingle.php?id=60835)
+
+        By luffy
+            gulp.wav (http://www.freesound.org/samplesViewSingle.php?id=17295)
+
+        By ggctuk
+            bite.wav (http://www.freesound.org/samplesViewSingle.php?id=80551)
+
+        By joedeshon
+            missed.wav (http://www.freesound.org/samplesViewSingle.php?id=79678)
+
+        By junggle
+            select.wav (http://www.freesound.org/samplesViewSingle.php?id=26777)
+            
+        By FreqMan 
+            open_door.wav (http://www.freesound.org/samplesViewSingle.php?id=23168)
+            
+        By pagancow
+            open_chest.wav (http://www.freesound.org/samplesViewSingle.php?id=15419)
+        
+        By acclivity
+            ding.wav (http://www.freesound.org/samplesViewSingle.php?id=14370)
+
+        By DoKashiteru
+            holy.wav (http://opengameart.org/content/3-heal-spells)
+
+        By artisticdude
+            laaa.wav (http://opengameart.org/content/magic-sound-effects)
+            
+        By Zefz from the Egoboo project (http://egoboo.sourceforge.net)
+            mohaha.ogg
+            laugh.wav
+            jelly.ogg
+            eerie.ogg
+            monster.wav
+            growl.ogg
+            boo.wav
+            
+        By Johan Jansen
+          charge.ogg
+            
+        By GrAve (http://www.dinosaurfact.net/Sounds.php)
+            roar.wav
+            raptor.ogg
+            
+        By Ogrebane (http://opengameart.org/content/monster-sound-effects-2)
+            monster and goblin sounds
+            
+        By Bart Kelsey (OpenGameArt.org user)
+            jingle.ogg
+			
+        By DoKashiteru (OpenGameArt.org user)
+            light.ogg
+            light_lesser.ogg
+            light_greater.ogg
+            sand.ogg
+            
+		By Mystical (ModArchive.org)
+			creature.s3m
+			
+		By slash (ModArchive.org)
+			illusion.it
+			
+		By jogeir-liljedahl (ModArchive.org)
+			lastsun.xm
+			
+		By Fermus (ModArchive.org)
+			greatness.xm
+			
+		By Superfrog (ModArchive.org)
+			gamble.mod
+; IDE Options = PureBasic 4.51 (Windows - x86)
+; CursorPosition = 80
+; FirstLine = 54
+; EnableXP

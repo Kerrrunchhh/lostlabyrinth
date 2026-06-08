@@ -1,0 +1,15 @@
+#General data
+[NAME]: Librum
+[VALUE]: 10
+[ICON]: 0
+
+#Begin book text
+[CHAPTER_BEGIN]: Librum Index
+Mysteries of the Sanctum. 
+All about Bone Lurkers. 
+Poison Guide. 
+Herbalist Handbook.
+Book of Monsters.
+Riddles.
+Stuff of Legends.
+{END}

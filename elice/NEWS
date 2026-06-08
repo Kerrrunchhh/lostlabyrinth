@@ -1,0 +1,95 @@
+elice 1.7.1:
+
+  Bugfixes
+    Fixed error in compiling conditional expressions (introduced in elice 1.5)
+
+elice 1.7:
+  New features
+    Arbitrary nesting of CompilerIf and CompilerSelect
+    CompilerDefault and CompilerError
+    StructureUnion (except strings in unions)
+    Sizeof(INTEGER) in compile-time constant expressions
+    Chr(), Int(), and Str() in compile-time constant expressions
+    Initializations and multiple declarations in Protected lines
+    Character literals like 'a'
+    e-notation on floating point numbers (like 1.5e5 to get 150000.0)
+
+  Bugfixes
+    Fixed some errors in parsing pointer arithmetic
+
+elice 1.6:
+  Incompatibility
+    The default type is now .i instead of .l
+
+  New features
+    Support for Macro feature
+    Support for IntQ() builtin
+    Support for double-precision math builtins like Cos()
+    Support for .i type (32-bit or 64-bit signed, depending on target platform)
+    Allow pointers to be converted to .q and .i without warnings
+    Support for EnableExplicit / DisableExplicit
+    Support for IncludePath
+    Support for Defined()
+    Support the builtin structures LONG, INTEGER, CHARACTER etc.
+    Support for CompilerElse
+
+  Bugfixes
+    More accurate inlining of Int() builtin
+    Fix descending string sort when using SortStructuredList
+    Treat backslashes as pathname separators when including files
+    Case-insensitive parsing of CompilerSelect and related keywords
+
+elice 1.5:
+  New features
+    Support for .a and .u types (8-bit and 16-bit unsigned)
+    Support for .q type (64-bit signed)
+    Support for .d type (double-precision floating point)
+
+  Bugfixes
+    Made Tan() and ATan() work right.
+    Fixed type promotion in Data declarations.
+
+  Optimization
+    Create more inlining opportunities for the C++ compiler.
+
+elice 1.4:
+  Bugfixes
+    Select statements with string-type selector now evaluate selector only once.
+    Fix handling of static and dynamic numbers for files, sprites, etc.
+    OpenFile no longer truncates the file.
+    Made Data.s statements work again.
+
+elice 1.3:
+  Bugfixes
+    Make sure program does not crash even if it accesses an array before
+      it has been dimensioned.
+
+elice 1.2:
+  Incompatibility
+    Some warnings are now turned off by default. Use -Wall to get them all.
+
+  New features
+    Added -W flags to control warnings.
+
+  Bugfixes
+    Proper type coercion of procedure return values
+
+  Warnings
+    Warn if an XIncludeFile is skipped inside a procedure
+    Warn if a variable is mentioned only once, -Wsingle-vars
+
+  Optimization
+    Process Chr() and Str() at compile time if they have constant arguments
+
+elice 1.1:
+  New features
+    Support for arrays and lists of pointers
+    Support for multilevel Break statements
+
+  Bugfixes
+    Fix performance problem of ChangeCurrentElement() in a long list.
+    Make Break inside Select work.
+
+elice 1.0:
+  Compatibility fixes
+    For pointers inside structures, the '*' is no longer part of the name.

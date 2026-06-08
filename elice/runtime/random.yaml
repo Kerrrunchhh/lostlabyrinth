@@ -1,0 +1,35 @@
+- fragment: random
+  initialize: init_random();
+  code: |
+    static void init_random() {
+        struct timeval tv;
+        unsigned int seed;
+
+        gettimeofday(&tv, 0);
+        seed = tv.tv_usec ^ tv.tv_sec ^ getpid();
+        srandom(seed);
+    }
+
+- name: Random
+  return: i
+  params: [i]
+  fragments: [ random ]
+  code: |
+    /* Generate a random integer from 0..p1 inclusive */
+    /* Strategy: Use libc random(), which returns 0..RAND_MAX inclusive,
+     * and take the result modulo (p1+1). Avoid bias if p1+1 does not
+     * divide evenly into RAND_MAX+1. Be very careful about overflow. */
+    long v, limit, top;
+    if (p1 <= 0)
+      return 0;
+    if (p1 == 0x7FFFFFFF)  /* avoid overflow in p1+1 */
+      return random() & 0x7FFFFFFF;
+    limit = p1 + 1;
+    if (RAND_MAX % limit == p1)  /* divides evenly? */
+      return random() % limit;
+    /* RAND_MAX + 1 would overflow, so move the +1 out of the modulo */
+    /* This is safe because of the "divides evenly" check above. */
+    top = RAND_MAX - ((RAND_MAX % limit) + 1);
+    do { v = random(); } while (v > top);
+    return v % limit;
+

@@ -1,0 +1,10 @@
+- name: PeekC
+  return: c
+  params: [*]
+  code: |
+    return * (uint8_t *) p1;
+
+- name: PokeL
+  params: [*, l]
+  code: |
+    * ((int32_t *) p1) = p2;

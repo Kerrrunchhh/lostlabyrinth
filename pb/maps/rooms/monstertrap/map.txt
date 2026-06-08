@@ -1,0 +1,11 @@
+file_version = 5
+name = monstertrap
+size = 8
+author = markus
+created = 12.10.2011
+picture = fsi1.jpg
+sound = hohoho.ogg
+chance_multiplier = 1
+minlevel = 8
+standard_tile = 4
+message_color = 2

@@ -1,0 +1,117 @@
+﻿
+; Lost Labyrinth Settings File
+; This in only a prototype!!!
+; After saving in the game the actual settings file will be here:
+; Users Homedirectory + '/.lostlaby/settings.txt'
+; 
+ApplicationName = Lost Labyrinth
+settings_version = 1.7
+; 
+; language: english, german, spanish, norwegian, russian
+;           hungarian, polish, french, chinese, japanese
+language = english
+; 
+; Options\delay_animation: One time animation (ms)
+Options\delay_animation = 202
+; 
+; Options\delay_animation2: Animation from Fx (ms)
+Options\delay_animation2 = 16
+; 
+; Options\MinFrameTime: workaround for Linux animation lag
+Options\MinFrameTime = 16
+; 
+; key_repeat: in milliseconds
+key_repeat = 90
+; 
+; joystick: 1=yes, 0=no
+joystick = 0
+; 
+; video mode: 2=widescreen 1=fullscreen, 0=windowed
+video = 0
+; 
+; LabyPlaySound: 100=max.volume, 0=off
+LabyPlaySound = 55
+; 
+; music: 100=max.volume, 0=off
+music = 20
+; 
+; klicking: 1=yes, 0=no
+klicking = 1
+; 
+; auto-toggle: 1=yes, 0=no
+auto-toggle = 0
+; 
+; button5: 1=yes, 0=no
+button5 = 0
+; 
+; jars: 1=yes, 0=no
+jars = 1
+; 
+; stepcounter: show extra stepcounter below this number
+stepcounter = 5
+; 
+; stepred: show extra stepcounter in red below this number
+stepred = 3
+; 
+; new version check: 1=yes, 0=no
+versioncheck = 1
+; 
+; hide warning if monster checksum has failed: 1=yes, 0=no
+hide_checksum_warning = 0
+; 
+; upload error reports to improve bugfixing: 1=yes, 0=no
+upload_error_report = 1
+; 
+; display book: 1=yes, 0=no
+display_book = 1
+; 
+; save CPU cycles: 1=minimze CPU usage, 0=maximize performance
+save_cpu_cycles = 0
+; 
+; show tutorials: 1=yes, 0=no
+show_tutorials = 1
+; 
+; load modded maps: 1=yes, 0=no
+load_modded_maps = 1
+; 
+; screen blinks red when injured: 2=never 1=when heavily injured, 0=always (default)
+flash_screen_on_injury = 0
+; 
+; logger level: 5=verbose 4=debug 3=info 2=warning 1=errors, 0=disabled
+logging_level = 3
+; 
+; quicksave slots: q=selected  .=not selected
+quicksave_slots = ..........
+; 
+; graphics filtering: 0=no filtering  1=bilinear filtering
+graphics_quality = 1
+; 
+; Hunger grow rate in %. Values below 100 disable highscore upload.
+hunger_scale = 100
+; 
+; Thirst grow rate in %. Values below 100 disable highscore upload.
+thirst_scale = 100
+; 
+; Effective Monster HP scaling in%. Values below 100 disable highscore upload.
+MonsterHp_scale = 100
+; 
+; Effective Monster resistence scaling in %. Values below 100 disable highscore upload.
+MonsterResistence_scale = 100
+; 
+; Effective Monster damage scaling in%. Values below 100 disable highscore upload.
+MonsterDamage_scale = 100
+; 
+; Effective Monster attack scaling in%. Values below 100 disable highscore upload.
+MonsterAttack_scale = 100
+; 
+; Effective Monster dodge scaling in%. Values below 100 disable highscore upload.
+MonsterDodge_scale = 100
+; 
+; Trap damage scaling in%. Values below 100 disable highscore upload.
+TrapDamage_scale = 100
+; 
+; Ambush rate scaling in%. Values below 100 disable highscore upload.
+AmbushRate_scale = 100
+; 
+; Gold tile gain scaling in%. Values above 100 disable highscore upload.
+GoldGain_scale = 100

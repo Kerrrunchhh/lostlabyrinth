@@ -1,0 +1,18 @@
+- header: SDL.h
+  path: /usr/include/SDL
+  lib: SDL
+
+- header: SDL_image.h
+  path: /usr/include/SDL
+  lib: SDL_image
+
+- header: SDL_ttf.h
+  path: /usr/include/SDL
+  lib: SDL_ttf
+
+- header: SDL_mixer.h
+  path: /usr/include/SDL
+  lib: SDL_mixer
+
+- header: math.h
+  lib: m

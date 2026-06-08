@@ -1,0 +1,12 @@
+file_version = 5
+name = guarded_treasury
+size = 8
+author = Johan Jansen
+created = 31.12.2011
+picture = 
+sound = 
+chance_multiplier = 0
+minlevel = 10
+standard_tile = 4
+message_color = 0
+staff_piece = 4

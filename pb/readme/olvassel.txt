@@ -1,0 +1,127 @@
+A Lost Labyrinth
+------------------------
+Kiadás dátuma: 2012.02.08.
+Verziószám: 4.8.0
+Készítette: Markus Doebele
+EMail: markus.dobele@gmail.com
+Honlap: www.lostlabyrinth.com
+Nyelv: purebasic (www.purebasic.com)
+Szerzõdés: Copyright Markus Döbele 2006-2012
+
+
+Üdvözlünk a Lost Labyrinth játékosainak táborában!
+
+1. A játék telepítése
+
+A játéknak többféle kiadása is létezik.
+- rpm:  Használd a következõ parancsot: "rpm -i laby-{verziószám}.rpm"
+        Lehet, hogy el kell távolítanod a korábban telepített változatot a következõ 
+		paranccsal: "rpm -e laby-{version}.rpm"
+- tar.gz: A kicsomagoláshoz használhatsz "ark"-ot
+- zip: A kicsomagoláshoz használhatod a "winzip"-et
+
+2. A játék indítása
+
+- rpm (Az indításhoz egyszerûen futtasd a "laby"-t vagy válaszd ki a start menübõl)
+- tar.gz (A parancsértelmezõt kell használnod. Lépj be abba a könyvtárba, ahova a programot 
+          telepítetted "cd /home/markus/laby".
+		     Majd add ki parancsba: "./laby")
+         Lehet, hogy a parancs kiadása elõtt futtathatóvá kell tenned:
+         Szuperfelhasználóként írd be ezt a parancsot:  "chmod a+x laby"
+- zip (Egyszerûen kattints kétszer a programra)
+
+3. Mi ez a lost labyrinth?
+
+Ez egy Rogue-szerû játék. Létrehozol egy karaktert, különféle képességekkel és belépsz egy 
+labirintusba. A játék célja, hogy a kazamatákban a lehetõ legmélyebbre juss. Minden szint, 
+minden pénzérme, amit találsz és minden ellenség, akit elpusztítasz pontot ér számodra.
+
+4. Követelmények
+
+Linux: Az "sdl" legyen feltelepítve. 
+Windows: DirectX 6.0 vagy magasabb verzió legyen feltelepítve. 
+Szükségünk van rájuk, hogy megjeleníthessük azokat a csodás apró képeket.
+
+5. Tanácsok a játékhoz
+
+Az elsõ szint nagyon apró. Az egyik, véletlenszerûen kiválaszott sarkában kezded a játékot,
+és célod, hogy megtaláld a következõ, lefele vezetõ lépcsõt. Minden szint, amire lejutsz egy 
+mezõvel lesz nagyobb az elõzõ méreteihez képest. Az ellenfeleid erõsebbekké válnak, több pénzt
+találsz, és a csapdák még halálosabb veszedelmet jelentenek.
+Ez egy körökre osztott játék (Nem szeretünk sietni). A karaktered mozgása lépésekre van bontva 
+(normális esetben 7 lépéssel kezded a játékot). Miután minden lépéspontod elköltötted, egy új kör 
+veszi kezdetét, éhesebb és szomjasabb leszel, fáklyád leég egy kicsit, a csapdakeresõ 
+varázslatod hatóideje egy körrel kevesebb lesz, és egy újabb ellenség lép be a labirintusba.
+Amikor az ÉletPontjaid száma eléri a nullát, meghalsz. Hogy az ÉletPontjaid számát növeld keresned
+kell egy szentélyt, amelybõl minden pályán létezik egy darab. Úgy néz ki mint egy kereszt (fordító 
+megjegyzése: egyiptomi ankh szimbólumra hasonlít) A Mana a varázslatok létrehozásához szükséges energia. 
+Minden varázslat manába kerül. Hogy feltölthesd mágikus energiád keresned kell egy nexust. Úgy néz ki mint egy pentagramma és minden szinten létezik belõle egy.
+
+Néhány hasznos billentyû:
+"M"                    Térkép
+"I", "R", "B"          Leltár
+"C", "Z", "Y"          Varázslat kiválasztó menü
+"D"                    Karakter adatlap
+"P"                    Zsebmetszés
+"A"                    Misztikus támadás
+"X"                    Kör kihagyása
+"Kurzorbillentyûk"     a mozgáshoz.
+
+6. Küzdelem
+
+Egyszerûen sétálj az ellenfél mezõjére, hogy megtámadd a kiválasztott fegyverrel. A kiválasztásához
+nyomd le az "I" billenytyût, ami megnyitja a leltáradat és innen a használni kívánt tárgyra kattints rá 
+a bal egérgombbal. Ekkor egy mûveletet választhatsz a menübõl, amit szintén a bal egérgombbal tehetsz
+meg. A leltár bezárásához kattints egyszer a jobb gombbal (vagy az Escape billentyû vagy egy 
+kurzorbillentyû lenyomásával).
+
+7. Néhány szó a varázslatokról
+
+A varázslatok létrehozásához több dolgot is figyelembe kell venni. Az általad megtanulható 
+varázslatok számát korlátozza a Beavatás szintje, és a kiválasztott mágikus területek száma is 
+(például tûzmágia és feketemágia). Mindenki ismeri az alapszintû mágiát, amely több hasznos 
+varázslatot is magában foglal.	Legtöbbször a mágikus kör ad egy varázslatot az alapmágia 
+területérõl. A kiválasztott mágikus képességek (iskolák) esetén gyakran kapsz további varázslatokat. 
+Egy tipp: Ha a mágikus kiképzést mint képességet választod, a játékot harmadik szintû mágikus sznten kezded 
+és néhány varázslat is rendelkezésedre áll. Normális esetben a varázslatok létrehozására 50% esélyed van, 
+mely minden sikeres varázsláskor (a használt varázslatod esélye) 5%-kal növekedik. Még egy fontos 
+tulajdonság: varázserõ. Például a tûzlabda által okozott sebzés ezen tulajdonság értékétõl függ. Minden 
+aktív varázslat megszûnik, ha belépsz egy nexusba.
+Hogy megtekintsd a varázslatok listáját, nyomd le a "C" gombot. Használd a le/fel nyílbillentyût a megfelelõ 
+varázslat kiválasztásához. Majd azt az "Enter" billentyû lenyomásával létre is hozod.
+Néhány varázslat esetén ki kell jelölnöd egy mezõt, mint a varázslat létrejöttének helyét. A kurzormozgató 
+billenytûkkel mozgathatod a kurzort, és a "Szóköz" billenytûvel lehelyezed a varázslatot.
+
+Gyorsbillentyûk:
+Ha lenyomsz egy számbillentyût(0-9) amíg egy varázslaton tartózkodsz, akkor azt ehhez a 
+billentyûhöz rendeli. A késõbbiekben a billentyû lenyomásával létrehozza a varázslatot.
+Ezzel a módszerrel összesen 10 varázslatot tehetsz gyorsan elérhetõvé.
+
+Ha a fõképernyõn egérkurzorod egy varázslat felé viszed, majd ott a jobb egérgombot lenyomod,
+akkor azt a varázslatot megszünteted.
+
+8. Teljesképernyõs/Ablakos üzemmód
+
+A beállítások menü alatt válthatsz az üzemmódok között. (Esetenként újra kell indítani a hatáshoz.)
+Hogy az alkalmazás elengedje az egered nyomd le az Escape billentyût.
+
+9. Botkormány (Joystick) 
+
+A joystick használatát a beállítások menüben engedélyezheted.
+A nyomógombok a következõk:
+1-Return/Enter billentyû (például egy varázslat kiválasztása)
+2-Space/Szóköz billentyû (például egy varázslat lehelyezése) vagy a beállítások megnyitása
+3-Leltár
+4-Varázslatok
+Továbbá az 5-8 gombokhoz varázslatokat társíthatsz, ha a varázslatok menüben lenyomod a gombokat.
+
+10. Tippek
+
+Ha a KDE felületet használod, akkor ki kell lõnöd az "artsd" folyamatot mielõtt a laby-val játszanál. 
+Különben a hang késleltetésre kerül! 
+Ezt a következõ parancs kiadásával teheted meg: "killall artsd".
+
+
+Jó szórakozást!
+
+Markus

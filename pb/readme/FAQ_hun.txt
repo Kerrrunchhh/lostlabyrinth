@@ -1,0 +1,486 @@
+Lost Labyrinth Gyakran Ismétlõdõ Kérdések
+
+Milyen speciális mezõk vannak?
+Mire jók a tulajdonságaink?
+Hogy mûködik a harcrendszer?
+Mekkora sebzést okozhatok?
+Milyen hatása van az átkoknak?
+Hogy mûködik a lopakodás?
+Mi az automatikus használat?
+Hogy szerezhetek pontokat hogy felkerüljek a rekordtáblába?
+Teljesképernyõs/Ablakos üzemmód?
+Mekkora sebzést okoznak a támadóvarázslatok?
+Milyen varázslatokat használnak az ellenfelek?
+Milyen képességeik vannak az ellenfeleknek?
+Milyen szobák vannak a labirintusban?
+Milyen különleges szintek vannak a labirintusban?
+Mi a különbség az átlagos, a Különleges és az antik botok között?
+Mire jók a tanok?
+Hogy mûködnek a távolsági fegyverek?
+Milyen harcmûvészeti stílusok léteznek?
+Miért nem lehet visszaszerezni az ellopott tárgyakat?
+Van lehetõség arra, hogy játék közben új képességeket tanulhassunk?
+Mire jók a botdarabok?
+A Lost Labyrinth fordítása
+A Lost Labyrinth másik programozási nyelvre történõ átírása
+Mi a különbség az új és a klasszikus változat közt?
+
+
+Milyen speciális mezõk vannak?
+------------------------------
+Szentély
+A szentély regenerálja az életpontjaidat. Többször is használható (a játékosok számának 
+felészer). Ha papnak tanulsz akkor a mérgezést is meggyógyítja és az átkokat megtöri 
+továbbá visszatölti a manád. Ha nincs bekapcsolva az automatius használat, akkor annak 
+használatához meg kell nyomnunk a szóköz billentyût!
+
+Pentagramma
+A pentagramma visszatölti a manád. Ez is használható többször (a játékosok számának 
+felészer). Ha nincs bekapcsolva az automatius használat, akkor annak használatához 
+meg kell nyomnunk a szóköz billentyût!
+
+Lejáró
+Ez a mezõ a következõ szintre vezet.
+Ez az amit minden szinten keresnünk kell!
+
+Lépcsõ
+Ez a mezõ egy szinttel feljebb juttat .
+Ha nincs bekapcsolva az automatius használat, akkor annak használatához meg kell nyomnunk 
+a szóköz billentyût!
+
+Teleport
+Ez a mezõ is a következõ szintre vezet 
+A következõ szint egy különleges külsõ szint! 
+A teleport kinézete alapján megtudod hova vezet!
+
+Elásott kincs (csontváz)
+Ha az ásót egy ilyen mezõn használod, akkor kincset találhatsz. 
+Bármi lehet, fegyverek/páncélok/fényt adó tárgyak/csengõ aranyak, 
+akár varázserejû tárgyakat is fellelhetsz.
+
+Szikla
+Ha a csákányt ezen a mezõn használod, akkor a szikla elpusztításával szabaddá teheted az utat. 
+Néha nagyon hasznos!
+
+Ismeretlen hely (kérdõjel)
+Ez egy szoba. Több különbözõ szoba van. 
+Legtöbbjük hasznos, de vannak veszélyesek is!
+
+Elásott kincs (két kard)
+Ha az ásót egy ilyen mezõn használod, akkor kincset találhatsz. 
+Bármi lehet, fegyverek/páncélok/fényt adó tárgyak/csengõ aranyak, 
+akár varázserejû tárgyakat is fellelhetsz.
+
+Lyuk 
+A következõ szintre vezet, de csak akkor használhatod, ha van nálad kötél, 
+és rendelkezel a mászás képességével vagy a tollesõ varázslattal.
+
+Csontvázak
+A sötét varázslónak csontokra van szüksége a varázslataihoz. Összesen 9 különözõ csontváz van 
+de mindegyik ugyanúgy mûködik. Néha az élõholtak felkelnek, ha átsétálsz felettük!
+
+Szobor
+Egy tárgyat áldozhatsz az isteneknek a leltáradból. 
+Nagyon válogatósak az áldozatok fogadása terén. 
+Alapvetõen minden értékes tárgyat fogadnak. 
+Ha az áldozadod elfogadják tapasztalatot kapsz jutalomként!
+
+Vörös rúna
+Minden idézett teremtmény, mely ráteszi a lábát, elpusztul!
+
+Sárga rúna
+Bármely megidézett teremtmény, mely áthalad felette, sebzõdik!
+
+Zöld rúna
+Nem engedi rálépni az idézett teremtményeket!
+
+Víz
+10 ponttal csökkenti a szomjad!
+Ha nincs bekapcsolva az automatius használat, akkor annak használatához meg kell nyomnunk
+a szóköz billentyût!
+
+
+Mire jók a tulajdonságaink?
+Támadó      - Erre van szükség, hogy eltaláljuk harc közben az ellenfeleinket. 
+              Mind a közelharcban, mint a távolsági harcban számít, de semmi hatása a varázslatokra.
+Ügyesség    - Erre van szükség, hogy kikerüljük az ellenséges csapásokat és kikerüljük a csapdákat. 
+              Sohasem lehet több 15-nél!
+Erõ         - A közelharcban okozott sebzésünknek egyik fõ összetevõje, melyhez a használt fegyver is 
+              jelentõsen hozzájárul. Sohasem lehet több 15-nél!
+Életpontok  - Van egy aktuális és egy maximális értéke. Ha az aktuális érték eléri a nullát, halottak vagyunk. 
+              Amikor belépünk egy szentélybe, életpontjaink a maximumra töltõdnek. Sohasem lehet több 
+              életpontunk, mint a maximum. És az soha nem lehet 150-nél több!
+Sebesség    - Minden körben annyi lépést tehetünk, amennyi ez az érték. Ha a körünk véget ér, a szörnyek 
+              megtámadnak, fényforrásunk idõtartama csökken és a szervezetben lévõ méreg sebez. 
+              Továbbá újabb szörnyek lépnek a labirintusba. Soha nem lehet 25-nél több!
+Pontosság   - Ezzel találjuk meg a csapdákat, titkosajtókat és az elrejtett kincseket. 
+              Sohasem lehet több 15-nél!
+Szerencse   - Segít a csapdakeresésben, titkos ajtók és rejtett kincsek felkutatásában. 
+              Segít, hogy kritikus ütéseket vihessünk be. És a található aranyat is módosítja.
+              Sohasem lehet több 15-nél!
+Manapontok  - Erre az energiára van szükségünk, hogy létrehozhassuk a varázslatokat. Minden varázslat manába
+              kerül. A pentagramma feltölti manapontjainkat a maximumra. Sohasem lehet több 
+              manapontunk, mint a maximum. És az soha nem lehet 150-nél több!
+Varázserõ   - Ez az érték mondja meg, hogy milyen erõsek a varázslataink, például a szikra 
+              sebzése 2-(varázserõ+3). Sohasem lehet több 15-nél!
+Mágikus kör - A megtanulható varázslatok száma ettõl a mennyiségétõl függ. Tekintsd meg az olvassel_spells
+              állomány tartalmát, hogy pontosan megtudd, hogyan mûködnek a különbözõ mágiaformák és 
+              hogyan kapcsolódnak a mágikus kör értékéhez.
+
+
+Hogy mûködik a harcrendszer?
+Az ellenfél eltalálásának esélye:
+20% + (támadód * 10)+ (fegyvered támadója * 10) + mágikus tárgyak és varázslatok - (az ellenfél védõje * 10)
+
+
+Mekkora sebzést okozhatok? 
+Egy pontérték kerül meghatározásra egy minimum és maximum érték között, melyet a következõképpen számítunk:
+Minimum = erõd/2 + fegyver min. értéke + varázslatok (pl.: erõ) és mágikus tárgyak
+Maximum = erõd + fegyver max. értéke + varázslatok(pl.: erõ) és mágikus tárgyak
+Néha 0-s érték is lehet. Ez azt jelenti, hogy sikerült eltalálnod az ellenfeled, 
+de nem tudtad átütni a páncélját!
+Egy normális ütés így néz ki:
+[Piros felhõ]
+
+Lehetõség van arra is, hogy egy ellenfelet azonnal megölj egy kritikus csapással.
+Az esélyt a következõképp számítjuk ki:
+(ügyességed + szerencséd) * 2 + fegyver kritikus találati esélye
+A maximum 30% lehet. Bérgyilkos szakképzetséggel ez 45%.
+Egy kritikus ütés így néz ki:
+[Piros felhõ rajta egy koponya]
+
+
+Milyen hatásai van az átkoknak?
+Névtelen átok       - (Nem gyûjthetsz tapasztalatot)
+Tiamat átka         - (Körönként egy pontnyi sebzés)
+Hekate átka         - (Varázserõd [-hatalmad] = 1)
+Ares átka           - (Támadód = 1)
+Mozdulatlanság átka - (Mozgásod = 1)
+Artemis átka        - (Ügyességed = 1)
+Achilles átka       - (A szörnyek kétszeres sebzést okoznak)
+Vakság átka         - (Látómezõd = 1)
+Hephaistos átka     - (Használhatalan a páncél)
+Hades átka          - (Minden csontváz életre kel)
+Seth átka           - (Nem használhatsz pentagrammákat)
+Apophis átka        - (A mérgezések örökké hatnak)
+Dagda átka          - (Kétszer gyorsabban éhezel)
+Naiaden átka        - (Kétszer gyorsabban szomjazol)
+Osiris átka         - (Nem használhatsz szentélyt)
+Kobold átka         - (Nem tudod a földön heverõ aranyakat felszedni)
+Marduk átka         - (Kétszer gyakrabban lepnek meg)
+Astarte átka        - (Minden láda kiürül) 
+Poseidon átka       - (Kétszeres sebzést okoz a fulladás)
+Tanis átka          - (Minden varázslat idõtartama felezõdik)
+Athene átka         - (Közelharcban könnyebben eltalálnak az ellenfelek)
+Morrigu átka        - (Távolról könnyebben eltalálnak az ellenfelek)
+Csirkeátok          - (Nagyon rosszak lesznek a tulajdonságaid)
+Magneto átka        - (Kétszer nagyobb a teher, amit cipelsz)
+Gaia átka           - (Fegyverek és páncélok kétszer gyorsabban törnek)
+Nosferatu átka      - (A kereskedõk és mesterek elmenekülnek elõled)
+
+
+Hogy mûködik a lopakodás?
+Ha lopakodsz, akkor harc nélkül elhaladhasz az ellenfelek mellett.
+Esélyünk erre:
+lopakodás képességgel: szerencse * 5% + ügyesség * 10% + 25%
+képesség nélkül:  szerencse * 5% + ügyesség * 5%
+Denevér- + Madár- + Macska-alak esetén kapsz 70%-ot
+Láthatatlanság még további 40%-ot ad
+Ebbõl lejön az ellenfél ébersége
+A maximuma 80%.
+Továbbá az ellenfelek, nemcsak hogy nem vesznek észre, de meg sem támadnak.
+Erre az esély:
+lopakodás képességgel:
+(szerencse + ügyesség) * 2%
+képesség nélkül:
+szerencse + ügyesség
+
+
+Mi az automatikus használat?
+Normális esetben ez le van tiltva. Azt jelenti, hogy meg kell nyomnod a szóköz billentyût, hogy 
+történjen valami: felvegyél egy tárgyat, vagy használd az oltárat és hasonlók.
+A beállítások közt bekapcsolhatod, ami azt jelenti, hogy minden tárgyat automatikusan felveszel, 
+a lépcsõkre lépsz, és minden hasonló cselekvést automatikusan végrehajtasz.
+
+
+Hogy szerezhetek pontokat hogy felkerüljek a rekordtáblába?
+Minden szint 10 pontot ér. 
+Aranyérmék / 10 (nem kaphatsz többet a szörnyekre, mint amennyit a szintekért kapsz!)
+Elpusztított ellenfelek / 5 (nem kaphatsz több pontot a megölt ellenfelekért, mint ammennyit a szintekért!)
+
+
+Teljesképernyõs/Ablakos üzemmód?
+Ez különbözõképp mûködik Windows és Linux alatt. Windows alatt a beállítások lemezre mentõdnek, így újra kell 
+indítanunk a programot, hogy üzemmódot váltsunk.
+Linux alatt közvetlenül válthatunk képernyõ-üzemmódot.
+Az egerünk továbbra is zárolva lesz. Tehát meg kell nyomnunk az Escape billentyût, hogy elengedje.
+Ha újra a játékban szeretnénk használni aktiválnunk kell az ablakot, vagyis fölé vinni az egeret és 
+megnyomni Escape billentyût újra.
+
+
+Mekkora sebzést okoznak a támadóvarázslatok?
+Név             Költség  Sebzés
+-------------------------------
+Forgószél:            1  Random(varázserõ() + 1) + 1 
+Hurrikán:             1  Random(varázserõ() * 2) + 1 
+Szikra:               1  Random(varázserõ() + 1) + 2 
+Tûznyíl:              2  Random(varázserõ() * 2 + 5) + 5 
+Lángkitörés:          2  Random(varázserõ() * 2 + 1) + 2 (Csak egy vonalba esõ mezõkre!) 
+Lángtenger:           3  Random(varázserõ() + 1) + 2     (A képernyõ összes mezõjére!) 
+Tûzlabda:             3  Random(varázserõ() * 2 + 3) + 4 (9 mezõre hat!) 
+Sárkánytûz:           3  Random(varázserõ() * 3 + 8) + 8 
+Elporladás:           3  Random(varázserõ() * 4 + 6) + 4 
+Armageddon:          10  Random(varázserõ() + 1) + 2     (A szint összes szörnyére hat!) 
+Pusztító betegség:   10  Random(varázserõ() + 1) + 2     (A szint összes nem élõholt szörnyére hat!) 
+Életerõ csapolása:    3  Random(varázserõ() + 1) + 2     (Ezeket a pontokat megkapod!) 
+Meteor:               4  Random(varázserõ() * 2 + 3) + 3 (9 mezõre hat!) 
+Mentálnyíl:           2  Random(varázserõ() * 2 + 1) + 1 
+Örvény:               3  Random(varázserõ() * 2 + 3) + 2 
+Villámnyíl:           2  Random(varázserõ() * 2 + 3) + 2 
+Fagyos nyíl:          2  Random(varázserõ() * 2 + 3) + 2 
+Kiszárítás:           2  Random(varázserõ() * 2 + 4) + 3 
+Misztikus nyíl:       2  Random(varázserõ() * 2 + 1) + 2 
+Csillagtûz:           4  Random(varázserõ() + 2) + 3     (A képernyõ összes mezõjére!) 
+
+
+Milyen varázslatokat használnak az ellenfelek?
+Tûzlabda          Sebzése = Random(varázserõ+1)+2 
+Átok              Véletlenszerûen kaphatunk átkokat, melyek idõtartama Random(varázserõ*2)+5. 
+                  Ha már van egy ilyen átok, akkor annak idõtartama növekszik ezzel a mennyiséggel.
+Lopás             Ezzel a varázslattal egy tárgyat lopnak el tõled. Ha ez egy tárgyhalmot talál el, akkor 
+                  csak egy tárgyat tulajdonít el belõle. Ha a pénzeszsákodat találja el akkor csak 
+                  egy bizonyos mennyiséget tulajdonít el belõle.
+Mana csapolása    Random(varázserõ+1)+2 manapontot rabol 
+Élet csapolása    Random(varázserõ+1)+2 életpontot rabol az ellenféltõl, és ez nem lehet a 
+                  maximumától nagyobb.
+Fagyos nyíl       Sebzése = Random(varázserõ+1)+2 
+Teleportáció      Visszavisz a pálya bejáratához 
+Varázslat megszûntetése    Minden aktív varázslatot megszüntet
+
+
+Milyen képességeik vannak az ellenfeleknek?
+Képesség                 Jelentés
+-----------------------------------
+Repül                    Az ellenfelet nem lehet földrengéssel sebezni, de légi mágia hat rá.
+Rajtaütéseket szervez    Ezzel a képességgel rejtett támadást intéznek ellened. 
+Mérgezõ                  Ez az ellenfél mérget juttat a szervezetedbe, amikor közelharcban megsebez.
+                         Továbbá a mérgeknek is ellenáll.
+Kifosztható              Ettõl az ellenféltõl lophatsz. 
+Távoltámadó              Ez az ellenfél nyilakat lõ ki rád. A távolság az ellenfél célzójától függ. 
+Erõsítést hív            Ez az ellenfél a társait hívja ha megtámadod, de nem ölöd meg. 
+Száraz                   Immunis a kiszárítás (vízmágia) nevû varázslattal szemben. 
+Fél                      A félelem (feketemágia) nevû varázslat hat az ellenfélre. 
+Megbájolható             A bûvölet (boszorkányság) nevû varázslat hat az ellenfélre. 
+Zsebel                   Támadás helyett ellop tõled egy tárgyat. 
+Gyúlékony                Kétszeres sebzést okoznak a tûzvarázslatok. 
+Ellenáll a tûznek        Immunis a tûzalapú varázslatokra. 
+Kõálló                   Nem lehet kõvé változtatni. 
+Villámokat szór          Villámnyilakat szór. 
+Mágiát ártalmatlanít     Támadóvarázslataid felét levédi. 
+Regenerálja a testét     Minden körben 1-6 életpontot gyógyul. 
+Ellenáll a sebzésnek     Még nincs hatása! 
+Jégálló                  Jégalapú varázslatokkal szemben immunis. 
+Láthatatlan              Csak akkor látható, ha támad. Képesség nélkül csak 20% eséllyel támadhatod. 
+Tüzes lehellet           Tüzlabdákat dobál. 
+Mérgezõ lehellet         Mérget köp. 
+Kõvé dermeszt            Képes azonnal megölni. 
+Fagyasztó lehellet       Jeget fúj. 
+Halálos tekintet         Azonnal megöl. 
+Villámálló               Immunis a villámnyilakkal szemben. 
+Kincse van               Néha van nála egy darab átlagos, nem-mágikus tárgya. 
+Mágikus kincse van       Néha mágikus tárgy van nála. 
+Alszik                   Néha az ellenfeleid alusznak. 
+                         Továbbá hat rá az altatás (boszorkányság) nevû varázslat
+Vízi                     Csak a vízben élhet. 
+Egyedi                   Minden szinten csak egy példány létezhet belõle. 
+Pók                      Bónuszokat kap a pókkirálynõtõl. 
+Kobold                   Bónuszokat kap a koboldkirálytól. 
+Élõholt                  Bónuszokat kap a élõholtak urától. 
+Patkány                  Macsakformában támadó/sebzés bónuszt kapsz. 
+Farkas                   Farkasformában barátkozhatsz ezzel a teremtménnyel. 
+Denevér                  Denevéralakban barátkozhatsz ezzel a teremtménnyel. 
+Macska                   Macskaalakban barátkozhatsz ezzel a teremtménnyel. 
+Fegyvertörés             Ötször nagyobb eséllyel törik el a fegyvered támadás közben. 
+Páncéltörés              Ötször nagyobb eséllyel törik el a páncélod támadás közben. 
+Követ dobál              Ez az ellenfél köveket dobál. 
+Ellenáll a kritikus ütésnek    Nem tudsz kritikus találatot bevinni. 
+
+
+Milyen szobák vannak a labirintusban?
+Név                 Mit csinál? 
+--------------------------------
+Kereskedõ:          5 különbözõ kereskedõ van a játékban. Mindegyiknek egyéni kínálata van. 
+                    Ha egy tárgyra rákantintasz egyszerûen eladhatod vagy megvásárolhatod a tárgyakat. 
+Földalatti erdõ:    A fákon almákat találhatsz. 
+Pentagramma:        A manapontok újratöltésének egyik forrása. 
+Oltár:              Az életpontok újratöltésének egyik forrása. 
+Könyvtár:           A könyvesspolcokon tekercseket találhatsz. 
+Laboratórium:       Üveget találhatsz benne. 
+Szobor:             Ha nagyértékû tárgyat ajánlasz fel az isteneknek, tapasztalati szinttel jutalmaznak meg. 
+                    Játékosonként egyszer. 
+Szörnycsapda:       Ez a szoba tele van szörnyekkel és pont közepén estél csapdába. 
+Ládák:              3 nyitott láda. 
+Arany:              Sok sok arannyal van megtöltve. 
+Temetõ:             A sírokban különbözõ tárgyakat találhatsz. 
+Tó:                 Vízforrás. Minden vizestömlõt feltölt és a szomjadat is oltja. 
+Kincs:              Két lelakatolt és egy nyitott zöld láda (mindig tartalmaz valamilyen mágikus tárgyat!) 
+Tûzdémon:           Meg kell ölnöd õt és a követõit, hogy kiszabadulhass. 
+Tanító:             Az oktatás költsége függ a megítélésedtõl és itt csak egy képességet fejleszthetsz. 
+Sárkány:            Meg kell õt ölnöd, hogy életben maradj. Mérgezõ! 
+Lávakincs:          Egy zöld kincsesládát rejt az õt körülvevõ lávamezõ. Minden mezõ 5 pontnyit sebez. 
+Botdarab:           Egyike a frigyláda utolsó õrzõjének botjából származó 9 darabnak. 
+                    Ha összagyûjtöd mindet a játék véget ér és mint "túlélõ" tündökölsz! 
+Fogadó:             Egy társat bérelhetsz magadnak. Úgy viselkedik mint egy idézett teremtmény. 
+                    A jobb harcosok drágábbak. Egyszerre csak egy társad lehet. 
+Hidra:              Vigyázz vele! A legtöbb ember meghal a találkozást követõen! 
+                    A szinttõl függ, hogy milyen erõs. 9 feje van és ha mindet levágod meghal, 
+                    de ha nem okozol elég nagy sebzést, 1-2 új fejet növeszt! 
+                    Az nem számít, hogy a 6 mezõbõl melyiken támadod! 
+Védett kincs:       Az ajtót egy fiatal vörössárkány õrzi. Ne becsüld le az erejét! 
+Varázsló:           3 különbözõ módon segíthet rajtad: Elpusztíthatja a szinten tartózkodó összes ellenfelet. 
+                    Teljesen meggyógyíthat, és eltávolíthatja az összes csapdát a szintrõl.
+Földalatti tó:      A vízben elsüllyedt kincsekre bukkanhatsz. 
+Elfeledett mûhely:  Minden alkalommal, amikor használod a mûhelyt esélyed van arra, hogy sikeresen fegyvert
+                    kovácsolhass magadnak. 
+Üres:               Ez a szoba csapdákkal van tele és közöttük eszmélsz. 
+Trónterem:          3 különbözõ uralkodó van: koboldkirály, pókkirálynõ és a holtak ura. 
+                    Ezek az ellenfelek szintenként egyediek és amíg élnek, követõik erõsebbek 
+                    és jobban küzdenek. Minden körben egy követõt idéznek a szintre. 
+Börtön:             Két cella van, az egyikben egy szörny, a másikban egy láda és mindekettõt õrzik. 
+Csapdák+Kincs:      Ebben a szobában egy zöld láda van, amit sok-sok csapda véd. 
+Ork falu:           Sok kunyhó és még több ork. 
+Boszorkánykert:     Egy boszorkány, egy kunyhó, egy halom gomba és gyógynövények. 
+
+
+Milyen különleges szintek vannak a labirintusban?
+Név                  Mit tartalmaz? 
+--------------------------------------
+Jégbarlang           Ez a szint jégtömbökkel és a hideg idõjárást kedvelõ teremtményekkel van tele. 
+Lávabarlang          A szintet a láva formázta és a meleget kedvelõ teremtményekkel van tele. 
+Élõholtak csarnoka   Sírkövekbõl áll és sok itt az élõholt. 
+Koboldfészek         Egy barang, amelyet koboldszerû lények leptek el. Kút és vörös sárkány is található. 
+Tolvajfészek         Ez a barlang tele van tolvajokkal, bérgyilkosokkal és romlott hõsökkel.
+Kentaurok erdeje     Szabadtéri szint. Fákat, sok kentaurt és erdei állatot tartalmaz. 
+Illúziók csarnoka    Ez a szint csillagokat és teleportálókat tartalmaz. Sok varázshasználót is rejt. 
+Pókfészek            Egy barlang tele pókokkal és valamerre egy pókkrálynõ is található. 
+Sivatag              Szabadtéri szint. Sok szabad mezõ, melyet homok, dzinnek és kígyók töltenek meg. 
+                     Itt nagyon gyorsan megszomjazol. 
+Szigetvilág          Az õsi szigetcsoport egy szabadtéri szint. Vizet, sok szigetet, kincseket és vízi 
+                     teremtményeket tartalmaz. 
+Mocsár               A magányosság mocsara mérgezõ növényekkel, kígyókkal és egyéb mocsári lényekkel. 
+
+
+Mi a különbség az átlagos, a különleges és az antik botok között?
+Az átlagos botok 20%
+A különlegesek 10%
+Az õsiek 5% eséllyel törnek el.
+
+
+Mire jók a tanok?
+Szörnyismeret: Értékének kétszerese hozzáadódik a támadóhoz, a sebzés minimumához és maximumához. 
+Méregismeret:  Értékének kétszerese az esélyed arra, hogy a méreg hatóideje egy körrel csökkenjen. 
+Csapdaismeret: Értékének kétszerese az esélyed arra, hogy elkerülsz egy csapdát. 
+
+
+Hogy mûködnek a távolsági fegyverek?
+Az ellenfeled eltalálásának esélye megegyezik a közelharcban használt fegyveredével. 
+Azt jelenti, hogy a támadód tizedébõl ki kell vonni a célzott ellenfél védõjének tizedét. 
+(Ezt különbözõ tárgyak és aktív varázslatok módosíthatják)
+A kritikus találat bevitelének esélye: ügyesség+szerencse százalékosan kifejezve 
+(Ezt módosítják az íjak és nyilak).
+Az okozott sebzés: 2-12 (ezt módosítja a használt íj és a nyilak)
+
+
+Milyen harcmûvészeti stílusok léteznek?
+Küzdõstílus           Fegyvertípus  Hatás
+---------------------------------------------
+Támadó harci állás     bármely      +2 támadó és -2 védõ 
+Védekezõ harci állás   bármely      +2 védõ és -2 támadó 
+Zúzó                   kalapácsok   -50% támadó; az ellenséges védõ nem érvényesül 
+Nyársaló               lándzsák     -2 támadó; a kritikus találat esélye megkétszerezõdik 
+Forgó pengék           kardok       -25% sebzés; a támadás vétésének mérteke lefelezõdik
+Védekezés bottal       botok        -25% sebzés; a találat esélye felezõdik (pontosan ugyanúgy mûködik, 
+                                    mint a "Kitérés" nevû képesség, de nem adódik össze ez a kettõ) 
+Sebes penge            vívõtõrök    -2 támadó; ha a karakter elsõ ütésével betalál, azonnal egy második 
+                                    támadásba kezd (pontosan úgy mûködik, mint a "Gyors támadás" nevû
+                                    képesség, de ehhez nem adódik hozzá a képesség bónusza) 
+Rejtett penge          tõrök        az elsõ támadásban okozott sebzés megkétszerezõdik
+Elsöprõ támadás        csatabárdok  -2 támadó; minden ellenség a karakter körül egyszerre kerül támadásra
+                                    (pontosan ugyanúgy mûködik, mint a "Körkörös támadás" nevû képesség,
+                                     de ezek a bónuszok sem összegzõdnek) 
+
+
+Miért nem lehet visszaszerezni az ellopott tárgyakat?
+Emlékeztetnélek arra, hogy ez csak absztrakt módon hasonlít a rogue nevû játékra.
+Tudjuk, hogy nem sok vizet zavar egy tolvaj megölése és az ellopott tárgyak visszaszerzése.
+Ezért ez a lopást elértékteleníti!
+Mivel a tolvajok nagyon gyengék bárki meg tudja õket ölni!
+Így egy ellopott tárgy SOHA nem szerezhetõ vissza!
+
+
+Van lehetõség arra, hogy játék közben új képességeket tanulhassunk?
+Nem, nincs! Ez egy játékhoz kötõdõ hagyomány. A játékot úgy tervezték, hogy nagyon rövid legyen, nem úgy mint 
+más, rogue-szerû játékot, ahol ugyanazzal a karakterrel az örökkévalóságig játszhatsz. 
+Azt akarjuk, hogy minden alkalommal egy új karaktert más és más képességgel indíts. 
+Így az összes képességet alkalmad nyílik kipróbálni.
+Ez az amibõl a Lost Labyrinth táplálkozik ... a kombinációk tárházából ...
+
+
+Mire jók a botdarabok?
+Egyike a frigyláda utolsó õrõjének botjából származó 9 darabnak. 
+Ha összagyûjtöd mindet a játék véget ér és mint "túlélõ" tündökölsz! 
+Ha mind a 9 darabot összeszeded a frigyláda utolsó õrének botjából élve sikerült befejezned a játékot!
+Neved beírhatod a rekordlistára, viszont ez alkalommal megkapod a túlélõk jelét!
+A másik lehetséges mód a játék sikeres befejezéséhez, hogy 150 szintet teljesítesz.
+
+
+A Lost Labyrinth fordítása
+A Lost Labyrinth nyílt forráskódú! Azt jelenti, hogy letöltheted a forráskódokat, a grafikát és a hangokat, 
+amelyeket a játék készítéséhez használtunk.
+DE! Ahhoz, hogy le is tudd fordítani szükséged van egy Purebasic fordítóra!
+(Itt beszerezheted: http://www.purebasic.com)
+Ez a fordító egy kereskedelmi alkalmazás. Sajnáljuk, de ez van!
+Abban az esetben ha az általad fordított kódod idealizmusa megakadályoz a játék élvezetében, 
+az már a te hibád, és nem a miénk!
+
+
+A Lost Labyrinth másik programozási nyelven történõ átírása
+Mi (ezen játék rogramozói) imádjuk a purebasic-et!
+Gyors, könnyed és olcsó! Mi már megvásároltuk.
+Részünkrõl nincs ok arra, hogy másik nyelven újraírjuk!
+Ha szeretnéd újraírni, akkor köszönjük. Bármit használhatsz, amit a játék használ 
+és szivesen válaszolunk a kérdéseidre, hogy segítsünk az indulásban.
+DE nem fogunk újabb órák ezreit áldozni abba, hogy látható eredmény nélkül megírjuk.
+
+
+Mi a különbség az új és a klasszikus változat közt?
+A klasszikus változat évek óta fejlesztés alatt áll. A programozást egy barátommal csinálom, 
+aki számítástechnikát tanult. 
+
+Szóval miért volt szükség az új változatra?
+A klasszikus változatot blitzbasic-ben írtuk és azt már nem fejlesztik tovább. Ráadásul a fordító csak 
+Windows rendszerekre íródott. A purebasic nyelven íródott az új változat, ezt még mindig fejlesztik és 
+nagyon sok olyan lehetõséget is tartalmaz, amelyet a blitzbasic nem tartalmazott (Például egy integrált 
+csomagolót az erõforrásoknak).
+Le tudjuk úgy fordítani a jáékot, hogy egyetlen sorhoz hozzá kellene nyúlnunk, akár windows, unix 
+rendszerekrõl legyen szó és az is lehet, hogy hamarosan mac os rendszerekre is fordítahatjuk.
+
+A játékot az elejétõl kezdve építettük és a klasszikus változat kódjából semmit nem használtunk.
+Tehát különbségek vannak, lehetnek! Néhány képesség másképpen lett elnevezve, vagy a mûködésük eltérõek.
+Mindkét változatban vannak olyan képességek, melyek a másikban nem találhatóak meg. (Vagy még nincs meg!)
+Nagyon sok idõt töltöttem azzal, hogy egy jól mûködõ, és könnyen olvasható kódot készítsek. Tehát ez nagyon 
+jól szervezett felépítésû! És mindez már teljesen moduláris. Így az új mûveletek már sokkal könnyebben 
+építhetõek a rendszerbe, ezzel biztosítva az elkövetkezõ évek folyamatos fejlesztéseit!
+Mindkét verzió ugyanazt a hagyományt követi. Így sok közös elemet használunk, de néha teljesen más módon.
+
+Az új változat elõnyei:
+
+Minden korábbi szint mentésre kerül, így felmehetünk a lépcsõn (De csak egyszer kapjuk meg a szintlépést és 
+a képességek jutalmát!) A játékosok különbözõ szinten mozoghatnak, az idézett teremtmények úgy viselkedhetnek,
+mint a játékosok. Ez azt jelenti, hogy mozgással rendelkeznek és segíthetik az idézõjüket. A hátizsák vagy 
+leltár Diablo-szerûen mûködik, ami annyit jelent, hogy a tárgyakat átrendezhetjük az egér segítségével és 
+halmokba rakhatjuk azokat. A karakter rajzára mozgatva használhatjuk a tárgyakat. Van egy övünk is, melynek 
+segítségével gyorsan hozzáférhetünk azokhoz a tárgyakhoz, amit ide helyezünk. Legfeljebb 10 tárgyat 
+helyezhetünk el benne és a fõképernyõn vagy rájuk kattintva vagy az F1-F10 billentyûk segítségével 
+hsználhatjuk azokat. A következõ szintre vezetõ lépcsõ a négy sarok bármelyikében lehet
+

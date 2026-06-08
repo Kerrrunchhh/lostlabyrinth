@@ -1,0 +1,10 @@
+[Desktop Entry]
+Encoding=UTF-8
+Name=LostLabyrinth
+GenericName=LostLabyrinth
+Comment=Laby Rulez!
+Icon=laby-extended
+Exec=laby
+Terminal=0
+Type=Application
+Categories=Application;Application;Game;RolePlaying;X-Red-Hat-Base;

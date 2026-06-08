@@ -1,0 +1,12 @@
+file_version = 5
+name = hydra
+size = 8
+author = markus
+created = 13.10.2011
+picture = fsi12.jpg
+sound = roar.ogg
+chance_multiplier = 0
+minlevel = 50
+standard_tile = 4
+message_color = 2
+staff_piece = 8

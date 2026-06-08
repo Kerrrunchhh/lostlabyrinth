@@ -1,0 +1,12 @@
+file_version = 5
+name = spider_queen
+size = 8
+author = markus
+created = 12.10.2011
+picture = fsi16.jpg
+sound = hohoho.ogg
+chance_multiplier = 1
+minlevel = 12
+standard_tile = 4
+message_color = 3
+staff_piece = 5

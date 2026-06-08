@@ -1,0 +1,15 @@
+#! /bin/sh
+set -e
+
+make_local () {
+  if [ ! -e "$1" ]; then
+    if mkdir "$1" 2>/dev/null; then
+      chown root:staff "$1"
+      chmod 2775 "$1"
+    fi
+  fi
+}
+
+make_local "/usr/local/share/elice"
+make_local "/usr/local/share/elice/modules"
+make_local "/usr/local/share/elice/extra-modules"

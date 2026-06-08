@@ -1,0 +1,32 @@
+#Monster Type (ANIMAL, HUMANOID, UNDEAD, PLANT, ANGEL, OTHER, DEMON, DRAGON, CONSTRUCT, GHOST)
+[MONSTER_TYPE]: HUMAN
+[DUNGEON_LEVEL]: 2
+
+
+
+
+
+
+
+
+
+
+#Resources
+[IMAGE]: thief.png
+
+#Statistics
+[LIFE]: 3
+[ATTACK]: 6
+[DAMAGE]: 2
+[ARMOR]: 0
+[DEFENSE]: 1
+
+#Resistances
+[FIRE_RESIST]: 0
+[COLD_RESIST]: 0
+[LIGHTNING_RESIST]: 0
+[POISON_RESIST]: 0
+[MAGIC_RESIST]: 0
+
+#Abilities
+[TRAIT_ADD]: THIEVERY

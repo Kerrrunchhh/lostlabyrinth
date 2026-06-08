@@ -1,0 +1,50 @@
+#General data
+[NAME]: Historia del Labirinto
+[VALUE]: 50
+[ICON]: 0
+
+#Begin book text
+[CHAPTER_BEGIN]: Prólogo
+El labirinto fue mas como una mazmorra. Fue la obra maestra del 
+nicromanta Mythrax. Quien uso el baston de la ultima alianza para dar 
+vida a la piedra muerta y formar con su voluntad la fortaleza mas 
+impenetrable de todos los tiempos.
+
+{NEXT_PAGE}
+
+Pues Mythrax se fue. Por años las trampas y hechizos guardaron el 
+labirinto como queria mythrax. Cuando no mas funcionaron animales y 
+banditos buscaron lugar en los niveles mas arriba. Todavia cuando montruos 
+atrapados por mucho tiempo escaparon de la profundidad.
+
+[INSERT_IMAGE]: goblin.png
+
+{NEXT_PAGE}
+
+Ahora el principe de Ulther descubrio un pergamino antiguo que dice que el
+baston de la ultima alianza se quebro durante la creacion del labirinto.
+Todos los pedazos todavia estan adentro. Pronto una ola de heroes va a buscar 
+el labirinto.
+{NEXT_PAGE}
+
+Cuantos van a regresar?
+
+[INSERT_IMAGE]: knight.png
+
+{END}
+
+[CHAPTER_BEGIN]: Eventos recientemente
+Tu eres uno de estos Heroes valiosos. Esperamos que sus abilidades y equipaje son
+suficientes buenas para sobrevivir este labirinto. Hay monstruos peligroses adentro,
+trampas ferozes y mucho oro. Vas a necesitar luz, comida y agua. Buena suerte!
+{END}
+
+[CHAPTER_BEGIN]: Sobrevivir
+Se puede completar el labirinto con colectionar los 9 pedazos del baston de la ultima
+alianza o con llegar al nivel 150. Cada pedazo esta escondido en otra habitacion del
+labirinto. Una cada 10 niveles. A veces guardados de un montruo grande.
+
+[INSERT_IMAGE]: goldbag.png
+
+{END}
+

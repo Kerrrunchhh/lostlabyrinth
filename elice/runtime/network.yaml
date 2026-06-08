@@ -1,0 +1,60 @@
+- name: InitNetwork
+  return: i
+  code: return 1;
+
+- name: OpenNetworkConnection
+  return: i
+  params: [s, w]
+  includes: [netdb.h, sys/types.h, sys/socket.h, unistd.h]
+  code: |
+    char service[10];
+    struct addrinfo hints = {0, };
+    struct addrinfo *addrs;
+    struct addrinfo *addr;
+    int sockfd;
+    sprintf(service, "%d", p2);
+    hints.ai_flags = AI_ADDRCONFIG | AI_V4MAPPED | AI_NUMERICSERV;
+    hints.ai_family = AF_UNSPEC; /* allow IPv4 or IPv6 addresses */
+    hints.ai_socktype = SOCK_STREAM;
+    hints.ai_protocol = 0; /* allow any stream protocol */
+    if (getaddrinfo(p1.c_str(), service, &hints, &addrs) < 0)
+        return 0;
+    /* getaddrinfo can return multiple addresses.
+     * Try each in turn until one succeeds. */
+    for (addr = addrs; addr; addr = addr->ai_next) {
+        sockfd = socket(addr->ai_family, addr->ai_socktype, addr->ai_protocol);
+        if (sockfd < 0)
+            continue;
+        if (connect(sockfd, addr->ai_addr, addr->ai_addrlen) >= 0)
+            break; /* got one */
+        close(sockfd);
+    }
+    freeaddrinfo(addrs);
+    if (!addr)
+        return 0; /* all addresses failed */
+    return sockfd + 1;  /* offset by one because sockfd might be 0 */
+
+- name: CloseNetworkConnection
+  params: [i]
+  includes: unistd.h
+  code: close(p1 - 1);
+
+- name: SendNetworkString
+  params: [i, s]
+  includes: [unistd.h, errno.h]
+  code: |
+    size_t count = p2.length();
+    ssize_t r = 0;
+    size_t n = 0;
+    while (n < count) {
+        /* p1 is a sockfd that was offset by one in OpenNetworkConnection */
+        r = write(p1 - 1, p2.data() + n, count - n);
+        if (r < 0 && errno == EINTR)
+            continue;
+        if (r < 0)
+            return;
+        /* What should happen if write() returns 0 all the time?
+         * I assume it can sometimes return 0 legitimately,
+         * if it failed to write anything this time. */
+        n += r;
+     }

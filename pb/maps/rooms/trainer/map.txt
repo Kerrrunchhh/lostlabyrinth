@@ -1,0 +1,11 @@
+file_version = 5
+name = trainer
+size = 8
+author = markus
+created = 12.10.2011
+picture = fsi26.jpg
+sound = 
+chance_multiplier = 1
+minlevel = 2
+standard_tile = 91
+message_color = 1

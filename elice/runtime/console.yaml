@@ -1,0 +1,13 @@
+- name: OpenConsole
+  return: i
+  code: return 1;
+
+- name: Print
+  params: [s]
+  includes: stdio.h
+  code: fputs(p1.c_str(), stdout);
+
+- name: PrintN
+  params: [s]
+  includes: stdio.h
+  code: puts(p1.c_str());

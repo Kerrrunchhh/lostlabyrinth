@@ -1,0 +1,34 @@
+#Monster Type (ANIMAL, HUMANOID, UNDEAD, PLANT, ANGEL, OTHER, DEMON, DRAGON, CONSTRUCT, GHOST)
+[MONSTER_TYPE]: HUMANOID
+[MONSTER_SUBTYPE]: GOBLINOID
+[DUNGEON_LEVEL]: 4
+
+
+
+
+
+
+
+
+
+
+#Resources
+[IMAGE]: heavygoblin.png
+[SOUND]: goblin2.wav
+
+#Statistics
+[LIFE]: 4
+[ATTACK]: 5
+[DAMAGE]: 2
+[ARMOR]: 6
+[DEFENSE]: 2
+
+#Resistances
+[FIRE_RESIST]: 0
+[COLD_RESIST]: 0
+[LIGHTNING_RESIST]: 0
+[POISON_RESIST]: 0
+[MAGIC_RESIST]: 0
+
+#Abilities
+

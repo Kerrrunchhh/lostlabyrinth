@@ -1,0 +1,26 @@
+#Monster Type (ANIMAL, HUMANOID, UNDEAD, PLANT, ANGEL, OTHER, DEMON, DRAGON, CONSTRUCT, GHOST)
+[MONSTER_TYPE]: ANIMAL
+
+#Toad does not spawn naturally
+[DUNGEON_LEVEL]: 200
+
+#Resources
+[IMAGE]: toad.png
+[SOUND]: frog.wav
+
+#Statistics
+[LIFE]: 1
+[ATTACK]: 1
+[DAMAGE]: 1
+[ARMOR]: 0
+[DEFENSE]: 1
+
+#Resistances
+[FIRE_RESIST]: 0
+[COLD_RESIST]: 0
+[LIGHTNING_RESIST]: 0
+[POISON_RESIST]: 0
+[MAGIC_RESIST]: 0
+
+#Abilities
+[TRAIT_ADD]: NOPICKPOCKET

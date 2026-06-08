@@ -1,0 +1,246 @@
+==MODIFYING OR CREATING NEW MONSTERS==
+This files describes how editing and modding monsters work in Lost Labyrinth. Each folder
+in the monsters folder is scanned and loaded at program startup. Note that if you modify 
+the contents of the monster folder, you cannot upload your highscore anymore!
+
+Share your monsters with the community and they might be added into the next release of the game!
+
+Some quick notes:
+- All monsters require an image file to work!
+- Look at existing files on how to create new ones
+- Not all fields are required (only [IMAGE] actually)
+- If no [SOUND] is specified one of the default attack sounds will be used
+- Sounds can either be located in the global sounds folder or in the same folder as the monster
+- Don't give monster stats below 1 (unless is is resistance or defence)
+
+
+==FIELDS==
+Each monster has a number of fields that are parsed upon load time. These fields
+determine the ingame statistics of the monster and it's special abilities.
+
+[MONSTER_TYPE] - Main type of the monster (animal, undead, humanoid, etc.)
+[MONSTER_SUBTYPE] - Secondary monster type (water, goblinoid, feline, etc.)
+[DUNGEON_LEVEL] - Minimum level before this monster can be encountered
+[MONSTER_SIZE] - This must be followed by the dimension of the monster in tiles (3x2 means 3 tiles width and 2 tiles high)
+                 IMPORTANT: This must be done before the image is loaded!! Bigmonsters are experimental and work only 
+                 with specific traits
+[IMAGE] - The name of the graphics file
+[SOUND] - The name of the sound file (if none is specified, default sound will be used)
+
+[DAMAGE] - Max damage the monster can deal
+[LIFE] - Number of hitpoints the monster has
+[ATTACK] - Determines monster's chance to hit
+[ARMOR] - Reduces all damage taken
+[RANGE] - Determines the maximum range of all ranged attacks
+[SPELL_POWER] - How devestating and effective are the monster's spells?
+
+[FIRE_RESIST]       - Amount of fire damage reduced in percent (can be negative)
+[COLD_RESIST]       - Amount of cold damage reduced in percent (can be negative)
+[LIGHTNING_RESIST]  - Amount of lightning damage reduced in percent (can be negative)
+[POISON_RESIST]     - Amount of poison damage reduced in percent (can be negative)
+[MAGIC_RESIST]      - Percent chance that magical attacks are resisted
+
+Comments can be written and are preceeded by a # symbol. Empty lines are also okay.
+
+
+==MONSTER TYPES==
+Some monsters also have a secondary monster type in addition to their primary. This is
+defined in the [MONSTER_SUBTYPE] field. GOBLINOID gain bonus from the goblin king for example
+and SPIDER from the spider queen. WATER can only be spawned in water levels. Specific levels
+also spawn specific monster types. (Like only spiders). You can also mix two main types
+like CONSTRUCT and UNDEAD. If you are polymorphed, you can befriend monsters of the same
+subtype as you polymorphed as (i.e in wolf form you befriend WOLF subtype monsters). 
+Note that you can always steal from HUMAN unless they have the NOPICKPOCKET trait.
+
+Main types (every monster needs one of these):
+ANGEL
+ANIMAL
+CONSTRUCT
+DEMON
+DRAGON
+GHOST
+HUMAN
+OTHER
+PLANT
+UNDEAD
+   
+Monster subtypes (this one is optinonal)
+BAT
+FELINE
+GOBLINOID
+RAT
+SPIDER
+WOLF
+WATER
+
+
+==TRAITS==
+Up to 10 traits can be added to each monster. A trait is added by the keyword
+[ADD_TRAIT] followed by which trait do add. Adding the same trait twice will
+do nothing. Here is an example -> [ADD_TRAIT]: POISON
+Here is a list of all avalible traits:
+
+FLYING
+The monster cannot be damaged by earthquakes but is affected by air spells
+
+AMBUSH
+This monster will sometimes set up ambushes.
+
+POISON
+This monster will poison you when it deals damage in close combat. The monster will
+also gain a +100% bonus to [POISON_RESIST]
+
+AIRRESIST
+Immune vs Air magic
+
+ARCHERY
+This monster fires arrows. Distance depends on the ranged score of the monster.
+
+BACKUP
+This monster calls for backup when you attack it but not destroy it.
+  
+DRY
+Immune vs dehydration effects (spells for example)
+ 
+FEARIMMUNE
+Monster is immune to fear effects
+
+CHARGING
+Monster can use charge in melee combat towards the player. Does not work with ARCHERY.
+
+CHARMIMMUNE
+Cannot be charmed
+
+DATHGAZE
+Can kill enemies only by looking at them!
+    
+EXPLODES
+Monster explodes on death (fire damage)
+
+FIREBREATH
+Can use a fire breath attack
+ 
+FROSTBREATH
+Freezy breath
+
+INVULNERABLE
+Can only be harmed by magical weapons
+  
+INVISIBLE
+Monster is invisible
+ 
+LIGHTNING
+Can throw lightning bolts as an innate attack
+
+MAGICTREASURE
+Drops magical items
+
+NOSPAWN
+Monster does not spawn naturally in dungeons (only through specific rooms, spells or code)
+
+NOPICKPOCKET
+This humanoid monster cannot be pickpocketed from. (Normally all Humanoid can be stolen from)
+
+PETRIFY
+Can petrifies enemies with it's gaze
+
+PETRIFYRESIST
+Immune vs petrify
+
+POISONBREATH
+Poisonous breath attack
+
+REGENERATION
+Heal 1-6 life each turn
+
+RESISTCRITICAL
+Immune vs criticals
+  
+SLEEPIMMUNE
+Monster is immune vs sleep effects. Is never found sleeping.
+
+SUNDERWEAPON
+x5 chance for breaking player's weapon when it is hit
+ 
+SUNDERARMOR
+x5 chance for breaking player armor when it hits something
+ 
+STONETHROW
+Monster will throw huge stones at enemies
+
+TREASURE
+Drops random treasure
+  
+THIEVERY
+The monster will try to steal items from the player
+
+UNIQUE
+Can only exist once of in each level
+
+DUPLICATE
+Monster can clone itself
+
+CONTAGIOUS
+Causes disease on it's unarmed attacks
+
+UNLUCKYKILL
+Monster causes Curse of Fortuna when it is killed.
+
+BONELURKER
+Monster can suddenly appear from skeletons and heaps of bones.
+
+LEADER
+Monster gives +2 Attack and Damage as long as it survives to all monsters who shares it's subtype
+
+PARALYSIS
+Monster can cause paralysis when it hits a player (reduces speed to 1)
+
+WEB
+Monster can spin and throw webs to slow down opponents
+
+==SPELLS==
+Monsters can have spells. The monster will randomly pick one of it's avalible spells to use each round.
+The power and effectivity of the spell depends on the Spell Power stat. All spells can be added
+to any monster. Here is a list of the spells each monster can have:
+
+CURSE
+Target gets a random curse that lasts for Random(Spellpower*2)+5. If the target already has a curse the 
+duration of it is increased by this amount.
+
+DISPEL
+Terminates all the targets active spells.
+
+DRAINMANA
+Steals Random(Spellpower+1)+2 manapoints.
+
+DRAINLIFE
+Steals Random(Spellpower+1)+2 Lifepoints which are added to the monsters life. But it can not have more 
+than its maximum. The damage dealt is TRUE damage.
+
+FIREBALL
+Does FIRE damage equal to Random(Spellpower+1)+2
+
+FIRELANCE
+Area of effect spell that damage everyting within it's radius. Deals Random(Spellpower+1)+2 FIRE damage.
+
+FROSTBALL
+Does ICE damage equal to Random(Spellpower+1)+2.
+
+HEALING
+Monster can heal itself or an ally monster for 2*Random(Spellpower+1)+1 life points. The monster will try
+to heal itself first if it is hurt. Healing does not work on undead, ghosts or constructs.
+
+STEAL
+This spell robs one item from the targets inventory. When it hits a stacked item only one item is stolen. 
+When it hits our moneybag only a certain amount of money is stolen.
+
+SUMMONMONSTER
+The monster will summon another random monster as close to the player as possible. The level of the
+summoned monster is maximum (MonsterLevel/2 + Spellpower)
+
+TELEPORT
+Moves the target back to the entry of the level.
+
+THUNDERBOLT
+Deals Random(Spellpower+2)+1 LIGHTNING damage.
+

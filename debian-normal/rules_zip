@@ -1,0 +1,65 @@
+#!/usr/bin/make -f
+
+clean:
+	dh_testdir
+	dh_clean
+
+	rm -rf build-stamp *.old debootstrap-dir
+
+build: build-stamp
+build-stamp:
+	#move the game files into path
+	 mkdir -p debian/lostlabyrinth/usr/games/laby/
+	 mkdir -p debian/lostlabyrinth/usr/games/laby/readme
+	 mkdir -p debian/lostlabyrinth/usr/games/laby/maps
+	 mkdir -p debian/lostlabyrinth/usr/games/laby/books
+	 mkdir -p debian/lostlabyrinth/usr/games/laby/sounds
+	 mkdir -p debian/lostlabyrinth/usr/games/laby/music
+	 mkdir -p debian/lostlabyrinth/usr/games/laby/licences
+	 mkdir -p debian/lostlabyrinth/usr/games/laby/languages
+	 mkdir -p debian/lostlabyrinth/usr/games/laby/monsters
+	 mkdir -p debian/lostlabyrinth/usr/games/laby/monsters-bosses
+		cp -r graphics.zip debian/lostlabyrinth/usr/games/laby/
+		cp -r highscores.dat debian/lostlabyrinth/usr/games/laby/
+		cp -r laby debian/lostlabyrinth/usr/games/laby/
+		cp -r settings.txt debian/lostlabyrinth/usr/games/laby/
+		cp -r checksum.dat debian/lostlabyrinth/usr/games/laby/
+		cp -r readme/* debian/lostlabyrinth/usr/games/laby/readme
+		cp -r sounds/* debian/lostlabyrinth/usr/games/laby/sounds
+		cp -r music/* debian/lostlabyrinth/usr/games/laby/music
+		cp -r licences/* debian/lostlabyrinth/usr/games/laby/licences
+		cp -r monsters/* debian/lostlabyrinth/usr/games/laby/monsters
+		cp -r monsters-bosses/* debian/lostlabyrinth/usr/games/laby/monsters-bosses
+		cp -r maps/* debian/lostlabyrinth/usr/games/laby/maps
+		cp -r books/* debian/lostlabyrinth/usr/games/laby/books
+		cp -r languages/* debian/lostlabyrinth/usr/games/laby/languages
+	 mkdir -p debian/lostlabyrinth/usr/share/doc/lostlabyrinth/licences
+		cp -r licences/* debian/lostlabyrinth/usr/share/doc/lostlabyrinth/
+	 mkdir -p debian/lostlabyrinth/usr/share/pixmaps/
+		cp laby.xpm debian/lostlabyrinth/usr/share/pixmaps/
+	#copy executable into /usr/bin
+	 mkdir -p debian/lostlabyrinth/usr/bin
+	 	cp debian/laby debian/lostlabyrinth/usr/bin/
+	#include desktop file for better desktop integration
+	 mkdir -p debian/lostlabyrinth/usr/share/applications/
+	 	cp debian/laby.desktop debian/lostlabyrinth/usr/share/applications/
+
+	 touch $@
+
+install: build-stamp
+
+binary-arch: install
+	dh_testdir -a
+	dh_testroot -a
+	dh_installchangelogs -a
+	dh_compress -a
+	dh_fixperms -a
+	dh_installdeb -a
+	dh_gencontrol -a
+	dh_md5sums -a
+	dh_builddeb -a
+
+binary-indep:
+binary: binary-indep binary-arch
+
+#.PHONY: binary binary-arch binary-indep clean checkroot build

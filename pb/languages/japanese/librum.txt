@@ -1,0 +1,15 @@
+#General data
+[NAME]: リブラム
+[VALUE]: 10
+[ICON]: 0
+
+#Begin book text
+[CHAPTER_BEGIN]: リブラム 索引
+聖陣の神秘
+骨ラーカーの全て
+毒物ガイド 
+薬草師ハンドブック
+モンスターの書
+なぞかけ集
+伝説集大成
+{END}

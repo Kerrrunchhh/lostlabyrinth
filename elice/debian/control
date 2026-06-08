@@ -1,0 +1,29 @@
+Source: elice
+Section: devel
+Priority: optional
+Maintainer: Richard Braakman <eligo@clueonic.net>
+Build-Depends: debhelper (>= 7), racc, ruby
+Standards-Version: 3.8.4
+
+Package: elice
+Architecture: all
+Depends: ruby, g++, ${misc:Depends}
+Recommends: libsdl1.2-dev, libsdl-image1.2-dev, libsdl-gfx1.2-dev,
+  libsdl-ttf2.0-dev, libsdl-mixer1.2-dev
+Description: compiler for programs written in PureBasic
+ Elice is a compiler for programs written in the proprietary language
+ PureBasic.  It compiles such programs to C++ and then invokes g++
+ to generate an executable.  Its interface is similar to that of g++.
+ .
+ Elice comes with a library of builtin procedures which will be included
+ in the executable when they are needed. Depending on which builtin
+ procedures are used, the resulting executable may be dynamically linked
+ to other libraries such as libSDL.
+ .
+ This program is a work in progress.  It does not support the entire
+ PureBasic language, and supports only a small selection of the builtin
+ procedures.  It was written to compile one specific program, and it is
+ not likely to be able to compile other programs without modification.
+ .
+ Please let the author know if you would like to use elice to compile
+ other free software programs and need help extending it.

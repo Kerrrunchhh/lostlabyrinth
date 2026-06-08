@@ -1,0 +1,12 @@
+file_version = 5
+name = witch
+size = 8
+author = markus
+created = 12.10.2011
+picture = fsi8.jpg
+sound = 
+chance_multiplier = 1
+minlevel = 1
+standard_tile = 4
+message_color = 8
+staff_piece = 0

@@ -1,0 +1,39 @@
+#!/usr/bin/make -f
+
+clean:
+	dh_testdir
+	dh_clean
+
+	rm -rf build-stamp *.old debootstrap-dir
+
+build: build-stamp
+build-stamp:
+	#move the game files into path
+	 mkdir -p debian/lostlabyrinth/usr/games/laby/
+	 	cp -r game/* debian/lostlabyrinth/usr/games/laby/
+	#create a symlink for bin
+	 mkdir -p debian/lostlabyrinth/usr/bin
+	 	cp debian/laby debian/lostlabyrinth/usr/bin/
+	#include desktop file for better desktop integration
+	 mkdir -p debian/lostlabyrinth/usr/share/applications/
+	 	cp debian/laby.desktop debian/lostlabyrinth/usr/share/applications/
+
+	 touch $@
+
+install: build-stamp
+
+binary-arch: install
+	dh_testdir -a
+	dh_testroot -a
+	dh_installchangelogs -a
+	dh_compress -a
+	dh_fixperms -a
+	dh_installdeb -a
+	dh_gencontrol -a
+	dh_md5sums -a
+	dh_builddeb -a
+
+binary-indep:
+binary: binary-indep binary-arch
+
+#.PHONY: binary binary-arch binary-indep clean checkroot build

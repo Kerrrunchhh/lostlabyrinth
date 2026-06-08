@@ -1,0 +1,531 @@
+Lost Labyrinth FAQ 
+
+MERKNAD: Dette dokumentet er oversatt med programvare og inneholder
+dermed en del oversettings- og gramatikkfeil!
+
+Hva gjør de spesielle feltene? 
+Hva er våre egenskaper godt for? 
+Hvordan kampsystemet fungerer? 
+Hvordan magisk fungerer? 
+Hvor mye skade gjør angrepet formler? 
+Hva gjør de forbannelser? 
+Hvordan snike fungerer? 
+Hva er automatisk veksle? 
+Hvordan scorer jeg poeng for Toppscore? 
+Fullskjerm / Vindumodus? 
+Hva formler gjør monstre cast? 
+Hvilke evner har monstre? 
+Hvilke rom finnes i labyrinten? 
+Hvilke spesielle nivåer finnes i labyrinten? 
+Hva er forskjellen mellom vanlige, eldre og gamle Staffs? 
+Hva er lore godt for? 
+Hvordan varierte våpen fungerer? 
+Hvilke forskjellige kampstiler eksisterer? 
+Hvorfor er det umulig å få stjålne gjenstander tilbake? 
+Er det mulig å få nye ferdigheter i spillet? 
+Hva er de ansatte biter godt for? 
+Kompilering Lost Labyrinth 
+Rewriting Lost Labyrinth i et annet programmeringsspråk 
+Hva er forskjellen mellom den nye og den klassiske versjonen? 
+
+
+Hva gjør de spesielle feltene? 
+The sanktum regenererer din Livspoeng. 
+Den har 3 kostnader. 
+Når du er en akolyth det vil også kurere gift, bryter forbannelser og etterfylle 
+manaen (aktive spells er avsluttet da). 
+Hvis vi har auto-veksle slått av vi må trykke space for å bruke den! 
+
+Pentagrammet regenererer din mana. 
+Det avsluttes alle aktive spells når de brukes. 
+Den har 3 kostnader. 
+Hvis vi har auto-veksle slått av vi må trykke space for å bruke den! 
+
+Utgang 
+Dette feltet fører til neste nivå 
+Dvs hva vi har å finne på hvert nivå! 
+Hvis vi har auto-veksle slått av vi må trykke space for å bruke den! 
+
+Trapper 
+Dette feltet fører ett nivå opp 
+Hvis vi har auto-veksle slått av vi må trykke space for å bruke den! 
+
+Teleportere dører 
+Dette feltet fører til det neste nivået for 
+Når neste nivå er en spesiell utendørs nivå! 
+Fra hvordan det ser ut som du kan fortelle til hvilket nivå det fører! 
+
+Skjulte Treasure 
+Når du bruker spaden på dette feltet vil du 
+finne noen skatter. Kan være alt fra våpen / Armor / lys / Gull til magiske elementer. 
+
+Boulder 
+Når du bruker hakke på dette feltet du ødelegge det og få en passasje. Noen ganger veldig nyttig! 
+
+Rom 
+Dette er et rom. Det er mange forskjellige. 
+De fleste av dem er nyttige, men det er noen farlige de også! 
+
+Skjulte Treasure 
+Når du bruker spaden på dette feltet vil du 
+finne noen skatter. Kan være alt fra våpen / Armor / lys / Gull til magiske elementer. 
+
+Sjakt 
+Fører til neste nivå, men du kan bare bruke den når du har et tau, 
+ferdighet klatring eller spell featherfall. 
+
+Skjelett
+Den sorte magikeren trenger bein for mye av sin magi. Det er 9 forskjellige typer 
+og alle fungerer på samme. Noen ganger en vandøde vil våkne opp når du går over det!
+
+Altar 
+Her kan du ofre elementer fra inventaret ditt til gudene. Men de er selektive 
+av hva de liker. I utgangspunktet kan vi si everthing av høy verdi kan aksepteres. 
+Når aksepterte du mottar en opplevelse gevinst som belønning! 
+
+Red Rune 
+Denne runen vil ødelegge all innkalt skapninger som går over den! 
+
+Gul Rune 
+Denne runen vil skade alle innkalt skapninger som går over det 
+
+Green Rune 
+Denne runen vil ikke tillate innkalt skapninger å passere! 
+
+Vann 
+Her får du 10 thirstpoints tilbake! 
+Hvis vi har auto-veksle slått av vi må trykke space for å bruke den! 
+
+
+Hva er våre egenskaper godt for? 
+Angrep - Vi trenger dette for å treffe motstandere i kamp. 
+  Det teller mot nærkamp og skuddvåpen, men ikke for magi. 
+Smidighet - Vi trenger dette for å unngå å bli truffet av motstandere, og til å smette unna feller. 
+  Kan aldri være høyere enn 15! 
+Styrke - Skaden vi gjør i lukkede kamp avhenger i hovedsak på dette og på våpenet vi bruker. 
+  Kan aldri være høyere enn 15! 
+Livspoeng - Vi har en faktisk og en maksimal verdi. Når den faktiske verdi når null er vi døde. 
+  Når vi går inn i sanctum vår Livspoeng få fylt opp til maksimal verdi. Vi kan aldri ha mer 
+  Livspoeng enn maksimumsverdien. Kan aldri være høyere enn 150! 
+Hastighet - Hver tur har vi som mange trinn. Når vår tur er over monstrene angrepet, 
+  lyser litt og giften gjør skade. Og nye monstre inn i labyrinten. 
+  Kan aldri være høyere enn 25! 
+Persepsjon - Med denne finner vi feller, hemmelige dører og skjulte skatter. 
+  Kan aldri være høyere enn 15! 
+Flaks - Bidrar til å finne feller, hemmelige dører og skjulte skatter. Hjelper gjøre kritiske treff. 
+  Også endrer mengden av gull vi finner. Kan aldri være høyere enn 15! 
+Mana - Vi trenger denne energien til å kaste magi. Hver spell koster mana. 
+  The pentagam (nexus) lader opp vår mana til høyeste verdi. 
+  Vi kan aldri ha mer enn maks vår. Kan aldri være høyere enn 150! 
+Magikraft - Denne verdien sier hvor sterke våre spells er. f.e. en gnist gjør 2 - (Magikraft 3) skade. 
+  Kan aldri være høyere enn 15! 
+Formel Sirkel - Mengden av formler vi vet er avhengig av denne karakteren. 
+  Ta en titt inn i "readme_formler" å vite nøyaktig hvilke formler du lærer på hvilket nivå. 
+  Det er formler opp til nivå 15. 
+
+
+Hvordan kampsystemet fungerer? 
+Din sjanse til å treffe en motstander er som: 
+  20% + Ditt angrep karakteren * 10 + våpen angrep karakteren * 10 + magiske gjenstander og magi 
+  minus forsvaret vurdering av monster * 10 
+
+
+Hvor mye skade forårsaker jeg gjøre? Du score et pointvalue mellom minimum og maksimum rating, 
+  som beregnes slik: 
+  Minimum = Din styrke / 2 + våpen min vurdering 
+    + Spells (f.e. Styrke) og magiske gjenstander 
+  Maksimal = Din styrke + våpen max vurdering 
+    + Spells (f.e. Styrke) og magiske gjenstander 
+Hvis du slåss ubevæpnet, og ikke har den nakne hånd kamp feat, alt dette 
+skaden er halvert. 
+Noen ganger scoret verdien kan bli 0. Dette betyr at du Flakss hitted 
+ motstanderen din, men du kan ikke trenge gjennom hans rustning! 
+
+Og det er en sjanse til å drepe et monster kjapt med et kritisk hit. 
+Sjansene til å score denne er beregnet som: 
+(Din fingerferdighet Karakter + Flaksn rating) * 2 + Weapon kritisk vurdering 
+Maksimum du kan ha er 30%. Med Assassination sin 45%. 
+
+Armor fungerer slik: 
+Alle monstrene har en rustning rating. Som f.eks the nisse har 6. 
+Dette betyr at hver gang du treffer ham en rekke skader poeng 
+mellom 0 og 6 trekkes fra skade (dette er tilfeldig). 
+De resterende punktene trekkes fra hans livepoints som skade. 
+Tegn rustning (verdiene for alle elementer kombinert) gir oss et minimum og 
+en maksimal rating. Vi kan se dette i karakteren info siden. 
+Means f.eks hvis vi har rustning som sier 4-6 poeng at hver gang en monstre 
+avtaler oss skade et tilfeldig tall mellom 4 og 6 poeng blir trukket fra. 
+Hvis det er noen poeng igjen dette er den skaden vi mottar. 
+
+
+Hvordan magisk fungerer? 
+Hvilke formler har jeg? 
+Dette er bestemt av to ting: de spellschools du har valgt 
+og spell sirkel. 
+Alle har grunnleggende magi (med mindre "ingen grunnleggende magi" feilen 
+valgt) og en rekke spellschools. 
+Hver skole gir deg opp til 15 formler. Maksimal en i hver spell 
+sirkel. 
+Betyr at når du f.e. har vann magi og svart magi, og en 
+spell sirkel av fem vil ha alle formler i grunnleggende magi, 
+vann magi og svart magi opp til nivå fem. 
+
+Hva er sjansen for å kaste en spell velFlakst? 
+Normalt hver spell har en start sjanse på 50%. Everytime 
+du Flakss eller misFlakss i å kaste spell at sjansen er økt med 5% 
+opp til en maks. på 100%. 
+Den faktiske muligheten til å kaste en spell kan aldri være høyere enn 99%, 
+så det er alltid en liten sjanse for at den svikter. 
+Når du velger "Sorcery" dyktighet du alltid har 99% sjanse 
+på hver spell kaste dere. 
+       
+Når botch jeg en spell? 
+Å botch er en magisk uFlaks som gjør skade på caster 
+stedet for å gjøre hva spell vanligvis gjør. 
+Sjansen for det er beregnet slik: 
+Random (0-149) <16-Flaks 
+Når en spell botches det gjør skade som dette: 
+Random (0-nivået på spell) + trinse Magikraft / 2 
+       
+Da har jeg en spesiell suksess? 
+En spesiell suksess betyr for varighet basert formler som de 
+tåle dobbelt så lenge. 
+To formler som gjør skade og lignende som de dobbelt så 
+skader etc. 
+Sjansen er beregnet slik: Random (0-199) <= 5 + Flaks 
+
+
+
+Hvor mye skade gjør angrepet formler? 
+Navn Kostnad Min.Damage Max.Damage (x er Magikraft) 
+Virvelvind: 1 x x + 2 
+Hurricane: 1 x x * 2 
+Spark: 1 x x * 2 
+Firebolt: 2 x * 2 x * 3 
+Flameburst: (! På hvert felt i en rad) 2 x + 1 x * 3 
+Sea of ??Flames: (! Alle felt på skjermen) 3 x 2 * x 
+Fireball: (! På 9 Fields) 3 x * 2 x * 3 
+Dragonfire: 3 x * 3 x * 4 
+Oppløsning: 10 x * 5 x * 6 (Også ødelegger poster + feller) 
+Armageddon: (! På alle monstrene i level) 10 x * 2 x * 3 
+Pest: (! På alle ikke vandøde monstre i level) 10 x * 2 x * 3 
+Drain Life: 3 x x * 2 (! Du får disse punktene) 
+Meteor: (! På 9 Fields) 4 x * 2 x * 3 
+Mentalbolt: 2 x x * 2 + 1 
+Vortex: 3 x * 2 x * 3 
+Lightning Bolt: 2 x x * 3 
+Frostbolt: 2 x * 2 x * 3 
+Dehydrering: 2 x * 2 x * 3 
+Arcane Bolt: 2 x + 2 x * 2 + 2 
+Starfire: 4 xx * 3 (Alle felt på skjermen!) 
+Mystic Attack en l.p. x * 3 + 5 x * 5 + 10 (Kostnader en lifepoint og treff med 100%) 
+
+
+
+Hva gjør de forbannelser? 
+Nameless Curse - (Ingen erfaring Gain) 
+Curse of Tiamat - (One Point Skade per runde) 
+Curse of Hekate - (Power er 1) 
+Curse of Ares - (Din Attack er 1) 
+Curse of Paralysis - (Din Movement er 1) 
+Curse of Artemis - (Din Smidighet er 1) 
+Curse of Achilles - (Monsters gjøre dobbelt Skade) 
+Curse of Blindness - (Sight er 1) 
+Curse of Hephaistos - (Armor er ubrukelig) 
+Curse of Hades - (Alle skjeletter våkner) 
+Curse of Seth - (Du kan ikke bruke pentagrammer) 
+Curse of Apophis - (Poison varer uendelig) 
+Curse of Dagda - (Du sulte dobbelt så fort - sult) 
+Curse of Naiaden - (Du sulte dobbelt så fort - tørste) 
+Curse of Osiris - (Du kan ikke bruke sanktum) 
+Curse of Leprechaun - (Du kan ikke plukke opp gull) 
+Curse of Marduk - (bakholdsangrep dobbelt så ofte) 
+Curse of Astarte - (Alle kister er tomme) 
+Curse of Poseidon - (Dobbeltrom skader fra å drukne) 
+Curse of Tanis - (Varighet for alle formler halfed) 
+Curse of Athene - (Monsters hit bedre i Close Combat) 
+Curse of Morrigu - (Monsters hit bedre i ranged kamp) 
+Curse of Chicken - (Veldig dårlig attributter) 
+Curse of Magneto - (Vekt teller to ganger) 
+Curse of Gaia - (Våpen og Armor bryte dobbelt så ofte) 
+Curse of Nosferatu - (Handelsmenn og trenere flykte fra deg) 
+
+
+Hvordan snike fungerer? 
+Med snikende kan du passere monstre uten å kjempe dem. 
+Din sjanse for det er: 
+Med dyktighet snikende: 
+Flaks * 5% + Smidighet * 10% + 25% 
+Uten: 
+Flaks * 5% + Smidighet * 5% 
+I Bat + Bird + Catform du fikk 70% 
+Usynlighet gir deg et ekstra + 40% 
+Minus Kjennskap til Monster 
+Maksimum er 80% 
+I tillegg noen ganger monstrene ikke merke til deg og ikke angripe da. 
+Sjansen for dette er: 
+Med dyktighet snikende: 
+(Flaks + Smidighet) * 2% 
+Uten: 
+Flaks + Smidighet 
+
+
+Hva er automatisk veksle? 
+Normalt denne modusen er deaktivert. Det betyr 
+ du må trykke på mellomromstasten for å pickup elementer eller bruke altere, trapper og lignende. 
+I alternativene kan du slå den på noe som betyr at alle elementene er plukket opp automatisk 
+ og trapper og lignende er brukt automatisk. 
+
+
+Hvordan scorer jeg poeng for Toppscore? 
+Hvert nivå gir deg 10 poeng. 
+Gullmynter / 10 (du ikke kan få mer poeng for monstre da for nivåer!) 
+Drepte Monsters / 5 (du ikke kan få mer poeng for drept monstre da for nivåer!) 
+
+
+
+Fullscreen / Windowed Mode? 
+Dette fungerer annerledes i Windows og Linux. 
+ I Windows innstillingen blir lagret på disken. Og vi må starte spillet for å endre modus. 
+ I Linux modusen direkte mot endres. 
+Musen vil fortsatt være låst. Så du må trykke på Escape-tasten for å slippe den. 
+Å bruke den igjen for spillet må vi aktivere vinduet: 
+ beveger musen over den og trykker på Escape igjen. 
+
+
+
+Hva formler gjør monstre cast? 
+Fireball Har skade Random (Magikraft +1) 2 
+Curse Vi får en tilfeldig forbannelse som varer Random (Magikraft * 2) +5. 
+ Hvis vi allerede har en forbannelse varigheten av den er økt med dette beløpet 
+Steal This spell frarøver ett element fra varelageret vårt. 
+ Når den treffer en stablet element bare ett element er stjålet. 
+ Når den treffer vår moneybag bare en viss sum penger er stjålet 
+Stjel Mana Stjeler Random (Magikraft +1) 2 manapoints 
+Drain Life Stjeler oss Random (Magikraft +1) 2 Livspoeng som er lagt til monstre livet. 
+ Men det kan ikke ha mer enn maksimal 
+Frostball Har skade Random (Magikraft +1) 2 
+Teleport Flytter oss tilbake til oppføring av nivået 
+Avlive Avslutter alle våre aktive spells 
+
+
+Hvilke evner har monstre? 
+Flying: Monsteret ikke kan bli skadet av jordskjelv, men er påvirket av luft spells. 
+Bakholdsangrep: Du kan bare bli overfalt av monstre med denne ferdigheten. 
+Poison: Denne monster vil forgifte deg når det tilbud skade i nærkamp. 
+ Dens upåvirket av gift. 
+Robable: Du kan stjele fra denne monster 
+Rangert: Denne monster branner piler. Avstanden avhenger av varierte score på monsteret. 
+Backup: Denne monster krever backup når du angriper det, men ikke ødelegge det. 
+Tørt: Er immune mot dehydrering (Water Magic) 
+Frykt: Er berørt av spell Fear (Black Magic). 
+Charm: Er berørt av spell Charm (Witchcraft)) 
+Thievery: Det vil stjele du et element i stedet for å angripe. 
+Burns: Gets dobbelte av skader fra brann spells. 
+Brannmotstand: Er immun mot skader fra brann. 
+Stone motstand: Kan ikke bli til stein. 
+Lyn: Kast lyn. 
+Avlive: Vil counter 50% av dine angrep magi. 
+Regeneration: Hver runde får 1-6 Kifepoints tilbake. 
+Unvulnerable: Ingen effekt ennå! 
+Ice motstand: Immune for skade fra Ice. 
+Invisible: Kun synlig under angrep. 
+  Uten muligheten til å vise usynlige du bare angripe med 20% 
+Firebreath: Vil kaste ildkuler. 
+Poisonbreath: Kaster giften. 
+Blir til stein: Kan drepe deg instantely. 
+Frostbreath: Vil kaste is. 
+Vis of Death: Kan drepe deg instantely. 
+Lyn motstand: Immune til lyn. 
+Treasure: Noen ganger har en normal, ikke-magiske elementer. 
+Magical Treasure: carrys Noen ganger kan en magisk element. 
+Kritisk motstand: Du kan ikke håndtere kritiske treff på dette monsteret. 
+Sengeplasser: Noen ganger monster sover. Kan bli avlivet (Witchcraft) 
+Vann: Finnes kun i vann. 
+Unike: Kan bare finnes én gang i hvert nivå. 
+Spider: Gets bonusen fra spiderqueen. 
+Goblin: Gets bonusen fra Goblin kongen. 
+Undead: Gets bonusen fra Lord of the undead. 
+Rat: I catshape du får et angrep / skade bonus. 
+Wolf: I wolf form du bli venn med dette monsteret. 
+Bat: I bat skjemaet du være venn med dette monsteret. 
+Cat: I cat form du bli venn med dette monsteret. 
+Breaks våpen: Sjansen for at våpenet pauser når du angriper dette monsteret er 5 ganger så høy. 
+Breaks rustning: Sjansen for at rustningen pausene er 5 ganger så høy når dette monsteret treffer deg. 
+Stones: Dette monsteret vil kaste stein. 
+
+
+Hvilke rom finnes i labyrinten? 
+Trader: Det er 5 forskjellige handelsmenn i spillet. Hver enkelt har en unik liste over artikler på lager. 
+Underground Forest: I Trær kan du finne epler. 
+Pentagram: Ytterligere kilde for å fylle på mana. 
+Altar: Ytterligere kilde for å fylle på Livspoeng. 
+Bibliotek: I bokhyllene du kan finne ruller. 
+Laboratory: Her kan du finne potions. 
+Statue: Når du tilbyr dyre varer til gudene de vil belønne deg med en opplevelse gevinst.
+  Bare én gang per spiller. Ikke for de gudløse. 
+Monstertrap: Dette rommet er fylt med monstre, og du er fanget rett i midten deres. 
+Kister: 3 ulåst kister. 
+Gold: Fylt med mye gull. 
+Cemetery: I gravene kan du finne ulike elementer. 
+Pond: Watersource. Alle dine waterskins få fylt opp, og tørsten er satt til 0. 
+Treasure: To låst og en ulåst grønt skattekister 
+  (De alltid inneholder noe magisk!) 
+Firedemon: Du må drepe ham og hans tilhengere for å slippe unna 
+Trener: For et pengebeløp avhengig av karakteren din kan du trene et attributt her. 
+Dragon: Du må drepe ham å rømme. Han er poisenous! 
+Lavatreasure: En grønn skattekiste omgitt av lava felt. 
+  De gjør 5 poeng brann skader. 
+Stav av den Siste Pkt: En av de 9 stykker av de stav av den siste pakt. 
+  Når du samler alle, avsluttes spillet og spillet er merket som "overlevde"! 
+Tavern: Her kan du leie en følgesvenn. Han vil fungere som en innkalt skapning. 
+  Jo bedre jagerfly er dyrere. Og du kan bare ha én ledsager. 
+Hydra: Hun er farlig! De fleste dør her! Hvor sterk er hun avhengig av fangehullet nivå. 
+  Hun har ni hoder, og når du ødelegge alle dem hun dør, men hvis du ikke mye nok skade, 
+  hun vokser 1-2 nye hoder! Det er ikke viktig hvem av de feltene du angriper! 
+Beskyttet skatten: Døren er blokkert av en ung rød drage. Ikke undervurder ham! 
+Veiviser: Han kan hjelpe deg i 3 forskjellige måter: Han kan ødelegge alle monstrene i nivået, 
+  han kan kurere deg helt eller han kan fjerne alle feller i nivået. 
+Undergrunnslinjer innsjø: I vannet kan du finne sunkne skatter. 
+Forgotten smi: Hver gang du bruker smi du har en sjanse 
+  at du klarer å smi en tilfeldig våpen. 
+Tomt: Dette rommet er fylt med feller og du har rett mellom dem. 
+Throneroom: Det er 3 forskjellige konger: Goblinking, Spiderqueen og Lord of the Undead. 
+  Disse monstrene er unike per fangehull nivå og så lenge de lever, 
+  deres tilhengere er sterkere og kjempe bedre. 
+  De har også tilkalle en tilhenger i nivået hver runde. 
+Prison: Det er to celler med et monster og en kiste hver og en vakt. 
+Feller + Treasure: Dette rommet har en grønn brystet men beskyttet av en rekke feller. 
+Orc Village: Mye Hytter og orker. 
+Witch Garden: A Witch, en Hut og mange sopper og Healing Urter. 
+
+
+Hvilke spesielle nivåer finnes i labyrinten? 
+Cavern of Ice: Et nivå fylt med masse iceblocks og skapninger som liker kalde temperaturer. 
+Cavern av Lava: A-nivå laget av lava og en rekke skapninger som liker varme temperaturer. 
+Hall av Undead: Består av gravsteiner og det er bare vandøde her. 
+Goblin Lair: En hule fylt med bare goblinlike Monsters. Vel og røde drager 
+Tyver Fen: En hule fylt med bare tyver, snikmordere og falne helter. 
+Centauer Forest: Utendørs nivå. Består av trær og det er mange kentaurer 
+  og dyr som liker å leve i skogen. 
+Hall of Illusions: Dette nivået består av stjerner og teleporters. Og mye spellcasters. 
+Spiderlair: En hule fylt med tonnevis av edderkopper og en spiderqueen sted. 
+Desert: Utendørs nivå. Mange åpen plass fylt med sand, djinns og slanger. 
+  Man blir tørst veldig fort her. 
+Archipel of the Ancients: Utendørs nivå. Består av vann og små øyer, 
+  og en masse skatter og watermonsters. 
+Swamp: Den sumpen av ensomhet er fylt med poisenous planter og slanger og andre sump beboere. 
+
+
+Hva er forskjellen mellom vanlige, eldre og gamle Staffs? 
+  Felles Staffs pause med 20% sannsynlighet 
+  Eldste med 10% 
+  Ancient med 5% 
+
+
+Hva er lore godt for? 
+Creaturelores: legge til dobbel verdi for angrep, minimum og maksimum skade 
+Poisonlore: Det er en endring på to ganger sin verdi at giften varer en tur mindre hver tur
+Traplore: Legger den doble verdien av sjanse for å unngå en felle 
+
+
+Hvordan varierte våpen fungerer? 
+Sjansen for å treffe en motstander er det samme som med en lukket varierte våpen. 
+Betyr at angrepet rangering multiplisert med 10 minus forsvaret av monsteret multiplisert med 10. 
+(Modifisert av elementer og aktive spells) 
+Muligheten til å gjøre en kritisk hit er: Smidighet + Flaks i Prosent (modifisert av brukte pil og bue). 
+Mengden av skade du årsaken er: 2-12 (modifisert av brukt bue og piler) 
+
+
+Hvilke forskjellige kampstiler eksisterer? (Avhengig av type brukt våpen) 
+Offensive bekjempe holdning: (alle) 2 for å angripe og -2 til forsvar 
+Defensiv kamp holdning: (alle) 2 til forsvar og -2 til angrep 
+Sunder hammer: -5 til angrep; rustning av motstanderen blir ignorert 
+Spidde spyd: gir -2 til angrep; den kritiske hit sjansen er doblet 
+Hvirvlende Blades: (sverd) -25% til skade, sjansen til å savne et angrep er halvert 
+Personale Defense: -25% til skade, sjansen til å få hit er halvert 
+  (Fungerer akkurat som den egenskapen unnvike, men er ikke kumulativt med dette trekket) 
+Swift Blade: (Rapier) -2 til å angripe, hvis tegnet treff med hans / hennes første angrep, 
+  en andre angrep er umiddelbart startet 
+  (Fungerer akkurat som den egenskapen Fast Attack, men er ikke kumulativt med dette trekket) 
+Hidden Blade: (dolk) skade forårsaket av det første angrepet mot et monster er doblet 
+Feiing Attack: (polearm) -2 til angrep; alle fiender i nærheten tegnet blir angrepet på en gang 
+  (Fungerer akkurat som den egenskapen Surround Attack, men er ikke kumulativt med dette trekket) 
+
+
+Hvorfor er det umulig å få stjålne gjenstander tilbake? 
+Husk dette er en abstrakt roquelike. 
+Vi vet at det ville være fornuftig å bare drepe tyven og pickup det stjålne gjenstander. 
+MEN det ville gjøre stjele meningsløst! 
+Tyvene er veldig svak og alle kan drepe dem! 
+Så det vil ALDRI være mulig å få stjålne gjenstander tilbake! 
+
+
+Er det mulig å få nye ferdigheter i spillet? 
+Nei det er ikke! Dvs en av tradisjonene i dette spillet. 
+Spillet er ment å vare bare veldig kort ikke som andre roquelikes, 
+ hvor du spiller det samme tegnet for alltid. 
+Vi vil at du skal lage en ny figur med ulike ferdigheter hver gang du spiller. 
+Så å se alle de ferdighetene du har til å prøve rundt med dem. 
+Dvs alle Lost Labyrinth lever fra ... Kombinasjoner ... 
+
+
+Hva er de ansatte biter godt for? 
+Når du samler alle 9 deler av de ansatte på den siste pakten du er ferdig med spillet i live! 
+Du kan skrive navnet ditt i highscore som vanlig, men får et tegn på at du overlevde! 
+Den andre måten å fullføre spillet er ved å fullføre nivået 150. 
+
+
+Kompilering Lost Labyrinth? Lost Labyrinth er Open Source! 
+Dette betyr at du kan laste ned kildekoden, grafikken og lydene 
+at vi bruker for å lage spillet. 
+Men du vil ikke kunne kompilere det før du eier Purebasic Compiler! 
+(Som du kan få her: http://www.purebasic.com) 
+Og dette er et kommersielt program. Vi beklager for det! 
+På Linux kan du bruke Richard Braakman er kompilatoren Elice. 
+Med den kan du kompilere spillet. Du trenger Ruby, Racc, gcc og noen SDL biblioteker 
+for det. Elice er tilgjengelig på SourceForge. 
+
+
+Omskrive Lost Labyrinth i et annet programmeringsspråk. 
+Vi (programmerere i dette spillet) helt love purebasic! 
+Den raskt, enkelt og billig! Og vi allerede har kjøpt det. 
+Og for oss er det ingen grunn til å skrive det i andre språk! 
+Hvis du liker å gjøre som du er velkommen. Du kan bruke alt som spillet bruker, 
+ vi vil svare på alle dine spørsmål for å hjelpe deg i gang. 
+MEN vi vil ikke investere en annen hundrevis av timer å bare skrive det uten noen synlig effekt! 
+
+
+Hva er forskjellene mellom den nye og den klassiske versjonen? 
+Den klassiske versjonen ble utviklet i år, men utviklingen har stoppet en god stund siden. 
+Programmeringen er gjort av en venn av meg, 
+ med hvem jeg studerte informasjonsteknologi for noen år siden. 
+Så hvorfor er det behov for en ny versjon? 
+Den klassiske ene er skrevet i blitzbasic som ikke utviklet lenger. 
+Og dette kompilatoren er kun eksisterende for vinduer. 
+Purebasic, språket den nye versjonen er skrevet i, er fortsatt utvikles, 
+ og har mange fine funksjoner blitzbasic ikke 
+ (Som en integrert backpacker for ressurser). 
+Vi kan kompilere spillet uten å endre en linje med kode 
+ for vinduer og linux og kanskje snart også mac os. 
+
+Spillet ble programmert fra bunnen av og ikke bruke noen kode av den klassiske versjonen. 
+Så det vil alltid være forskjeller! Noen ferdigheter er andre navn, eller jobbe litt annerledes. 
+Begge versjonen har ferdigheter den andre ikke har. (Eller ikke har ennå!) 
+Jeg investerte mye tid til å produsere god og lesbar kode. Så det er veldig bra strukturert! 
+Og det allerede helt modulærisert. Slik at nye funksjoner kan integreres svært lett, 
+ som gjør at vi kan fortsette utviklingen i årene som kommer! 
+Begge versjonene følger samme tradisjoner. Så vi bruker mye av felles elementer, men noen ganger 
+på litt forskjellige måter. 
+Fordeler med den nye versjonen: 
+
+Alle gamle labyrint nivåene er lagret slik at vi kan gå opp trappen 
+  (Men vi får oppleve gevinst og hjelp fra våre ferdigheter bare en gang!) 
+Spillerne kan være i forskjellige nivåer. 
+Innkalles skapninger handle som spillere. 
+  Betyr at de har en bevegelse rating, og kan virkelig følge sine trinse. 
+Beholdningen fungerer "Diablo" som: Vi kan omorganisere vår element med musen 
+   og stable dem i bunker. Vi kan også dra og slippe dem til tegnet skjelettet til å bruke dem. 
+Vi har et belte som fungerer som en quickaccess inventar. Vi kan gå opptil 10 elementer i det 
+  og få tilgang til dem i det Hovedside ved å klikke på dem eller trykke F1-F10. 
+Trappen kan være i alle fire hjørner 

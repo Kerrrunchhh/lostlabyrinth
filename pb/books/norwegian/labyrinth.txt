@@ -1,0 +1,53 @@
+#General data
+[NAME]: Historien om Labyrinten
+[VALUE]: 50
+[ICON]: 0
+
+#Begin book text
+[CHAPTER_BEGIN]: Prolog
+Labyrinten er mer enn bare en hule. Den var den kronede prestasjonen
+til nekromanseren Muthrax, som brukte Staven av den Siste Pakt for å
+vekke stein til live og forme den etter hans vilje til å skape
+den mest ugjennomtrengelige fortet noen sinne.
+
+{NEXT_PAGE}
+
+Så forsvant Mythrax. For år alle feller og formler som voktet Labyrinten
+holdt Labyrinten slik Mythrax ønsket. Som tiden gikk, begynte banditter
+villdyr å søke ly i de øvre nivåene. Fra de mørkeste dypet i Labyrinten
+begynte skapninger å vekkes til live og slippes løs av deres befengslinger.
+
+[INSERT_IMAGE]: goblin.png
+
+{NEXT_PAGE}
+
+Nylig så har Prinsen av Ulther opdagget en eldgammel skriftrull som forteller
+at Staven av den Siste Pakt ble knekt under konstruksjonen og alle delene
+fortsatt finnes i Labyrinten. Mange eventyrere har nå begynt å lete gjennom
+Labyrinten for å finne delene av staven og alle skattene gjemt inni.
+
+{NEXT_PAGE}
+
+How mange vil overleve?
+
+[INSERT_IMAGE]: knight.png
+
+{END}
+
+[CHAPTER_BEGIN]: Nåtiden
+Du er en av disse heltene som skal utforske Labyrinten! Forhåpentligvis vil dine
+ferdigheter og utstyr være nok til å overleve. Det finnes farlige monstre der nede,
+dødelige feller og massevis av gull! Du vil trenge en lyskilde, mat og drikke.
+Lykke til!
+
+{END}
+
+[CHAPTER_BEGIN]: Overlevelse
+Labyrinten kan overvinnes ved å enten finne alle 9 deler av staven eller ved å nå 
+hulenivå 150. Hver stavdel er gjemt inni et rom i Labyrinten. Ett hvert tiende nivå.
+Noen ganger er de voktet av mektige monstre!
+
+[INSERT_IMAGE]: goldbag.png
+
+{END}
+

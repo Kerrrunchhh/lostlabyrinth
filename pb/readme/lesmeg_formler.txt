@@ -1,0 +1,1412 @@
+    Basisk Magi        Luftmagi           Formelsang               
+-------------------------------------------------------------------
+01  Månelys            Hjelpsomme Vinder  Sangen av de Tusen Reiser
+02  Se Usynlige        Fjærfall           Kampsang                 
+03  Helbredelse        Virvelvind         Håpets Sang              
+04  Skjold             Vern mot Piler     Ensomhetens Sang         
+05  Magisk Pil         Lyngrep            Dødens Marsj             
+06  Finne Feller       Fremkall Fugl      Magiens Sang             
+07  Ødelegg Felle      Tordenkile         Livets Sang              
+08  Våpen til Mat      Fly                Spøkelsesdans            
+09                     Fremkall Vinder    Beskyttelses Sang        
+10  Vortex             Stiv Kuling                                 
+11  Fjern Runer        Vakum              Rikdommens Sang          
+12                     Oppløsning                                  
+13  Prismatisk Stråle  Orkan              Vuggesang av Søvn        
+14                     Vindmester                                  
+15  Transformasjon     Oppløsning Felt    Dødssalme                
+ 
+ 
+    Svart Magi          Druidemagi              Jordmagi            
+--------------------------------------------------------------------
+01  Vekk Døde           Magisk Eple             Kjenn Jord          
+02  Frykt               Forvis Dyr              Jordlig Styrke      
+03  Dødmanns Gull       Fugleform                                   
+04  Flaggermusform      Insekt Sverm            Utslett Golem       
+05  Stjel Liv           Rolighet                Portal              
+06  Vekk Vandød Ridder  Ulveform                Vern mot Forsteining
+07  Mørk Magi           Fremkall Satyr          Sjette Sanse        
+08  Vekk Mumie          Ødelegg Plante          Forsteining         
+09  Visne               Nøtraliser Gift         Fremkall Golem      
+10  Fremkall Demon                              Jordskjelv          
+11  Vampyrisk Aura      Regenerasjon            Sprekk Stein        
+12  Dødsformel          Dyrevenn                Fjern Feller        
+13  Dødssky             Fremkall Eldgammel Ånd  Grav Skatt          
+14  Kontrakt med Døden  Pesten                  Steinskjold         
+15  Folkemord           Reinkarnasjon                               
+ 
+ 
+    Ildmagi                Erke Magi        Illusjonisme  
+----------------------------------------------------------
+01  Gnist                  Kaos             Blindhet      
+02  Ildskjold              Fjern Magi       Lyktemann     
+03  Magisk Ild             Mane Homunkulus  Illusjon      
+04  Ildkule                Stabiliser       Finne Feller  
+05  Utslett Vannmonster    Vern mot Magi    Midas Hånd    
+06  Ildlanse               Splitt           Telekinese    
+07  Lava til Stein         Tunnel           Sove          
+08  Drageild               Finn Nexus       Forsvinn      
+09  Ildaura                                 Åpne          
+10  Eksploderende Ildkule  Penetrasjon      Usynlighet    
+11  Fremkall Ildelemental  Forleng          Antimagi      
+12  Sjø av Ild             Rask Magi                      
+13  Ildsjel                Makt             Mareritt      
+14  Inferno                Syphon           Dobbeltgjenger
+15  Dommedag               Nexus            Mane Djinni   
+ 
+ 
+    Stjernemagi             Kampmagiker              Vannmagi               
+----------------------------------------------------------------------------
+01  Stjernelys              Gjennomtrengende Angrep  Forfriskning           
+02                          Magisk Sverd             Isskjold               
+03  Nordlys                 Magiske Piler            Bannlys Ild            
+04  Flaks Formel            Kraftslag                Isstråle               
+05  Sollys                  1000 Sverd               Gå på Vann             
+06  Kosmisk Eksplosjon      Magisk Bue               Frys Vann              
+07  Fremkall Stjernefe      Magisk Skjold            Vinterpust             
+08  Ekte Lys                Mentalslag               Evig Vinter            
+09  Stjernesikt             Konsentrasjon            Flodbølge              
+10  Meteor                  Magisk Rustning          Dehydrering            
+11  Stjernenes Velsignelse  Presisjon                Fremkall Vann Elemental
+12  Stjerneild                                       Regn                   
+13                                                                          
+14                          Sannslag                 Sirenenes Sang         
+15                          Udødelighet                                     
+ 
+ 
+    Hvit Magi           Hekseri              Fremkaller           
+------------------------------------------------------------------
+01  Lindre Smerter      Monsterøye                                
+02  Forvis Vandøde      Katteform                                 
+03  Hvit Beskyttelse    Forheks              Helbred Skapning     
+04  Fjern Gift          Heksesyn                                  
+05  Fjern Sykdom        Stjel Vann           Forsterk Skapning I  
+06  Giftvern            Padde                Fjern Skapning Gift  
+07  Helbred Andre       Fremkall Tiger                            
+08  Finn Sanktum        Vern mot Lyn         Forsterk Skapning II 
+09  Fjern Forbannelse   Gift                 Fjern Runer          
+10  Sann Helbredelse    Eksorsisme                                
+11  Fremkall Engel      Fremkall Kosteskaft  Forsterk Skapning III
+12  Helbred Andre Gift  Steinenergi                               
+13                      Selvhypnose                               
+14  Eksorsisme          Livsbånd             Forsterk Skapning IV 
+15  Gjennopliv          Drageform            Fremkall Drage       
+ 
+ 
+    Tidsmagi            
+------------------------
+01  Fremtidssyn         
+02  Tidsskjold          
+03  Hast                
+04  Teleportasjonvern   
+05  Fortreg Tid         
+06  Balanse             
+07  Tidsrift            
+08  Dimensjonsbytte     
+09  Frys Tid            
+10  Teleportasjon       
+11                      
+12  Skap Anker          
+13  Anker Teleportasjon 
+14  Reverser Tid        
+15  Alternativ Tidslinje
+ 
+ 
+
+
+
+
+Månelys
+----------------
+Fremkaller månets lys som følger 
+magikeren rundt (aktiv formel)
+
+
+Virvelvind
+----------------
+Maner frem en liten virvelvind
+som angriper et monster i nærheten
+
+
+Helbredelse
+----------------
+Helbreder tapte livspoeng for 
+brukeren (3 ganger hvert hulenivå)
+
+
+Kjenn Jord
+----------------
+Viser et kart med alle vegger 
+av det nåværende hulenivået
+
+
+Gnist
+----------------
+Maner frem en magisk gnist som 
+skader et monster i nærheten
+
+
+Jordlig Styrke
+----------------
+Øker brukerens styrke så lenge
+formelen varer (aktiv formel)
+
+
+Ildskjold
+----------------
+Beskytter mot ild og varme
+(aktiv formel, gir 20 + kraft * 5% resistans)
+
+
+Dødmanns Gull
+----------------
+Gjør et skjelett om til 
+en sekk med gull
+
+
+Magisk Ild
+----------------
+En magisk flamme lyser opp for 
+brukeren (aktiv formel)
+
+
+Magisk Eple
+----------------
+Maner frem et eple som 
+brukeren kan spise
+
+
+Forfriskning
+----------------
+Slukker tørsten til
+magikeren
+
+
+Stjernelys
+----------------
+Fremkaller stjernelys som følger etter
+magikeren (aktiv formel)
+
+
+Lindre Smerter
+----------------
+Helbreder sårene til brukeren
+
+
+
+Sangen av de Tusen Reiser
+----------------
+Øker hastigheten til skalden med +2
+Øker hastigheten til skalden med +2
+
+
+Fjærfall
+----------------
+Lar brukeren sveve ned i en sjakt
+eller et hull
+
+
+Forvis Dyr
+----------------
+
+
+
+
+Forvis Vandøde
+----------------
+Ødelegger et enkelt Vandød
+skapning
+
+
+Skjold
+----------------
+Reduserer all skade fra fysiske 
+angrep (aktiv formel)
+
+
+Magisk Pil
+----------------
+Kaster en magisk kule mot
+et monster i nærheten
+
+
+Finne Feller
+----------------
+Viser alle feller rundt
+brukeren (80% sjanse)
+
+
+Portal
+----------------
+Skaper en magisk portal gjennom
+en vegg. En gang hvert hulenivå
+
+
+Drageild
+----------------
+Fyrer av drageild mot et
+monster
+
+
+Sjø av Ild
+----------------
+Skader alle monstre innenfor
+rekkevidde med magisk ild
+
+
+Frykt
+----------------
+Får et monster til å flykte
+av frykt
+
+
+Stjel Liv
+----------------
+Stjeler noen livspoeng fra
+et monster
+
+
+Finne Feller
+----------------
+Øker sjansen å finne
+en felle
+
+
+Åpne
+----------------
+Åpner en låst dør eller
+kiste
+
+
+Isstråle
+----------------
+Kaster en kule av is
+mot et monster
+
+
+Dehydrering
+----------------
+Fordamper all vann fra et felt og
+inni monstre og skader de
+
+
+Nordlys
+----------------
+Kraftig lys fra norden
+(aktiv formel)
+
+
+Sollys
+----------------
+Sterk lys magi
+(aktiv formel)
+
+
+Eksorsisme
+----------------
+Utsletter alle gjengangere
+rundt brukeren
+
+
+Hvit Beskyttelse
+----------------
+Beskytter mot nærkamp angrep
+(aktiv formel)
+
+
+Fjern Gift
+----------------
+Reduserer varigheten til
+gift
+
+
+Kampsang
+----------------
++1 Angrep og +1 Skade i
+nærkamp
+
+
+Håpets Sang
+----------------
++1 synsrekkevidde
+
+
+
+Ensomhetens Sang
+----------------
+Beskytter mot bakholdsangrep
+
+
+
+Dødens Marsj
+----------------
+Forhindrer skjelleter å
+forvandle om til vandøde
+
+
+Fremkall Vinder
+----------------
+Maner frem en kraftig vind som
+skader flyvende monstre
+
+
+Hjelpsomme Vinder
+----------------
++3 Hastighet
+(aktiv formel)
+
+
+Lyktemann
+----------------
+Fremkaller en lyktemann
+som lyser opp (aktiv formel)
+
+
+Midas Hånd
+----------------
+Forandrer en gjendtand
+om til gullpenger
+
+
+Forsvinn
+----------------
+Magikeren forsvinner og dukker
+frem på et annet sted
+
+
+Fjern Magi
+----------------
+Fjerner alle aktive formler. Magikeren
+får 1 Mana for hver formel som blir fjernet
+
+
+Vern mot Magi
+----------------
+Øker beskyttelsen mot magi
+( 20 + magikraft * 5 % )
+
+
+Vern mot Piler
+----------------
+Øker beskyttelse mot piler
+(aktiv formel)
+
+
+Forleng
+----------------
+Forlenger varigheten
+til alle aktive formler
+
+
+Fly
+----------------
+Brukeren flyr over vann og
+fallgruver (aktiv formel)
+
+
+Gå på Vann
+----------------
+Magikeren kan gå opppå vannflater
+(aktiv formel)
+
+
+Monsterøye
+----------------
+Viser alle egenskapene til
+ett monster
+
+
+Forheks
+----------------
+Gjør et monster vennelig
+
+
+
+Heksesyn
+----------------
+Øker persepsjonen til heksen
+(aktiv formel)
+
+
+Magisk Sverd
+----------------
+Maner frem et magisk
+sverd
+
+
+Magiske Piler
+----------------
+Maner frem noen magiske piler
+
+
+
+Ødelegg Felle
+----------------
+Ødelegger en felle
+
+
+
+Prismatisk Stråle
+----------------
+Mangefarvede stråler angriper alle
+monstre i nærheten
+
+
+Vortex
+----------------
+En magisk virvel angriper et 
+monster i nærheten
+
+
+Teleportasjon
+----------------
+Forflytter magikeren fra et sted
+til et annet.
+
+
+Makt
+----------------
+Fordobler Magikraften til
+magikeren (aktiv formel)
+
+
+Bannlys Ild
+----------------
+Utsletter alle ildfelt
+rundt magikeren
+
+
+Sjette Sanse
+----------------
+Øker sjansen for å finne
+feller (aktiv formel)
+
+
+Forsteining
+----------------
+Gjør et monster om til 
+stein
+
+
+Jordskjelv
+----------------
+Et mektig skjelv skader alle
+monstre som ikke flyver
+
+
+Fjern Feller
+----------------
+Fjerner alle feller rundt
+brukeren
+
+
+Ildkule
+----------------
+Fyrer av en ildkule mot et
+monster
+
+
+Mørk Magi
+----------------
+Forvandler noen beinrester om 
+til formelpoeng
+
+
+Dødsformel
+----------------
+Dreper en humanoid
+(Menneske, Ork, Alv osv.)
+
+
+Isskjold
+----------------
+Verner mot kulde og is
+(aktiv formel, 20 + magikraft * 5 %)
+
+
+Fjern Skapning Gift
+----------------
+Helbreder giften fra en skapning
+
+
+
+Vinterpust
+----------------
+Magikeren får en kuldeaura
+(aktiv formel)
+
+
+Ildaura
+----------------
+Brukeren får en aura av ild
+(aktiv formel)
+
+
+Evig Vinter
+----------------
+Omdanner et monster om til is
+
+
+
+Flodbølge
+----------------
+Fremkaller en gigantisk
+vannbølge
+
+
+Ekte Lys
+----------------
+Det eneste ekte lyset
+(active spell)
+
+
+Flaks Formel
+----------------
+Øker flaks
+(aktiv formel)
+
+
+Stjerneild
+----------------
+Stjerneild angriper alle
+monstre i nærheten
+
+
+Fjern Forbannelse
+----------------
+Fjerner alle forbannelser
+fra brukeren
+
+
+Sann Helbredelse
+----------------
+Brukeren får tilbake alle tapte
+livspoeng
+
+
+Magiens Sang
+----------------
+Beskytter mot rune feller
+
+
+
+Livets Sang
+----------------
+Skalen får tilbake ett livspoeng
+hver runde
+
+
+Tordenkile
+----------------
+Kaster en dødelig tordenkile
+mot en fiende
+
+
+Syphon
+----------------
+Halvrer kosten av alle
+formler
+
+
+Nexus
+----------------
+Fremkaller en ny
+Nexus
+
+
+Magisk Skjold
+----------------
+Maner frem et magisk
+skjold
+
+
+Kraftslag
+----------------
+Øker skaden til magikeren
+(aktiv formel)
+
+
+Flaggermusform
+----------------
+Transformerer brukeren om til en
+flaggermus (aktiv formel)
+
+
+Ulveform
+----------------
+Transformerer brukeren om
+til en ulv (aktiv formel)
+
+
+Fugleform
+----------------
+Forandrer magikeren til en
+fugl (aktiv formel)
+
+
+Katteform
+----------------
+Forvandler heksen om til en
+katt (aktiv formel)
+
+
+Drageform
+----------------
+Forvandler heksen om til
+en drage (aktiv formel)
+
+
+Mane Homunkulus
+----------------
+Maner frem en magisk
+tjener
+
+
+Vekk Døde
+----------------
+Fremkaller en skjelettkriger
+fra beinrester
+
+
+Vekk Vandød Ridder
+----------------
+Fremkaller en vandød ridder fra
+noen beinrester
+
+
+Fremkall Stjernefe
+----------------
+Fremkaller en stjernefe
+(Kan gå gjennom vegger, bare på Nexus!)
+
+
+Fremkall Tiger
+----------------
+Maner frem en farlig
+tiger ved Nexus
+
+
+Vekk Mumie
+----------------
+Fremkaller en mumie fra noen
+beinrester
+
+
+Fremkall Demon
+----------------
+Fremkaller en demon fra
+helvetet (På Nexus!)
+
+
+Fremkall Engel
+----------------
+Fremkaller en strålende
+engel (krever Sanktum)
+
+
+Fremkall Drage
+----------------
+Fremkaller en Drage
+(Bryter ned dører!)
+
+
+Fremkall Eldgammel Ånd
+----------------
+Fremkaller en Eldgammel Ånd
+som kan bruke formler (På Nexus!)
+
+
+Helbred Andre
+----------------
+Helbreder en annen spiller
+
+
+
+Helbred Andre Gift
+----------------
+Fjerner gift til en annen
+spiller
+
+
+Illusjon
+----------------
+Monstre har 50% sjanse å
+bomme deg med alle angrep
+
+
+Dobbeltgjenger
+----------------
+Fremkaller en kopi av
+magikeren i et Nexus
+
+
+Magisk Rustning
+----------------
+Fremkaller en magisk
+rustning
+
+
+Stjernesikt
+----------------
+Viser et kart med alle detalher
+over det nåværende hulenivået
+
+
+Sprekk Stein
+----------------
+Ødelegger en kampestein
+
+
+
+
+----------------
+Fjerner en forbannelse til
+en annen spiller
+
+
+Orkan
+----------------
+Innkaller en orkan som skader og
+herjer et område (flytter objekter)
+
+
+Se Usynlige
+----------------
+Magikeren kan se alle usynlige
+skapninger
+
+
+Usynlighet
+----------------
+Magikeren blir usynlig for
+monstre
+
+
+Eksorsisme
+----------------
+Fordriver en enkel ånd eller
+spøkelse
+
+
+Oppløsning
+----------------
+Utsletter et felt
+
+
+
+Oppløsning Felt
+----------------
+Utsletter et område på 3x3
+
+
+
+Mentalslag
+----------------
+Angriper et enkelt
+monster
+
+
+Ildlanse
+----------------
+Alle monstre i en rekke blir
+skadet av en stråle med ild
+
+
+Eksploderende Ildkule
+----------------
+Sender ut en ildkule som
+eksploderer og skader alle i radus
+
+
+Dommedag
+----------------
+Skader alle monstre i det nåværende
+hulenivået. Koster gjenstand! 1 gang hvert nivå
+
+
+Meteor
+----------------
+Ødelegger et felt og alle
+rundt det (uten sikt!)
+
+
+Vern mot Lyn
+----------------
+Beskytter heksen mot lyn
+( 20 + magikraft * 5 % )
+
+
+Vern mot Forsteining
+----------------
+Beskytter brukeren fra å
+bli forsteinet!
+
+
+1000 Sverd
+----------------
+Øker sjansen for å få
+dødelige treff!
+
+
+Spøkelsesdans
+----------------
+Skalen kan se usynlige!
+
+
+
+Finn Nexus
+----------------
+Viser et kart med
+Nexus!
+
+
+Finn Sanktum
+----------------
+Viser hvor på kartet
+Sanktumet er!
+
+
+Udødelighet
+----------------
+Trollmannen blir immun mot fysisk skade i en
+kort stund! (andre skadetyper fungerer fortsatt)
+
+
+Gift
+----------------
+Forgifter et monster
+i nærheten
+
+
+Gjennopliv
+----------------
+Gjennoppliver alle døde
+spillere! (Med LP/2)
+
+
+Sove
+----------------
+Får et monster til å
+sovne
+
+
+Pesten
+----------------
+Skader alle levende monstre på det nåværende
+hulenivået. Koster gjenstand! 1 gang hvert nivå
+
+
+Telekinese
+----------------
+Flytter en gjenstand innenfor
+rekkevidde mot brukeren
+
+
+Giftvern
+----------------
+Beskytter brukeren mot gift-
+Gir 20 + kraft * 5% resistans
+
+
+Vakum
+----------------
+Fjerner luften ut av
+en fiende
+
+
+Ødelegg Plante
+----------------
+Ødelegger en plante
+
+
+
+Dyrevenn
+----------------
+Et dyr blir vennelig og viser
+deg utgangen!
+
+
+Steinenergi
+----------------
+Heksen kan forvandle en
+edelsten om til Mana
+
+
+Magisk Bue
+----------------
+Maner frem en magisk
+bue
+
+
+Stiv Kuling
+----------------
+Blåser et monster til et annet
+felt på det samme hulenivået
+
+
+Blindhet
+----------------
+Gjør et monster blind
+(dårligere sjanse for å treffe)
+
+
+Skap Anker
+----------------
+Skaper et anker for bruk
+i ankerteleportasjon
+
+
+Anker Teleportasjon
+----------------
+Teleporterer magikeren
+til ankerpunktet
+
+
+Stjel Vann
+----------------
+Trekker vann ut av en plante og
+gjør litt skade
+
+
+Padde
+----------------
+Forvandler permanent et monster
+om til en padde
+
+
+Vindmester
+----------------
+Alle spillere får
++100% Bevegelse
+
+
+Selvhypnose
+----------------
+Halverer tiden at heksen trenger
+mat og drikke
+
+
+Beskyttelses Sang
+----------------
+Fjerner 3 skade fra hvert angrep
+fra monstre
+
+
+Dimensjonsbytte
+----------------
+Magikeren bytter plass med
+et monster
+
+
+Lyngrep
+----------------
+Magikraft til brukeren blir lagt til
+på treff og skade
+
+
+Kontrakt med Døden
+----------------
+Transformerer en svart edelsten
+om til en Hjertestein
+
+
+Fremkall Fugl
+----------------
+Maner frem en fugl
+(Flyvende)
+
+
+Nøtraliser Gift
+----------------
+Fjerner gift rund målet
+(område avhengig av kraft)
+
+
+Visne
+----------------
+Halverer livspoengene til
+et monster
+
+
+Dødssky
+----------------
+Dreper alle monstre med mindre
+enn Magikraft*3 livspoeng igjen
+
+
+Regenerasjon
+----------------
+Regenererer et livspoeng hver
+runde
+
+
+Fremkall Golem
+----------------
+Maner frem en magisk
+tjener i Nexuset
+
+
+Fremkall Satyr
+----------------
+Fremkaller en magisk tjener
+ved Nexus
+
+
+Mane Djinni
+----------------
+Maner frem en magisk tjener
+som kan bruke basismagi
+
+
+Livsbånd
+----------------
+Monstre som angriper heksen skader
+også seg selv
+
+
+Insekt Sverm
+----------------
+Angriper et monster for
+(Magikraft) runder
+
+
+Tunnel
+----------------
+Lar deg bruke formler gjennom
+vegger (meta magi)
+
+
+Stabiliser
+----------------
+Dobler varigheten av den neste
+formelen (meta magi)
+
+
+Rask Magi
+----------------
+Den neste formelen avslutter
+ikke runden din (meta magi)
+
+
+Gjennomtrengende Angrep
+----------------
+Ignorerer rustningen til monstre
+(aktiv formel)
+
+
+Penetrasjon
+----------------
+Immuniteter til monstre virker ikke mot
+formlene dine (meta magi,ikke for område formler)
+
+
+Splitt
+----------------
+Neste formelen blir kastet to ganger
+(meta magi)
+
+
+Fremkall Ildelemental
+----------------
+Maner frem en magisk
+tjener i Nexuset
+
+
+Fremkall Vann Elemental
+----------------
+Maner frem en magisk
+tjener ved et Nexus
+
+
+Regn
+----------------
+Fyller Labyrinten med drikkbare
+vannfelt og slukker brann
+
+
+Vuggesang av Søvn
+----------------
+Noen monstre som hører sangen faller
+i søvne
+
+
+Dødssalme
+----------------
+Dreper noen monstre som hører
+sangen
+
+
+Helbred Skapning
+----------------
+Giren skapning tilbake alle tapte
+Livspoeng
+
+
+Forsterk Skapning I
+----------------
+Gir en skapning +1 Angrep
+og skade
+
+
+Forsterk Skapning II
+----------------
+En skapning får +2 Angrep og skade
+samt +1 Hastighet
+
+
+Forsterk Skapning III
+----------------
+Gir en skapning +3 Angrep og skade
+samt +2 Hastighet
+
+
+Forsterk Skapning IV
+----------------
+Gir en skapning +4 Angrep og skade
+samt +3 Hastighet
+
+
+Fjern Sykdom
+----------------
+Fjerner alle sykdommer
+
+
+
+Kaos
+----------------
+Kaster en villkårlig 1.grads formel
+
+
+
+Transformasjon
+----------------
+Permanent bytter på Livspoeng og Formelpoeng
+Koster en gjenstand! 1 ganger hvert hulenivå
+
+
+Konsentrasjon
+----------------
+Øker smidigheten til trollmannen
+
+
+
+Presisjon
+----------------
+Øker Angrep til trollmannen
+
+
+
+Fremkall Kosteskaft
+----------------
+Fremkaller en magisk kosteskaft
+som kan fly (bare for hekser)
+
+
+Fjern Runer
+----------------
+Fjerner en rune
+
+
+
+Frys Vann
+----------------
+Gjør om et vannfelt om til is
+
+
+
+Utslett Golem
+----------------
+Utsletter en Golem
+
+
+
+Grav Skatt
+----------------
+Graver frem et felt
+
+
+
+Våpen til Mat
+----------------
+Transformerer et våpen
+om til mat
+
+
+Rikdommens Sang
+----------------
+Skalden får 1 gullpenge
+hver runde
+
+
+Fjern Runer
+----------------
+Fjerner alle Runer i
+nærheten av brukeren
+
+
+Kosmisk Eksplosjon
+----------------
+Kosmisk eksplosjon skader ett monster
+med ild, kulde og lyn
+
+
+Steinskjold
+----------------
+Beskytter brukeren mot fysisk
+skade (aktiv formel)
+
+
+Fremtidssyn
+----------------
+Identifiserer rom før du går inn i de
+
+
+
+Teleportasjonvern
+----------------
+Beskytter mot teleportasjonsfelt
+og monstre sine teleportasjonsformler
+
+
+Balanse
+----------------
+Monsteret tar skade avhengig av
+hvor mye skade magikeren har tatt
+
+
+Tidsskjold
+----------------
+Liten sjanse på slutten av hver tur til å
+reise tilbake i tid før skaden ble tatt
+
+
+Reverser Tid
+----------------
+Sender spilleren en runde tilbake i tid
+
+
+
+Alternativ Tidslinje
+----------------
+Flytter spillerne inn i en alternativ
+tidslinje der nåvæernde nivå er annerledes
+
+
+Frys Tid
+----------------
+Fryser tiden for varigheten av formelen
+(aktiv formel)
+
+
+Fortreg Tid
+----------------
+Bremser ned dehydrering og
+sult (aktiv spell)
+
+
+Hast
+----------------
++3 Hastighet
+(aktiv formel)
+
+
+Tidsrift
+----------------
+Sender et monster til en annen
+tidslinje
+
+
+Antimagi
+----------------
+Avbryter neste fiendtlige formel
+og forårsaker skade
+
+
+Vampyrisk Aura
+----------------
+Hvert monster drept helbreder
+deg 1 LP (aktiv formel)
+
+
+Reinkarnasjon
+----------------
+Dersom brukeren er drept mens formelen er
+aktiv, er han brakt tilbake til live
+
+
+Inferno
+----------------
+Skyter en ildkule i alle
+retninger
+
+
+Lava til Stein
+----------------
+Forvandler et lava felt til stein
+
+
+
+Stjernenes Velsignelse
+----------------
++1 Styrke, Smidighet, Hastighet
+Flaks, Magikraft og Persepsjon
+
+
+Rolighet
+----------------
+Alle monstre i området er
+ikke lenger vaktsom
+
+
+Sirenenes Sang
+----------------
+Forhekser alle monstre i
+området
+
+
+Utslett Vannmonster
+----------------
+Dreper et enkelt
+vannmonster
+
+
+Mareritt
+----------------
+Dreper et sovende monster
+
+
+
+Ildsjel
+----------------
+Magikeren helbreder 2 LP hver gang han
+bruker en ild formel (aktiv formel)
+
+
+Folkemord
+----------------
+Utrydder en hel rase av monstre fra spillet
+
+
+
+Tidstyveri
+----------------
+Stjeler en gjenstand fra fremtiden
+
+
+
+Sannslag
+----------------
+Dine angrep bommer aldri
+(Du kan også treffe usynlige)
+
+
+Veggvandring
+----------------
+Lar deg gå gjennom
+vegger
+
+
+Knus Dører
+----------------
+Lar deg knuse ned
+dører

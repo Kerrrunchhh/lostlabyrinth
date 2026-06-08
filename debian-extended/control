@@ -1,0 +1,20 @@
+Source: lostlabyrinth
+Section: games
+Priority: optional
+Maintainer: Markus Doebele <markus.dobele@gmail.com>
+Build-Depends: debhelper (>= 4)
+Standards-Version: 3.6.2
+
+Package: lostlabyrinth
+Architecture: any
+Depends: libsdl-sound1.2, libsdl-image1.2, libsdl-mixer1.2, libsdl-ttf2.0-0, libsdl1.2debian
+Description: Lost Labyrinth is a so-called "roguelike" roleplaying computer game
+ Lost Labyrinth has the following features: 
+ * relatively short gameplay (about 10-40  minutes)
+ * very high replayability; nearly everything in the game is randomly generated 
+ * a lot of options during the character generation; each character type 
+   requires another strategy to survive 
+ * Multiplayer games on the same machine (up to 4 players) 
+ * "Zelda"-like graphics, sound and animation; smooth scrolling of game screen 
+ .
+ http://www.lostlabyrinth.com/

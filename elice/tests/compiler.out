@@ -1,0 +1,17 @@
+4
+5
+6
+includefile found
+includefile found
+x defined
+#PB_Variable defined
+0
+1
+conditional, yes!
+conditional default
+2 + 2 = 4
+else
+right!
+nested if
+nested endif
+endif

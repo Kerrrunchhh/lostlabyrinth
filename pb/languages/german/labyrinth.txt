@@ -1,0 +1,52 @@
+#General data
+[NAME]: Geschichte des Labyrinths
+[VALUE]: 50
+[ICON]: 0
+
+#Begin book text
+[CHAPTER_BEGIN]: Prolog
+Das Labyrinth war mehr als nur ein Verliess, es war das Meisterstück
+ des Nekromanten Mythrax. Er benutzte den Stab des letzten Bündnisses
+ um toten Stein zum Leben zu erwecken und so mit seinem Willen die
+ unbezwingbarste Festung aller Zeiten zu erschaffen.
+
+{NEXT_PAGE}
+
+Dann verschwand Mythrax. Für Jahre beschützten seine Fallen und
+ Zaubersprüche das Labyrinth und erhielten es wie Mythrax es gewollt hatte.
+ Als sie versagten suchten wilde Tiere und Banditen Unterschlupf in den
+ obersten Ebenen. Auch als lange eingesperrte Monster aus der Tiefe ausbrachen.
+
+[INSERT_IMAGE]: goblin.png
+
+{NEXT_PAGE}
+
+Jetzt hat der Prinz von Ulther eine uralte Schriftrolle gefunden die nahelegt
+ das der Stab des letzten Bündnisses bei der Konstruktion des Labyrinthes zerbrach
+ und alle Stücke sich immer noch darin befinden. Bald wird eine Welle von Helden
+ das Labyrinth heimsuchen.
+
+{NEXT_PAGE}
+
+Wie viele werden zurückkehren?
+
+[INSERT_IMAGE]: knight.png
+
+{END}
+
+[CHAPTER_BEGIN]: Kürzliche Ereignisse
+Du bist einer dieser tapferen Helden die zum Lost Labyrinth reisen. Hoffentlich sind
+ deine Fähigkeiten und deine Ausrüstung gut genug um das Labyrinth zu überleben. Es gibt
+ gefährliche Monster da unten, tödliche Fallen und jede Menge Gold. Du wirst Licht, Wasser
+ und Nahrung brauchen. Viel Glück!
+{END}
+
+[CHAPTER_BEGIN]: Überleben
+Das Labyrinth kann siegreich beendet werden durch finden aller 9 Teile des Stabes des letzten
+ Bündnisses oder durch erreichen der Ebene 150. Jedes Teil ist in einem Raum
+ des Labyrinths versteckt. Eines alle 10 Level. Manchmal von großen Monstern bewacht.
+
+[INSERT_IMAGE]: goldbag.png
+
+{END}
+

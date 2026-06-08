@@ -1,0 +1,15 @@
+#General data
+[NAME]: Könyv
+[VALUE]: 10
+[ICON]: 0
+
+#Begin book text
+[CHAPTER_BEGIN]: Tárgymutató
+A szentély rejtélyei. 
+Információ a csontos árnyakról.
+Ismertetö a mérgekröl. 
+Növénygyüjtök kézikönyve.
+Szörnyek könyve.
+Rejtélyek.
+Legendák és tárgyak.
+{END}

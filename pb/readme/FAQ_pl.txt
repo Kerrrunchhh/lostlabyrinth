@@ -1,0 +1,502 @@
+Lost Labyrinth FAQ
+
+Jak dzia³aj¹ specjalne pola?
+Po co s¹ atrybuty?
+Jak dzia³a system walki?
+Jak dzia³a magia?
+Jak wiele obra¿eñ zadaj¹ czary?
+Co robi¹ Kl¹twy?
+Jak dzia³a umiejêtnoœæ Skradnia?
+Co to to autoprze³¹czanie?
+Jak mogê zdobyæ punkty?
+Pe³ny Ekran/Gra w oknie?
+Jakie czary rzucaj¹ potwory?
+Jakie zdolnoœci posiadaj¹ potwory?
+Jakie pomieszczenia/pokoje wystêpuj¹ w grze?
+Jakie specjalne poziomy s¹ w grze?
+Jaka jest ró¿nica miêdzy "zwyk³ymi", "starszymi" i "prawanymi" Kosturami?
+Po co jest Wiedza?
+Jak dzia³aj¹ bronie dystansowe?
+Jakie wystêpuj¹ style walki?
+Dlaczego nie mo¿na odzyskaæ skradzionych przedmiotów?
+Czy mo¿na zdobyæ w grze nowe umiejêtnoœci?
+Po co s¹ te Czêœci Kosturu?
+Kompilowanie Lost Labyrinth
+Przepisywanie Lost Labyrinth w innym jêzyku programowania
+Jakie s¹ ró¿nice pomiêdzy now¹ a klasyczn¹ wersj¹?
+
+
+Co robi¹ specjalne pola?
+Sanktuarium regeneruje Punkty ¯ycia. 
+Posiada 3 ³adunki.
+Je¿eli jesteœ Akolit¹, to leczy tak¿e z trucizny, uwalnia z kl¹twy i regeneruje 
+punkty Many (jednak aktywne czary ustaj¹).
+Jeœli auto-prze³¹cznik masz wy³¹czony, musisz nacisn¹æ Spacjê, aby go u¿yæ!
+
+Pentagram regeneruje punkty many.
+Wszystkie aktywne czary ustaj¹.
+Posiada 3 ³adunki.
+Jeœli auto-prze³¹cznik masz wy³¹czony, musisz nacisn¹æ Spacjê, aby go u¿yæ!
+
+Wyjœcie
+To pole prowadzi na nastêpny poziom.
+W³aœnie to trzeba znaleŸæ na ka¿dym poziomie!
+Jeœli auto-prze³¹cznik masz wy³¹czony, musisz nacisn¹æ Spacjê, aby go u¿yæ!
+
+Schody
+To pole prowadzi na wy¿szy poziom.
+Jeœli auto-prze³¹cznik masz wy³¹czony, musisz nacisn¹æ Spacjê, aby go u¿yæ!
+
+Drzwi teleportacyjne
+To pole te¿ prowadzi na nastêpny poziom.
+Kolejny poziom bêdzie jednak specjalnym poziomem na œwie¿ym powietrzu!
+Mo¿esz oceniæ gdzie prowadzi teleport po przypatrzeniu siê mu!
+
+Ukryty skarb
+Gdy u¿yjesz ³opaty na tym polu, znajdziesz skarb. 
+Mo¿e to byæ wszystko. Od broni, zbroi i œwiat³a, a¿ do magicznych przedmtiów.
+
+G³az
+Mo¿esz go zniszczyæ u¿ywaj¹c kilofa i odkryæ przejœcie. Czasami bardzo przydatne!
+
+Pokój/Pomieszczenie
+Po prostu pokój. Istnieje wiele ró¿nych rodzajów pokoi.
+Wiêkszoœæ jest przydatna, ale znajd¹ siê te¿ te niebezpieczne!
+
+Szyb
+Mo¿esz go u¿yæ, aby dostaæ siê na nastêpny poziom, ale tylko wtedy gdy posiadasz linê,
+umiejêtnoœæ wspinaczki, lub czar Piórospad.
+
+Koœci
+Czarny Mag potrzebuje koœci do wiêkszoœci swoich czarów. Jest 9 rodzajów tego pola,
+ale wszystkie dzia³aj¹ tak samo. Czasami umar³y powstanie gdy po nim przejdziesz!
+
+O³tarz
+Mo¿esz tutaj ofiarowaæ przedmioty bogom. S¹ wybredni, jednak mo¿na powiedzieæ,
+¿e nada siê wszystko co ma du¿¹ wartoœæ.
+W nagrodê mo¿esz otrzymaæ doœwiadczenie!
+
+Czerwona Runa
+Zniszczy wszystkie stworzenia, które po niej przejd¹!
+
+¯ó³ta Runa
+Zrani wszystkie stworzenia, które po niej przejd¹!
+
+Zielona Runa
+Ta runa z kolei nie pozwoli stworzeniom przejœæ!
+
+Woda
+Mo¿esz tu odzyskaæ 10 punktów pragnienia!
+Jeœli auto-prze³¹cznik masz wy³¹czony, musisz nacisn¹æ Spacjê, aby go u¿yæ!
+
+
+Po co s¹ atrybuty?
+Atak - potrzebujemy go aby trafiæ przeciwnika w walce.
+  Liczy siê do walki wrêcz i dystansowej, ale nie do czarów.
+Zrêcznoœæ - ten atrybut s³u¿y do unikania ataków wroga i pu³apek.
+  Nigdy nie mo¿e byæ wiêkszy ni¿ 15!
+Si³a - Obra¿enia w walce wrêcz zale¿¹ g³ównie od tego i od broni, której u¿ywmy.
+  Atrybut Si³y nie wynienie wiêcej ni¿ 15!
+Punkty ¯ycia - Mamy aktualn¹ i maksymaln¹ wartoœæ. Gdy aktualna wartoœæ wyniesie 0, umierasz.
+  Sanktuarium przywraca ¿ycie do maksymalnej wartoœci, która nie wyniesie wiêcej ni¿ 150!
+Szybkoœæ - Iloœæ kroków w turze. Gdy tura zostaje zakoñczona, wrogowie atakuj¹,
+  œwiat³o trochê gaœnie, a trucizna zadaje obra¿enia. Dodatkowo w labiryncie pojawi siê nowy potwór. 
+  Szybkoœæ nie mo¿e przekroczyæ 25 punktów!
+Percepcja - Dziêki niej znajdujemy pu³apki, sekretne drzwi i ukryte skarby.
+  Nie mo¿e byæ wiêksza ni¿ 15!
+Szczêœcie - Te¿ pomaga w zanjdywaniu pu³apek, sekretnych drzwi i skarbów, ale to nie wszystko. 
+  Pomaga tak¿e w zadawaniu ciosów krytycznych. Modyfikuje te¿ iloœæ znajdywanego z³ota. 
+  Nie przekroczy wartoœci 15 punktów!
+Mana - bardzo potrzebna do rzucania czarów. Ka¿dy czar wymaga trochê Many. 
+  Pentagam (Nexus) przywraca manê do maksymalnej wartoœci, która wynosi 150!
+Moc Czarów - Ta wartoœæ pokazuje jak silne s¹ Twoje czary. Na przyk³ad "Iskra" zadaje 2-(Moc Czarów+3) obra¿eñ.
+  Nie bêdzie wiêksza ni¿ 15!
+Kr¹g Czarów - Iloœæ znanych zaklêæ zale¿y od tej wartoœci. 
+  Zobacz "CzytajTe_Czary" aby widzieæ dok³adnie, które czary zdobêdziesz na danym poziomie.
+  Czary maj¹ granicê 15 poziomu.
+
+
+Jak dzia³a system walki?
+Szansa na trafienie wroga wygl¹da tak:
+  20% + wskaŸnik Twojego ataku * 10 + wskaŸnik ataku broni * 10 + magiczne przedmioty oraz czary 
+  minus ró¿nica we wskaŸniku obrony wroga * 10
+
+  Iloœæ zadanych obra¿eñ znajduje siê pomiêdzy minimaln¹ a maksymaln¹ wartoœci¹,
+  a liczy siê to w taki sposób:
+  Minimum = Twoja Si³a/2 + min. wartoœæ w broni 
+    + Czary(np. Si³a) oraz magiczne przedmioty
+  Maximum = Twoja Si³a/2 + max. wartoœæ w broni 
+    + Czary(np. Si³a) oraz magiczne przedmioty
+Jeœli walczysz bez broni, a nie posiadasz takiej umiejêtnoœci (Walki bez Broni),
+to Twoje obra¿enia zostaj¹ dzielone przez 2.
+Czasami wartoœæ podczas ataku wyniesie 0. To znaczy, ¿e uda³o Ci siê trafiæ wroga, ale nie uda³o Ci siê przebiæ
+przez jego zbrojê!
+
+Pamiêtaj, ¿e masz szansê na nag³e zabicie wroga, jeœli uda Ci siê wykonaæ cios krytyczny.
+Szanse na to masz nastêpuj¹ce:
+(Zrêcznoœæ + Szczêœcie) * 2 + Wartoœæ "krytyka"(krytyczna) broni
+Najwiêcej ile mo¿e wynieœæ to 30%. Z umiejêtnoœci¹ Zamch 45%.
+
+Zbroja:
+Wszyscy wrogowie maj¹ jak¹œ wartoœæ zbroi. Na przyk³ad Hobgoblin ma 6.
+To znaczy, ¿e je¿li podczas ataku trafisz go, a iloœæ obra¿eñ wyniesie od 0 do 6 
+to s¹ one odejmowane od zbroi (dzia³a losowo).
+Pozosta³e punkty (je¿eli jakieœ zostan¹) liczone s¹ jako obra¿enia i odejmowane s¹ od Punktów ¯ycia.
+Zbroja (noszone przedmioty) daje minimaln¹ i maksymaln¹ wartoœæ. Mo¿emy to zobaczyæ na stronie Postaci.
+Dajmy na to, ¿e masz zbroje z 4-6 punktów obrony. Przy ka¿dym ataku wroga, od 4 do 6 punktów obra¿eñ zostaje odjêtych.
+(Pamiêtaj, ¿e wartoœæ ta jest losowa, w tym konkretnym przypadku mo¿e wynieœæ 4, 5 lub 6)
+Je¿eli po odjêciu pozotan¹ jakieœ punkty, otrzymujemy obra¿enia.
+
+
+Jak dzia³a magia?
+Jakie posiadam czary?
+Jest to okreœlone przez dwie rzeczy: wybran¹ Szko³ê Czarów i Kr¹g Czarów.
+Ka¿dy zna podstawowe czary (chyba, ¿e wybrana jest wada Brak Podstawowej Magii).
+Ka¿da szko³a Magii posiada do 15 czarów. Jedno na Kr¹g.
+Podamy przyk³ad. Posiadasz Magiê Wody, Czarn¹ Magiê i pi¹ty Kr¹g Czarów. 
+Bêdziesz zatem posiada³ czary Podstawowe, Wody oraz Czarnej Magii a¿ do Pi¹tego Krêgu. Proste, prawda?
+
+Jaka jest szansa na udane rzucenie czaru?
+Normalnie ka¿dy zaczyna z szans¹ 50%. Za ka¿dym razem gdy uda Ciê rzuciæ zaklêcie (lub nie) szansa wzrasta o 5%
+a¿ do maksymalnej wartoœci 99%
+wiêc zawsze jest malutka szansa niepowodzenia.
+Jeœli wybierzesz umiejêtnoœæ "Czarodziejstwo" zawsze bêdziesz mieæ szanse 99% na rzucenie ka¿dego czaru.
+      
+Co to jest "sknocenie" czaru?
+Sknocenie czaru to taki magiczny wypadek. Zamiast normalnego dzia³ania czaru to Ty otrzymujesz obra¿enia.
+Szanse na to s¹ takie:
+Losowa iloœæ z (0-149) < 16-Szczêœcie
+Kiedy czar zostanie sknocony to otrzymujesz obra¿enia: 
+Losowa iloœæ z (0-poziom czaru) + Moc Czarów/2
+      
+Co to ten Specjalny Sukces?
+Specjalny Sukces wystêpuje wtedy, gdy d³ugoœæ dzia³ania czaru zostanie podwojony.
+Czary zadaj¹ce obra¿enia, zadadz¹ podwójne obra¿enia i tak dalej.
+Szansa na to jest taka: Losowa iloœæ z (0-199) <= 5 + Szczêœcie
+
+Jak wiele obra¿eñ zadaj¹ czary?
+Nazwa            Koszt Czaru  Obra¿enia
+Powietrzny Wir:	      1	      Min(Moc)/Max(Moc+2)
+Huragan:	      1	      Min(Moc)/Max(Moc*2)
+Iskra:	              1	      Min(Moc)/Max(Moc*2)
+Ognisty Pocisk:	      2	      Min(Moc*2)/Max(Moc*3)
+P³omienny Wybuch:     2	      Min(Moc+1)/Max(Moc*3) (Wszystkie pola w rzêdzie!)
+Morze P³omieni:	      3	      Min(Moc)/Max(Moc*2) (All fields on the screen!)
+Kula Ognia:	      3	      Min(Moc*2)/Max(Moc*3) (na 9 polach!)
+Smoczy Ogieñ:	      3	      Min(Moc*3)/Max(Moc*4)
+Rozpad:	              3	      Min(Moc*5)/Max(Moc*6)
+Armagedon:	      10      Min(Moc*2)/Max(Moc*3) (Wszyscy wrogowie na danym poziomie!)
+Zaraza:	              10      Min(Moc*2)/Max(Moc*3) (Wszystkie ¿ywe istoty na danym poziomie!)
+Wyssanie ¯ycia:	      3	      Min(Moc)/Max(Moc*2) (Tyle ¿ycia otrzymasz!)
+Meteor:	              4	      Min(Moc*2)/Max(Moc*3) (na 9 polach!)
+Mentalny Pocisk:      2	      Min(Moc)/Max(Moc*2+1)
+Wir:	              3	      Min(Moc*2)/Max(Moc*3)
+Piorun:	              2	      Min(Moc)/Max(Moc*3)
+Lodowy Pocisk:	      2	      Min(Moc*2)/Max(Moc*3)
+Odwodnienie:	      2	      Min(Moc*2)/Max(Moc*3)
+Tajemny Pocisk:	      2	      Min(Moc+2)/Max(Moc*2+2)
+Ognista Gwiazda:      4	      Min(Moc)/Max(Moc*3) (Wszyscy wrogowie w pobli¿u!)
+Tajemny Atak          1 PZ    Min(Moc*3+5)/Max(Moc*5+10) (Kosztuje 1 Punkt ¯ycia, trafia w 100%)
+
+
+
+Co powoduj¹ Kl¹twy?
+Bezimienna Kl¹twa - (nie otrzymujesz doœwiadczenia)
+Kl¹twa Tiamaty - (1 Punkt Obra¿eñ co rundê)
+Kl¹twa Hekate - (Twoja Moc wynosi 1)
+Kl¹twa Aresa - (Twój Atak wynosi 1)
+Kl¹twa Parali¿u - (Twoja iloœæ Ruchu wynosi 1)
+Kl¹twa Artemidy - (Twoja Zrêcznoœæ wynosi 1)
+Kl¹twa Achillesa - (Przeciwnicy zadaj¹ podwójne obra¿eia)
+Kl¹twa Œlepoty - (Zasiêg wzroku wynosi 1)
+Kl¹twa Hefajstosa - (Zbroja jest bezu¿yteczna)
+Kl¹twa Hadesa - (Wszystkie szkielety zostaj¹ obudzone)
+Kl¹twa Setha - (Nie mo¿esz u¿ywaæ pentagramów)
+Kl¹twa Apophisa - (Trucizna dzia³a na zawsze)
+Kl¹twa Dagdy - (Jesteœ g³odny dwa razy szybciej)
+Kl¹twa Najady - (Jesteœ spragniony dwa razy szybciej)
+Kl¹twa Ozyrysa - (Nie mo¿es u¿ywaæ Sanktuarium)
+Kl¹twa Leprechauna - (Nie mo¿esz podnosiæ z³ota)
+Kl¹twa Marduka - (Zasadzki s¹ dwa razy czêstsze)
+Kl¹twa Astarte - (wszystkie skrzynie s¹ puste) 
+Kl¹twa Poseidon - (Double damage from drowning)
+Kl¹twa Tanis - (Czas trwania zaklêæ zostje zmniejszony o po³owê)
+Kl¹twa Ateny - (Wrogowie trafiaj¹ czêœciej w Walce Wrêcz)
+Kl¹twa Morringany - (Wrogowie trafiaj¹ czêœciej w walce dystansowej)
+Kl¹twa Kurczaka - (Bardzo s³abe Atrybuty)
+Kl¹twa Magneto - (Waga liczy siê podwójnie)
+Kl¹twa Gai - (Bronie i zbronie uszkadzaj¹ siê czêœciej)
+Kl¹twa Nosferatu - (Handlarze i Trenerzy uciekaj¹ od Ciebie)
+
+
+
+Jak dzia³a umiejêtnoœæ Skradnia?
+Skradanie siê pozwala na przekradniêcie siê obok przeciwników bez potrzeby walki z nimi.
+Szanse na sukces:
+Wraz z umiejêtnoœci¹ Skradanie:
+Szczêœcie * 5% + Zrêcznoœæ * 10% + 25%
+Bez:
+Szczêœcie * 5% + Zrêcznoœæ * 5%
+W Formie Nietoperza, Ptaka i Kota masz 70% szansy
+Niewidzialnoœæ daje kolejne 40%
+Minus Œwiadomoœæ Potwora
+Maksymalna szansa mo¿e wynieœæ 80%
+Dodatkowo czasami ogólem wrogowie Ciê nie widz¹ i przez to nie atakuj¹.
+Szanse:
+Wraz z umiejêtnoœci¹ Skradanie:
+(Szczêœcie + Zrêcznoœæ) * 2%
+Bez:
+Szczêœcie + Zrêcznoœæ
+
+
+Co to to autoprze³¹czanie?
+Normalnie ten tryb jest wy³¹czony. To znaczy, ¿e musisz nacisnaæ spacjê aby u¿yæ o³tarza, podnieœæ przedmiot, 
+u¿yæ schodów i takie tam.
+W opcjach mo¿esz to w³¹czyæ i wtedy wszystko bêdzie robione automatycznie.
+
+Nie mog³o siê to zwaæ Autou¿ycie?
+Mog³o, ale t³umacz mia³ z³y dzieñ. Ka¿demu zdarzaj¹ siê pomy³ki, zreszt¹ to te¿ ³adnie brzmi.
+
+
+Jak mogê zdobyæ punkty?
+Ka¿dy poziom daje 10 punktów.
+Z³oto / 10 (nie mo¿esz ich zdobyæ wiêcej ni¿ za poziom!)
+Zabici wrogowie / 5 (nie mo¿esz ich zdobyæ wiêcej ni¿ za poziom!)
+
+
+
+Pe³ny Ekran/Gra w oknie?
+Te funkcje dzia³aj¹ inaczej na Windowsie ni¿ na Linuxie. 
+ Na Windowsie zmiany s¹ zapisywane na dysku. Musisz te¿ zresetowaæ grê, aby zobaczyæ zmiany.
+ Na Linuxie zmiany s¹ widoczne od razu.
+Myszka bêdzie dalej zablokowana, wiêc musisz nacisn¹æ przycisk ESC, aby j¹ odblokowaæ..
+
+
+
+Jakie czary rzucaj¹ potwory?
+Kula Ognia - zadaje obra¿enia: Losowa iloœæ(Moc Czaru+1)+2 
+Kl¹twy - s¹ wybierane losowo przez losowy okres czasu (Moc Czaru*2)+5. 
+ Je¿eli ju¿ jesteœmy przeklêci, to czas trwania zwiêksza siê o t¹ iloœæ. 
+Kradzie¿ - jeden przedmiot z Twojego inwentarza/plecaka zostaje skradziony. 
+ Je¿eli trafi na stos przedmiotów, tylko jeden zniknie. 
+ Je¿eli trafi na mieszek z³ota, to pewna iloœæ zostanie skradziona. 
+Kradzie¿ Many - kradnie losow¹ iloœæ (Moc Czaru+1)+2 punktów many. 
+Wyssanie ¯ycia - kradnie losow¹ iloœæ (Moc Czaru+1)+2 punktów ¿ycia, które zostaj¹ dodane do ¿ycia wroga. 
+ Nie mo¿e zdobyæ wiêcej ni¿ maksymalna iloœæ.
+Kula Lodu - Zadaje losowe obra¿enia (Moc Czaru+1)+2 
+Teleport - przenosi na pocz¹tek poziomu. 
+Rozwianie - usuwa wszystkie aktywne zaklêcia. 
+
+
+Jakie zdolnoœci posiadaj¹ potwory?
+Latanie: Wrog nie mo¿e zostaæ zraniony przez Trzêsienie Ziemi, ale dzia³aj¹ na niego Czary Powietrza.
+Zasadzka: Mo¿esz wpaœæ w zasadzkê wroga, tylko jeœli posiada t¹ umiejêtnoœæ.
+Trucizna: Wróg mo¿e Ciê zatruæ podczas walki wrêcz. 
+   Na takiego wroga nie dzia³a trucizna.
+Mo¿na okraœæ: Mo¿esz okraœæ tego wroga. 
+Dystansowiec: Ten potwór miotaæ strza³ami. Odleg³oœæ zale¿y od jego punktów dystansowych.
+Posi³ki: Taki wróg mo¿e wezwaæ posi³ki jeœli go zaatakujesz, ale nie zabijesz.
+Suchy: Niewra¿liwy na Odwodnienie (Magia Wody) 
+Strach: Niewra¿liwy na czar Strachu (Czarna Magia). 
+Urok: Niewra¿liwy na czar Uroku (WiedŸmiarstwo) 
+Z³odziej: Zamiast ataku mo¿e coœ Ci ukraœæ. 
+Poparzony: Otrzymuje podwójne obra¿enia od Magii Ognia. 
+Odporny na Ogieñ: odporny na obra¿enia od Ognia. 
+Odporny na Kamieñ: Nie mo¿e zostaæ zamieniony w kamieñ. 
+B³yskawicowy: Rzuca piorunami. 
+Rozwiew: Odparuje 50% Twoich zaklêæ. 
+Regeneracja: Co rundê przywraca 1-6 punktów ¿ycia. 
+Niewra¿liwy: Na razie brak efektu! 
+Odporny na Lód: odporny na obra¿enia od lodu. 
+niewidzialnoœæ: mo¿na go zauwa¿yæ tylko podczas ataku. 
+  Bez umiejêtnoœci Ujrzenie Niewidzialnego masz tylko 20%
+Ognisty Oddech: zionie kulami ognia. 
+Truj¹cy Oddech: zionie trucizn¹. 
+Zamiana w Kamieñ: mo¿e Ciê zabiæ w momencie.
+Lodowy Oddech: zionie kulami lodu. 
+Widok Œmierci(Spojrzenie Œmierci): Mo¿e Ciê zabiæ natychmiast. 
+Odpornoœæ na pioruny: Odporny na pioruny. 
+Skarb: Czasami posiada normalne, niemagiczne przedmioty. 
+Magiczny Skarb: Czasami nosi magiczne przedmioty. 
+Odpornoœæ na Krytyki: Temu wrogowi nie mo¿esz zadaæ ciosów krytycznych. 
+Œpi: Czasami wróg po prostu œpi. Mo¿e zostaæ uœpiony (WiedŸmiarstwo) 
+Wodny: Istnieje tylko w wodzie. 
+Unikat: Istnieje tylko raz na poziom. 
+Paj¹k: Otrzymuje bonus od Pajêczej Królowej.
+Goblin: Otrzymuje bonus od Króla Goblinów. 
+Umar³y: Otrzymuje bonus od W³adcy Umar³ych. 
+Szczur: W Formie Kota otrzymujesz bonus do ataku i obra¿eñ. 
+Wilk: W Formie Wilka zaprzyjaŸniasz siê z t¹ istot¹. 
+Nietoperz: W Formie Nietoperza zaprzyjaŸniasz siê z t¹ istot¹. 
+Kot: W Formie Kota zaprzyjaŸniasz siê z t¹ istot¹. 
+Niszczyciel Broni: Szansa, ¿e zniszczyæ broñ podczas ataku tego wroga jest 5 razy wy¿sza.
+Niszczyciel Zbroi: Szansa, ¿e zniszczyæ zbrojê podczas ataku tego wroga jest 5 razy wy¿sza
+G³azy: Potrafi rzucaæ kamieniami.
+
+
+Jakie pomieszczenia/pokoje i rzeczy wystêpuj¹ w grze?
+Handlarz: Jest ich 5 rodzajów w grze. Ka¿dy z nich posiada w³asn¹ listê przedmiotów do sprzeda¿y.
+Podziemny Las: Mo¿esz tam znaleŸæ jab³ka.
+Pentagram: Dodatkowe Ÿród³o regenracji many.
+O³tarz: Dodatkowe Ÿród³o regeneracji ¿ycia.
+Biblioteka: Mo¿esz tam znaleŸæ zwoje.
+Laboratorium: Mo¿na tam znaleŸæ mikstury.
+Statua: Je¿eli ofiarujesz tam bogom drogie przedmioty, zostaniesz nagrodzony dodatkowym doœwiadczeniem.
+   Raz na gracza. Nie dla bezbo¿nika.
+Potworna Pu³apka: Pokój wype³niony jest potworami, a Ty jesteœ w samym œrodku.
+Skrzynie: 3 otwarte skrzynie. 
+Z³oto: Du¿o z³ota. 
+Cmentarz: W grobach mo¿esz znaleŸæ wiele przedmiotów.
+Staw: ród³o wody. Wszystkie Twoje pojemniki na wodê zostaj¹ nape³nione, a pragnienie maleje do 0.
+Skarb: Jedna otwarta i dwie zamkniête zielone skrzynie.
+   (Zawsze posiadaj¹ coœ magicznego!) 
+Ognisty Demon: Musisz zabiæ jego i jego podopiecznych, aby uciec. 
+Trener: Za pewn¹ iloœæ z³ota zale¿n¹ od Twojej oceny, mo¿esz tu podnieœæ swoje atrybuty. 
+Smok: Musisz go zabiæ, aby uciec. Uwa¿aj, jest zatruty! 
+Skarb nad Law¹: Zielona skrzynia ze skarbem otoczona polami lawy. 
+   Zadaj¹ one 5 punktów obra¿eñ.
+Czêœæ Kosturu: Jedna z 9 czêœci Kosturu Ostatniego Paktu. 
+   Kiedy zbierzesz wszystkie gra zostaje zakoñczona, a Twoja postaæ zaznaczona jako "ocala³a"! 
+Tawerna: Mozesz tu zatrudniæ towarzysza. Bêdzie dzia³aæ jak przyzwana istota. 
+   Lepsi wojownicy s¹ dro¿si. Mo¿esz mieæ tylko jednego kamrata. 
+Hydra: Jest truj¹ca! Wiêkszoœæ tu ginie! Jak bardzo jest silna zale¿y od poziomu. 
+   Posiada 9 g³ów a kiedy zniszczysz je wszystkie, umiera, ale jeœli nie zadasz wystarczaj¹co obra¿eñ,
+   spowrotem odrasta 1 lub 2 g³owy! Niewa¿ne z którego pola zatakujesz! 
+Chroniony skarb: Drzwi pilnuje Czerwony Smoczek. Nie przeceniaj jego mo¿liwoœci! 
+Czarodziej: Mo¿e Ci pomóc na 3 ró¿ne sposoby: mo¿e zabiæ wszystkich wrogów lub usun¹æ wszystkie pu³apki na tym poziomie,
+   lub mo¿e Ciê ca³kowicie wyleczyæ.
+Podziemne Jezioro: Pod wod¹ mo¿esz znaleŸæ zatopione skarby.
+Zapomniana KuŸnia: Za ka¿dym razem gdy u¿yjesz kuŸni, masz szanse na wykucie losowej broni.
+Pusty: Pokój wype³niony jest pu³apkami, a Ty znajdujesz siê pomiêdzy nimi. 
+Sala Tronowa: Znajduj¹ siê tu 3 rodzaje Króli: Król Goblinów, Pajêcza Królowa W³adca Nieumar³ych. 
+   Ci wrogowie s¹ unikatowi i jak d³ugo ¿yj¹, 
+   tak ich zwolennicy bêd¹ silniejsi i lepiej walczyli. 
+   Przyzywaj¹ tak¿e jedn¹ istotê co rundê.
+Wiêzienie: Jest tu stra¿nik oraz dwie cele z potworem i skarbem. 
+Pu³apki+Skarb: To pomieszczenie posiada zielon¹ skrzyniê, ale chroni j¹ wiele pu³apek.
+Wioska Orków: Wiele tu chatek i orków.
+Ogród WiedŸmy: WiedŸma, chata i sporo grzybów, a tak¿e zió³ leczniczych. 
+
+
+Jakie specjalne poziomy s¹ w grze?
+Jaskinia Lodu: Poziom pe³ny bry³ lodowych oraz istot, które lubi¹ zimno.
+Jaskinia Lawy: Poziom wype³niony law¹ i spor¹ iloœci¹ wrogów lubi¹cych gor¹co.
+Hol Nieumar³ych: sk³ada siê z nagrobków. S¹ tylko tylko Nieumarli.
+Legowisko Goblinów: Jaskinia pe³na goblionopodobnych stworzeñ. Mo¿e te¿ jakiœ Czerwony Smok siê znajdzie.
+Nora Z³odzei: Jaskinia pe³na z³odziei, zabójców i upad³ych bohaterów. 
+Centaurzy Las: Poziom plenerowy. Sk³ada siê z drzew. Du¿o tu centaurów i zwierz¹t, które ¿yj¹ w lasach. 
+Komnata Iluzji: Ten poziom wype³niony jest schodami i teleportami. Zapomnielibyœmy. Pe³no tu te¿ magików.
+Le¿e Paj¹ków: Jaskinia z ogromn¹ iloœci¹ paj¹ków. Gdzieœ tutaj czai siê Pajêcza Królowa. 
+Pustynia: Poziom plenerowy. Sporo tu miejsca dla ska³, d¿inów i wê¿y. 
+   Szybko tu mo¿na umrzeæ z pragnienia.
+Archipelag Staro¿ytnych: Poziom plenerowy. Zawiera duuu¿o wody, ma³ych wysepek
+   i oczywiœcie wodnych potworów. Skarby te¿ tu s¹.
+Bagno: Bagno Samotnoœci wype³nione jest truj¹cymi roœlinami, wê¿ami i innymi bagiennymi mieszkañcami.
+
+
+Jaka jest ró¿nica miêdzy "zwyk³ymi", "starszymi" i "prawanymi" Kosturami?
+  Zwyk³e uszkadzaj¹ siê z szans¹ 20%
+  Starsze z 10% szan¹
+  Pradawne 5% szans¹
+
+
+Po co jest Wiedza?
+Wiedza o kreaturach: podwaja atak, a tak¿e minimalne i maksymalne obra¿enia.
+Wiedza o truciznach: Podwójna szansa na zmniejszenie czasu dzia³ania trucizny o turê (co turê).
+Wiedza o pu³apkach: Podwaja szanse na nieaktywowanie pu³apki.
+
+
+Jak dzia³aj¹ bronie dystansowe?
+Szansa trafienia wroga broni¹ dystansow¹ jest taka sama jak broni¹ do walki wrêcz.
+Twój atak mno¿ony przez 10 minus obrona wroga mno¿ona przez 10.
+(sukces jest modyfikowany przez przedmioty i czary)
+Szansa na trafienie krytyczne: Zrêcznoœæ + Szczêœcie w procentach (zmodyfikowana o ³uki i strza³y).
+Iloœæ zadanych obra¿eñ: 2-12 (iloœæ zmieniona przez ³uki i strza³y)
+
+
+Jakie wystêpuj¹ style walki?  (zale¿ne od u¿ywanej broni)
+Ofensywny styl: (wszystko) +2 do ataku i -2 do obrony 
+Defensywny styl: (wszystko) +2 do obrony -2 do ataku 
+Dziel¹cy M³ot: -5 do ataku; zbroja wroga jest igronowana 
+Przebijaj¹ca W³ócznia: -2 do ataku; Szansa na trafienie krytyczne podwojona 
+Wiruj¹ce Ostrza: (miecz) -25% do zadawanych obra¿eñ; szansa na pud³o zmniejszona o po³owe 
+Obronny Kostur: -25% do zadawanych obra¿eñ; szansa na bycie trafionym zmniejszona o po³owe 
+  (dzia³a tak samo jak cecha Uniki, ale nie kumuluje siê z ni¹) 
+Szybkie Ostrze: (rapier) -2 do ataku; jeœli gracz trafi wroga, drugi atak wykonywany jest od razu. 
+  (dzia³a tak samo jak cecha Szybki Atak, ale nie kumuluje siê z nim) 
+Ukryte Ostrze: (sztylet) obra¿enia zadane przy pierwszym ataku s¹ podwojone. 
+Zamszysty Atak: (broñ drzewcowa) -2 do ataku; wszyscy wrogowie blisko gracza s¹ atakowani na raz
+  (dzia³a tak samo jak cecha Obrotowy Atak, ale nie kumuluje siê z nim) 
+
+
+Dlaczego nie mo¿na odzyskaæ skradzionych przedmiotów?
+Pamiêtaj, ¿e to abstrakcyjny roquelike.
+Wiemy, ¿e mo¿naby by³o zabiæ z³odzieja i odzyskaæ skradzione przedmioty,
+ale to czyni³oby "okradanie" bezcelowym!
+Z³odzieje s¹ s³abi i ka¿dy mo¿e ich zabiæ!
+NIGDY nie bêdzie mo¿liwe odzyskanie straconych przedmiotów!
+
+
+Czy mo¿na zdobyæ w grze nowe umiejêtnoœci?
+Nie, nie mo¿na! To jedna z tradycji tej gry.
+Ta gra ma zapewniæ krótkie granie postaci¹, nie to co w innych RogueLike, 
+gdzie grasz jedn¹ postaci¹ ca³y czas.
+Chcemy abyœ przy tworzeniu postaci za ka¿dym razem wybiera³ inne umiejêtnoœci.
+SprawdŸ ka¿d¹ umiejêtnoœæ, oceñ.
+O to chodzi w Lost Labiryth ... kombinacje ...
+
+
+Po co s¹ te Czêœci Kosturu?
+Kiedy zbierzesz wszystkie gra zostaje zakoñczona.
+Jak zwykle bêdziesz móg³ wpisaæ swoje imie na liœcie zwyciêzców, ale Twoja postaæ bêdzie zaznaczona jako "ocala³a"! 
+Inny sposób na skoñczenie gry to zdobycie 150 poziomu.
+
+
+Kompilowanie Lost Labyrinth? Lost Labyrinth jest przecie¿ Open Source! 
+Chodzi o to, ¿e mo¿esz œci¹gn¹æ kod Ÿród³owy, grafikê, dŸwiêki, czyli to co pos³u¿y³o nad do stworzenia gry,
+ALE nie bêdziesz móg³ tego wszystkiego skompilowaæ dopóki nie bêdziesz posiadaæ w³asnego Kompilera PureBasic!
+(mo¿esz go zdobyæ tutaj: http://www.purebasic.com)
+Pamiêtaj, ¿e to komercyjny program. Przepraszamy za to!
+na Linuxie mo¿esz u¿yæ Kompilatora Elice Richarda Braakmana.
+Potrzebujesz te¿ Ruby,Racc,Gcc i trochê bibliotek SDL do tego.
+Elice jest dostêpny na sourceforge.
+
+
+Przepisywanie Lost Labyrinth w innym jêzyku programowania
+My (Twórcy gry) kochamy purebasic!
+Jest szybki, ³atwy i tani! Ju¿ dawno go kupiliœmy.
+Niepotrzeba nam zatem przepisywaæ grê na inny jêzyk programowania!
+Jeœli chcesz to zrobiæ, proszê bardzo. Mo¿esz u¿yæ wszystkiego co gra posiada.
+Odpowiemy na wszystkie Twoje pytania i pomo¿emy zacz¹æ,
+ALE nie zainwestujemy kolejnych setek godzin aby przepisaæ grê!
+
+
+Jakie s¹ ró¿nice pomiêdzy now¹ a klasyczn¹ wersj¹?
+Klasyczna wersja by³a tworzona przez lata, ale rozwój gry zatrzyma³ siê kilka lat temu.
+Grê stworzy³ mój przyjaciel, 
+z którym studiowa³em technologiê informatyczn¹ kilka lat temu.
+
+Po co wiêc nowa wersja?
+Klasyczna wersja napisana jest w blitzbasic, który ju¿ nie jest rozwijany.
+By³ on pozatym stworzony tylko dla Windowsa.
+Purebasic z kolei jest ci¹gle rozwijany i ma sporo fajnych rzeczy, 
+których blitzbasic nie posiada.
+Bez zmiany jednej linii kodu mo¿emy te¿ skompilowaæ grê na Windows, Linux 
+a nied³ugo mo¿e nawet na mac os.
+
+Gra zosta³a napisana od nowa i nie u¿ywa kodu Klasycznej wersji, wiêc zawsze bêd¹ róznice.
+Niektóre umiejêtnoœci zw¹ siê inaczej, lub inaczej dzia³aj¹.
+Ka¿da wersja posiada rzeczy, któych druga nie ma. (albo jeszcze nie ma!)
+Zainwestowa³em sporo czasu, aby stworzyæ dobry i czytelny kod. Jest naprawdê dobrze napisany!
+Nowe fukncje mo¿na wprowadziæ bardzo prosto, co zapewnia rozwój gry przez lata!
+Obie wersje posiadaj¹ tê sam¹ tradycjê. U¿ywamy tych samych elementów, ale czêsto w inny sposób.
+
+Zalety nowej wersji:
+ 
+Gracze mog¹ byæ na ró¿nych poziomach. 
+Przyzwane stworzenia dzia³aj¹ jak gracze.
+    To znaczy maj¹ punkty ruchu i mog¹ nam towarzyszyæ.
+Inwentarz jest "Diablo" podobny: mo¿emy przenosiæ przedmioty za pomoc¹ myszki i tworzyæ stosy.
+    Mo¿emy ich te¿ u¿ywaæ na zasadzie "przeci¹gnij i upuœæ".
+Mamy pasek, który dzia³a na zasadzie szybkiego dostepu.
+Schody mog¹ byæ w czterech rogach mapy.

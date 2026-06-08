@@ -1,0 +1,136 @@
+The Lost Labyrinth
+------------------------
+Data wydania: 08.02.2012
+Wersja: 4.8.0
+Autor: Markus Doebele
+EMail: markus.dobele@gmail.com
+Strona domowa: www.lostlabyrinth.com
+Licencja: Copyright Markus Döbele 2006-2012
+
+
+Witaj w Lost Labyrinth!
+
+1. Jak zainstalowaæ tê grê? Nie wiem, który plik wybraæ.
+
+Spokojnie. Gra posiada ró¿ne wydania. Dla ka¿dego coœ mi³ego.
+- deb:  u¿yj komendy: "sudo dpkg -i lostlabyrinth_{version}.deb".
+- rpm:  u¿yj komendy: "rpm -i lostlabyrinth_{version}.rpm"
+        Mo¿liwe, ¿e bêdziesz musia³ usun¹æ zainstalowan¹ ju¿ wersjê przy pomocy komendy: 
+        "rpm -e lostlabyrinth_{version}.rpm"
+        Musisz mnieæ prawa administratora (root). Komenda "su" da Ci takie przywileje.
+- tar.gz: Aby wypakowaæ u¿yj "ark"
+- zip: Aby wypakowaæ u¿yj programu "winzip"
+
+2. Zaraz? To wszystko?
+
+- deb/rpm (Aby rozpocz¹æ uruchom "laby" lub wybierz z menu Start)
+- tar.gz (Musisz u¿yæ Shell. WprowadŸ miejsce gdzie laby jest zainstalowane. 
+np. "cd /home/markus/laby".
+i wykonaj "./laby.exe")
+Byæ mo¿e trzeba uczyniæ plik wykonywalnym przed prób¹:
+Jako superuser wprowadŸ komendê: "chmod a+x laby.exe"
+- zip (po prostu kliknij na pliku dwa razy i wybierz funkcje wypakowania)
+
+3. Czym jest The Lost Labyrinth? Co to w ogóle jest?
+
+To taki RogueLike. Tworzysz postaæ, wybierasz kilka umiejêtnoœci i wchodzisz do labiryntu.
+Celem gry jest zejœcie na jak najni¿szy poziom. W ka¿dy poziomie, 
+za ka¿de z³oto które znajdziesz i potwora, którego zabiesz, otrzymujesz punkty.
+Mo¿esz wys³aæ swój wynik i kombinacjê umiejêtnoœci internetow¹ listê wyników, któr¹ znajdziesz na naszej stronie. 
+Mo¿e zechcesz byæ na pierwszym miesjcu?
+
+4. Jakie to ma wymagania? Mój komputer jest napêdzany przez stado meksykañskich chomików.
+
+Nie powinno byæ z tym ¿adnego problemu.
+Linux: Musisz mieæ zainstalowane "sdl".
+       (On debian/ubuntu osi¹gniesz to poprzez wywo³anie funkcji: 
+        sudo apt-get install libsdl-image1.2 libsdl-mixer1.2 libsdl-ttf2.0 libsdl-sound1.2 libsdl-gfx1.2 libsdl-net1.2)
+Windows: Musisz tylko posiadaæ DirectX 6.0 lub wy¿szy. 
+Potrzebujemy tego aby te wszystkie piêkne obrazki zosta³y u Ciebie wyœwietlone na ekranie.
+Jak widzisz wymagania s¹ malutkie. Tylko uwa¿aj na chomiki.
+
+5. Postaæ gotowa. Co dalej?
+
+Pierwszy poziom jest malutki (11 na 11 pól). Startujesz z losowego rogu mapy, a Twoim celem 
+jest odnalezienie przejœcia do ni¿szego poziomu
+(jak to wygl¹da mo¿esz znaleŸæ w FAQ na stronie).
+Ka¿dy kolejny poziom bêdzie wiêkszy (a¿ do maksymalnej wartoœci 200 na 200 pól). 
+Przeciwnicy bêd¹ wytrzymalsi, z³ota znajdziesz wiêcej, a pu³apki bêd¹ coraz niebezpieczniejsze.
+To turowa gra (nie lubimy siê spieszyæ). Twoja postaæ ma pewn¹ liczbê ruchów na turê 
+(Standardowo zaczynasz z 7 ruchami). Gdy ju¿ wydasz wszystkie punkty ruchu, 
+rozpoczynasz now¹ turê. Twoja postaæ bêdzie wtedy bardziej g³odna i spragniona, pochodnia siê trochê wypali, 
+czas trwania Twoich czarów zmaleje o jeden, a gdzieœ w labiryncie pojawi siê nowy potwór. 
+Kiedy Punkty ¯ycia spadn¹ Ci do zera, umierasz. By je zregenerowaæ musisz znaleŸæ Sanktuarium, 
+które znajduje siê na ka¿dym poziomie. Wygl¹da jak krzy¿. 
+Punkty Many zu¿ywasz na czary. Manê mo¿esz odnowiæ przy "Nexusie". 
+Wygl¹da jak pentagram i te¿ jest na ka¿dym poziomie. Na pewno sobie poradzisz.
+
+Klawiszologia wygl¹da tak:
+"m"              automapa
+"i", "r", "b"    ekwipunek
+"c", "z", "y"    menu czarów
+"d"              karta postaci
+"p"              kradzie¿ kieszonkowa
+"a"              tajemniczy atak
+"x"              pominiêcie tury
+"strza³ki"       poruszanie siê
+
+6. Wróg na horyzoncie. Jak go zlikwidowaæ?
+
+Po prostu podejdŸ do wroga aby zaatakowaæ go wybran¹ broni¹ i kliknij Lewym Przyciskiem Myszy.
+Jeœli chcesz sprawdziæ co w danej chwili nosisz ze sob¹ naciœnij "i" by w³¹czyæ ekwipunek i wybierz przedmiot Lewym Przyciskiem Myszy. 
+Wybran¹ akcjê potwierdzasz te¿ Lewym Przyciskiem Myszy. 
+Jak okienko Ekwipunku ju¿ Ci siê troszkê znudzi, naciœnij "i", lub u¿yj... tak, tak. Lewego Przycisku Myszy.
+
+7. Co z Magi¹? Chcê strzlaæ kulami ognia, przywo³ywaæ zamiecie i niszczyæ przeciwników sam¹ tylko myœl¹.
+
+Spokojnie.
+Dla rzucania czarów jest wa¿nych kilka spraw. Iloœæ znanych czarów jest ograniczona 
+przez poziom Krêgu Czarów i ilosæ Krêgów, które posiadasz. 
+(na przyk³ad Magia Ognia i Czarna Magia). 
+Ka¿da klasa zna Magiê Podstawow¹, która posiada wiele przydatnych czarów. Wiêkszoœæ poziomów Krêgu 
+daje Ci zaklêcia Magii Podstawowej. Dla wybranych Krêgów czêsto te¿ dostajesz dodatkowe czary. 
+Listê Czarów znajdziesz klikan¹c na Pomoc, a nastêpnie na listê czarów.
+PodpowiedŸ: Gdy wybierzesz Magiczny Trening jako umiejêtnoœæ, zaczniesz z Krêgiem poziomu 3 
+i na samym starcie gry bêdziesz posiadaæ kilka czarów. 
+Normalnie szansa na udany rzut czaru wynosi 50%. Za ka¿dym razem gdy odniesiesz sukces w rzucie czaru, 
+szansa wzroœnie o kolejne 5%. Pamiêtaj, ¿e to tyczy tylko u¿ytego wtedy czaru.
+Wa¿ny jest tak¿e jeden z atrybutów: Moc. Na przyk³ad iloœæ obra¿eñ zadanych przez Kulê Ognia 
+zale¿y w³aœnie od niego. Wszystkie aktywne zaklêcia zostaj¹ rozproszone w chwili odwiedzenia Nexusa.
+By w³¹czyæ listê czarów naciœnij "c". U¿yj strza³ek góra-dó³ by przewijaæ listê i wybraæ dany czar.
+Naciœnij Enter aby go rzuciæ.
+Niektóre czary wymagaj¹ wskazania miejsca, w które maj¹ zosaæ rzucone. Wska¿ je kursorem myszki 
+i kliknij LPM.
+
+Szybkie klawisze:
+Gdy naciœniesz któryœ z klawiszy numerycznych (0-9) podczas wyboru zaklêcia, to wtedy zaklêcie zostanie 
+przypisane do danego przycisku. 
+Dziêki temu w szybki sposób mo¿esz u¿ywaæ czarów. Mo¿esz przypisaæ do 10 skrótów na czary.
+
+Jeœli chcesz usun¹æ czar, nakieruj na niego kursorem i naciœnij Prawy Przycisk Myszki.
+
+8. Pe³ny ekran i gra w okienku. Mo¿na to zmieniæ?
+
+Jasne. W opcjach mo¿esz zmieniæ tryb wyœwietlania gry.
+Pamiêtaj aby zapisywac zmiany.
+
+9. Ta wersja jêzykowa jest okropna. Chcê j¹ zmieniæ.
+
+Wiele osób lubi graæ w innym jêzyku. Mo¿esz go zmieniæ klikaj¹c na flagê w g³ównym menu, a 
+nastêpnie wybraæ odpowiedni jêzyk z rozwiniêtej listy.
+Mo¿esz tak¿e zmodyfikowaæ plik settings.txt.
+(W polskiej wersji brakuje ogonków ze wzglêdu na kodowanie, ale maj¹ to naprawiæ. Przepraszam, za niedogonoœci)
+
+10. Mam Joystick i chcê nim graæ.
+
+Dobrze. Joystick musi zostaæ w³¹czony w opcjach.
+Przyciski dziaj¹ wtedy tak:
+1-enter (np. wybór czaru)
+2-spacja (np. umieszczenie czaru lub otwieranie opcji)
+3-ekwipunek
+4-lista czarów
+Mo¿esz przypisaæ przyciskom 5-8 czary gdy naciœniesz je podczas otwartej listy czarów.
+
+Mi³ej zabawy!
+
+Markus

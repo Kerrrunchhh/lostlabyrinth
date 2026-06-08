@@ -1,0 +1,171 @@
+- name: Int
+  params: [f]
+  return: i
+  code: return p1;
+
+- name: IntQ
+  params: [d]
+  return: q
+  code: return p1;
+
+- name: Abs
+  params: [f]
+  return: f
+  includes: math.h
+  code: return fabsf(p1);
+
+- name: d$Abs
+  params: [d]
+  return: d
+  includes: math.h
+  code: return fabs(p1);
+
+- name: Round
+  params: [f, i]
+  return: f
+  includes: math.h
+  code: |
+    switch (p2) {
+    case 0: /* #PB_Round_Down */
+        return floorf(p1);
+    case 1: /* #PB_Round_Up */
+        return ceilf(p1);
+    default:
+    case 2: /* #PB_Round_Nearest */
+        return roundf(p1); /* Rounds halfway cases away from zero. */
+    }
+
+- name: d$Round
+  params: [d, i]
+  return: d
+  includes: math.h
+  code: |
+    switch (p2) {
+    case 0: /* #PB_Round_Down */
+        return floor(p1);
+    case 1: /* #PB_Round_Up */
+        return ceil(p1);
+    default:
+    case 2: /* #PB_Round_Nearest */
+        return round(p1); /* Rounds halfway cases away from zero. */
+    }
+
+- name: Sin
+  params: [f]
+  return: f
+  includes: math.h
+  code: return sinf(p1);
+
+- name: d$Sin
+  params: [d]
+  return: d
+  includes: math.h
+  code: return sin(p1);
+
+- name: ASin
+  params: [f]
+  return: f
+  includes: math.h
+  code: return asinf(p1);
+
+- name: d$ASin
+  params: [d]
+  return: d
+  includes: math.h
+  code: return asin(p1);
+
+- name: Cos
+  params: [f]
+  return: f
+  includes: math.h
+  code: return cosf(p1);
+
+- name: d$Cos
+  params: [d]
+  return: d
+  includes: math.h
+  code: return cos(p1);
+
+- name: ACos
+  params: [f]
+  return: f
+  includes: math.h
+  code: return acosf(p1);
+
+- name: d$ACos
+  params: [d]
+  return: d
+  includes: math.h
+  code: return acos(p1);
+
+- name: Tan
+  params: [f]
+  return: f
+  includes: math.h
+  code: return tanf(p1);
+
+- name: d$Tan
+  params: [d]
+  return: d
+  includes: math.h
+  code: return tan(p1);
+
+- name: ATan
+  params: [f]
+  return: f
+  includes: math.h
+  code: return atanf(p1);
+
+- name: d$ATan
+  params: [d]
+  return: d
+  includes: math.h
+  code: return atan(p1);
+
+- name: Log
+  params: [f]
+  return: f
+  includes: math.h
+  code: return logf(p1);
+
+- name: d$Log
+  params: [d]
+  return: d
+  includes: math.h
+  code: return log(p1);
+
+- name: Log10
+  params: [f]
+  return: f
+  includes: math.h
+  code: return log10f(p1);
+
+- name: d$Log10
+  params: [d]
+  return: d
+  includes: math.h
+  code: return log10(p1);
+
+- name: Sqr
+  params: [f]
+  return: f
+  includes: math.h
+  code: return sqrtf(p1);
+
+- name: d$Sqr
+  params: [d]
+  return: d
+  includes: math.h
+  code: return sqrt(p1);
+
+- name: Pow
+  params: [f, f]
+  return: f
+  includes: math.h
+  code: return powf(p1, p2);
+
+- name: d$Pow
+  params: [d, d]
+  return: d
+  includes: math.h
+  code: return pow(p1, p2);

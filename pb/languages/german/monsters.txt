@@ -1,0 +1,79 @@
+#General data
+[NAME]: Buch der Monster
+[VALUE]: 10
+[ICON]: 0
+
+#Begin book text
+[CHAPTER_BEGIN]: Das Buch der Monster
+Von Elevendar Thanatlas. Während meiner Reisen habe ich
+Aufzeichnungen zu jedem Beast, jeder Kreatur und Ungetüm
+das ich getroffen habe. In diesem Buch werde ich einige
+Geheimnisse veröffentlichen die ich gelernt habe.
+{END}
+
+[CHAPTER_BEGIN]: Goblins
+Goblins sind ein Untertyp der Menschenähnlichen Kreaturen.
+Dies umnfasst auch Orks, Trolle und Oger (und jede Kombination
+aus diesen). Diese Monter treten in vielen Formen auf.
+Einige sind bis an die Zähne bewaffnet andere benutzen
+Magie, Schleichen und Diebstahl.
+[INSERT_IMAGE]: goblin.png
+{END}
+
+
+[CHAPTER_BEGIN]: Tiere
+Tiere können manchmal im Labyrinth gesehen werden wenn sie Futter oder 
+Unterschlupf suchen. Sie sind meistens aggressiv und sehr territorial.
+In den tieferen Ebenen der Erde können grosse und uralte Biester
+angetroffen werden.
+[INSERT_IMAGE]: rat.png
+{END}
+
+
+[CHAPTER_BEGIN]: Untote
+Diese 
+These Abscheulichkeiten kann man in Kryptas, Verliessen und anderen Plätzen
+des Todes and Verwesung antreffen. 
+Magisch durch Nekromantie zum Leben erweckt können sie sehr gefährlich sein.
+Einige sind ansteckend andere können sogar zaubern.
+Ohne lebenswichtige Organe sind diese Kreaturen immun gegen kritische Treffer
+und Angst.
+[INSERT_IMAGE]: undead.png
+{END}
+
+
+[CHAPTER_BEGIN]: Pflanzen
+Sogar Pflanzen können tödlich sein. Ich habe einige Weinreben gesehen
+die ihren eigenen Dünger sammeln durch erwürgen von Tieren und ihren Boden
+mit ihren Leibern bedecken. Feuer zerstört die meisten Pflanzen.
+Sie haben keine Moral und sind somit immun gegen Angst und Schlaf.
+[INSERT_IMAGE]: grapplevines.png
+{END}
+
+[CHAPTER_BEGIN]: Engel
+Nicht viel ist bekannt über diese mystischen und astralen Wesen. Aber glaubt mir,
+sie können so tödlich wie schön sein.
+[INSERT_IMAGE]: angel.png
+{END}
+
+[CHAPTER_BEGIN]: Dämonen
+Dämon oder Teufel - Diese Namen stehen für eine gefährliche Brut aus der Hölle
+die sie zu uns gebracht hat. Sie kommen aus den tiefsten Ebenen und werden nicht 
+darin innerhalten den Sterblichen Schmerzen zuzufügen und die Welt zu zerstören.
+[INSERT_IMAGE]: demon.png
+{END}
+
+[CHAPTER_BEGIN]: Drachen
+Ein Drache ist eine Kreatur der Legenden. Normalerweise mit schlangenartigem Schwanz
+und dem Aussehen eines Reptils die in den Mythen vieler Völker auftauchen.
+In den Beschreibungen haben sie normalerweise dicke Panzer und sind meist böse obwohl
+es Ausnahmen gibt. Wo Drachen sind hat es auch Schätze!
+[INSERT_IMAGE]: dragon.png
+{END}
+
+[CHAPTER_BEGIN]: Konstrukte
+Wesen die nicht der Natur entstammen werden normalerweise durch Magie erschaffen.
+Typische Kontrukte sind Golems aus unterschiedlichen Materialien. Sie sind immun gegen
+Angst, Gift, Kritische Treffer und wiederstehen sogar Magie.
+[INSERT_IMAGE]: golem.png
+{END}

@@ -1,0 +1,160 @@
+The Lost Labyrinth
+------------------------
+Date de sortie : 07.03.2012
+Version : 4.8.0
+Auteur : Markus Doebele
+Courriel : markus.dobele@gmail.com
+Site : www.lostlabyrinth.com
+Licence : Copyright Markus Döbele 2006-2012
+
+
+Bienvenue dans "The  Lost Labyrinth" !
+
+    1. Comment installer le jeu ?
+
+Il y a différentes distributions du jeu.
+
+- deb : Utiliser la commande suivante : "sudo dpkg -i lostlabyrinth_{version}.deb".
+- rpm : Utiliser la commande suivante : "rpm -i lostlabyrinth_{version}.rpm"
+        Peut être devriez-vous désinstaller une version précédente avec la commande suivante : "rpm -e lostlabyrinth_{version}.rpm"
+        Il vous faudra être root pour effectuer la désinstallation. "su" ou "sudo" vous donneront les priviléges necessaires.
+- tar.gz : Pour extraire "ark" peut vous être utile, sinon l'utilitaire "tar" en console peut aider.
+- zip : Pour extraire vous pouvez utiliser "winzip" ou l'utilitaire "unzip" en console peut aussi vous aider.
+
+    2. Comment démarrer le jeu ?
+
+  2.a Linux
+
+- deb/rpm (Dans une console, taper labby puis entrer. Dans la plupart des distros à base de rpm/deb vous devrierz aussi trouver labby (Lost Labyrinth)  dans le menu des programmes)
+
+- tar.gz (Dans une console, déplacez vous dans le dossier où vous avez décompressé 'labby' (ex "cd /home/markus/laby") puis "./labby".
+> Attention, l'exécutable 'labby' doit être...euh...exécutable (voir chmod sous linux)
+
+  2.b Windows (Linux ?)
+
+- zip (Double clic sur le programme)
+
+    3. Mais quel est donc ce jeu ?
+
+C'est un jeu de rôle solo ou en équipe (jusqu'à 4 joueurs sur la même machine)
+Vous créez un personnage avec certaines compétences et vous entrez dans le Labyrinthe
+
+L'objectif du jeu est d'avancer le plus profondément possible dans les entrailles de la terre.
+Chaque niveau, tout l'argent que vous récoltez, tout les monstres tués vous donnent des points.
+
+Lors de votre mort (eh oui, ça arrivera) vous pouvez enregistrer votre score et vos caractéristiques en ligne. 
+
+    4. Besoins ? (hormis de l'eau et du poulet)
+
+  4.a Linux
+
+Les libriaries SDL !
+
+Pour un système Debian/Ubuntu
+"sudo apt-get install libsdl-image1.2 libsdl-mixer1.2 libsdl-ttf2.0 libsdl-sound1.2 libsdl-gfx1.2 libsdl-net1.2"
+
+  4.b Windows
+
+DirectX suffit (v.6.0 ou supérieure)
+
+    5. Comment jouer ?
+
+  5.1 Point de vie
+
+Si vous arrivez à zéro... vous êtes mort >>> recommencez...
+
+Pour regagnez de la vie, vous pouvez prendre des herbes de soin, utiliser un sortilège ou boire une potion de soin.
+
+  5.2 Mouvement
+
+Par défaut vous avez 7 points de déplacement : une attaque, ramasser un objet, ouvrir un coffre vous font finir le tour.
+Certaines caractéristiques vous permettent d'augmenter ces points.
+Lorsque vous avez consommé tous vos points, c'est au joueur suivant de jouer (ou un nouveau tour pour vous si vous jouez seul)
+
+  5.3 Enchaînement des niveaux
+
+Vous commencez avec le premier niveau >>> un carré de 11/11
+
+Vous démarrez dans un angle aléatoire, l'objectif étant de trouver la sortie qui vous amènera vers le niveau suivant.
+
+Chaque nouveau niveau augmente d'un le côté du carré pour un maximum de 200/200.
+Plus vous avancez, plus les monstres sont dangereux (et donnent davantage d'or), et plus les pièges deviennent mortels.
+
+C'est un jeu au tour par tour (pas besoin de se presser). Votre personnage a donc des points de mouvements (7 par défaut).
+Une fois ces points épuisés, un nouveau tour commence : vous avez plus faim, plus soif, votre torche/lampe brûle, vos sorts s'arrêtent et un nouveau monstre entre dans le labyrinthe.
+
+Quand vos points de vie arrivent à zéro... vous êtes mort.
+Pour regagner des PdV vous devez trouver un sanctuaire, il y en a un dans chaque niveau (il ressemble à une croix égyptienne : ânkh).
+
+Avec vos points de mana, vous pouvez lancer des sorts. Chaque sort coûte de la mana. Pour regagner de la mana, vous devez trouver un Nexus, il y en a un dans chaque niveau (il ressemble à un pentagramme).
+
+Les touches sont :
+
+"m"			carte
+"i" "r" "b"		inventaire
+"c" "z" "y"		menu des sorts
+"d"			feuille de personnage
+"p"			voler
+"a"			attaque mystique
+"x"			passer son tour
+"touches de direction"	pour avancer
+
+    6. Comment se battre
+
+Simplement en marchant vers l'ennemi, vous attaquez avec votre arme active.
+Pour choisir votre arme, allez dans l'inventaire (i) et sélectionnez-la avec le bouton gauche de la souris.
+Pour sortir de l'inventaire appuyez sur "i" ou cliquez sur exit.
+
+    7. A propos de la Magie
+
+La Magie est importante dans le jeu, et est influencée par certains paramètres.
+Les sorts que vous connaissez sont déterminés par votre niveau de Cercle Magique et les écoles de Magie que vous avez apprises (dans les compétences : Magie du Feu, Magie Noire...).
+
+La Magie de base à déjà des sorts intéressants.
+
+Plus votre niveau de Cercle Magique est élevé, plus vous avez de sort.
+Une liste des sorts est disponible dans le jeu, en cliquant sur " Aide " puis " liste des sorts ".
+
+Astuce : Si vous choisissez Entraînement Magique comme compétence, vous commencez avec un niveau de Cercle Magique de 3 et donc vous avez un certain nombre de sort disponibles dès le début du jeu.
+
+Par défaut, les chances de réussite d'un sort sont de 50%. Chaque fois que vous réussissez un sortie, vous gagnez 5% de réussite.
+
+Un autre attribut intéressant, c'est la Puissance Magique. Plus elle est élevée plus vos sorts sont puissants.
+
+NB : Tous les sorts actifs sont terminés quand vous rentrez dans un nexus ou quand vous changez de niveau.
+
+Pour voir la liste des sorts, pressez "c"et utilisez les flèches de direction pour sélectionner un sort.
+Appuyez ensuite sur "entrer" pour lancer le sort. Certains sorts demandent une cible pour être lancés.
+Vous pouvez utiliser la souris (clic gauche) ou les touches de direction pour sélectionner la cible.
+
+Accés Rapide :
+Si vous cliquez sur une touche de chiffre (0-9) lorsqu'un sort est sélectionné, il est sauvegardé, donc en pressant de nouveau la même touche vous pouvez relancer le sort.
+
+NB : En faisant un clic droit sur un sort, vous l'annulez.
+
+    8. Mode Plein Ecran/Fenêtré
+
+Dans les options, vous pouvez changer de mode. Cliquez sur "Sauvegarder" pour définir le mode par défaut.
+
+    9. Langues
+
+Vous pouvez choisir votre langue dans le menu principal en cliquant sur le bouton drapeau.
+Vous pouvez aussi éditer le fichier settings.txt.
+
+    10. Manette
+
+Elle doit être activée dans le menu des options.
+Les boutons sont :
+1- "entrer"
+2- "espace"
+3- "inventaire"
+4- "menu des sorts"
+Vous pouvez sauvegarder des sorts sur les boutons 5-8 quand vous êtes dans le menu des sorts.
+
+
+
+
+Bon jeu !
+
+Markus
+

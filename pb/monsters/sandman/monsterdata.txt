@@ -1,0 +1,32 @@
+#Monster Type (ANIMAL, HUMANOID, UNDEAD, PLANT, ANGEL, OTHER, DEMON, DRAGON, CONSTRUCT, GHOST)
+[MONSTER_TYPE]: GHOST
+[DUNGEON_LEVEL]: 5
+
+
+
+
+
+
+
+
+
+
+#Resources
+[IMAGE]: sandman.png
+
+#Statistics
+[LIFE]: 4
+[ATTACK]: 6
+[DAMAGE]: 3
+[ARMOR]: 1
+[DEFENSE]: 2
+
+#Resistances
+[FIRE_RESIST]: 0
+[COLD_RESIST]: 0
+[LIGHTNING_RESIST]: 0
+[POISON_RESIST]: 0
+[MAGIC_RESIST]: 0
+
+#Abilities
+[TRAIT_ADD]: BACKUP

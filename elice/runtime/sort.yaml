@@ -1,0 +1,13 @@
+- fragment: listsort
+  fragments: [listdecl]
+  includes: [ctype.h, stack]
+  file: listsort.c
+
+- name: SortStructuredList
+  params: [(), i, i, i]
+  fragments: [listsort]
+  code: |
+    ordered_fn ordering = comparator(p4, p2);
+    if (!ordering)
+        return;
+    listsort(p1, ordering, p3);

@@ -1,0 +1,83 @@
+#General data
+[NAME]: The Light Of Orrim IV
+[VALUE]: 10
+[ICON]: 0
+
+[CHAPTER_BEGIN]: Light of Orrim: Chapter IV
+The printos are the most powerful race among the planet of Sear. 
+It is said that they burned the entirety of the world to ash, leaving nothing but destruction in their 
+wake. Not many of them live today; however, those that cross a printos still fear them because of this 
+legend. Printos elders deny this legend and claim that their ancestors helped build the planet with their 
+strong magic. Many disputes have come from these two legends, often resulting in war and pain.
+The one known as Rex is half printos and half human. He hides his half-printos side well during his search 
+for the Orrim. The Orrim is the meaning of his life, and he will carry out the duty no matter what.
+
+{NEXT_PAGE}
+
+His eyes scanned the tree line for movement stopping at a small branch that swayed against the wind. 
+Rex bent down and crept his way up to the large oaks. "Ahh, there you are little fellow. You thought 
+that you would hunt me, didn’t you? But, my friend, it looks like I’m too smart for you," Rex said 
+slyly under his breath. The massive two-handed sword grunted as he gripped it. A large wolf’s tail 
+quickly bolted to his left, around a tree. He could hear the soft sound of steps along the wet leaves.
+"Huh?" Rex said aloud in surprise. He looked left, and then right, confused at the direction his attacker 
+was coming from. As if time slowed down, a slow deep growl was heard behind him before the wolfen emerged 
+
+{NEXT_PAGE}
+
+from the trees, its fangs and claws glinting in the light of the sun. Rex took a step back preparing for 
+the strike that he parried with the blunt of his blade. They tested each other in a game of strength, the 
+wolfen pushing Rex back with its strong hind legs. Rex’s muscles flexed as the wolfen’s will began to break.
+The large creature leaped back, relieving its muscles of the fatigue. Rex saw the opportunity and charged 
+the beast with his shoulder, crushing the monster’s chest into a tree. The wolfen retaliated, jumping up 
+and slamming his knee into the half-printos’ jaw. "That’s it!" yelled Rex in anger. He leaned back and 
+
+{NEXT_PAGE}
+
+sliced down at the monster’s head. The wolfen threw its hands up in defense. Sparks streamed from the 
+impact of the hit, forcing the wolf to the ground. "Do you give up?" Rex said between clenched teeth. The wolfen growled in defeat as Rex backed away.
+The wolfen stood up and said, "Thank you for this lesson, master Rex. It seems I still am not ready," he said while bowing.
+"You are doing well, Vindo. Your soft-foot technique has improved. I could barely hear you. This…is not what you’re having problems with. It is in fact –
+"Master Rex!" yelled a wolfen while running to the two of them.
+"Skyre, what troubles you?" asked Rex.
+"Rex," the wolfen said giving a quick bow. "We have word about the Orrim."
+
+{NEXT_PAGE}
+
+Shock spread over Rex’s face. "Speak Skyre," said Rex.
+"Our spies reported the Hinder in the south-east along the Dead River Beds. We overheard them planning an attack against the village of Ruliss," spoke the runner.
+"Their witches looked to the future and saw the Orrim heading there. Our elders advise you leave immediately, sir," said Skyre.
+"Then I will. I will need two days worth of food for the journey. We must hurry!" said Rex trotting off back to his village.
+
+{END}
+
+[CHAPTER_BEGIN]: Hinder prepares for battle.
+"Hurry it up you slugs!" yelled the captain of the Hinder.
+Many of the Hinder continued feasting on their latest catch. Their bloody talons dug into the flesh of the wolves, leaving strands of meat that stretched down to the carcasses of the dead animals. The fur on their arms was stained with blood, dripping off the tip of their elbows. Their snouts and whiskers on their nose twitched with pleasure at the fresh meal.
+"I will rip that Orrim to shreds!" a Hinder yelled while chomping down on a bone.
+"Yes, yes we shall. That is, if the others don’t find him first" said another.
+"They better not because I’ve really been looking forward to this," said the Hinder
+
+{NEXT_PAGE}
+
+The mages of Ruliss feel uneasy with the passing of the days. The red flowers of the 
+Red Plains do not sway like they once did. The young foxlings do not go out and play. The magic 
+that lives in the village grows weak at the coming of The Unknown. Is this the Year of the Thousand? 
+Are the legends really true? The mage elders meditate in a small hut located on the edge of the 
+village. The walls pulsate to the magic that flows within them. They sit in a circle concentrating hard, 
+mending mind, body, spirit and mana to their will. This day’s time is not spent with the casting of 
+
+{NEXT_PAGE}
+
+spells, learning, or leisurely time, but is spent in prayers. Only One can grant them a savior. 
+Only One can grant them their Orrim. Outside, a lady foxling washes clothing, while another bakes a 
+loaf of bread. Neither one knows the other, and neither one cares. In the room of the mages, however, 
+all are together. All are entwined like the tangling of vines. What the mages know and understand 
+is that all are made equally, and wholey for the other. Only servitude is the king in this world.
+The mages minds drift to that of death, focusing on what is ahead. They accept it, and acknowledge 
+
+{NEXT_PAGE}
+
+that their time is coming. Unless their prayer is answered, they will depart from this world, and 
+pass to the next. The sound of steel on steel interrupts their meditation. It is time for battle. 
+The Hinder have come...
+{END}

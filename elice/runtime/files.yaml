@@ -1,0 +1,407 @@
+- fragment: filemap
+  includes: [map, stdio.h]
+  code: |
+    static std::map<intptr_t, FILE *> filemap;
+    static intptr_t filemap_last_dynamic;
+
+- fragment: dirmap
+  includes: [map, sys/types.h, dirent.h]
+  code: |
+    struct dirinfo {
+        DIR *dir;
+        std::string pattern;
+        std::string name;
+        struct dirent curdent;
+        dirinfo() : dir(0) {}
+        ~dirinfo() {
+            if (dir)
+                closedir(dir);
+        }
+    };
+    static std::map<intptr_t, dirinfo> dirmap;
+    static intptr_t dirmap_last_dynamic;
+
+- name: OpenFile
+  params: [i, s]
+  return: i
+  includes: [stdio.h, sys/types.h, sys/stat.h, fcntl.h]
+  fragments: [filemap]
+  code: |
+    if (p1 < 0)
+        p1 = --filemap_last_dynamic;
+    if (filemap.count(p1) > 0) {
+        fclose(filemap[p1]);
+        filemap.erase(p1);
+    }
+    int fd = open(p2.c_str(), O_RDWR|O_CREAT, 0666);
+    if (fd < 0)
+        return 0;
+    FILE *fp = fdopen(fd, "w+");
+    if (!fp) {
+        close(fd);
+        return 0;
+    }
+    filemap[p1] = fp;
+    return (p1 < 0) ? p1 : 1;
+
+- name: ReadFile
+  params: [i, s]
+  return: i
+  includes: stdio.h
+  fragments: [filemap]
+  code: |
+    if (p1 < 0)
+        p1 = --filemap_last_dynamic;
+    if (filemap.count(p1) > 0) {
+        fclose(filemap[p1]);
+        filemap.erase(p1);
+    }
+    FILE *fp = fopen(p2.c_str(), "r");
+    if (!fp)
+        return 0;
+    filemap[p1] = fp;
+    return (p1 < 0) ? p1 : 1;
+
+- name: CreateFile
+  params: [i, s]
+  return: i
+  includes: stdio.h
+  fragments: [filemap]
+  code: |
+    if (p1 < 0)
+        p1 = --filemap_last_dynamic;
+    if (filemap.count(p1) > 0) {
+        fclose(filemap[p1]);
+        filemap.erase(p1);
+    }
+    FILE *fp = fopen(p2.c_str(), "w");
+    if (!fp)
+        return 0;
+    filemap[p1] = fp;
+    return (p1 < 0) ? p1 : 1;
+
+- name: CloseFile
+  params: [i]
+  includes: stdio.h
+  fragments: [filemap]
+  code: |
+    if (filemap[p1])
+      fclose(filemap[p1]);
+    filemap.erase(p1);
+
+- name: Eof
+  return: i
+  params: [i]
+  includes: stdio.h
+  fragments: [filemap]
+  code: |
+    /* Can't use feof() here. Eof() should return true when the file
+     * pointer is actually at the end of the file, while feof only
+     * returns true when a previous read has failed. */
+    int c;
+    if (filemap.count(p1) == 0)
+        return 0;
+    c = getc(filemap[p1]);
+    if (c == EOF)
+        return 1;
+    ungetc(c, filemap[p1]);
+    return 0;
+
+- name: Loc
+  return: q
+  params: [i]
+  includes: stdio.h
+  fragments: [filemap]
+  code: |
+    if (filemap.count(p1) == 0)
+        return 0;
+    return ftell(filemap[p1]);
+
+- name: FileSeek
+  params: [i, i]
+  includes: stdio.h
+  fragments: [filemap]
+  code: |
+    if (filemap.count(p1) == 0)
+        return;
+    fseek(filemap[p1], p2, SEEK_SET);
+
+- name: ReadString
+  return: s
+  params: [i]
+  fragments: [filemap]
+  includes: [stdlib.h, stdio.h, string.h]
+  code: |
+    size_t bufsz = 1024;
+    size_t n = 0;
+    char *buffer = 0;
+    if (filemap.count(p1) == 0)
+        return 0;
+    for (;;) {
+        buffer = (char *) realloc(buffer, bufsz);
+        if (fgets(buffer + n, bufsz - n, filemap[p1])) {
+            n += strlen(buffer + n);
+            if (buffer[n - 1] == '\n') {
+                buffer[--n] = 0;
+                break;
+            }
+        } else {
+            break;
+        }
+        bufsz = bufsz * 2;
+    }
+    if (n > 1 && buffer[n - 1] == '\r')
+      buffer[--n] = 0;
+    std::string r (buffer, n);
+    free(buffer);
+    return r;
+
+- name: ReadWord
+  return: w
+  params: [i]
+  includes: stdio.h
+  fragments: [filemap]
+  code: |
+    int b1, b2;
+    if (filemap.count(p1) == 0)
+        return 0;
+    FILE *fp = filemap[p1];
+    b1 = fgetc(fp);
+    if (b1 == EOF)
+      b1 = 0;
+    b2 = fgetc(fp);
+    if (b2 == EOF)
+      b2 = 0;
+    return b1 + b2 * 256;
+
+- name: WriteWord
+  params: [i, w]
+  fragments: [filemap]
+  includes: stdio.h
+  code: |
+    if (filemap.count(p1) == 0)
+        return;
+    FILE *fp = filemap[p1];
+    fputc(p2, fp);
+    fputc((p2 >> 8), fp);
+
+- name: ReadLong
+  return: l
+  params: [i]
+  includes: stdio.h
+  fragments: [filemap]
+  code: |
+    int b1, b2, b3, b4;
+    if (filemap.count(p1) == 0)
+        return 0;
+    FILE *fp = filemap[p1];
+    b1 = fgetc(fp);
+    if (b1 == EOF)
+      b1 = 0;
+    b2 = fgetc(fp);
+    if (b2 == EOF)
+      b2 = 0;
+    b3 = fgetc(fp);
+    if (b3 == EOF)
+      b3 = 0;
+    b4 = fgetc(fp);
+    if (b4 == EOF)
+      b4 = 0;
+    return b1 + b2 * 256 + b3 * 256 * 256 + b4 * 256 * 256 * 256;
+
+- name: WriteLong
+  params: [i, l]
+  fragments: [filemap]
+  includes: stdio.h
+  code: |
+    if (filemap.count(p1) == 0)
+        return;
+    FILE *fp = filemap[p1];
+    fputc(p2, fp);
+    fputc((p2 >> 8), fp);
+    fputc((p2 >> 16), fp);
+    fputc((p2 >> 24), fp);
+
+- name: ReadCharacter
+  return: c
+  params: [i]
+  includes: stdio.h
+  fragments: [filemap]
+  code: |
+    if (filemap.count(p1) == 0)
+        return 0;
+    FILE *fp = filemap[p1];
+    return fgetc(fp);
+
+- name: WriteCharacter
+  params: [i, c]
+  fragments: [filemap]
+  includes: stdio.h
+  code: |
+    if (filemap.count(p1) == 0)
+        return;
+    FILE *fp = filemap[p1];
+    fputc(p2, fp);
+
+- name: WriteStringN
+  params: [i, s]
+  fragments: [filemap]
+  includes: stdio.h
+  code: |
+    if (filemap.count(p1) == 0)
+        return;
+    FILE *fp = filemap[p1];
+    fputs(p2.c_str(), fp);
+    fputc('\n', fp);
+
+- name: WriteString
+  params: [i, s]
+  fragments: [filemap]
+  includes: stdio.h
+  code: |
+    if (filemap.count(p1) == 0)
+        return;
+    FILE *fp = filemap[p1];
+    fputs(p2.c_str(), fp);
+
+- name: DeleteFile
+  params: [s]
+  includes: unistd.h
+  code: unlink(p1.c_str());
+
+- name: ExamineDirectory
+  params: [i, s, s]
+  return: i
+  fragments: [dirmap]
+  includes: [sys/types.h, dirent.h]
+  code: |
+    if (p1 < 0)
+        p1 = --dirmap_last_dynamic;
+    dirmap.erase(p1);
+    DIR *dir = opendir(p2.c_str());
+    if (!dir)
+      return 0;
+    dirmap[p1].dir = dir;
+    dirmap[p1].name = p2;
+    dirmap[p1].pattern = p3;
+    dirmap[p1].curdent.d_name[0] = 0;  // mark it invalid
+    return (p1 < 0) ? p1 : 1;
+
+- name: IsDirectory
+  params: [i]
+  return: i
+  fragments: [dirmap]
+  code: return dirmap.count(p1) > 0;
+
+- name: CreateDirectory
+  params: [s]
+  includes: [sys/stat.h, sys/types.h]
+  code: mkdir(p1.c_str(), 0777);
+
+- name: NextDirectoryEntry
+  params: [i]
+  return: i
+  fragments: [dirmap]
+  includes: [sys/types.h, dirent.h, unistd.h]
+  code: |
+    if (dirmap.count(p1) == 0)
+        return 0;
+    struct dirent *ent = readdir(dirmap[p1].dir);
+    if (!ent)
+        return 0;
+    dirmap[p1].curdent = *ent;
+    if (dirmap[p1].curdent.d_type == DT_DIR)
+        return 1;
+    return 2;
+
+- name: DirectoryEntryName
+  params: [i]
+  return: s
+  fragments: [dirmap]
+  code: |
+    if (dirmap.count(p1) == 0)
+        return "";
+    return dirmap[p1].curdent.d_name;
+
+- name: GetCurrentDirectory
+  return: s
+  includes: [unistd.h, errno.h]
+  code: |
+    static size_t bufsz = 128;
+    char *buf = new char[bufsz];
+    while (!getcwd(buf, bufsz)) {
+        if (errno == ERANGE) {
+            bufsz *= 2;
+            continue;
+        }
+        delete[] buf;
+        return "";
+    }
+    std::string s(buf);
+    delete[] buf;
+    return s;
+
+- fragment: packfile
+  includes: [unistd.h, stdlib.h]
+  code: |
+    static unsigned char *packfile;
+    static int32_t packfilesize;
+    static int packfd = -1;
+    static void closepack() {
+        if (packfd >= 0) {
+            close(packfd);
+            packfd = -1;
+            delete[] packfile;
+            packfile = 0;
+            packfilesize = 0;
+        }
+    }
+
+- fragment: unpack
+  includes: [unistd.h, errno.h]
+  fragments: [packfile]
+  file: unpack.c
+
+- fragment: pack
+  includes: [unistd.h, sys/types.h, sys/stat.h, fcntl.h, errno.h]
+  fragments: [packfile]
+  file: pack.c
+
+- name: OpenPack
+  params: [s]
+  return: i
+  fragments: [packfile]
+  includes: [sys/types.h, sys/stat.h, fcntl.h]
+  code: |
+    closepack();
+    packfd = open(p1.c_str(), O_RDONLY);
+    return packfd >= 0;
+
+- name: NextPackFile
+  return: i
+  fragments: [unpack]
+  code: return nextpack();
+
+- name: CreatePack
+  params: [s]
+  return: i
+  fragments: [packfile]
+  includes: [sys/types.h, sys/stat.h, fcntl.h]
+  code: |
+    closepack();
+    packfd = open(p1.c_str(), O_CREAT|O_TRUNC|O_WRONLY, 0666);
+    return packfd >= 0;
+
+- name: AddPackFile
+  params: [s, i]
+  defaults: [0]
+  return: i
+  fragments: [pack]
+  code: return addpackfile(p1.c_str());
+
+- name: ClosePack
+  return: i
+  fragments: [pack]
+  code: |
+    closepack();
+    return 1;
