@@ -681,6 +681,9 @@ Procedure TextSprite(text.s, color.l, MaxWidth.w = 0, Align.b = #ALIGN_LEFT)
     ;dark texts should use bright background
     Box(0,0,width,height,RGB(255,255,255))
     BackColor(RGB(255,255,255))
+  Else
+    Box(0,0,width,height,RGB(0,0,0))
+    BackColor(RGB(0,0,0))
   EndIf
   DrawingFont(FontID(MyFont))
     Protected x.w
@@ -700,6 +703,8 @@ Procedure TextSprite(text.s, color.l, MaxWidth.w = 0, Align.b = #ALIGN_LEFT)
 
   If invert
     TransparentSpriteColor(spriteID,RGB(255,255,255))
+  Else
+    TransparentSpriteColor(spriteID,RGB(0,0,0))
   EndIf
   
   ProcedureReturn spriteID
@@ -782,8 +787,7 @@ Procedure MyDrawText(x.w,y.w,text.s,color.l = #PB_Default, MaxWidth.w = 0, Align
   EndIf
   
   ;Now draw it!
-  ;DisplayTransparentSprite(SpriteID, x, y)
-  DisplaySprite(SpriteID, x, y)
+  DisplayTransparentSprite(SpriteID, x, y)
   
   ;Return height of sprite
   ProcedureReturn SpriteHeight(SpriteID)
@@ -2298,8 +2302,8 @@ Procedure DrawSkillIcon( x.w, y.w, SkillID.w, grey.b = 0 )
     SpriteID = GetGrayscaleSprite(SpriteID)
   EndIf
   ClipSprite(SpriteID, ClipX, ClipY, 32, 32)
-  DisplaySprite(SpriteID, x, y)
-  
+  DisplayTransparentSprite(SpriteID, x, y)
+
 EndProcedure
 
 ; --------------------------------------------------------------------------

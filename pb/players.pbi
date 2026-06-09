@@ -138,15 +138,29 @@ Procedure.s SelectPlayerNameScreen(*Player.character_data, SaveTemplate.b = #Fal
         EndIf
       EndIf
 
-      ; Okay Button 
+      ; Maennchen anzeigen damit man weiss wer dran ist
+      DrawPlayer(*Player, 220, 385)
+
+
+      If Len(tmp_name) > 25
+        tmp_name = Mid(tmp_name,1,25)
+      EndIf
+
+      i = 0
+      While sp(i,0)
+        Draw_skill_list(*Player,sp(i,2),80,sp(i,0),sp(i,1))
+        i+1
+      Wend
+
+      ; Okay Button (drawn after skill list so tooltip doesn't cover it)
       If over_okaybutton
         ClipSprite(#SPRITE_TILESET_BUTTONS2, 0, 0, 87, 32)
       Else
         ClipSprite(#SPRITE_TILESET_BUTTONS2, 0, 31, 87, 32)
       EndIf
       DisplayTransparentSprite(#SPRITE_TILESET_BUTTONS2, #POS_NAME_EXIT_BUTTON_X, #POS_NAME_EXIT_BUTTON_Y)
-      
-      ; delete Button 
+
+      ; delete Button (drawn after skill list so tooltip doesn't cover it)
       If over_deletebutton
         ;tooltip = "MESSAGE_0976"
         ClipSprite(#SPRITE_TILESET_BUTTONS4, 1, 1, 45, 29)
@@ -154,21 +168,7 @@ Procedure.s SelectPlayerNameScreen(*Player.character_data, SaveTemplate.b = #Fal
         ClipSprite(#SPRITE_TILESET_BUTTONS4, 1, 32, 45, 29)
       EndIf
       DisplayTransparentSprite(#SPRITE_TILESET_BUTTONS4, #POS_NAME_DELETE_BUTTON_X, #POS_NAME_DELETE_BUTTON_Y)
-      
-      ; Maennchen anzeigen damit man weiss wer dran ist
-      DrawPlayer(*Player, 220, 385)
-      
-      
-      If Len(tmp_name) > 25
-        tmp_name = Mid(tmp_name,1,25)
-      EndIf
-      
-      i = 0
-      While sp(i,0)
-        Draw_skill_list(*Player,sp(i,2),80,sp(i,0),sp(i,1))
-        i+1
-      Wend
-      
+
       MyFrontColor(RGB(255,255,255))  ; Weiss
       MyDrawText(320,25,title, #PB_Default, 0, #ALIGN_CENTER)
       If tooltip$ <> ""

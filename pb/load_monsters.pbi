@@ -614,35 +614,34 @@ Procedure ParseLine( Line$, monsterID.w, Path$ )
       ;Graphic
       Case "[IMAGE]:"
           Protected imageID.i, spriteID.i
-      
+
           ;Load graphic
           imageID = LoadImage( #PB_Any, Path$ + Value$ )
-          spriteID = CreateSprite(#PB_Any, 32*monster(monsterID)\MonsterSize\x, 32*monster(monsterID)\MonsterSize\y, #PB_Sprite_AlphaBlending)
-          
+
           ;Did we manage to load it?
-          If IsImage( imageID ) And IsSprite( spriteID )
-      
+          If IsImage( imageID )
+
             ;Resize the image to what we want it to become
             ResizeImage(imageID, 32*monster(monsterID)\MonsterSize\x, 32*monster(monsterID)\MonsterSize\y, #PB_Image_Smooth)
-                        
-            ;Now copy from image to sprite
-            StartDrawing(SpriteOutput(spriteID))
-              DrawImage(ImageID(imageID), 0, 0)
-            StopDrawing()
-            
-            ;Finished with this one
-            monster(monsterID)\sprite = spriteID
-            
+
+            ;Encode resized image to PNG in memory, then load as sprite to preserve alpha channel
+            Protected *pngBuf = EncodeImage(imageID, #PB_ImagePlugin_PNG)
+            If *pngBuf
+              spriteID = CatchSprite(#PB_Any, *pngBuf, #PB_Sprite_AlphaBlending)
+              FreeMemory(*pngBuf)
+            EndIf
+
             ;Free resources
-            FreeImage( imageID )            
+            FreeImage( imageID )
+
+            If IsSprite( spriteID )
+              monster(monsterID)\sprite = spriteID
+            Else
+              LOG_ERROR( "Could Not create sprite for: " + Path$ + Value$ )
+            EndIf
           Else
              LOG_ERROR( "Could Not load graphic file: " + Path$ + Value$ )
-             If Not IsImage( imageID )
-                LOG_WARNING( "failed ImageID: "+Str(imageID)  )
-             EndIf
-             If Not IsSprite( spriteID )
-                LOG_WARNING( "failed SpriteID: "+Str(SpriteID)  )
-             EndIf
+             LOG_WARNING( "failed ImageID: "+Str(imageID) )
           EndIf
       
       ;Sound effect

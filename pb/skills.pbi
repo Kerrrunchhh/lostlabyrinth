@@ -1171,9 +1171,9 @@ Procedure.l GetSkillColor(SkillType.b, Selected.b)
   EndSelect
   
   If Selected
-    r = Min(255, r + 128)
-    g = Min(255, g + 128)
-    b = Min(255, b + 128)
+    r = Min(255, r + 80)
+    g = Min(255, g + 80)
+    b = Min(255, b + 80)
   EndIf
   
   ProcedureReturn RGB(r, g, b)
@@ -1228,8 +1228,8 @@ Procedure.l DrawSkillJewel(x.w, y.w, SkillType.b, Selected.b)
   EndSelect
   
   ClipSprite(#SPRITE_TILESET_JEWELS, offset * 16, Selected * 33, 15, 15)
-  DisplaySprite(#SPRITE_TILESET_JEWELS, x, y)    
-  
+  DisplayTransparentSprite(#SPRITE_TILESET_JEWELS, x, y)
+
 EndProcedure
 
 ; ---------------------------------------------------------------------------------------------
@@ -1387,7 +1387,7 @@ Procedure SelectSkills(*Player.character_data)
           LastSkillCount + 1
           
           ;Is this skill selected?
-          If Selected
+          If count = SelectedSkill
             Color = RGB(255, 255, 255)
           Else
             Color = GetSkillColor(skills(SkillList()\SkillID)\gruppe, *Player\SkillsKnown[SkillList()\SkillID])

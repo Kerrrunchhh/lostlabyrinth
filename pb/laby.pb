@@ -1,7 +1,7 @@
 ﻿; Lost Labyrinth
 ; Main file
-; Version: 4.9.0
-;   (c) 2004 - 2012  Markus Doebele
+; Version: 4.9.1
+;   (c) 2004 - 2026  Markus Doebele
 ; Changelog:
 ;   17.01.2004 Markus Doebele  Skills auswaehlen begonnen (12 h!)
 ;   19.01.2004 Markus Doebele  Skills Menue erweitert (8 h)
@@ -3001,7 +3001,8 @@
 ;   08.11.2016 Bernd Edler     fixed Blood Magic not working (1 h)
 ;   01.12.2016 Bernd Edler     made sturdy skill use actual strength instead of base
 ;                              made scrolls use player's spell power if it is higher (1 h)
-;                              made crafting skill repair weapons and armour only - not tools                               
+;                              made crafting skill repair weapons and armour only - not tools   
+;   08.06.2026 Markus Doebele  Get it compiled with new version of the compiler(1 h)                            
 
 
 ; To develop and release laby the following packages have to be installed:
@@ -3028,7 +3029,7 @@
 ;/UNICODE                 - Enable UTF-8
 
 
-; Markus: 1882 h
+; Markus: 1883 h
 ; Bernd:  1973 h
 ; Johan:   441 h
 
