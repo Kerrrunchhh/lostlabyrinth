@@ -75,7 +75,7 @@ Procedure highscore_entry(score.w, *Player.character_data)
                 DisplayTransparentSprite(#SPRITE_TILESET_END, 16, 16)
               EndIf
               ClipSprite(#SPRITE_CLEANER, 0, 0, 150, 17)
-              DisplaySprite(#SPRITE_CLEANER, xx, yy)
+              DisplayTransparentSprite(#SPRITE_CLEANER, xx, yy)
   
               ; Last words einlesen
               If survived
@@ -97,7 +97,7 @@ Procedure highscore_entry(score.w, *Player.character_data)
               ; Cursor darstellen
               warten = warten + 1
               If warten < 3
-                 DisplaySprite(#SPRITE_GREY_1, xx+MyTextWidth(myname), yy)
+                 DisplayTransparentSprite(#SPRITE_GREY_1, xx+MyTextWidth(myname), yy)
               EndIf
               If warten > 4
                  warten = 0

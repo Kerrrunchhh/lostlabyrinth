@@ -439,7 +439,7 @@ Macro DrawInventoryCharacter()
     
    ;Draw the body
    ClipSprite(#SPRITE_TILESET_BODY, 0, 0, 165, 393)
-   DisplaySprite(#SPRITE_TILESET_BODY, x+64, -8)
+   DisplayTransparentSprite(#SPRITE_TILESET_BODY, x+64, -8)
 
    ; Helm Slot
    Protected aktuell.b = 0
@@ -1717,7 +1717,7 @@ Procedure DisplayItemTooltip(*Item.item_type, sttx.w, stty.w)
   Protected SpellID.w
   
   ;Display background
-  DisplaySprite(#SPRITE_ITEM_TOOLTIP, x, y)
+  DisplayTransparentSprite(#SPRITE_ITEM_TOOLTIP, x, y)
   x + 12
   y + 8
   
@@ -2307,7 +2307,7 @@ Procedure draw_item_inventory(x.w, y.w, inv_pos.w, cursor_here.b, type.w, cleane
   
   If cleaner
     ClipSprite(#SPRITE_CLEANER, 0, 0, 31, 31)
-    DisplaySprite(#SPRITE_CLEANER, x + (xpos * 32)+1, y + (ypos *32)+1)
+    DisplayTransparentSprite(#SPRITE_CLEANER, x + (xpos * 32)+1, y + (ypos *32)+1)
   EndIf  
   
   ;Dont do the rest if there is no actual item in this slot
@@ -2317,7 +2317,7 @@ Procedure draw_item_inventory(x.w, y.w, inv_pos.w, cursor_here.b, type.w, cleane
     ; if "used" show grey background
     If *CurrentPlayer\Inventory[inv_pos]\Equipped And Type >= 0
       ZoomSprite(#SPRITE_USED_FIELD, 30, 30)
-      DisplaySprite(#SPRITE_USED_FIELD, x + (xpos * 32)+1, y + (ypos *32)+1)
+      DisplayTransparentSprite(#SPRITE_USED_FIELD, x + (xpos * 32)+1, y + (ypos *32)+1)
     EndIf
     
     
@@ -2472,7 +2472,7 @@ Procedure DoInventoryScreen(called.b = 0)
       
       something_moved = #False
       ClipSprite(#SPRITE_CLEANER, 0, 0, 258, 220)
-      DisplaySprite(#SPRITE_CLEANER, 366, 15)
+      DisplayTransparentSprite(#SPRITE_CLEANER, 366, 15)
       
       ; Display last few messages
  ;     DrawOldMessages()
@@ -2558,10 +2558,10 @@ Procedure DoInventoryScreen(called.b = 0)
       DrawInventoryCharacter()
       
       ClipSprite(#SPRITE_RAHMEN_WAAGRECHT, 0, 1, 11*32, 15)
-      DisplaySprite(#SPRITE_RAHMEN_WAAGRECHT, 0, 318)
+      DisplayTransparentSprite(#SPRITE_RAHMEN_WAAGRECHT, 0, 318)
       
       ClipSprite(#SPRITE_RAHMEN_MITTE, 0, 0, 17, 480)
-      DisplaySprite(#SPRITE_RAHMEN_MITTE, 350, 0)
+      DisplayTransparentSprite(#SPRITE_RAHMEN_MITTE, 350, 0)
       
       
       If bewegen = 2 Or bewegen = 3; Item in Body or staff clicked?

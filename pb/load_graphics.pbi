@@ -1,10 +1,11 @@
 
 ;Parameters to load a lost labyrinth SpriteID with
 Enumeration
-  #LABY_SPRITE_GRAYSCALE     = 1 << 0   ;Load SpriteID with grayscale support
-  #LABY_SPRITE_TRANSCULENT   = 1 << 1   ;Load SpriteID with alpha support
-  #LABY_SPRITE_SMALL         = 1 << 2   ;Load SpriteID with half size as well
-  #LABY_IMAGE_NOT_SPRITE     = 1 << 3   ;Special load image mode
+  #LABY_SPRITE_GRAYSCALE          = 1 << 0   ;Load SpriteID with grayscale support
+  #LABY_SPRITE_TRANSCULENT        = 1 << 1   ;Load SpriteID with alpha support
+  #LABY_SPRITE_SMALL              = 1 << 2   ;Load SpriteID with half size as well
+  #LABY_IMAGE_NOT_SPRITE          = 1 << 3   ;Special load image mode
+  #LABY_SPRITE_BLACK_TRANSPARENT  = 1 << 4   ;PB 6.30 Linux: convert opaque black pixels to alpha=0 (for old transparent-color tilesets)
 EndEnumeration
 
 
@@ -63,7 +64,38 @@ Procedure LabyCatchSprite( SpriteID.i, PackFileID.i, Mode.u = 0 )
   If Mode & #LABY_SPRITE_TRANSCULENT
     CatchSprite(SpriteID, *Address, #PB_Sprite_AlphaBlending)
   Else
-    CatchSprite(SpriteID, *Address, #PB_Sprite_AlphaBlending)
+    CompilerIf #PB_Compiler_OS = #PB_OS_Linux
+      If Mode & #LABY_SPRITE_BLACK_TRANSPARENT
+        ; PB 6.30 Linux: this sprite was designed with the transparent-color approach
+        ; (opaque black = transparent). Process the image to convert opaque black pixels
+        ; to alpha=0 so DisplayTransparentSprite shows them as transparent via alpha channel.
+        Protected _iw.i, _ih.i, _iy.i, _ix.i, _c.l
+        _iw = ImageWidth(ImageID)
+        _ih = ImageHeight(ImageID)
+        If StartDrawing(ImageOutput(ImageID))
+          DrawingMode(#PB_2DDrawing_AllChannels)
+          For _iy = 0 To _ih - 1
+            For _ix = 0 To _iw - 1
+              _c = Point(_ix, _iy)
+              If Red(_c) = 0 And Green(_c) = 0 And Blue(_c) = 0
+                Plot(_ix, _iy, RGBA(0, 0, 0, 0))
+              EndIf
+            Next _ix
+          Next _iy
+          StopDrawing()
+        EndIf
+        CreateSprite(SpriteID, _iw, _ih, #PB_Sprite_AlphaBlending)
+        If StartDrawing(SpriteOutput(SpriteID))
+          DrawingMode(#PB_2DDrawing_AllChannels)
+          DrawImage(ImageID(ImageID), 0, 0)
+          StopDrawing()
+        EndIf
+      Else
+        CatchSprite(SpriteID, *Address, #PB_Sprite_AlphaBlending)
+      EndIf
+    CompilerElse
+      CatchSprite(SpriteID, *Address, #PB_Sprite_AlphaBlending)
+    CompilerEndIf
   EndIf
 
   ;Generate small version of the SpriteID?
@@ -155,7 +187,7 @@ Procedure load_graphics()
   pack_map( "../tiles/logo.png" )\SpriteID = #SPRITE_TILESET_LOGO
   pack_map( "../tiles/stars.png" )\SpriteID = #SPRITE_TILESET_STARS
   pack_map( "../tiles/tiles.png" )\SpriteID = #SPRITE_TILESET_LABYRINTH
-  pack_map()\mode = #LABY_SPRITE_SMALL
+  pack_map()\mode = #LABY_SPRITE_SMALL | #LABY_SPRITE_BLACK_TRANSPARENT
   pack_map( "../tiles/splash3.png" )\SpriteID = #SPRITE_TILESET_SPLASH3
   pack_map( "../tiles/items.png" )\SpriteID = #SPRITE_TILESET_ITEMS
   pack_map( "../tiles/monsteranim.png" )\SpriteID = #SPRITE_TILESET_MONSTERANIM

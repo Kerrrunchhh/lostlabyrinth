@@ -404,7 +404,7 @@ Procedure DisplayChecksumWarningScreen()
     If something_changed
       ClearScreen(0)
       ClipSprite(#SPRITE_DEATHGAZE, 0, 0, 320, 128)
-      DisplaySprite(#SPRITE_DEATHGAZE, 320 - SpriteWidth(#SPRITE_DEATHGAZE)/2, 240 - SpriteHeight(#SPRITE_DEATHGAZE)/2)
+      DisplayTransparentSprite(#SPRITE_DEATHGAZE, 320 - SpriteWidth(#SPRITE_DEATHGAZE)/2, 240 - SpriteHeight(#SPRITE_DEATHGAZE)/2)
       
       ;OK Button (hotkey enter)
       If DoButton(#BUTTON_OK, 540, 440, #PB_Key_Return)

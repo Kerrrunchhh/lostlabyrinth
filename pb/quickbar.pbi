@@ -295,8 +295,8 @@ Procedure RenderQuickbar( *Player.character_data, AllowActivate.b = #True )
   ;Quickbar number (F1 to F10)
   ;MyDrawText(x + 32*#MAX_QUICKBAR - 16, y-16, Str(1+*Player\QuickbarRow/10), RGB(255, 128, 0))
   ClipSprite(#SPRITE_NUMBERS, 4 * ((*CurrentPlayer\QuickbarRow/10 +1)%10), 7, 5, 7)
-  DisplaySprite(#SPRITE_NUMBERS, x-5 , y)
-  DisplaySprite(#SPRITE_NUMBERS, x + 320 , y)
+  DisplayTransparentSprite(#SPRITE_NUMBERS, x-5 , y)
+  DisplayTransparentSprite(#SPRITE_NUMBERS, x + 320 , y)
   
   ;Draw each quickbar slot
   For i = 1 To #MAX_QUICKBAR      

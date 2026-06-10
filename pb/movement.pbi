@@ -739,11 +739,11 @@ Procedure PlayerDoMove(*Player.character_data, Direction.b)
       
       If xmod < 0
         ClipSprite(#SPRITE_CLEANER, 0, 0, 32, 11*32)
-        DisplaySprite(#SPRITE_CLEANER, 11*32 , 0)
+        DisplayTransparentSprite(#SPRITE_CLEANER, 11*32 , 0)
       EndIf
       If ymod < 0
         ClipSprite(#SPRITE_CLEANER, 0, 0, 11*32, 32)
-        DisplaySprite(#SPRITE_CLEANER, 0 , 11*32 )
+        DisplayTransparentSprite(#SPRITE_CLEANER, 0 , 11*32 )
       EndIf
 
       ;Draw the mainscreen GUI

@@ -131,7 +131,7 @@ Procedure DoButton( ButtonID.w, x.w, y.w, Hotkey.w, Enabled.b = #True, Tooltip$ 
       ;Display tooltip text?
       If Tooltip$ <> ""
         ClipSprite(#SPRITE_CLEANER, 0, 0, 224, 15)
-        DisplaySprite(#SPRITE_CLEANER, Tooltip_x-30, Tooltip_y)
+        DisplayTransparentSprite(#SPRITE_CLEANER, Tooltip_x-30, Tooltip_y)
         MyDrawText(Tooltip_x, Tooltip_y, GetString(Tooltip$), RGB(170,170,170)) 
       EndIf
     EndIf
@@ -449,7 +449,7 @@ Procedure show_buttons()
   
   ;Draw button background first
   ClipSprite(#SPRITE_TILESET_BUTTONS_BACK, 0, 0, 256, 96)
-  DisplaySprite(#SPRITE_TILESET_BUTTONS_BACK, x-12, y-5)
+  DisplayTransparentSprite(#SPRITE_TILESET_BUTTONS_BACK, x-12, y-5)
   
   ; Rules Button (#PB_KEY_H)
   If DoButton(#BUTTON_HELP, x+38, y-2, #PB_Key_H, #True, "MESSAGE_0572")

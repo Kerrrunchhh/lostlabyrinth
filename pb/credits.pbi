@@ -235,10 +235,10 @@ Procedure show_credits()
         
     i+1
     
-    ;ClearScreen(0)
-    BlackScreen()
-    DisplaySprite(fadeout, 80, 15+fade )       
-    DisplaySprite(fadein, 80, 15+fade-480 )
+    ClearScreen(0)
+    ;BlackScreen()
+    DisplayTransparentSprite(fadeout, 80, 15+fade )
+    DisplayTransparentSprite(fadein, 80, 15+fade-480 )
       
     ;Do background fading
       

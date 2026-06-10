@@ -48,7 +48,7 @@ Procedure DrawInventoryItems(*Player.character_data, Xord.i, Yord.i, columnCount
         ; if "used" show grey background
         If *Player\Inventory[pos]\Equipped
           ZoomSprite(#SPRITE_USED_FIELD, 30, 30)
-          DisplaySprite(#SPRITE_USED_FIELD, Xord + (i_character * 32)+1, Yord + (j_character * 32)+1)
+          DisplayTransparentSprite(#SPRITE_USED_FIELD, Xord + (i_character * 32)+1, Yord + (j_character * 32)+1)
           ;torch ?
           If item = #OBJECT_FACKEL1
             item = #OBJECT_FACKEL2

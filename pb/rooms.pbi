@@ -205,7 +205,7 @@ Procedure DescribeRoomContent( RoomType$ )
     
     If something_changed
       ClearScreen(0)
-      DisplaySprite(#SPRITE_BG_LORE, 15, 15)
+      DisplayTransparentSprite(#SPRITE_BG_LORE, 15, 15)
       draw_plain_frame(#PB_Default)
       MyDrawText(320, 20, GetString(skills(#SKILL_VISIONEN)\hash + "_name" ) + " (" + GetString( *Room\path + "/name" ) + ")", RGB(0, 255, 255), 0, #ALIGN_CENTER)
       

@@ -3,7 +3,7 @@
 Procedure ClearMessageWindow()
   
   ClipSprite(#SPRITE_CLEANER, 0, 0, 350, 80)
-  DisplaySprite(#SPRITE_CLEANER, 0, 367)
+  DisplayTransparentSprite(#SPRITE_CLEANER, 0, 367)
   
 EndProcedure
 

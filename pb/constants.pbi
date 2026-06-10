@@ -18,8 +18,8 @@ CompilerEndIf
    #MAXLEVELS = 150                 ;Max labyrinth depth
    
    ;Versions constants
-   #LASTCHANGE = "12.09.2016"
-   #PROGRAMVERSION = "5.3.1"
+   #LASTCHANGE = "10.06.2026"
+   #PROGRAMVERSION = "5.3.2"
    #HIGHSCORE_VERSION = "5.3.0"     ;Version for online highscore (only change for major releases!)
    #INGAME_HIGHSCORE = 2            ; only increase if highscore format ingame changed
    #TEMPLATE_VERSION = 14           ;only increase if number or order of skills is changed

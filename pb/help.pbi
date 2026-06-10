@@ -230,7 +230,7 @@ Procedure hilfe( gb_CallFromTitleScreen.b )
          
          If gb_CallFromTitleScreen = 1
             ClipSprite(#SPRITE_HELP, 0, 0, 640, 480)
-            DisplaySprite(#SPRITE_HELP, 0, 0)
+            DisplayTransparentSprite(#SPRITE_HELP, 0, 0)
 
             ; Rahmen zeichnen
             draw_plain_frame(-1)

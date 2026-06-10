@@ -412,7 +412,7 @@ Procedure ExamineTile( MonsterLore.b = #False )
           
           ;Background
           ClipSprite(bigSprite, 1, 1, 606, 446)
-          DisplaySprite(bigSprite, 17, 17)
+          DisplayTransparentSprite(bigSprite, 17, 17)
           
           ;Describe monster resistance?
           x = 300

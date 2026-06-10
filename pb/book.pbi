@@ -191,7 +191,7 @@ Procedure display_page(frame_nr.i, LeftPage.i, RightPage.i)
   
   ;display book
   ClipSprite(#SPRITE_BOOK_BACK, 0, 0, 640, 480)
-  DisplaySprite(#SPRITE_BOOK_BACK, 0, 0)
+  DisplayTransparentSprite(#SPRITE_BOOK_BACK, 0, 0)
   
   ;render left side
   ClipSprite(LeftPage, 0, 0, 320, 480)

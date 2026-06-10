@@ -283,7 +283,7 @@ Procedure LoadingScreen( text$, ExtraInfo$ = #Null$ )
   EndIf
   
   ;Show the loading screen
-  DisplaySprite(#SPRITE_INTRO, 0, 0)
+  DisplayTransparentSprite(#SPRITE_INTRO, 0, 0)
   MyDrawText(320, 15, "Please wait!", RGB(255, 255, 255), 0, #ALIGN_CENTER)
   MyDrawText(320, 30, text$, RGB(255, 255, 255), 0, #ALIGN_CENTER)
   If ExtraInfo$ <> #Null$
@@ -293,7 +293,7 @@ Procedure LoadingScreen( text$, ExtraInfo$ = #Null$ )
   ;Extended version logo
   CompilerIf #EXTENDED_VERSION
     ;DisplayTransparentSprite(#SPRITE_EXTENDED, 160, 320)
-    DisplaySprite(#SPRITE_EXTENDED, 160, 320)
+    DisplayTransparentSprite(#SPRITE_EXTENDED, 160, 320)
   CompilerEndIf
   
   ;All done
@@ -888,9 +888,9 @@ Procedure draw_plain_frame(draw_hline.w = 0)
   DisplayTransparentSprite(#SPRITE_RAHMEN_OBEN2, 0, 0)
   ClipSprite(#SPRITE_RAHMEN_WAAGRECHT, 0, 0, 640, 17)
   If draw_hline > 0
-    DisplaySprite(#SPRITE_RAHMEN_WAAGRECHT, 0, draw_hline)
+    DisplayTransparentSprite(#SPRITE_RAHMEN_WAAGRECHT, 0, draw_hline)
   ElseIf draw_hline = 0 ; a common default
-    DisplaySprite(#SPRITE_RAHMEN_WAAGRECHT, 0, 46)
+    DisplayTransparentSprite(#SPRITE_RAHMEN_WAAGRECHT, 0, 46)
   EndIf ;< 0 no extra horizontal line
   ClipSprite(#SPRITE_RAHMEN_UNTEN2, 0, 0, 640, 17)
   DisplayTransparentSprite(#SPRITE_RAHMEN_UNTEN2, 0, 463)
@@ -908,13 +908,13 @@ Procedure DrawSpellIcon(x.w, y.w, SpellID.w, SmallIcon.b = #False)
   
   If SmallIcon = 1 ;small icon
     ClipSprite(GetSmallSprite(#SPRITE_TILESET_SPELLS), sprite_x*17, sprite_y*17, 16, 16)
-    DisplaySprite(GetSmallSprite(#SPRITE_TILESET_SPELLS), x, y)
+    DisplayTransparentSprite(GetSmallSprite(#SPRITE_TILESET_SPELLS), x, y)
   ElseIf SmallIcon = 2 ; gray icon
     ClipSprite(GetGrayscaleSprite(#SPRITE_TILESET_SPELLS), sprite_x*34, sprite_y*34, 32, 32)
-    DisplaySprite(GetGrayscaleSprite(#SPRITE_TILESET_SPELLS), x, y)
+    DisplayTransparentSprite(GetGrayscaleSprite(#SPRITE_TILESET_SPELLS), x, y)
   Else ;normal icon
     ClipSprite(#SPRITE_TILESET_SPELLS, sprite_x*34, sprite_y*34, 32, 32)
-    DisplaySprite(#SPRITE_TILESET_SPELLS, x, y)
+    DisplayTransparentSprite(#SPRITE_TILESET_SPELLS, x, y)
   EndIf
   
 EndProcedure
@@ -1039,7 +1039,7 @@ Procedure DrawMonster(x, y, offset_x.w, offset_y.w, *Monster.monster_type, Small
           
           ;Draw empty healthbar first
           ClipSprite( GetGrayscaleSprite(SpriteID), 0, 0, BarWidth, 4 )
-          DisplaySprite( GetGrayscaleSprite(SpriteID), x*32-64+offset_x, y*32-64+offset_y+28)
+          DisplayTransparentSprite( GetGrayscaleSprite(SpriteID), x*32-64+offset_x, y*32-64+offset_y+28)
           
           ;Figure out how much life we have lost
           LifeFactor = (BarWidth / monster(*Monster\number)\life) * *Monster\mainmonster\hp
@@ -1047,7 +1047,7 @@ Procedure DrawMonster(x, y, offset_x.w, offset_y.w, *Monster.monster_type, Small
           ;Remaining Health bar
           If *Monster\mainmonster\hp > 0
             ClipSprite(SpriteID, 0, 0, LifeFactor, 4)
-            DisplaySprite(SpriteID, x*32-64+offset_x, y*32-64+offset_y+28)
+            DisplayTransparentSprite(SpriteID, x*32-64+offset_x, y*32-64+offset_y+28)
           EndIf
           
           ;Monster level
@@ -1061,12 +1061,12 @@ Procedure DrawMonster(x, y, offset_x.w, offset_y.w, *Monster.monster_type, Small
           
           ;Draw empty healthbar first
           ClipSprite( GetGrayscaleSprite(SpriteID), 0, 0, 32, 2 )
-          DisplaySprite( GetGrayscaleSprite(SpriteID), x*32-64+offset_x, y*32-64+offset_y+30)
+          DisplayTransparentSprite( GetGrayscaleSprite(SpriteID), x*32-64+offset_x, y*32-64+offset_y+30)
           
           ;Remaining Health bar
           If *Monster\hp > 0
             ClipSprite(SpriteID, 0, 0, LifeFactor, 2)
-            DisplaySprite(SpriteID, x*32-64+offset_x+2, y*32-64+offset_y+30)
+            DisplayTransparentSprite(SpriteID, x*32-64+offset_x+2, y*32-64+offset_y+30)
           EndIf
           
           ;Monster level
@@ -1454,9 +1454,9 @@ Procedure RenderScene(OffsetX.b = 0, OffsetY.b = 0)
   ;TODO: more of the temproary ugly fix!!!
   If OffsetX < 0 Or OffsetY < 0
     ClipSprite(#SPRITE_CLEANER, 0, 0, 352, 32)
-    DisplaySprite(#SPRITE_CLEANER, 0, 352)
+    DisplayTransparentSprite(#SPRITE_CLEANER, 0, 352)
     ClipSprite(#SPRITE_CLEANER, 0, 0, 32, 384)
-    DisplaySprite(#SPRITE_CLEANER, 352, 0)
+    DisplayTransparentSprite(#SPRITE_CLEANER, 352, 0)
   EndIf  
   
 EndProcedure
@@ -1473,7 +1473,7 @@ Procedure RenderGUI( AllowQuickbar.b, SkipMessages.b, skip_effects.b = 0 )
   Else
     laby_rahmen(2)
     ClipSprite(#SPRITE_CLEANER, 0, 0, 257, 16)
-    DisplaySprite(#SPRITE_CLEANER, 367, 480-16)
+    DisplayTransparentSprite(#SPRITE_CLEANER, 367, 480-16)
   EndIf
   
   ; Display last few messages
@@ -1558,9 +1558,9 @@ Procedure DrawTile(Background.a, Foreground.a, x.w, y.w, offset_x.w, offset_y.w,
     SpriteX = Background % 10
     
     ClipSprite(#SPRITE_TILESET_LABYRINTH, SpriteX*32, SpriteY*32, 32, 32)
-    DisplaySprite(#SPRITE_TILESET_LABYRINTH, x*32-64+offset_x, y*32-64+offset_y)
+    DisplayTransparentSprite(#SPRITE_TILESET_LABYRINTH, x*32-64+offset_x, y*32-64+offset_y)
   EndIf
-  
+
   ;Then any foreground tile
   If Foreground
     SpriteY = Foreground / 10
@@ -1602,10 +1602,10 @@ Procedure DrawSmallTile(Background.a, Foreground.a, x.w, y.w, offset_x.b, offset
     sprite_y = sprite_x / 10
     sprite_x = sprite_x % 10
     ClipSprite(SpriteID, sprite_x*ff, sprite_y*ff, ff, ff)
-    CompilerIf #PB_Compiler_OS = #PB_OS_Windows; And #PB_Compiler_Processor = #PB_Processor_x86 
+    CompilerIf #PB_Compiler_OS = #PB_OS_Windows; And #PB_Compiler_Processor = #PB_Processor_x86
       ZoomSprite(#SPRITE_TILESET_LABYRINTH, SpriteWidth(#SPRITE_TILESET_LABYRINTH)/2, SpriteHeight(#SPRITE_TILESET_LABYRINTH)/2)
     CompilerEndIf
-    DisplaySprite(SpriteID, x*16+offset_x, y*16+offset_y)
+    DisplayTransparentSprite(SpriteID, x*16+offset_x, y*16+offset_y)
   EndIf
   
   ;Draw foreground last
@@ -1954,15 +1954,15 @@ EndProcedure
 Procedure DrawButtonNotPressed(s.l, x.l, y.l, w.l, h.l, t.s)
   
   ClipSprite(#SPRITE_GREY_1, 0,0,Len(t)*w+10, 1)
-  DisplaySprite(#SPRITE_GREY_1, x-6, y-6)
+  DisplayTransparentSprite(#SPRITE_GREY_1, x-6, y-6)
   ClipSprite(#SPRITE_GREY_2, 0,0,Len(t)*w+10, 1)
-  DisplaySprite(#SPRITE_GREY_2, x-6, y-6)
+  DisplayTransparentSprite(#SPRITE_GREY_2, x-6, y-6)
   ClipSprite(#SPRITE_GREY_3, 0,0, 1,h)
-  DisplaySprite(#SPRITE_GREY_3, x-6, y-6)
+  DisplayTransparentSprite(#SPRITE_GREY_3, x-6, y-6)
   ClipSprite(#SPRITE_GREY_2, 0,0,1,h)
-  DisplaySprite(#SPRITE_GREY_2, x-6+Len(t)*w+10, y-6)
+  DisplayTransparentSprite(#SPRITE_GREY_2, x-6+Len(t)*w+10, y-6)
   ClipSprite(#SPRITE_GREY_3, 0,0,0,h)
-  DisplaySprite(#SPRITE_GREY_3, x-6+Len(t)*w+10, y-6)
+  DisplayTransparentSprite(#SPRITE_GREY_3, x-6+Len(t)*w+10, y-6)
   DrawBitmapFont(s.l, x.l, y.l, w.l, h.l, t.s)
   
 EndProcedure
@@ -1972,7 +1972,7 @@ EndProcedure
 Procedure DrawButtonPressed(s.l, x.l, y.l, w.l, h.l, t.s)
   
   ClipSprite(#SPRITE_GREY_1, 0,0,Len(t)*w+10, h)
-  DisplaySprite(#SPRITE_GREY_1, x-6, y-6)
+  DisplayTransparentSprite(#SPRITE_GREY_1, x-6, y-6)
   DrawBitmapFont(s.l, x.l, y.l, w.l, h.l, t.s)
   
 EndProcedure

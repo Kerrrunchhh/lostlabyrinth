@@ -177,7 +177,7 @@ Procedure.s SelectPlayerNameScreen(*Player.character_data, SaveTemplate.b = #Fal
       MyDrawText(#POS_NAME_ENTER_FIELD_X,#POS_NAME_ENTER_FIELD_Y,tmp_name)
       If cursor < 16
         ClipSprite(#SPRITE_GREY_1,0,0,2,15)
-        DisplaySprite(#SPRITE_GREY_1,#POS_NAME_ENTER_FIELD_X+MyTextWidth(tmp_name), #POS_NAME_ENTER_FIELD_Y)
+        DisplayTransparentSprite(#SPRITE_GREY_1,#POS_NAME_ENTER_FIELD_X+MyTextWidth(tmp_name), #POS_NAME_ENTER_FIELD_Y)
       EndIf
       ;CompilerIf #PB_Compiler_OS = #PB_OS_Linux
       ;  If IsWindow(MainWindowID)

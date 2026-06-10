@@ -8,7 +8,7 @@ Procedure DisplaySpellsGained(*Player.character_data, Circle.b)
   
   ;Clear area
   ClipSprite(#SPRITE_CLEANER, 0, 0, 260, 355)
-  DisplaySprite(#SPRITE_CLEANER, 365, 110)
+  DisplayTransparentSprite(#SPRITE_CLEANER, 365, 110)
   
   ;Rebuild the list?
   If *LastPlayer <> *LastPlayer Or LastCircle <> Circle
@@ -317,7 +317,7 @@ Procedure DoLevelUpScreen( *Player.character_data )
 
         If Not freie
           ClipSprite(#SPRITE_CLEANER, 1, 1, 191, 155)
-          DisplaySprite(#SPRITE_CLEANER, 88, 102)
+          DisplayTransparentSprite(#SPRITE_CLEANER, 88, 102)
           
           draw_advancements(*Player)
           EndScreenDelay(Options\delay_animation*2)

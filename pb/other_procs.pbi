@@ -1061,7 +1061,7 @@ Procedure ShowExtendedVersionReminder()
     If Not ReadInput() : Continue : EndIf
     
     If something_changed
-      DisplaySprite(#SPRITE_EXTENDED_REMINDER, 0, 0)
+      DisplayTransparentSprite(#SPRITE_EXTENDED_REMINDER, 0, 0)
       
       ;OK Button (hotkey escape)
       If DoButton(#BUTTON_OK, 550, 450, #PB_Key_Escape)

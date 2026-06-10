@@ -422,7 +422,7 @@ Procedure DoOptionsSlider(x.w, y.w, Value.w, Min.w, Max.w, Selected.b, compare.b
   
   ;Draw the slider
   ClipSprite(#SPRITE_SLIDER, 0, 0, 200, 20)
-  DisplaySprite(#SPRITE_SLIDER, x, y)
+  DisplayTransparentSprite(#SPRITE_SLIDER, x, y)
   
   ;Mouse over?
   If MouseInput\x > x-5 And MouseInput\x < x + 205 And MouseInput\y > y And MouseInput\y < y + 20
@@ -527,7 +527,7 @@ Procedure DisplayGeneralOptions()
   ;Save Game
   If GameState = #GAMESTATE_PLAYING
     ClipSprite(#SPRITE_ELEMENTS, 32*2, 0, 32, 32)
-    DisplaySprite(#SPRITE_ELEMENTS, x + #OPTION_BUTTON_WIDTH + 10, y+10)
+    DisplayTransparentSprite(#SPRITE_ELEMENTS, x + #OPTION_BUTTON_WIDTH + 10, y+10)
     
     If Game\permadeath
       If DoOptionsButton(x, y, GetString("MESSAGE_QUICKSAVE"), "", Selected2, 0 )
@@ -545,7 +545,7 @@ Procedure DisplayGeneralOptions()
   
   ;Load game
   ClipSprite(#SPRITE_ELEMENTS, 32*3, 0, 32, 32)
-  DisplaySprite(#SPRITE_ELEMENTS, x + #OPTION_BUTTON_WIDTH + 10, y+10)
+  DisplayTransparentSprite(#SPRITE_ELEMENTS, x + #OPTION_BUTTON_WIDTH + 10, y+10)
     
   If DoOptionsButton(x, y, GetString("MESSAGE_0405"), "", Selected2, 1 )
     Protected didload.w = DoLoadSaveScreen(#False)
@@ -561,8 +561,8 @@ Procedure DisplayGeneralOptions()
     Value$ = GetString("MESSAGE_0959")
     ClipSprite(#SPRITE_ELEMENTS, 32*4, 0, 32, 32)
   EndIf
-  DisplaySprite(#SPRITE_ELEMENTS, x + #OPTION_BUTTON_WIDTH + 10, y+10)
-  
+  DisplayTransparentSprite(#SPRITE_ELEMENTS, x + #OPTION_BUTTON_WIDTH + 10, y+10)
+
   If DoOptionsButton(x, y, GetString("MESSAGE_1051"), Value$, Selected2, 2 )
     Options\VersionCheck ! 1
   EndIf
@@ -577,8 +577,8 @@ Procedure DisplayGeneralOptions()
     ClipSprite(#SPRITE_ELEMENTS, 32*3, 64, 32, 32)
   EndIf
   
-  DisplaySprite(#SPRITE_ELEMENTS, x + #OPTION_BUTTON_WIDTH + 10, y+10)
-  
+  DisplayTransparentSprite(#SPRITE_ELEMENTS, x + #OPTION_BUTTON_WIDTH + 10, y+10)
+
   If DoOptionsButton(x, y, GetString("MESSAGE_0759"), Value$, Selected2, 3 )
     Options\UploadErrorReport ! 1
   EndIf
@@ -602,7 +602,7 @@ Procedure DisplayGeneralOptions()
   EndIf
   
   ClipSprite(#SPRITE_TILESET_BUTTONS, 170, 84, 34, 42)
-  DisplaySprite(#SPRITE_TILESET_BUTTONS, x + #OPTION_BUTTON_WIDTH + 10, y+5)
+  DisplayTransparentSprite(#SPRITE_TILESET_BUTTONS, x + #OPTION_BUTTON_WIDTH + 10, y+5)
   
   x + #OPTION_BUTTON_WIDTH + 60
   y = 70
@@ -617,7 +617,7 @@ Procedure DisplayGeneralOptions()
     ClipSprite(#SPRITE_ELEMENTS, 32, 64, 32, 32)
   EndIf
   
-  DisplaySprite(#SPRITE_ELEMENTS, x + #OPTION_BUTTON_WIDTH + 5, y+10)
+  DisplayTransparentSprite(#SPRITE_ELEMENTS, x + #OPTION_BUTTON_WIDTH + 5, y+10)
   
   If DoOptionsButton(x, y, GetString("MESSAGE_0850"), Value$, Selected2, 6 )
     Options\SaveCpuCycles ! 1
@@ -630,7 +630,7 @@ Procedure DisplayGeneralOptions()
   EndIf
   
   ClipSprite(#SPRITE_TILESET_BUTTONS5, 12*32, 3*32, 32, 32)
-  DisplaySprite(#SPRITE_TILESET_BUTTONS5, x + #OPTION_BUTTON_WIDTH + 10, y+5)
+  DisplayTransparentSprite(#SPRITE_TILESET_BUTTONS5, x + #OPTION_BUTTON_WIDTH + 10, y+5)
   y + #OPTION_BUTTON_HEIGHT
   
   ;Use modded maps
@@ -645,9 +645,9 @@ Procedure DisplayGeneralOptions()
       Options\load_modded_maps ! 1
   EndIf
   
-  DisplaySprite(#SPRITE_ELEMENTS, x + #OPTION_BUTTON_WIDTH + 10, y+5)
+  DisplayTransparentSprite(#SPRITE_ELEMENTS, x + #OPTION_BUTTON_WIDTH + 10, y+5)
   y + #OPTION_BUTTON_HEIGHT
-  
+
   ;Multicore enabled  
   CompilerIf #PB_Compiler_Thread
     If Options\MulticoreEnabled
@@ -681,20 +681,20 @@ Procedure DisplayGamePlayOptions()
   
   ;Wait Delay
   ClipSprite(#SPRITE_ELEMENTS, 4*32, 2*32, 32, 32)
-  DisplaySprite(#SPRITE_ELEMENTS, x+200, y+16)
+  DisplayTransparentSprite(#SPRITE_ELEMENTS, x+200, y+16)
   MyDrawText(x, y + #OPTION_BUTTON_HEIGHT/2, GetString("MESSAGE_0776"), RGB(255, 255, 255))
   Options\delay_animation = #GAMESPEED_WAIT_VERY_SLOW - DoOptionsSlider(x + 232, y, #GAMESPEED_WAIT_VERY_SLOW-Options\delay_animation, #GAMESPEED_WAIT_VERY_FAST, #GAMESPEED_WAIT_VERY_SLOW, Selected, 0 )
   ClipSprite(#SPRITE_ELEMENTS, 5*32, 2*32, 32, 32)
-  DisplaySprite(#SPRITE_ELEMENTS, x+480, y+16)
+  DisplayTransparentSprite(#SPRITE_ELEMENTS, x+480, y+16)
   y + #OPTION_BUTTON_HEIGHT
 
   ;Animation Delay
   ClipSprite(#SPRITE_ELEMENTS, 4*32, 2*32, 32, 32)
-  DisplaySprite(#SPRITE_ELEMENTS, x+200, y+16)
+  DisplayTransparentSprite(#SPRITE_ELEMENTS, x+200, y+16)
   MyDrawText(x, y + #OPTION_BUTTON_HEIGHT/2, GetString("MESSAGE_0777"), RGB(255, 255, 255))
   Options\delay_animation2 = #GAMESPEED_ANIMATION_VERY_SLOW-DoOptionsSlider(x + 232, y, #GAMESPEED_ANIMATION_VERY_SLOW-Options\delay_animation2, #GAMESPEED_ANIMATION_VERY_FAST, #GAMESPEED_ANIMATION_VERY_SLOW, Selected, 1 )
   ClipSprite(#SPRITE_ELEMENTS, 5*32, 2*32, 32, 32)
-  DisplaySprite(#SPRITE_ELEMENTS, x+480, y+16)
+  DisplayTransparentSprite(#SPRITE_ELEMENTS, x+480, y+16)
   y + #OPTION_BUTTON_HEIGHT
   
   ;Autopickup
@@ -711,7 +711,7 @@ Procedure DisplayGamePlayOptions()
 
   ;Language button
   ;ClipSprite(#SPRITE_ELEMENTS, 32*language, 32, 32, 30)
-  DisplaySprite(Translations(language)\flag, x + #OPTION_BUTTON_WIDTH + 10, y+10)
+  DisplayTransparentSprite(Translations(language)\flag, x + #OPTION_BUTTON_WIDTH + 10, y+10)
   
   If DoOptionsButton(x, y, GetString("MESSAGE_1104"), Translations(language)\selfname$ , Selected, 3 )
     LanguageSelectionScreen()
@@ -723,8 +723,8 @@ Procedure DisplayGamePlayOptions()
  
   ;Book button
   ClipSprite(#SPRITE_ELEMENTS, 32*6, 0, 32, 32)
-  DisplaySprite(#SPRITE_ELEMENTS, x + #OPTION_BUTTON_WIDTH + 10, y+10)
-  
+  DisplayTransparentSprite(#SPRITE_ELEMENTS, x + #OPTION_BUTTON_WIDTH + 10, y+10)
+
   If Options\display_book
     Value$ = GetString("MESSAGE_0958")
   Else
@@ -738,7 +738,7 @@ Procedure DisplayGamePlayOptions()
  
   ;Tutorials button
   ClipSprite(#SPRITE_ELEMENTS, 32*6, 2*32, 32, 32)
-  DisplaySprite(#SPRITE_ELEMENTS, x + #OPTION_BUTTON_WIDTH + 10, y+10)
+  DisplayTransparentSprite(#SPRITE_ELEMENTS, x + #OPTION_BUTTON_WIDTH + 10, y+10)
 
   If Options\show_tutorials
     Value$ = GetString("MESSAGE_0958")
@@ -803,8 +803,8 @@ Procedure DisplayGraphicsOptions()
     ClipSprite(#SPRITE_ELEMENTS, 32*9, 32, 32, 32)
     Value$ = GetString("MESSAGE_0959")
   EndIf
-  DisplaySprite(#SPRITE_ELEMENTS, x + #OPTION_BUTTON_WIDTH + 10, y+10)
-  
+  DisplayTransparentSprite(#SPRITE_ELEMENTS, x + #OPTION_BUTTON_WIDTH + 10, y+10)
+
   If DoOptionsButton(x, y, GetString("MESSAGE_0972"), Value$, Selected, 1 )
     Options\GraphicalLifeMana ! 1
   EndIf
@@ -831,7 +831,7 @@ Procedure DisplayGraphicsOptions()
     
   ;Flashing screen on damage button
   ClipSprite(#SPRITE_ELEMENTS, 32*9, 2*32, 32, 32)
-  DisplaySprite(#SPRITE_ELEMENTS, x + #OPTION_BUTTON_WIDTH + 10, y+10)
+  DisplayTransparentSprite(#SPRITE_ELEMENTS, x + #OPTION_BUTTON_WIDTH + 10, y+10)
   
   Select Options\FlashScreenOnDamage
       
@@ -1154,7 +1154,7 @@ Procedure LanguageSelectionScreen()
           ;text cursor
           MyFrameBox(x - x_dist*s + 1, y - y_dist*s + 1, x_dist*2*s - 2 , y_dist*2*s - 2, RGB(0,255,0))
         EndIf
-        DisplaySprite(Translations(langpos)\flag, x-14, y - 25)
+        DisplayTransparentSprite(Translations(langpos)\flag, x-14, y - 25)
         MyDrawText(x, y + 5, Translations(langpos)\selfname$, RGB(255, 255, 255), x_dist, #ALIGN_CENTER)
       Next langpos
       

@@ -5,24 +5,24 @@ Procedure laby_rahmen(skipdiv.w = 0, includeTopLeft.w = #False)
   
   If skipdiv = 0
     ClipSprite(#SPRITE_RAHMEN_WAAGRECHT, 0, 0, 640, 17)
-    DisplaySprite(#SPRITE_RAHMEN_WAAGRECHT, 0, 350)
+    DisplayTransparentSprite(#SPRITE_RAHMEN_WAAGRECHT, 0, 350)
   ElseIf skipdiv = 2
     ClipSprite(#SPRITE_RAHMEN_WAAGRECHT, 0, 0, 11*32, 17)
-    DisplaySprite(#SPRITE_RAHMEN_WAAGRECHT, 0, 350)
+    DisplayTransparentSprite(#SPRITE_RAHMEN_WAAGRECHT, 0, 350)
   EndIf
   
   ;ClipSprite(#SPRITE_RAHMEN_SCHMAL1, 0, 0, 274, 16)
   ;DisplaySprite(#SPRITE_RAHMEN_SCHMAL1, 350, 87)
   
   ClipSprite(#SPRITE_RAHMEN_MITTE, 0, 0, 17, 480)
-  DisplaySprite(#SPRITE_RAHMEN_MITTE, 350, 0)
+  DisplayTransparentSprite(#SPRITE_RAHMEN_MITTE, 350, 0)
   
   ; Rahmen zeichnen
    If includeTopLeft
       ClipSprite(#SPRITE_RAHMEN_OBEN, 0, 0, 640, 17)
-      DisplaySprite(#SPRITE_RAHMEN_OBEN, 0, 0)
+      DisplayTransparentSprite(#SPRITE_RAHMEN_OBEN, 0, 0)
       ClipSprite(#SPRITE_RAHMEN_LINKS, 0, 0, 17, 480)
-      DisplaySprite(#SPRITE_RAHMEN_LINKS, 0, 0)
+      DisplayTransparentSprite(#SPRITE_RAHMEN_LINKS, 0, 0)
 ;   Else
 ;      ClipSprite(#SPRITE_RAHMEN_OBEN, 350, 0, 640, 17)
 ;      DisplaySprite(#SPRITE_RAHMEN_OBEN, 350, 0)
@@ -30,9 +30,9 @@ Procedure laby_rahmen(skipdiv.w = 0, includeTopLeft.w = #False)
 ;      DisplaySprite(#SPRITE_RAHMEN_LINKS, 0, 350)
    EndIf
   ClipSprite(#SPRITE_RAHMEN_UNTEN, 350, 0, 640, 17)
-  DisplaySprite(#SPRITE_RAHMEN_UNTEN, 350, 464)
+  DisplayTransparentSprite(#SPRITE_RAHMEN_UNTEN, 350, 464)
   ClipSprite(#SPRITE_RAHMEN_RECHTS, 0, 0, 17, 480)
-  DisplaySprite(#SPRITE_RAHMEN_RECHTS, 624, 0)
+  DisplayTransparentSprite(#SPRITE_RAHMEN_RECHTS, 624, 0)
   
 EndProcedure
 
@@ -62,14 +62,14 @@ Procedure DrawPlayerStatus( skip_effects.b = 0, *Player.character_data = #Null )
     
     If PlayerGetMaxLife(*Player) = *Player\Lifepoints
       ClipSprite(#SPRITE_MANA, 2*27, 0, 27, 50)
-      DisplaySprite(#SPRITE_MANA, #POS_FLASCHE_X, #POS_FLASCHE_Y)
+      DisplayTransparentSprite(#SPRITE_MANA, #POS_FLASCHE_X, #POS_FLASCHE_Y)
     Else
       pos = *Player\Lifepoints * 45 / PlayerGetMaxLife(*Player)
       ClipSprite(#SPRITE_MANA, 0, 0, 27, 50 - pos)
-      DisplaySprite(#SPRITE_MANA, #POS_FLASCHE_X, #POS_FLASCHE_Y)
+      DisplayTransparentSprite(#SPRITE_MANA, #POS_FLASCHE_X, #POS_FLASCHE_Y)
       If pos
         ClipSprite(#SPRITE_MANA, 2*27, 50-pos, 27, pos)
-        DisplaySprite(#SPRITE_MANA, #POS_FLASCHE_X, #POS_FLASCHE_Y+50-pos)
+        DisplayTransparentSprite(#SPRITE_MANA, #POS_FLASCHE_X, #POS_FLASCHE_Y+50-pos)
       EndIf
     EndIf
     MyDrawText(#POS_FLASCHE_X-4,#POS_FLASCHE_Y+50,Str(*Player\Lifepoints) + "/" + Str(PlayerGetMaxLife(*Player)),RGB(247,36,61))
@@ -77,14 +77,14 @@ Procedure DrawPlayerStatus( skip_effects.b = 0, *Player.character_data = #Null )
     If Not *Player\SkillsKnown[#SKILL_NO_MAGIC]
       If PlayerGetMaxMana(*Player) = *Player\Mana
         ClipSprite(#SPRITE_MANA, 27, 0, 27, 50)
-        DisplaySprite(#SPRITE_MANA, #POS_FLASCHE_X+55, #POS_FLASCHE_Y)
+        DisplayTransparentSprite(#SPRITE_MANA, #POS_FLASCHE_X+55, #POS_FLASCHE_Y)
       Else
         pos = (*Player\Mana * 45 / PlayerGetMaxMana(*Player))
         ClipSprite(#SPRITE_MANA, 0, 0, 27, 50 - pos)
-        DisplaySprite(#SPRITE_MANA, #POS_FLASCHE_X+55, #POS_FLASCHE_Y)
+        DisplayTransparentSprite(#SPRITE_MANA, #POS_FLASCHE_X+55, #POS_FLASCHE_Y)
         If pos
           ClipSprite(#SPRITE_MANA, 27, 50-pos, 27, pos)
-          DisplaySprite(#SPRITE_MANA, #POS_FLASCHE_X+55, #POS_FLASCHE_Y+50-pos)
+          DisplayTransparentSprite(#SPRITE_MANA, #POS_FLASCHE_X+55, #POS_FLASCHE_Y+50-pos)
         EndIf
       EndIf
       MyDrawText(#POS_FLASCHE_X+53,#POS_FLASCHE_Y+50,Str(*Player\Mana) + "/" + Str(PlayerGetMaxMana(*Player)),RGB(130,125,250))
@@ -97,7 +97,7 @@ Procedure DrawPlayerStatus( skip_effects.b = 0, *Player.character_data = #Null )
     MyDrawText(x+155,y+30,Str(*Level\DungeonLevel),RGB(154,251,120))
 
     ClipSprite(#SPRITE_TILESET_ENCHANTMENTS,7*16,1*16,16,16)
-    DisplaySprite(#SPRITE_TILESET_ENCHANTMENTS,x+70,y+45)
+    DisplayTransparentSprite(#SPRITE_TILESET_ENCHANTMENTS,x+70,y+45)
     MyDrawText(x+155,y+45,Str(*Player\arrow_count),RGB(255,128,1))
     
   Else
@@ -158,23 +158,23 @@ Procedure DrawPlayerStatus( skip_effects.b = 0, *Player.character_data = #Null )
       ;Box(x-3, y, column_width , 16, RGB(50, 50, 50))
       ;StopDrawing()
       ClipSprite(#SPRITE_GREY_2,0,0,column_width,16)
-      DisplaySprite(#SPRITE_GREY_2,x-3, y)
+      DisplayTransparentSprite(#SPRITE_GREY_2,x-3, y)
 
       If \mouseovertext$ <> "" ;Show enchantement description on mouse over
         ClearMessageWindow()
         ClipSprite(#SPRITE_CLEANER, 0, 0, 350, 17)
-        DisplaySprite(#SPRITE_CLEANER, 0, 367-17)
+        DisplayTransparentSprite(#SPRITE_CLEANER, 0, 367-17)
         Select \sprite
           Case #SPRITE_TILESET_NEGATIVE_EFFECTS
             ClipSprite(#SPRITE_TILESET_NEGATIVE_EFFECTS, (\icon_number%10)*34, (\icon_number/10)*34, 32, 32)
-            DisplaySprite(#SPRITE_TILESET_NEGATIVE_EFFECTS, 1, 368-15)
+            DisplayTransparentSprite(#SPRITE_TILESET_NEGATIVE_EFFECTS, 1, 368-15)
             MyDrawText(40, 375-15, \name , \textcolor)
           Case #SPRITE_TILESET_SPELLS
             DrawSpellIcon(1, 368-15, \icon_number, 0)
             MyDrawText(40, 375-15, \name , \textcolor)
           Case #SPRITE_TILESET_SKILLS
             ClipSprite(#SPRITE_TILESET_SKILLS, (\icon_number%10)*34, (\icon_number/10)*34, 32, 32)
-            DisplaySprite(#SPRITE_TILESET_SKILLS, 1, 368-15)
+            DisplayTransparentSprite(#SPRITE_TILESET_SKILLS, 1, 368-15)
         EndSelect
         MyDrawText(5, 400-15, \mouseovertext$, RGB(255, 255, 255), 345)
         If \type = #EFFECT_TYPE_SPELL And \endable = #True
@@ -201,19 +201,19 @@ Procedure DrawPlayerStatus( skip_effects.b = 0, *Player.character_data = #Null )
     Select \sprite
       Case #SPRITE_TILESET_NEGATIVE_EFFECTS
         ClipSprite(GetSmallSprite(#SPRITE_TILESET_NEGATIVE_EFFECTS), (\icon_number%10)*17, (\icon_number/10)*17, 16, 16)
-        DisplaySprite(GetSmallSprite(#SPRITE_TILESET_NEGATIVE_EFFECTS), x, y)
+        DisplayTransparentSprite(GetSmallSprite(#SPRITE_TILESET_NEGATIVE_EFFECTS), x, y)
         If (\icon_number = 6 Or \icon_number = 7 Or \icon_number = 39) And \textcolor = RGB(200,128,1)
           NoFlash = #False ;flash only when close to taking damage from hunger/thirst
         EndIf 
       Case #SPRITE_TILESET_ENCHANTMENTS
         ClipSprite(#SPRITE_TILESET_ENCHANTMENTS, (\icon_number%10)*16, (\icon_number/10)*16, 16, 16)
-        DisplaySprite(#SPRITE_TILESET_ENCHANTMENTS, x, y)
+        DisplayTransparentSprite(#SPRITE_TILESET_ENCHANTMENTS, x, y)
       Case #SPRITE_TILESET_SPELLS
         DrawSpellIcon(x, y, \icon_number, 1)
         NoFlash = #False ;enable alarm flashing for all duration spells
       Case #SPRITE_TILESET_SKILLS
         ClipSprite(GetSmallSprite(#SPRITE_TILESET_SKILLS), (\icon_number%10)*17, (\icon_number/10)*17, 16, 16)
-        DisplaySprite(GetSmallSprite(#SPRITE_TILESET_SKILLS), x, y)
+        DisplayTransparentSprite(GetSmallSprite(#SPRITE_TILESET_SKILLS), x, y)
     EndSelect
 
     Protected DurationString$

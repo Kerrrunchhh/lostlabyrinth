@@ -1029,7 +1029,7 @@ Procedure DoLoadSaveScreen( save.b )
         If cursor < 16
           ;Box(savename_width+twidth, 100+selectedSave*20, 2, 15)
           ClipSprite(#SPRITE_GREY_1,0,0,2,15)
-          DisplaySprite(#SPRITE_GREY_1, savename_width+twidth, 100+selectedSave*20 )
+          DisplayTransparentSprite(#SPRITE_GREY_1, savename_width+twidth, 100+selectedSave*20 )
         EndIf
         
         ;Number
@@ -1066,7 +1066,7 @@ Procedure DoLoadSaveScreen( save.b )
         
         ;Draw screenshot of selected savegame?
         If IsSprite( screenshotCacheSprite(showselect) )
-          DisplaySprite(screenshotCacheSprite(showselect),300, 220)
+          DisplayTransparentSprite(screenshotCacheSprite(showselect),300, 220)
         EndIf
       EndIf
       

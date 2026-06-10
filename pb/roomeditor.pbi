@@ -907,7 +907,7 @@ Procedure EditMapOptions(*Map.MapTemplate)
       Else
         ClipSprite(#SPRITE_TILESET_BUTTONS5, 6*32, 4*32, 31, 31)
       EndIf
-      DisplaySprite(#SPRITE_TILESET_BUTTONS5, x, y)
+      DisplayTransparentSprite(#SPRITE_TILESET_BUTTONS5, x, y)
       
       x + 40
       
@@ -922,7 +922,7 @@ Procedure EditMapOptions(*Map.MapTemplate)
       Else
         ClipSprite(#SPRITE_TILESET_BUTTONS5, 4*32, 4*32, 31, 31)
       EndIf
-      DisplaySprite(#SPRITE_TILESET_BUTTONS5, x, y)      
+      DisplayTransparentSprite(#SPRITE_TILESET_BUTTONS5, x, y)      
       
       ;Tell them what is happening
       DrawOldMessages(16)
@@ -1413,7 +1413,7 @@ Procedure OpenMapEditor(Size.b = #DEFAULT_ROOM_SIZE, DefaultFloor.a = #FIELD_EMP
           ClipSprite(#SPRITE_TILESET_BUTTONS5, 6*32, 3*32, 31, 31)
         EndIf
       EndIf
-      DisplaySprite(#SPRITE_TILESET_BUTTONS5, #POS_LAYERS_X, #POS_LAYERS_Y)
+      DisplayTransparentSprite(#SPRITE_TILESET_BUTTONS5, #POS_LAYERS_X, #POS_LAYERS_Y)
       
       ; Button for Layer - Monsters
       If MouseInput\x >= #POS_LAYERS_X+33 And MouseInput\x <= #POS_LAYERS_X+32+33 And MouseInput\y >= #POS_LAYERS_Y And MouseInput\y <= #POS_LAYERS_Y + 32
@@ -1438,7 +1438,7 @@ Procedure OpenMapEditor(Size.b = #DEFAULT_ROOM_SIZE, DefaultFloor.a = #FIELD_EMP
           ClipSprite(#SPRITE_TILESET_BUTTONS5, 2*32, 3*32, 31, 31)
         EndIf
       EndIf
-      DisplaySprite(#SPRITE_TILESET_BUTTONS5, #POS_LAYERS_X+33, #POS_LAYERS_Y)
+      DisplayTransparentSprite(#SPRITE_TILESET_BUTTONS5, #POS_LAYERS_X+33, #POS_LAYERS_Y)
       
       ; Button for Layer - Items
       If MouseInput\x >= #POS_LAYERS_X+33+33 And MouseInput\x <= #POS_LAYERS_X+32+33+33 And MouseInput\y >= #POS_LAYERS_Y And MouseInput\y <= #POS_LAYERS_Y + 32
@@ -1463,7 +1463,7 @@ Procedure OpenMapEditor(Size.b = #DEFAULT_ROOM_SIZE, DefaultFloor.a = #FIELD_EMP
           ClipSprite(#SPRITE_TILESET_BUTTONS5, 10*32, 3*32, 31, 31)
         EndIf
       EndIf
-      DisplaySprite(#SPRITE_TILESET_BUTTONS5, #POS_LAYERS_X+33+33, #POS_LAYERS_Y)
+      DisplayTransparentSprite(#SPRITE_TILESET_BUTTONS5, #POS_LAYERS_X+33+33, #POS_LAYERS_Y)
       
       ; Button for Layer - Trigger
       If MouseInput\x >= #POS_LAYERS_X+33+33+33 And MouseInput\x <= #POS_LAYERS_X+32+33+33+33 And MouseInput\y >= #POS_LAYERS_Y And MouseInput\y <= #POS_LAYERS_Y + 32
@@ -1488,7 +1488,7 @@ Procedure OpenMapEditor(Size.b = #DEFAULT_ROOM_SIZE, DefaultFloor.a = #FIELD_EMP
           ClipSprite(#SPRITE_TILESET_BUTTONS5, 2*32, 4*32, 31, 31)
         EndIf
       EndIf
-      DisplaySprite(#SPRITE_TILESET_BUTTONS5, #POS_LAYERS_X+33+33+33, #POS_LAYERS_Y)
+      DisplayTransparentSprite(#SPRITE_TILESET_BUTTONS5, #POS_LAYERS_X+33+33+33, #POS_LAYERS_Y)
       
       ; Button for Layer - Special fields
       If MouseInput\x >= #POS_LAYERS_X+33+33+33+33 And MouseInput\x <= #POS_LAYERS_X+32+33+33+33+33 And MouseInput\y >= #POS_LAYERS_Y And MouseInput\y <= #POS_LAYERS_Y + 32
@@ -1513,7 +1513,7 @@ Procedure OpenMapEditor(Size.b = #DEFAULT_ROOM_SIZE, DefaultFloor.a = #FIELD_EMP
           ClipSprite(#SPRITE_TILESET_BUTTONS5, 10*32, 4*32, 31, 31)
         EndIf
       EndIf
-      DisplaySprite(#SPRITE_TILESET_BUTTONS5, #POS_LAYERS_X+33+33+33+33, #POS_LAYERS_Y)
+      DisplayTransparentSprite(#SPRITE_TILESET_BUTTONS5, #POS_LAYERS_X+33+33+33+33, #POS_LAYERS_Y)
       
       ; Button for edit/placement mode
       If MouseInput\x >= #POS_LAYERS_X+110+33+33 And MouseInput\x <= #POS_LAYERS_X+32+110+33+33 And MouseInput\y >= #POS_LAYERS_Y And MouseInput\y <= #POS_LAYERS_Y + 32
@@ -1538,7 +1538,7 @@ Procedure OpenMapEditor(Size.b = #DEFAULT_ROOM_SIZE, DefaultFloor.a = #FIELD_EMP
           ClipSprite(#SPRITE_TILESET_BUTTONS5, 14*32, 2*32, 31, 31)
         EndIf
       EndIf
-      DisplaySprite(#SPRITE_TILESET_BUTTONS5, #POS_LAYERS_X+110+33+33, #POS_LAYERS_Y)
+      DisplayTransparentSprite(#SPRITE_TILESET_BUTTONS5, #POS_LAYERS_X+110+33+33, #POS_LAYERS_Y)
       
       ; Standard Floortile
       If MouseInput\x >= #POS_STANDARDTILE_X And MouseInput\x <= #POS_STANDARDTILE_X+32 And MouseInput\y >= #POS_STANDARDTILE_Y And MouseInput\y <= #POS_STANDARDTILE_Y + 32
@@ -1552,7 +1552,7 @@ Procedure OpenMapEditor(Size.b = #DEFAULT_ROOM_SIZE, DefaultFloor.a = #FIELD_EMP
       sprite_y = sprite_x / 10
       sprite_x = sprite_x % 10
       ClipSprite(#SPRITE_TILESET_LABYRINTH, sprite_x*32, sprite_y*32, 32, 32)
-      DisplaySprite(#SPRITE_TILESET_LABYRINTH, #POS_STANDARDTILE_X, #POS_STANDARDTILE_Y)
+      DisplayTransparentSprite(#SPRITE_TILESET_LABYRINTH, #POS_STANDARDTILE_X, #POS_STANDARDTILE_Y)
       ClipSprite(#SPRITE_TILESET_LABYRINTH, 0, 32, 32, 32)
       DisplayTransparentSprite(#SPRITE_TILESET_LABYRINTH, #POS_STANDARDTILE_X, #POS_STANDARDTILE_Y)
       
@@ -1572,7 +1572,7 @@ Procedure OpenMapEditor(Size.b = #DEFAULT_ROOM_SIZE, DefaultFloor.a = #FIELD_EMP
         
         ;Black background
         ClipSprite(#SPRITE_CLEANER, 0, 0, 300, 480)
-        DisplaySprite(#SPRITE_CLEANER, 350, 0)
+        DisplayTransparentSprite(#SPRITE_CLEANER, 350, 0)
         
         ; page
         If Not set_floor And Not edit_standard_tile

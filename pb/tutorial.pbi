@@ -95,7 +95,7 @@ Procedure show_tutorial( which.w )
       Select ( which )
         Case #TUTORIAL_SECTION_MOVEMENT:
         ClipSprite(#IMAGE_TUTORIAL_MOVEMENT, 0, 0, 640, 480)
-        DisplaySprite(#IMAGE_TUTORIAL_MOVEMENT, 0, 0)
+        DisplayTransparentSprite(#IMAGE_TUTORIAL_MOVEMENT, 0, 0)
         
         Select ( picture )
         
@@ -136,7 +136,7 @@ Procedure show_tutorial( which.w )
           
             Case #TUTORIAL_GAME_1:
               ClipSprite(#IMAGE_TUTORIAL_GAME3, 0, 0, 640, 480)
-              DisplaySprite(#IMAGE_TUTORIAL_GAME3, 0, 0)
+              DisplayTransparentSprite(#IMAGE_TUTORIAL_GAME3, 0, 0)
               x = 192
               y = 186
               bubble_type = 1
@@ -144,7 +144,7 @@ Procedure show_tutorial( which.w )
           
             Case #TUTORIAL_GAME_2:
               ClipSprite(#IMAGE_TUTORIAL_GAME, 0, 0, 640, 480)
-              DisplaySprite(#IMAGE_TUTORIAL_GAME, 0, 0)
+              DisplayTransparentSprite(#IMAGE_TUTORIAL_GAME, 0, 0)
               x = 156
               y = 154
               bubble_type = 1
@@ -152,7 +152,7 @@ Procedure show_tutorial( which.w )
           
             Case #TUTORIAL_GAME_3:
               ClipSprite(#IMAGE_TUTORIAL_GAME2, 0, 0, 640, 480)
-              DisplaySprite(#IMAGE_TUTORIAL_GAME2, 0, 0)
+              DisplayTransparentSprite(#IMAGE_TUTORIAL_GAME2, 0, 0)
               x = 220
               y = 154
               bubble_type = 1
@@ -161,7 +161,7 @@ Procedure show_tutorial( which.w )
         
         Case #TUTORIAL_SECTION_INVENTORY:
           ClipSprite(#IMAGE_TUTORIAL_INVENTORY, 0, 0, 640, 480)
-          DisplaySprite(#IMAGE_TUTORIAL_INVENTORY, 0, 0)
+          DisplayTransparentSprite(#IMAGE_TUTORIAL_INVENTORY, 0, 0)
         
           Select ( picture )
           
@@ -187,7 +187,7 @@ Procedure show_tutorial( which.w )
         
         Case #TUTORIAL_SECTION_SKILLS:
           ClipSprite(#IMAGE_TUTORIAL_SKILLS, 0, 0, 640, 480)
-          DisplaySprite(#IMAGE_TUTORIAL_SKILLS, 0, 0)
+          DisplayTransparentSprite(#IMAGE_TUTORIAL_SKILLS, 0, 0)
         
           Select ( picture )
           
@@ -217,7 +217,7 @@ Procedure show_tutorial( which.w )
           
             Case #TUTORIAL_SKILLS_5:
               ClipSprite(#IMAGE_TUTORIAL_SKILLS2, 0, 0, 640, 480)
-              DisplaySprite(#IMAGE_TUTORIAL_SKILLS2, 0, 0)
+              DisplayTransparentSprite(#IMAGE_TUTORIAL_SKILLS2, 0, 0)
               x = 50
               y = 370
               bubble_type = 1
@@ -227,7 +227,7 @@ Procedure show_tutorial( which.w )
         
         Case #TUTORIAL_SECTION_MAGIC:
           ClipSprite(#IMAGE_TUTORIAL_MAGIC, 0, 0, 640, 480)
-          DisplaySprite(#IMAGE_TUTORIAL_MAGIC, 0, 0)
+          DisplayTransparentSprite(#IMAGE_TUTORIAL_MAGIC, 0, 0)
         
           Select ( picture )
           
@@ -257,7 +257,7 @@ Procedure show_tutorial( which.w )
           
             Case #TUTORIAL_MAGIC_5:
               ClipSprite(#IMAGE_TUTORIAL_MAGIC2, 0, 0, 640, 480)
-              DisplaySprite(#IMAGE_TUTORIAL_MAGIC2, 0, 0)
+              DisplayTransparentSprite(#IMAGE_TUTORIAL_MAGIC2, 0, 0)
               x = 30
               y = 140
               bubble_type = 2
@@ -323,9 +323,9 @@ Procedure show_tutorial( which.w )
       
       ; Button Background
       ClipSprite(#SPRITE_EDIT, 0, 0, 120, 15)
-      DisplaySprite(#SPRITE_EDIT, #TUTORIAL_BUTTON_LINKS_X-5, #TUTORIAL_BUTTON_LINKS_Y-5)
-      DisplaySprite(#SPRITE_EDIT, #TUTORIAL_BUTTON_LINKS_X-5, #TUTORIAL_BUTTON_LINKS_Y-5+15)
-      DisplaySprite(#SPRITE_EDIT, #TUTORIAL_BUTTON_LINKS_X-5, #TUTORIAL_BUTTON_LINKS_Y-5+15+15)
+      DisplayTransparentSprite(#SPRITE_EDIT, #TUTORIAL_BUTTON_LINKS_X-5, #TUTORIAL_BUTTON_LINKS_Y-5)
+      DisplayTransparentSprite(#SPRITE_EDIT, #TUTORIAL_BUTTON_LINKS_X-5, #TUTORIAL_BUTTON_LINKS_Y-5+15)
+      DisplayTransparentSprite(#SPRITE_EDIT, #TUTORIAL_BUTTON_LINKS_X-5, #TUTORIAL_BUTTON_LINKS_Y-5+15+15)
       
       ; Links
       If over_leftbutton
@@ -385,7 +385,7 @@ Procedure tutorial(at_gamestart.b = #False)
     If something_changed
       ClearScreen(0)
       ClipSprite(#SPRITE_HELP, 0, 0, 640, 480)
-      DisplaySprite(#SPRITE_HELP, 0, 0)
+      DisplayTransparentSprite(#SPRITE_HELP, 0, 0)
 
       ; Rahmen zeichnen
       draw_plain_frame(-1)

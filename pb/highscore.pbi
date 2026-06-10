@@ -727,10 +727,10 @@ Procedure show_highscore()
       
       If over_deletebutton
         ClipSprite(#SPRITE_TILESET_ENCHANTMENTS, 16*9, 16*3, 14, 14)
-        DisplaySprite(#SPRITE_TILESET_ENCHANTMENTS, #HIGHSCORE_DELETE_X,#HIGHSCORE_DELETE_Y)
+        DisplayTransparentSprite(#SPRITE_TILESET_ENCHANTMENTS, #HIGHSCORE_DELETE_X,#HIGHSCORE_DELETE_Y)
       Else
         ClipSprite(#SPRITE_TILESET_ENCHANTMENTS, 32, 32, 14, 14)
-        DisplaySprite(#SPRITE_TILESET_ENCHANTMENTS, #HIGHSCORE_DELETE_X,#HIGHSCORE_DELETE_Y)
+        DisplayTransparentSprite(#SPRITE_TILESET_ENCHANTMENTS, #HIGHSCORE_DELETE_X,#HIGHSCORE_DELETE_Y)
       EndIf
       
       end_screen()

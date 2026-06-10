@@ -180,7 +180,7 @@ Procedure animate_projectile(type.w, direction.w = 1, reduction.w = 0)
   Protected starttime.i = ElapsedMilliseconds()
   Repeat
     Protected endtime.i = ElapsedMilliseconds() + MinFrameTime
-    DisplaySprite(ScreenShotID,0,0)
+    DisplayTransparentSprite(ScreenShotID,0,0)
     
     If type = 11 Or type = 16 ; item animation
       DisplayTransparentSprite(#SPRITE_TILESET_ITEMS, bx + i*xdir, by + i*ydir)

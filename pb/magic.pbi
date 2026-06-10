@@ -159,7 +159,7 @@ Procedure.b CastAnchorSpell(*Player.character_data, xPosition.w, yPosition.w, *L
       MyDrawText(320, 25, Title$, #PB_Default, 0, #ALIGN_CENTER)
       
       ;Background
-      DisplaySprite(#SPRITE_TILESET_FSI30, 452-SpriteWidth(#SPRITE_TILESET_FSI30)/2, 75)
+      DisplayTransparentSprite(#SPRITE_TILESET_FSI30, 452-SpriteWidth(#SPRITE_TILESET_FSI30)/2, 75)
       
       ;Abort button (N key)
       If DoButton(#BUTTON_ABORT, #POS_NAME_EXIT_BUTTON_X, #POS_NAME_EXIT_BUTTON_Y, #PB_Key_N)
@@ -282,7 +282,7 @@ Procedure GenocideMonster( MonsterID.w )
       DisplayTransparentSprite(monster(MonsterID)\sprite, 320 - MyTextWidth(Title$)/2 - 32, 15)
       
       ;Background
-      DisplaySprite(#SPRITE_TILESET_END, 425-SpriteWidth(#SPRITE_TILESET_END)/2, 75)
+      DisplayTransparentSprite(#SPRITE_TILESET_END, 425-SpriteWidth(#SPRITE_TILESET_END)/2, 75)
       
       ;Abort button (N key)
       If DoButton(#BUTTON_ABORT, #POS_NAME_EXIT_BUTTON_X - 125, #POS_NAME_EXIT_BUTTON_Y, #PB_Key_N)
@@ -754,7 +754,7 @@ Procedure DrawSpellSchoolIcon(School.b, x.w, y.w, Selected.b)
   
   ;Now draw the sprite
   ClipSprite(#SPRITE_ICONS, ClipX, ClipY, 16, 16)
-  DisplaySprite(#SPRITE_ICONS, x, y)
+  DisplayTransparentSprite(#SPRITE_ICONS, x, y)
   
 EndProcedure
 
@@ -769,7 +769,7 @@ Procedure DescribeSpell(*Player.character_data, x.w, y.w, SpellID.w, MaxWidth.w)
   Protected *Level.World = PlayerGetInLevel(*Player)
   
   ClipSprite(#SPRITE_CLEANER, 0, 0, MaxWidth, 370)
-  DisplaySprite(#SPRITE_CLEANER, x, y)
+  DisplayTransparentSprite(#SPRITE_CLEANER, x, y)
   
   ;White text
   MyFrontColor(RGB(255,255,255))
@@ -1277,9 +1277,9 @@ Procedure attack_area(SpellID.w, *Player.character_data, soundID.w, Effect.w, Ta
       RenderScene( y , y )
       y = - y
       ClipSprite(#SPRITE_CLEANER, 0, 0, 32, 11*32)
-      DisplaySprite(#SPRITE_CLEANER, 11*32 , 0)
+      DisplayTransparentSprite(#SPRITE_CLEANER, 11*32 , 0)
       ClipSprite(#SPRITE_CLEANER, 0, 0, 11*32, 32)
-      DisplaySprite(#SPRITE_CLEANER, 0 , 11*32 )
+      DisplayTransparentSprite(#SPRITE_CLEANER, 0 , 11*32 )
       
       ;Draw the mainscreen GUI
       RenderGUI(#False, #False)
@@ -2334,9 +2334,9 @@ Procedure CastSpell()
       
       ; Remove leftover frames
       ClipSprite(#SPRITE_CLEANER, 0, 0, 260, 464)
-      DisplaySprite(#SPRITE_CLEANER, 365, 0)
+      DisplayTransparentSprite(#SPRITE_CLEANER, 365, 0)
       ClipSprite(#SPRITE_CLEANER, 0, 0, 335, 15)
-      DisplaySprite(#SPRITE_CLEANER, 15, 365)
+      DisplayTransparentSprite(#SPRITE_CLEANER, 15, 365)
       ;ClearMessageWindow()    
       
       

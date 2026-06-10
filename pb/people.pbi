@@ -720,20 +720,20 @@ Procedure helpful_wizard()
       MyDrawText(190,yy,GetString("MESSAGE_0339"),RGB(255,255,255))
       
       ClipSprite(#SPRITE_TILESET_LABYRINTH, 9*32, 12*32, 32, 32)
-      DisplaySprite(#SPRITE_TILESET_LABYRINTH, 50, 70)
-      
+      DisplayTransparentSprite(#SPRITE_TILESET_LABYRINTH, 50, 70)
+
       temp_color_1 = RGB(255,255,255)
       temp_color_2 = RGB(255,255,255)
       temp_color_3 = RGB(255,255,255)
       temp_color_4 = RGB(255,255,255)
-      
+
       Select(sel)
         Case 1: temp_color_1 = RGB(1,255,1)
         Case 2: temp_color_2 = RGB(1,255,1)
         Case 3: temp_color_3 = RGB(1,255,1)
         Case 4: temp_color_4 = RGB(1,255,1)
       EndSelect
-      
+
       ; Kill Monsters
       If over_killmonsters
         temp_color_1 = RGB(1,1,255)  ; blue
@@ -1254,7 +1254,7 @@ Procedure wounded_hero()
       
       ;Draw the wounded hero icon
       ClipSprite(#SPRITE_TILESET_LABYRINTH, 2*32, 20*32, 32, 32)
-      DisplaySprite(#SPRITE_TILESET_LABYRINTH, 50, 70)
+      DisplayTransparentSprite(#SPRITE_TILESET_LABYRINTH, 50, 70)
       
       temp_color_1 = RGB(255,255,255)
       temp_color_2 = RGB(255,255,255)

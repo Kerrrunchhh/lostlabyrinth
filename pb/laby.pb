@@ -3002,8 +3002,9 @@
 ;   01.12.2016 Bernd Edler     made sturdy skill use actual strength instead of base
 ;                              made scrolls use player's spell power if it is higher (1 h)
 ;                              made crafting skill repair weapons and armour only - not tools   
-;   08.06.2026 Markus Doebele  Get it compiled with new version of the compiler(1 h)                            
-
+;   08.06.2026 Markus Doebele  Get it compiled with new version of the compiler (1 h)
+;   09.06.2026 Markus Doebele  Fix glitches (2 h)
+;   10.06.2026 Markus Doebele  Fix glitches (2 h)
 
 ; To develop and release laby the following packages have to be installed:
 ; sudo apt-get install rpm debhelper build-essential devscripts fakeroot ruby racc libsdl-image1.2-dev libsdl-mixer1.2-dev libsdl-ttf2.0-dev libsdl-sound1.2-dev libsdl-gfx1.2-dev libsdl-net1.2-dev libstdc++5 libgtk-3-dev libgnome2-dev kdiff3 mercurial libxxf86vm-dev
@@ -3029,7 +3030,7 @@
 ;/UNICODE                 - Enable UTF-8
 
 
-; Markus: 1883 h
+; Markus: 1885 h
 ; Bernd:  1973 h
 ; Johan:   441 h
 

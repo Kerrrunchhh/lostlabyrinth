@@ -126,7 +126,7 @@ Procedure namenlos()
          ClipSprite(#SPRITE_TILESET_FSI1, 1, 1, 335, 335)
          DisplayTransparentSprite(#SPRITE_TILESET_FSI1, 16, 16)
          ClipSprite(#SPRITE_CLEANER, 0, 0, 335, 335)
-         DisplaySprite(#SPRITE_CLEANER, 16, 16)
+         DisplayTransparentSprite(#SPRITE_CLEANER, 16, 16)
 
          x = 110
          y = 130

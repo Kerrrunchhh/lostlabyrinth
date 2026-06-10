@@ -659,8 +659,8 @@ Procedure LoadTemplateScreen(*Player.character_data)
           MyDrawText( x, y, template_list()\name, RGB(255,255,255) )
         EndIf
         ClipSprite(#SPRITE_TILESET_CHARACTER, 128+frame*32, (template_list()\icon * 32) , 32, 32)
-        DisplaySprite(#SPRITE_TILESET_CHARACTER, x-50, y-10)
-        
+        DisplayTransparentSprite(#SPRITE_TILESET_CHARACTER, x-50, y-10)
+
         ;Mouse click this icon?
         If MouseInput\LeftButton And Not MouseInput\LeftButton_wait_release
           If MouseInput\x >= x-50 And MouseInput\x <= x + 100 And MouseInput\y >= y - 5 And MouseInput\y <= y + 32
@@ -668,10 +668,10 @@ Procedure LoadTemplateScreen(*Player.character_data)
             pos = (y - 85) / 50
           EndIf
         EndIf
-        
+
         y + 50
-        num + 1          
-        
+        num + 1
+
       Until num = 7 Or Not NextElement( template_list() )
       
       ;Selection box
@@ -952,8 +952,8 @@ Procedure SaveTemplateScreen(*Player.character_data)
         If ListIndex( template_list() ) >= 4
           MyDrawText( x, y, template_list()\name )
           ClipSprite(#SPRITE_TILESET_CHARACTER, 128+frame*32, (template_list()\icon * 32) , 32, 32)
-          DisplaySprite(#SPRITE_TILESET_CHARACTER, x-50, y-10)
-          
+          DisplayTransparentSprite(#SPRITE_TILESET_CHARACTER, x-50, y-10)
+
           ;Mouse click this icon?
           If MouseInput\LeftButton And Not MouseInput\LeftButton_wait_release
             If MouseInput\x >= x-50 And MouseInput\x <= x + 100 And MouseInput\y >= y - 5 And MouseInput\y <= y + 32
@@ -971,7 +971,7 @@ Procedure SaveTemplateScreen(*Player.character_data)
       ;New template button
       MyDrawText( x, y, GetString("MESSAGE_0904") )
       ClipSprite(#SPRITE_ELEMENTS, 32*6, 0, 32, 32)
-      DisplaySprite(#SPRITE_ELEMENTS, x-50, y-10)
+      DisplayTransparentSprite(#SPRITE_ELEMENTS, x-50, y-10)
       
       ;Mouse click new template?
       If MouseInput\LeftButton And Not MouseInput\LeftButton_wait_release
