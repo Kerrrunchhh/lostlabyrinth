@@ -129,22 +129,20 @@ Procedure render_book_content(actual_page.w)
   
   Protected SpriteID.i = CreateSprite( #PB_Any, 640, 480, #PB_Sprite_AlphaBlending )
   Protected page_1_startingline.w, page_2_startingline.w
-  Protected Background.l = RGB(120,120,120)
-
-  TransparentSpriteColor(spriteID,Background)  
 
   page_1_startingline = 50
   page_2_startingline = 50
-  
+
   With library()
     StartDrawing( SpriteOutput(SpriteID) )
-    
-    Box(0,0,640,480,Background)
-    
+    DrawingMode(#PB_2DDrawing_AllChannels)
+
+    Box(0,0,640,480,RGBA(0,0,0,0))    ; transparent background (TransparentSpriteColor does not work with AlphaBlending sprites on PB 6.30 Linux)
+
     ;Draw chapter name
     DrawingFont(FontID(LargeFont))
-    FrontColor(0)
-    BackColor(Background)
+    FrontColor(RGBA(0,0,0,255))
+    BackColor(RGBA(0,0,0,0))
     If \Pages(actual_page)\header$
       DrawText(75, page_1_startingline, \Pages(actual_page)\header$)
       page_1_startingline + 25
@@ -153,11 +151,11 @@ Procedure render_book_content(actual_page.w)
       DrawText(330, page_2_startingline, \Pages(actual_page+1)\header$)
       page_2_startingline + 25
     EndIf
-    
+
     ;Draw chapter content
     DrawingFont(FontID(SmallFont))
-    WrapText(75,page_1_startingline, \Pages(actual_page)\content$, RGB(0,0,10), 220)
-    WrapText(330,page_2_startingline, \Pages(actual_page+1)\content$, RGB(0,0,10),220)
+    WrapText(75,page_1_startingline, \Pages(actual_page)\content$, RGBA(0,0,10,255), 220)
+    WrapText(330,page_2_startingline, \Pages(actual_page+1)\content$, RGBA(0,0,10,255),220)
     
     ;Draw images on page (if any)
     Protected ImageID.i

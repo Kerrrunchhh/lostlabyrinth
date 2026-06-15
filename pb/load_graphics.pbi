@@ -14,6 +14,7 @@ Procedure LabyCatchSprite( SpriteID.i, PackFileID.i, Mode.u = 0 )
   Protected fname$, fsize.l
   fname$ = PackEntryName(PackFileID)
   fsize = PackEntrySize(PackFileID)
+  Protected isJPEG.b = Bool(Right(LCase(fname$), 4) = ".jpg" Or Right(LCase(fname$), 5) = ".jpeg")
 
   Protected *Address
   *Address = AllocateMemory(fsize)
@@ -85,6 +86,15 @@ Procedure LabyCatchSprite( SpriteID.i, PackFileID.i, Mode.u = 0 )
           StopDrawing()
         EndIf
         CreateSprite(SpriteID, _iw, _ih, #PB_Sprite_AlphaBlending)
+        If StartDrawing(SpriteOutput(SpriteID))
+          DrawingMode(#PB_2DDrawing_AllChannels)
+          DrawImage(ImageID(ImageID), 0, 0)
+          StopDrawing()
+        EndIf
+      ElseIf isJPEG
+        ; PB 6.30 Linux: CatchSprite on JPEG gives alpha=0 (JPEG has no alpha channel).
+        ; Use CreateSprite+DrawImage instead so all pixels get alpha=255 from the image.
+        CreateSprite(SpriteID, ImageWidth(ImageID), ImageHeight(ImageID), #PB_Sprite_AlphaBlending)
         If StartDrawing(SpriteOutput(SpriteID))
           DrawingMode(#PB_2DDrawing_AllChannels)
           DrawImage(ImageID(ImageID), 0, 0)
@@ -249,31 +259,57 @@ Procedure load_graphics()
   pack_map()\mode = #LABY_SPRITE_GRAYSCALE | #LABY_SPRITE_SMALL
   pack_map( "../tiles/healthbar.png" )\SpriteID = #SPRITE_HEALTHBAR
   pack_map( "../tiles/book/book0022.png" )\SpriteID = #SPRITE_BOOK_01
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0024.png" )\SpriteID = #SPRITE_BOOK_02
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0026.png" )\SpriteID = #SPRITE_BOOK_03
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0028.png" )\SpriteID = #SPRITE_BOOK_04
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0030.png" )\SpriteID = #SPRITE_BOOK_05
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0032.png" )\SpriteID = #SPRITE_BOOK_06
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0034.png" )\SpriteID = #SPRITE_BOOK_07
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0036.png" )\SpriteID = #SPRITE_BOOK_08
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0038.png" )\SpriteID = #SPRITE_BOOK_09
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0040.png" )\SpriteID = #SPRITE_BOOK_10
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0042.png" )\SpriteID = #SPRITE_BOOK_11
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0044.png" )\SpriteID = #SPRITE_BOOK_12
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0046.png" )\SpriteID = #SPRITE_BOOK_13
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0048.png" )\SpriteID = #SPRITE_BOOK_14
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0050.png" )\SpriteID = #SPRITE_BOOK_15
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0052.png" )\SpriteID = #SPRITE_BOOK_16
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0054.png" )\SpriteID = #SPRITE_BOOK_17
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0056.png" )\SpriteID = #SPRITE_BOOK_18
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0058.png" )\SpriteID = #SPRITE_BOOK_19
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0060.png" )\SpriteID = #SPRITE_BOOK_20
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0062.png" )\SpriteID = #SPRITE_BOOK_21
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0064.png" )\SpriteID = #SPRITE_BOOK_22
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0066.png" )\SpriteID = #SPRITE_BOOK_23
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0068.png" )\SpriteID = #SPRITE_BOOK_24
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book0070.png" )\SpriteID = #SPRITE_BOOK_25
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/book/book_back.jpg" )\SpriteID = #SPRITE_BOOK_BACK
+  pack_map()\mode = #LABY_SPRITE_TRANSCULENT
   pack_map( "../tiles/pointer.png" )\SpriteID = #SPRITE_POINTER
   pack_map( "../tiles/extended_reminder.png" )\SpriteID = #SPRITE_EXTENDED_REMINDER
   pack_map( "../tiles/trigger_signal.png" )\SpriteID = #SPRITE_TRIGGER_SIGNAL

@@ -328,12 +328,12 @@ Procedure DoMainMenu()
     MyDrawText(#POS_START+280, 240, "http://www.lostlabyrinth.com", RGB(255, 10, 10), 0, #ALIGN_CENTER)
     
     MyDrawText(#POS_START+280, 270, GetString("MESSAGE_1075"), RGB(255, 255, 255), 0, #ALIGN_CENTER)
-    MyDrawText(#POS_START+280, 290, "Markus Dï¿½bele (" + GetString("MESSAGE_1114") + ")", RGB(255, 255, 255), 0, #ALIGN_CENTER)
+    MyDrawText(#POS_START+280, 290, "Markus Döbele (" + GetString("MESSAGE_1114") + ")", RGB(255, 255, 255), 0, #ALIGN_CENTER)
     MyDrawText(#POS_START+280, 310, "Bernd Edler (" + GetString("MESSAGE_1115") + ")", RGB(255, 255, 255), 0, #ALIGN_CENTER)
     MyDrawText(#POS_START+280, 330, "Johan Jansen (" + GetString("MESSAGE_1115") + ")", RGB(255, 255, 255), 0, #ALIGN_CENTER)
     MyDrawText(#POS_START+280, 350, "Richard Braakman (" + GetString("MESSAGE_1115") + " - " + GetString("MESSAGE_1116") + ")", RGB(255, 255, 255), 0, #ALIGN_CENTER)
     
-    MyDrawText(0, 0, "Lost Labyrinth ï¿½ 2004-2026", RGB(255, 255, 255))
+    MyDrawText(0, 0, "Lost Labyrinth © 2004-2026", RGB(255, 255, 255))
     
     ;Start new game
     MyDrawText(#POS_START+20, #POS_Y+50, GetString("MESSAGE_0106"), RGB(255, 255, 255), 0, #ALIGN_CENTER)

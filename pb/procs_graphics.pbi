@@ -283,6 +283,7 @@ Procedure LoadingScreen( text$, ExtraInfo$ = #Null$ )
   EndIf
   
   ;Show the loading screen
+  ClearScreen(0)
   DisplayTransparentSprite(#SPRITE_INTRO, 0, 0)
   MyDrawText(320, 15, "Please wait!", RGB(255, 255, 255), 0, #ALIGN_CENTER)
   MyDrawText(320, 30, text$, RGB(255, 255, 255), 0, #ALIGN_CENTER)

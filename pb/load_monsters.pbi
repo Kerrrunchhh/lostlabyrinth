@@ -97,7 +97,7 @@ Procedure CheckGetMonsterMapFile( Path$ )
         pos2 = FindString(actline$,Chr(34),pos1+1)
         If pos1 And pos2
           match$ = Mid(actline$,pos1+1,pos2-pos1-1)
-          If Not FindMapElement(GetMonsterIDByName(),match$)
+          If Not FindString(match$, "+") And Not FindMapElement(GetMonsterIDByName(),match$)
             LOG_WARNING("GetMonsterIDByName : "+Path$+" line "+Str(line)+" : "+match$)
           EndIf
         EndIf
