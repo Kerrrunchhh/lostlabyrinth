@@ -877,14 +877,16 @@ Procedure MonsterDoAttack( *monster.monster_type, rangedAttack.b )
     x = #HALF_MATRIX_SIZE + *Monster\x - *CurrentPlayer\character_x 
     y = #HALF_MATRIX_SIZE + *Monster\y - *CurrentPlayer\character_y
     
-    DrawLevelTile(GetTile(*Monster\x, *Monster\y, *Level), x, y)  
-    
+    ClearScreen(0)
+    RenderScene()
+    DrawLevelTile(GetTile(*Monster\x, *Monster\y, *Level), x, y)
+
     ;Draw item we are standing on (if any)
     Protected *Item.item_type = GetTileItem(*Monster\x, *Monster\y, *Level)
     If *Item
       draw_item(*Item\ItemID, x, y, 0, 0, *CurrentPlayer\SkillsKnown[#SKILL_UNAUFMERKSAM])
     EndIf
-    
+
     ;Now draw the monster attacking
     DrawMonster(x, y, 0, -5, *Monster)
     EndScreenDelay(Options\delay_animation)

@@ -131,8 +131,8 @@ Procedure read_mouse()
     MouseInput\LeftButton_old = MouseInput\LeftButton
     MouseInput\RightButton_old = MouseInput\RightButton
 
-    If IsWindow(MainWindowID) And Options\VideoMode <> #VIDEO_WIDESCREEN
-      ; Windowed mode: use window-relative coordinates; ensure SDL doesn't hold mouse grab
+    If IsWindow(MainWindowID) And Options\VideoMode = #VIDEO_WINDOWED
+      ; Windowed mode: window == screen size (640x480), WindowMouse coords need no scaling
       CompilerIf #PB_Compiler_OS = #PB_OS_Linux
         Static ungrab_counter.i = 0
         ungrab_counter + 1
@@ -146,6 +146,29 @@ Procedure read_mouse()
         MouseInput\x = MouseInput\x_old
         MouseInput\y = MouseInput\y_old
       EndIf
+
+    CompilerIf #PB_Compiler_OS = #PB_OS_Linux
+    ElseIf IsWindow(MainWindowID) And Options\VideoMode = #VIDEO_FULLSCREEN
+      ; Linux fullscreen uses a stretched borderless window larger than 640x480.
+      ; WindowMouse gives raw window pixels; divide by scale factor to get screen coords.
+      ExamineMouse()
+      Static fs_ungrab.i = 0
+      fs_ungrab + 1
+      If fs_ungrab % 120 = 1
+        ReleaseMouse(1)
+      EndIf
+      Define linWinW.i = WindowWidth(MainWindowID)
+      Define linWinH.i = WindowHeight(MainWindowID)
+      Define linRawX.i = WindowMouseX(MainWindowID)
+      If linRawX >= 0 And linWinW > 0
+        MouseInput\x = linRawX * 640 / linWinW
+        MouseInput\y = WindowMouseY(MainWindowID) * 480 / linWinH
+      Else
+        MouseInput\x = MouseInput\x_old
+        MouseInput\y = MouseInput\y_old
+      EndIf
+    CompilerEndIf
+
     Else
       ExamineMouse()
       MouseInput\x = MouseX()

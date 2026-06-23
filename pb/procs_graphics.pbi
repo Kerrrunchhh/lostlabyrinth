@@ -58,8 +58,28 @@ Procedure InitializeGraphics()
           OpenWindowedScreen(WindowID(MainWindowID), 0, 0, 640, 480, #True, 0, 0, #PB_Screen_WaitSynchronization)
         EndIf
       CompilerElse
-        If Not OpenScreen(640, 480, 32, "Lost Labyrinth")
-          LOG_WARNING("Fullscreen failed, falling back to windowed mode")
+        ; OpenScreen (SDL2 true fullscreen) opens on an unpredictable monitor with multi-monitor setups.
+        ; Use a borderless window instead so the X11 window manager places it correctly.
+        ; Find the monitor at desktop position (0,0) — the primary in standard Linux layouts.
+        Define NbDesktops.i = ExamineDesktops()
+        Define PrimX.i = 0, PrimY.i = 0, PrimW.i = 1920, PrimH.i = 1080
+        Define i.i
+        For i = 0 To NbDesktops - 1
+          LOG_INFO("Desktop " + Str(i) + ": pos=" + Str(DesktopX(i)) + "," + Str(DesktopY(i)) + " size=" + Str(DesktopWidth(i)) + "x" + Str(DesktopHeight(i)))
+          If DesktopX(i) = 0
+            PrimX = DesktopX(i)
+            PrimY = DesktopY(i)
+            PrimW = DesktopWidth(i)
+            PrimH = DesktopHeight(i)
+          EndIf
+        Next
+        Define WinX.i = PrimX + (PrimW - 640) / 2
+        Define WinY.i = PrimY + (PrimH - 480) / 2
+        LOG_INFO("Opening fullscreen window, seed pos (" + Str(WinX) + "," + Str(WinY) + ")")
+        MainWindowID = OpenWindow(#PB_Any, WinX, WinY, 640, 480, "Lost Labyrinth", #PB_Window_BorderLess | #PB_Window_Maximize)
+        LOG_INFO("Window size after maximize: " + Str(WindowWidth(MainWindowID)) + "x" + Str(WindowHeight(MainWindowID)))
+        If Not MainWindowID Or Not OpenWindowedScreen(WindowID(MainWindowID), 0, 0, 640, 480, #True, 0, 0, #PB_Screen_WaitSynchronization)
+          LOG_WARNING("Fullscreen window failed, falling back to windowed mode")
           MainWindowID = OpenWindow(#PB_Any, 0, 0, 640, 480, "Lost Labyrinth", #PB_Window_SystemMenu|#PB_Window_ScreenCentered|#PB_Window_MinimizeGadget|#PB_Window_TitleBar)
           OpenWindowedScreen(WindowID(MainWindowID), 0, 0, 640, 480, #True, 0, 0, #PB_Screen_WaitSynchronization)
         EndIf
