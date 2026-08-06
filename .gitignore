@@ -1,0 +1,10 @@
+pb/laby
+pb/checksum
+lostlabyrinth/
+steam_output/
+*.listing
+laby_*/
+laby-*.tar.gz
+*.deb
+*.rpm
+64bit.tar

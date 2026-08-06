@@ -1,0 +1,13 @@
+"DepotBuild"
+{
+    "DepotID"   "420922"
+    "FileMapping"
+    {
+        "LocalPath"     "*"
+        "DepotPath"     "."
+        "Recursive"     "1"
+    }
+    "FileExclusion" "*.pbi"
+    "FileExclusion" "*.pb"
+    "FileExclusion" "*.listing"
+}

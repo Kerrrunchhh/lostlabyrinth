@@ -1,0 +1,12 @@
+"AppBuild"
+{
+    "AppID"         "420920"
+    "Desc"          "Lost Labyrinth Extended Linux"
+    "SetLive"       "public"
+    "ContentRoot"   "../lostlabyrinth/"
+    "BuildOutput"   "../steam_output/"
+    "Depots"
+    {
+        "420922"    "../steam/depot_420922.vdf"
+    }
+}

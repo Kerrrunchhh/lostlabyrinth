@@ -1,0 +1,6 @@
+{
+  "env": {
+    "PATH": "/home/markus/Downloads/purebasic/compilers:${PATH}",
+    "PUREBASIC_HOME": "/home/markus/Downloads/purebasic"
+  }
+}
