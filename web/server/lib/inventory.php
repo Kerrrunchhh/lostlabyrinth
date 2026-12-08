@@ -340,7 +340,7 @@ final class Inventory
      * The instant spells of potions and mushrooms (PlayerCastSpell from an item, check_spells.pbi).
      * @param int $power item spell power: 20 for potions, 1 for mushrooms
      */
-    private static function castItemSpell(array &$c, ?string $spell, int $power, callable $say): void
+    public static function castItemSpell(array &$c, ?string $spell, int $power, callable $say): void
     {
         switch ($spell) {
             case null:

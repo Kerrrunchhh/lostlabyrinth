@@ -296,8 +296,18 @@ final class GameService
             self::slot($me, $slot);
             $key = Items::get($me['character']['inventory'][$slot]['id'])['key'];
             if ($key === 'GOLDENER_SCHLUESSEL' || $key === 'SILBERNER_SCHLUESSEL') return self::useKey($me, $level, $gameId, $slot);
-            $r = Inventory::useItem($me['character'], $slot, Items::effects(self::seed($gameId)));
-            foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
+            $id = $me['character']['inventory'][$slot]['id'];
+            $effects = Items::effects(self::seed($gameId));
+            $r = Inventory::useItem($me['character'], $slot, $effects);
+            // potions and mushrooms: the picture of their spell over the player, so everyone sees something happen
+            $spell = in_array(Items::get($id)['type'], ['POTION', 'MUSHROOM'], true) ? ($effects[$id] ?? null) : null;
+            $icon = $spell !== null ? (Magic::all()[$spell]['icon'] ?? null) : null;
+            foreach ($r['events'] as $n => [$msg, $arg, $color]) {
+                if ($n === 0 && $icon !== null && ($arg === null || str_starts_with($arg, '{'))) {
+                    $arg = Combat::args(($arg ? json_decode($arg, true) : []) + ['fx' => [$me['x'], $me['y'], (int)$me['depth'], $icon]]);
+                }
+                self::event($gameId, $me['id'], $msg, $arg, $color);
+            }
             return $r['endsTurn'];
         });
     }
@@ -771,6 +781,19 @@ final class GameService
                 self::event($gameId, $me['id'], 'MESSAGE_0977', null, 'BLUE');
                 return false;
 
+            case F('SANKTUM'):
+                return self::sanctum($me, $level, $gameId);
+
+            case F('NEXUS'):
+                return self::nexus($me, $level, $gameId);
+
+            case F('ALTAR'):
+                return self::altar($me, $level, $gameId);
+
+            case F('FOUNTAIN_BLUE'):
+            case F('FOUNTAIN_RED'):
+                return self::fountain($me, $level, $gameId);
+
             case F('STAIRS_DOWN'):
                 self::event($gameId, $me['id'], 'MESSAGE_0005');
                 $me['depth']++;
@@ -783,6 +806,172 @@ final class GameService
                 }
                 return false;
         }
+        return false;
+    }
+
+    // ---- holy places and fountains (PlayerActivateTile, special_field.pbi) ------------------------
+
+    /** Spell picture over the player, for the event of a holy place */
+    private static function glow(array $me, string $spell): string
+    {
+        return Combat::args(['fx' => [$me['x'], $me['y'], (int)$me['depth'], Magic::spell($spell)['icon'] ?? 0]]);
+    }
+
+    /**
+     * Sanctum: heals fully (Akolyth: also mana, poison and enchantments); the goddesses of healing and
+     * wisdom give two points of max life / mana once per player. stat1: charges in the low 4 bits,
+     * above them one bit per player who got the gift. Godless characters are ignored.
+     */
+    private static function sanctum(array &$me, Level $level, int $gameId): bool
+    {
+        $c = &$me['character'];
+        $i = $level->idx($me['x'], $me['y']);
+        $healer = Combat::has($c, 'GOETTIN_DER_HEILUNG');
+        $wise = Combat::has($c, 'GOETTIN_DER_WEISHEIT');
+        $acolyte = Combat::has($c, 'AKOLYTH');
+        if ($c['life'] >= $c['maxLife'] && !$acolyte && !$healer && !$wise) return false;
+        if (Combat::has($c, 'GOTTLOS')) {
+            self::event($gameId, $me['id'], 'MESSAGE_0143');
+            return false;
+        }
+        $bit = (1 << $me['seat']) * 16;
+        if (($healer || $wise) && !($level->stat1[$i] & $bit)) {
+            $level->stat1[$i] += $bit;
+            if ($healer) {
+                $c['maxLife'] = min($c['maxLife'] + 2, $c['lifeLimit']);
+                $c['life'] = min($c['life'] + 2, $c['maxLife']);
+                self::event($gameId, $me['id'], 'MESSAGE_0323', null, 'YELLOW');
+            }
+            if ($wise) {
+                $c['maxMana'] = min($c['maxMana'] + 2, $c['manaLimit']);
+                $c['mana'] = min($c['mana'] + 2, $c['maxMana']);
+                self::event($gameId, $me['id'], 'MESSAGE_0324', null, 'YELLOW');
+            }
+        }
+        $used = false;
+        if ($c['life'] < $c['maxLife'] || $wise) {
+            $used = true;
+            $c['life'] = $c['maxLife'];
+        }
+        if ($acolyte) {
+            $used = true;
+            $c['enchantments'] = array_values(array_filter($c['enchantments'] ?? [], fn($e) => $e['source'] !== 0));
+            $c['poison'] = 0;
+            $c['mana'] = $c['maxMana'];
+        }
+        if (!$used) return false;
+        self::event($gameId, $me['id'], 'TILE_Sanctum_name', self::glow($me, 'HEAL'), 'CYAN');
+        $level->stat1[$i]--;
+        if (($level->stat1[$i] & 15) === 0) {
+            self::event($gameId, $me['id'], 'MESSAGE_0259', null, 'BLUE');
+            $level->clearTile($me['x'], $me['y']);
+        }
+        return true;
+    }
+
+    /** Nexus (the pentagram): refills the mana and ends all own enchantments; 3 charges */
+    private static function nexus(array &$me, Level $level, int $gameId): bool
+    {
+        $c = &$me['character'];
+        if ($c['mana'] >= $c['maxMana'] || Combat::has($c, 'DISJUNCT')) return false;
+        $c['mana'] = $c['maxMana'];
+        $c['enchantments'] = array_values(array_filter($c['enchantments'] ?? [], fn($e) => $e['source'] !== 0));
+        self::event($gameId, $me['id'], 'TILE_Nexus_name', self::glow($me, 'MANA'), 'CYAN');
+        $i = $level->idx($me['x'], $me['y']);
+        $level->stat1[$i]--;
+        if ($level->stat1[$i] <= 0) {
+            self::event($gameId, $me['id'], 'MESSAGE_0258', null, 'BLUE');
+            $level->clearTile($me['x'], $me['y']);
+        }
+        return true;
+    }
+
+    /**
+     * Holy altar: a pious character (acolyte or follower of a god) gets the blessing of the god,
+     * power 15 (doubled for acolytes and the favoured of the gods); the altar is used up.
+     */
+    private static function altar(array &$me, Level $level, int $gameId): bool
+    {
+        $c = &$me['character'];
+        $has = fn(string $k) => Combat::has($c, $k);
+        $gods = ['GOETTIN_DER_HEILUNG', 'GOETTIN_DER_WEISHEIT', 'GOTT_DES_KRIEGES', 'GOTT_DER_GEHEIMNISSE',
+                 'GOTT_DES_REICHTUMS', 'GOTT_DES_TODES', 'AKOLYTH'];
+        $god = null;
+        foreach ($gods as $g) if ($has($g)) { $god = $g; break; }
+        if ($god === null) {
+            self::event($gameId, $me['id'], 'MESSAGE_0143', null, 'BLUE');
+            return false;
+        }
+        $level->fg[$level->idx($me['x'], $me['y'])] = 0;
+        $power = 15;
+        if ($has('AKOLYTH')) $power *= 2;
+        if ($has('FAVOURED_OF_THE_GODS')) $power *= 2;
+        $spell = match ($god) {
+            'GOETTIN_DER_HEILUNG' => 'EASE_PAIN', 'GOETTIN_DER_WEISHEIT' => 'WARD_AGAINST_MAGIC',
+            'GOTT_DES_KRIEGES' => 'POWER_STRIKE', 'GOTT_DER_GEHEIMNISSE' => 'WITCH_SIGHT',
+            'GOTT_DES_REICHTUMS' => 'MIDAS_TOUCH', 'GOTT_DES_TODES' => 'VAMPIRIC_AURA', default => 'LUCK_SPELL',
+        };
+        if ($god === 'GOETTIN_DER_HEILUNG') $c['life'] = min($c['maxLife'], $c['life'] + $power);
+        elseif ($god === 'GOTT_DES_REICHTUMS') $me['gold'] += $power * 10;
+        else Magic::addEnchantment($c, $spell, $power, $power, -1);
+        self::event($gameId, $me['id'], 'MESSAGE_0145+ (+' . Magic::spell($spell)['hash'] . '_name+)', self::glow($me, $spell), 'CYAN');
+        return false;
+    }
+
+    /**
+     * Fountain: a drink (red = blood), then the roll of the fountain plus luck decides:
+     * permanent loss, foul water, a water demon, poison, a curse, gold, invisibility, mana, healing
+     * or a permanent gain. The fountain runs dry.
+     */
+    private static function fountain(array &$me, Level $level, int $gameId): bool
+    {
+        $c = &$me['character'];
+        $i = $level->idx($me['x'], $me['y']);
+        Inventory::drink($c, 80, $level->fg[$i] === F('FOUNTAIN_RED'));
+        $say = function (string $msg, ?string $arg = null, string $color = 'WHITE') use ($me, $gameId) {
+            self::event($gameId, $me['id'], $msg, $arg, $color);
+        };
+        $spell = function (string $key, int $power) use (&$c, $say, $me) {
+            $first = true;
+            Inventory::castItemSpell($c, $key, $power, function (string $msg, ?string $arg = null, string $color = 'WHITE') use ($say, $me, $key, &$first) {
+                if ($first && $arg === null && isset(Magic::all()[$key])) $arg = self::glow($me, $key);
+                $first = false;
+                $say($msg, $arg, $color);
+            });
+        };
+        $roll = max(0, min(100, $level->stat1[$i] + $c['luck']));
+        if ($roll <= 7) {
+            $spell(['LOSE_MAGIC_RESIST', 'LOSE_MANA', 'LOSE_POISON_RESIST', 'LOSE_LIFE'][rnd(3)], 1);
+        } elseif ($roll <= 25) {
+            if (!Combat::has($c, 'GIFTRESISTENZ') && !Combat::has($c, 'TOUGHNESS')) {
+                $c['hunger'] = ($c['hunger'] ?? 0) + 100;
+                $c['thirst'] = ($c['thirst'] ?? 0) + 100;
+                $say('MESSAGE_0038', null, 'RED');
+            } else {
+                $skill = Combat::has($c, 'TOUGHNESS') ? 'TOUGHNESS' : 'GIFTRESISTENZ';
+                $say('MESSAGE_0038+ (+' . Skills::$byId[Skills::id($skill)]['hash'] . '_name+)', null, 'YELLOW');
+            }
+        } elseif ($roll <= 30) {
+            self::ambush($me, $level, $gameId, Monsters::find('monsters/waterdemon/'));
+        } elseif ($roll <= 40) {
+            Inventory::addPoison($c, (int)$me['depth']);
+            $say('MESSAGE_0040', null, 'GREEN');
+        } elseif ($roll <= 50) {
+            $say('MESSAGE_0029', null, 'GREY');                 // cursed (curses are not ported yet)
+        } elseif ($roll <= 60) {
+            $say('MESSAGE_FOUNTAIN_GOLD', null, 'YELLOW');
+            self::findGold($me, $gameId);
+        } elseif ($roll <= 64) {
+            $say('MESSAGE_0444', null, 'PURPLE');
+            $spell('INVISIBILITY', 15);
+        } elseif ($roll <= 74) {
+            $spell('MANA', 1);
+        } elseif ($roll <= 94) {
+            $spell('HEAL', 10);
+        } else {
+            $spell(['GAIN_LIFE', 'GAIN_MAGIC_RESIST', 'GAIN_POISON_RESIST', 'GAIN_LIFE'][rnd(3)], 1);
+        }
+        $level->fg[$i] = F('FOUNTAIN_EMPTY');
         return false;
     }
 

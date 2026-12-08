@@ -77,6 +77,22 @@ check('client view hides secrets', function () {
     ok(!in_array(F('SECRET_DOOR'), $fg, true), 'secret door leaked');
 });
 
+check('every level has a nexus and a sanctum, herbs and scrolls; altars and fountains deeper down', function () {
+    $altars = $fountains = 0;
+    for ($s = 1; $s <= 40; $s++) {
+        $l = generate_labyrinth(6, $s);
+        $count = fn(string $f) => count(array_filter($l->fg, fn($v) => $v === F($f)));
+        ok($count('NEXUS') === 1 && $count('SANKTUM') === 1, "seed $s: nexus/sanctum");
+        $ids = array_map(fn($it) => Items::get($it['item']['id'])['key'], $l->items);
+        ok(in_array('SCHRIFTROLLE', $ids, true) && (in_array('KRAEUTER', $ids, true) || in_array('CRYSOLIT', $ids, true)), "seed $s: items");
+        $altars += $count('ALTAR');
+        $fountains += $count('FOUNTAIN_BLUE') + $count('FOUNTAIN_RED');
+    }
+    ok($altars > 3 && $altars < 25 && $fountains > 6 && $fountains < 30, "altars $altars, fountains $fountains of 40");
+    $l = generate_labyrinth(2, 1);
+    ok(!in_array(F('ALTAR'), $l->fg, true) && !in_array(F('FOUNTAIN_BLUE'), $l->fg, true), 'too early');
+});
+
 $t = microtime(true);
 generate_labyrinth(100, 1);
 printf("info: depth-100 level (109x109) generated in %.0f ms\n", (microtime(true) - $t) * 1000);

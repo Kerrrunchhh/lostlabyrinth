@@ -225,12 +225,43 @@ function generate_labyrinth(int $depth, int $seed, int $gameSeed = 0): Level
     $level->setTile($level->exit['x'], $level->exit['y'], $level->floorType, F('STAIRS_DOWN'));
 
     Traps::place($level);
+    place_specials($level);
     if ($trader) {
         $spot = free_tile($level);
         if ($spot) $level->setTile($spot[0], $spot[1], $level->floorType, $trader['face'], $level->addMerchant($trader));
     }
     place_monsters($level);
     return $level;
+}
+
+/**
+ * GenerateLabyrinth: the Nexus (refills mana, 3 charges) and the Sanctum (heals, 3 charges) on every level,
+ * then herbs and crysolites, scrolls, sometimes a holy altar (from level 5, 30 %) and a fountain
+ * (from level 3, 40 %; its stat1 is the roll that decides what drinking does).
+ */
+function place_specials(Level $level): void
+{
+    $depth = $level->depth;
+    foreach (['NEXUS', 'SANKTUM'] as $field) {
+        $spot = free_tile($level);
+        if ($spot) $level->setTile($spot[0], $spot[1], $level->bg[$level->idx($spot[0], $spot[1])], F($field), 3);
+    }
+    $item = function (int $id) use ($level) {
+        $spot = free_tile($level);
+        if ($spot) $level->items[] = ['x' => $spot[0], 'y' => $spot[1], 'item' => Items::spawn($id)];
+    };
+    $herbs = rnd(intdiv($depth, 2)) + 1;
+    for ($i = 1; $i <= $herbs; $i++) $item(Items::id(rnd(100) > 80 ? 'CRYSOLIT' : 'KRAEUTER'));
+    $scrolls = rnd(intdiv($depth, 4)) + 1;
+    for ($i = 1; $i <= $scrolls; $i++) $item(Items::id('SCHRIFTROLLE'));
+    if ($depth >= 5 && rnd(100) >= 70) {
+        $spot = free_tile($level);
+        if ($spot) $level->setTile($spot[0], $spot[1], $level->floorType, F('ALTAR'));
+    }
+    if ($depth >= 3 && rnd(100) >= 60) {
+        $spot = free_tile($level);
+        if ($spot) $level->setTile($spot[0], $spot[1], $level->floorType, F(rnd(1) ? 'FOUNTAIN_BLUE' : 'FOUNTAIN_RED'), rnd(100));
+    }
 }
 
 /**

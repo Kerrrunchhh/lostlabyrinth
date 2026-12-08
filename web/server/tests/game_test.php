@@ -605,4 +605,48 @@ check('magic: spell book, arcane bolt kills a monster, moonlight, mana and turn'
     ok($c['enchantments'][0]['spell'] === 'MOONLIGHT' && $c['light'] >= 9, 'light: ' . json_encode($c['enchantments']) . ' ' . $c['light']);
 });
 
+check('holy places: nexus refills mana, sanctum heals, both vanish; altar ignores the godless; fountain runs dry', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $levelId = $s['level']['id'];
+    q('DELETE FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $p['x'], $p['y']]);
+    $put = function (string $field, int $stat1 = 0) use ($levelId, $p) {
+        $l = serverLevel($levelId);
+        $l->setTile($p['x'], $p['y'], $l->floorType, F($field), $stat1);
+        q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+    };
+    $fg = fn() => serverLevel($levelId)->getFg($p['x'], $p['y']);
+    $turn = fn() => q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+
+    $turn();
+    $put('NEXUS', 1);
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.mana", 0, "$.maxMana", 20, "$.dead", false, "$.life", 50, "$.maxLife", 99) WHERE token = ?', [$a['token']]);
+    GameService::activate($a['token']);
+    $c = me(st($a['token']))['character'];
+    ok($c['mana'] === 20, 'mana ' . $c['mana']);
+    ok($fg() === 0, 'nexus with its last charge should vanish');
+
+    $turn();
+    $put('SANKTUM', 3);
+    GameService::activate($a['token']);
+    $c = me(st($a['token']))['character'];
+    ok($c['life'] === $c['maxLife'], 'life ' . $c['life']);
+    ok($fg() === F('SANKTUM') && serverLevel($levelId)->getStat1($p['x'], $p['y']) === 2, 'two charges left');
+
+    $turn();
+    $put('ALTAR');
+    GameService::activate($a['token']);
+    ok($fg() === F('ALTAR'), 'altar used by a character without a god');
+
+    $turn();
+    $put('FOUNTAIN_BLUE', 80);
+    GameService::activate($a['token']);
+    ok($fg() === F('FOUNTAIN_EMPTY'), 'fountain did not run dry');
+    $turn();
+    $l = serverLevel($levelId);
+    $l->clearTile($p['x'], $p['y']);
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+});
+
 exit($fail ? 1 : 0);

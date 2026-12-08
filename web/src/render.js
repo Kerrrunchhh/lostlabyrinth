@@ -118,7 +118,7 @@ export class Renderer {
     game.hops = game.hops.filter((h) => now - h.start < HOP_MS);
 
     // monsters I can see, with a health bar once hurt and "z" while asleep
-    for (const m of game.monsters) {
+    for (const m of game.drawnMonsters(now)) {
       if (!game.isVisible(m.x, m.y)) continue;
       const info = MONSTERS[m.kind];
       const sprite = info && monsterSprite(info);
@@ -171,8 +171,14 @@ export class Renderer {
             ctx.drawImage(images.spells, icon.x, icon.y, TILE, TILE, sx, sy, TILE, TILE);
           }
       } else {
+        // a glow on the tile, the picture rising out of it (sternchen)
         const [sx, sy] = at(f.x, f.y);
-        ctx.drawImage(images.spells, icon.x, icon.y, TILE, TILE, sx, sy - Math.round(k * 10), TILE, TILE);
+        const glow = ctx.createRadialGradient(sx + 16, sy + 16, 2, sx + 16, sy + 16, 22);
+        glow.addColorStop(0, "rgba(255,255,220,0.9)");
+        glow.addColorStop(1, "rgba(255,255,220,0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(sx - 8, sy - 8, TILE + 16, TILE + 16);
+        ctx.drawImage(images.spells, icon.x, icon.y, TILE, TILE, sx, sy - Math.round(k * 16), TILE, TILE);
       }
       ctx.globalAlpha = 1;
     }

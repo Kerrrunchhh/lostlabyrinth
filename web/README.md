@@ -147,6 +147,11 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Kaufen/Verkaufen mit Originalpreisen (halber Wert beim Verkauf, Feilschen −25 %), Verlassen beendet den Zug.
    Noch nicht: Räume mit Riesenmonstern (Drache, Hydra, Großdämon), Stabteile, Lehrer, Spieler, Altäre,
    Amboss und andere Sonderfelder in Räumen, Wassermonster, Knochenlauerer, der wandernde Händler (Fertigkeit Händler)
+   Heilige Orte und Brunnen wie im Original (Leertaste): auf jeder Ebene ein Nexus (Pentagramm: Mana voll, beendet
+   eigene Zauber, 3 Ladungen) und ein Sanktum (Leben voll, Akolyth auch Mana und Gift weg, Göttinnen +2 einmal pro
+   Spieler, 3 Ladungen), ab Ebene 5 ein heiliger Altar (30 %, Segen des eigenen Gottes), ab Ebene 3 ein Brunnen
+   (40 %, Wirkung je nach Wurf und Glück); Kräuter, Crysolite und Schriftrollen liegen herum.
+   Noch nicht: Flüche (Brunnen, Sanktum), Wirkung der Altar-Segen außer Heilung und Gold
 8. ⏳ Magie wie im Original, Etappe 1: Zauberbuch (Taste Z bzw. Y), Zauber je nach Schule und Zirkel,
    Startchance 50 % (+5 % pro Zauber bis 100 %), Zauberei/Natürliche Magie/Rüstung wirken auf die Chance,
    Patzer (Schaden oder Chance −10 %) und besondere Erfolge (doppelte Wirkung), Manakosten (Alte Magie,

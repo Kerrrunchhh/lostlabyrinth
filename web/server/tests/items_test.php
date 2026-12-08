@@ -147,7 +147,7 @@ check('treasure tables give items of the right level', function () {
     }
 });
 
-check('labyrinth: chests hold items, mushrooms grow in dead ends', function () {
+check('labyrinth: chests hold items, mushrooms grow in dead ends, herbs and scrolls lie about', function () {
     $chests = $mushrooms = 0;
     for ($seed = 1; $seed <= 30; $seed++) {
         $level = generate_labyrinth(5, $seed);
@@ -159,8 +159,9 @@ check('labyrinth: chests hold items, mushrooms grow in dead ends', function () {
             if ($f === F('HIDDEN_TREASURE') && $level->stat1[$i] === F('CHEST')) ok($level->stat2[$i] > 0, 'hidden chest content');
         }
         foreach ($level->items as $it) {
-            ok(Items::get($it['item']['id'])['type'] === 'MUSHROOM', 'mushroom');
-            $mushrooms++;
+            $p = Items::get($it['item']['id']);
+            ok($p['type'] === 'MUSHROOM' || in_array($p['key'], ['KRAEUTER', 'CRYSOLIT', 'SCHRIFTROLLE'], true), 'floor item ' . $p['key']);
+            if ($p['type'] === 'MUSHROOM') $mushrooms++;
         }
     }
     ok($chests > 5 && $mushrooms > 5, "chests $chests mushrooms $mushrooms");

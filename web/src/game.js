@@ -21,7 +21,7 @@ export const COLOR = {
 export const HOP_MS = 260;
 /** Flight of a bolt spell; spell pictures stay a bit longer */
 export const BOLT_MS = 250;
-export const SPELL_FX_MS = 600;
+export const SPELL_FX_MS = 900;
 
 /** Direction a figure faces (face 0 up, 1 right, 2 down, 3 left) */
 const FACE_DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -50,6 +50,8 @@ export class Game {
     this.spellFx = [];       // spell pictures on the map: {kind: tile|bolt|area, x, y, fromX, fromY, icon, start}
     this.fxFree = 0;         // damage splashes wait until the bolt has arrived
     this.aim = null;         // aiming a spell (select_field): {spell, kind, x, y}
+    this.monstersShown = []; // monsters as drawn until a flying spell strikes (monstersUntil)
+    this.monstersUntil = 0;
     this.path = [];          // queued click-to-move steps
     this.busy = false;       // an action is on its way to the server
     this.listeners = [];
@@ -90,10 +92,16 @@ export class Game {
     this.me = s.players.find((p) => p.id === s.me);
 
     if (s.level) this.setLevel(s.level);
+    const monstersBefore = this.monsters;
     this.monsters = s.monsters ?? [];
     this.items = s.items ?? [];
     this.shop = s.shop ?? null;
     for (const e of s.events) this.addEvent(e);
+    // a spell is still flying: the monsters stay as they were (alive, unhurt) until it strikes
+    if (this.fxFree > performance.now() && s.level == null) {
+      this.monstersShown = monstersBefore;
+      this.monstersUntil = this.fxFree;
+    }
 
     this.updateVisibility();
     for (const fn of this.listeners) fn(before);
@@ -318,6 +326,11 @@ export class Game {
   skip() {
     this.path = [];
     return this.send("skip");
+  }
+
+  /** The monsters to draw right now: the old ones while a spell is on its way */
+  drawnMonsters(now) {
+    return now < this.monstersUntil ? this.monstersShown : this.monsters;
   }
 
   /** Monster on a tile that I can see, or undefined */
