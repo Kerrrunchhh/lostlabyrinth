@@ -557,4 +557,52 @@ check('merchant: wares on his tile, buy, sell, leaving ends the turn', function 
     ok(st($a['token'])['turnPlayer'] !== $s['me'], 'leaving the shop did not end the turn');
 });
 
+check('magic: spell book, arcane bolt kills a monster, moonlight, mana and turn', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $l = serverLevel($s['level']['id']);
+    ok(isset($p['spellbook']['MOONLIGHT']) && $p['spellbook']['MOONLIGHT']['cost'] === 1 && !isset($p['spellbook']['HEAL']), 'book: ' . json_encode(array_keys($p['spellbook'])));
+
+    // circle 5, all basic spells known for sure, plenty of mana
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.circle", 5, "$.mana", 50, "$.maxMana", 50,
+        "$.spellsKnown.ARCANE_BOLT", 100, "$.spellsKnown.MOONLIGHT", 100, "$.life", 99, "$.maxLife", 99, "$.dead", false) WHERE token = ?', [$a['token']]);
+    $dir = freeDir($s, $l);
+    ok($dir > 0, 'no free tile next to Alice');
+    $x = $p['x'] + NEIGHBOUR[$dir][0];
+    $y = $p['y'] + NEIGHBOUR[$dir][1];
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y]);
+    q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, skilldrop) VALUES (?, ?, ?, ?, ?, 1, 0, 0)',
+        [$gameId, $p['depth'], $x, $y, 'monsters/goblin/']);
+
+    $last = (int)(end($s['events'])['id'] ?? 0);
+    $killed = false;
+    for ($i = 0; $i < 20 && !$killed; $i++) {
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+        q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 99, "$.dead", false, "$.mana", 50) WHERE token = ?', [$a['token']]);
+        GameService::cast($a['token'], 'ARCANE_BOLT', $x, $y);
+        $killed = !q('SELECT 1 FROM monsters WHERE game_id = ? AND x = ? AND y = ? AND depth = ?', [$gameId, $x, $y, $p['depth']])->fetchColumn();
+    }
+    ok($killed, 'goblin survived 20 bolts');
+    $after = GameService::state($a['token'], 0, 0, -1, $last);
+    $msgs = array_column($after['events'], 'msg');
+    ok(in_array('monsters/goblin/+MESSAGE_0627', $msgs, true), 'no kill message: ' . implode(' | ', $msgs));
+    ok(me($after)['character']['mana'] < 50, 'no mana spent');
+    ok($after['turnPlayer'] !== $after['me'] || count($after['players']) === 1, 'casting did not end the turn');
+
+    // a target off the straight line: nothing happens, the turn stays
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    GameService::cast($a['token'], 'ARCANE_BOLT', $p['x'] + 1, $p['y'] + 1);
+    ok(st($a['token'])['turnPlayer'] === $s['me'], 'diagonal target ended the turn');
+    expectError(fn() => GameService::cast($a['token'], 'FIREBALL', null, null), 'beherrschst');
+
+    // moonlight: an enchantment that lights up and counts down
+    do {
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+        GameService::cast($a['token'], 'MOONLIGHT', null, null);
+        $c = me(st($a['token']))['character'];
+    } while (!$c['enchantments']);
+    ok($c['enchantments'][0]['spell'] === 'MOONLIGHT' && $c['light'] >= 9, 'light: ' . json_encode($c['enchantments']) . ' ' . $c['light']);
+});
+
 exit($fail ? 1 : 0);

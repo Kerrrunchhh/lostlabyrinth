@@ -6,7 +6,8 @@ import { MONSTERS } from "./data/monsters.js";
 import { FIELD, FIELDS } from "./data/fields.js";
 import { HALF, MATRIX_SIZE } from "./los.js";
 import { itemIcon, needs } from "./items.js";
-import { HOP_MS } from "./game.js";
+import { HOP_MS, BOLT_MS, SPELL_FX_MS } from "./game.js";
+import { spellIcon, SPELLS } from "./spells.js";
 
 export const WIDTH = 640;
 export const HEIGHT = 480;
@@ -149,6 +150,39 @@ export class Renderer {
     this.drawCharacter(player, VIEW.x + (HALF - 2) * TILE,
       VIEW.y + (HALF - 2) * TILE + (anim ? 0 : game.hopOffset(player.x, player.y, now)), anim && anim.t < 0.5 ? 1 : 0);
 
+    // spell pictures: on a tile, a bolt flying in a straight line, the whole area around the caster
+    game.spellFx = game.spellFx.filter((f) => now - f.start < SPELL_FX_MS);
+    const at = (x, y) => [VIEW.x + (x - player.x + HALF - 2) * TILE + offX, VIEW.y + (y - player.y + HALF - 2) * TILE + offY];
+    for (const f of game.spellFx) {
+      const icon = spellIcon(f.icon ?? 0);
+      const k = (now - f.start) / SPELL_FX_MS;
+      ctx.globalAlpha = Math.max(0, 1 - k * k);
+      if (f.kind === "bolt") {
+        const b = Math.min(1, (now - f.start) / BOLT_MS);
+        const [ax, ay] = at(f.fromX, f.fromY);
+        const [bx, by] = at(f.x, f.y);
+        ctx.drawImage(images.spells, icon.x, icon.y, TILE, TILE, ax + (bx - ax) * b, ay + (by - ay) * b, TILE, TILE);
+      } else if (f.kind === "area") {
+        ctx.globalAlpha *= 0.6;
+        for (let dx = -5; dx <= 5; dx++)
+          for (let dy = -5; dy <= 5; dy++) {
+            if (!game.isVisible(f.x + dx, f.y + dy)) continue;
+            const [sx, sy] = at(f.x + dx, f.y + dy);
+            ctx.drawImage(images.spells, icon.x, icon.y, TILE, TILE, sx, sy, TILE, TILE);
+          }
+      } else {
+        const [sx, sy] = at(f.x, f.y);
+        ctx.drawImage(images.spells, icon.x, icon.y, TILE, TILE, sx, sy - Math.round(k * 10), TILE, TILE);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // aiming a spell: flashing cursor, red cross if the tile is not in a straight line (select_field)
+    if (game.aim) {
+      const [sx, sy] = at(game.aim.x, game.aim.y);
+      this.drawTile(game.aimStraight() ? FIELD.CURSOR1 + (Math.floor(now / 100) % 5) : FIELD.RED_X, sx, sy);
+    }
+
     // damage splashes (DisplayDamage): grey blot with the amount, skull for a critical hit;
     // a splash may wait for the hop of its attacker
     game.splashes = game.splashes.filter((s) => now - s.start < SPLASH_MS);
@@ -181,6 +215,26 @@ export class Renderer {
       }
     }
     ctx.restore();
+
+    // active enchantments: small pictures with the turns left, top left on the map
+    const ench = player.character?.enchantments ?? [];
+    ctx.font = "bold 10px sans-serif";
+    ench.forEach((e, n) => {
+      const icon = spellIcon(SPELLS[e.spell]?.icon ?? 0);
+      const x = VIEW.x + 2 + n * 20, y = VIEW.y + 2;
+      ctx.fillStyle = "rgba(0,0,0,0.6)";
+      ctx.fillRect(x, y, 18, 18);
+      ctx.drawImage(images.spells, icon.x, icon.y, TILE, TILE, x + 1, y + 1, 16, 16);
+      if (e.duration >= 0) {
+        ctx.fillStyle = "#fff";
+        ctx.strokeStyle = "#000";
+        ctx.lineWidth = 2;
+        ctx.textAlign = "right";
+        ctx.strokeText(String(e.duration), x + 18, y + 17);
+        ctx.fillText(String(e.duration), x + 18, y + 17);
+        ctx.textAlign = "left";
+      }
+    });
 
     ctx.strokeStyle = "#6b5a3a";
     ctx.lineWidth = 2;

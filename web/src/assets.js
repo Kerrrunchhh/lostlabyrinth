@@ -31,6 +31,7 @@ export async function loadAssets() {
     characters: "../pb/tiles/characters.png",
     projectiles: "../pb/tiles/projektile.png",
     items: "../pb/tiles/items.png",
+    spells: "../pb/tiles/spells.png",
   };
   await Promise.all(
     Object.entries(list).map(async ([name, src]) => (images[name] = await loadImage(src)))
@@ -38,6 +39,7 @@ export async function loadAssets() {
   images.tiles = keyBlack(images.tiles);   // DrawTile: DisplayTransparentSprite, e.g. gold lies on the floor
   images.projectiles = keyBlack(images.projectiles);
   images.items = keyBlack(images.items);
+  images.spells = keyBlack(images.spells);
 }
 
 // Monster sprites: loaded on first use from pb/monsters*/<name>/<image>, scaled to 32x32 per tile

@@ -4,6 +4,7 @@
 // inventory.pbi (objekt, DropItem) and itemtest.pbi (keys).
 
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/errors.php';
 require_once __DIR__ . '/labyrinth.php';
 require_once __DIR__ . '/character.php';
 require_once __DIR__ . '/combat.php';
@@ -11,8 +12,7 @@ require_once __DIR__ . '/inventory.php';
 require_once __DIR__ . '/traps.php';
 require_once __DIR__ . '/rooms.php';
 require_once __DIR__ . '/merchants.php';
-
-final class GameError extends RuntimeException {}
+require_once __DIR__ . '/magic.php';
 
 final class GameService
 {
@@ -110,8 +110,9 @@ final class GameService
                 $p['maxLife'] = $c['maxLife'];
                 $p['dead'] = !empty($c['dead']);
                 if ($p['id'] === $me['id']) {
-                    $c['light'] = Inventory::light($c);
+                    $c['light'] = Inventory::light($c) + Magic::light($c) ** 2;
                     $p['character'] = $c;
+                    $p['spellbook'] = self::spellbook($c, (int)$me['depth']);
                     $p['combat'] = [
                         'attack' => Combat::meleeAttack($c), 'damage' => Combat::damageRange($c),
                         'crit' => Combat::criticalChance($c), 'dodge' => Combat::dodge($c, true),
@@ -226,6 +227,7 @@ final class GameService
             $spot = self::freeSpot($level, (int)$game['id'], $me['id'], $level->entrance['x'], $level->entrance['y'], 1);
             $character = Character::build($skills, Items::effects(self::seed((int)$game['id'])));
             $character['explored'] = [(int)$me['depth']];
+            $character['spellsKnown'] = Magic::initialKnown($character);
             q('UPDATE players SET appearance = ?, character_data = ?, x = ?, y = ? WHERE id = ?',
                 [$appearance, json_encode($character), $spot['x'], $spot['y'], $me['id']]);
             if (Inventory::light($character) === 0) self::event((int)$game['id'], $me['id'], 'Tipp: Taste I öffnet den Rucksack. Zünde eine Fackel an!', null, 'YELLOW');
@@ -795,31 +797,76 @@ final class GameService
         $r = Combat::playerAttack($me['character'], $me['name'], $mon, (int)$me['depth'], [$me['x'], $me['y']]);
         foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
 
-        if ($r['killed']) {
-            q('DELETE FROM monsters WHERE id = ?', [$mon['id']]);
-            if (Rooms::resolve($level, Rooms::SIGNAL_MONSTER_DIES, $mon['x'], $mon['y'])) {
-                self::event($gameId, $me['id'], 'Ein Ausgang öffnet sich!', null, 'YELLOW');
-            }
-            // MonsterDropTreasure: the loot decided when it was spawned
-            $item = (int)($mon['item'] ?? 0);
-            $container = (int)($mon['container'] ?? 0);
-            if ($item) {
-                if (!$container && $item > 0) {
-                    if (!self::floorItem($gameId, $me['depth'], $mon['x'], $mon['y']) && self::itemFits($level, $mon['x'], $mon['y'])) {
-                        self::putItem($gameId, $me['depth'], $mon['x'], $mon['y'], Items::spawn($item));
-                    }
-                } elseif ($container && $level->isEmpty($mon['x'], $mon['y'])) {
-                    $level->setTile($mon['x'], $mon['y'], $level->bg[$level->idx($mon['x'], $mon['y'])], $container, $item);
-                }
-            }
-            if ($r['dropGold'] && $level->isEmpty($mon['x'], $mon['y'])) {
-                $level->setTile($mon['x'], $mon['y'], $level->bg[$level->idx($mon['x'], $mon['y'])], F('GOLD'));
-            }
-            $me['gold'] += $r['gold'];
-        } else {
-            q('UPDATE monsters SET hp = ?, status = ? WHERE id = ?', [$mon['hp'], $mon['status'], $mon['id']]);
-        }
+        self::monsterHit($me, $level, $gameId, $mon, $r);
         return true;
+    }
+
+    // ---- magic --------------------------------------------------------------------------------
+
+    /**
+     * Cast a spell (PlayerCastSpell); spells with a target need the tile (x, y).
+     * Without enough mana, over the limit or without a target nothing happens and the turn goes on.
+     */
+    public static function cast(string $token, string $spell, ?int $x, ?int $y): void
+    {
+        self::action($token, function (array &$me, Level $level, int $gameId) use ($spell, $x, $y): bool {
+            $monsters = [];
+            foreach (q('SELECT * FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $me['depth']])->fetchAll() as $m) {
+                foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop'] as $k) $m[$k] = (int)$m[$k];
+                $monsters["{$m['x']},{$m['y']}"] = $m;
+            }
+            $r = Magic::cast($me, $spell, $x === null ? null : [$x, $y], $level, $monsters, Items::effects(self::seed($gameId)));
+            foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
+            foreach ($r['hits'] as [$k, $hit]) {
+                if ($hit['hit']) self::monsterHit($me, $level, $gameId, $monsters[$k], $hit);
+            }
+            self::checkDeath($me, $gameId);
+            return $r['endsTurn'];
+        });
+    }
+
+    /** The spells this character can cast, for the spell book: key => [chance, cost] */
+    private static function spellbook(array $c, int $depth): array
+    {
+        $book = [];
+        foreach (Magic::all() as $key => $s) {
+            if (!Magic::canCast($c, $key)) continue;
+            $book[$key] = [
+                'chance' => Magic::castChance($c, $key), 'cost' => Magic::cost($c, $key),
+                'ready' => Magic::implemented($key), 'target' => Magic::targetKind($key),
+                'limit' => Magic::castLimitReached($c, $key, $depth),
+            ];
+        }
+        return $book;
+    }
+
+    /** Store a monster after a hit; a dead one is removed, drops its loot and may open a room's exit. */
+    private static function monsterHit(array &$me, Level $level, int $gameId, array $mon, array $r): void
+    {
+        if (!$r['killed']) {
+            q('UPDATE monsters SET hp = ?, status = ? WHERE id = ?', [$mon['hp'], $mon['status'], $mon['id']]);
+            return;
+        }
+        q('DELETE FROM monsters WHERE id = ?', [$mon['id']]);
+        if (Rooms::resolve($level, Rooms::SIGNAL_MONSTER_DIES, $mon['x'], $mon['y'])) {
+            self::event($gameId, $me['id'], 'Ein Ausgang öffnet sich!', null, 'YELLOW');
+        }
+        // MonsterDropTreasure: the loot decided when it was spawned
+        $item = (int)($mon['item'] ?? 0);
+        $container = (int)($mon['container'] ?? 0);
+        if ($item) {
+            if (!$container && $item > 0) {
+                if (!self::floorItem($gameId, $me['depth'], $mon['x'], $mon['y']) && self::itemFits($level, $mon['x'], $mon['y'])) {
+                    self::putItem($gameId, $me['depth'], $mon['x'], $mon['y'], Items::spawn($item));
+                }
+            } elseif ($container && $level->isEmpty($mon['x'], $mon['y'])) {
+                $level->setTile($mon['x'], $mon['y'], $level->bg[$level->idx($mon['x'], $mon['y'])], $container, $item);
+            }
+        }
+        if ($r['dropGold'] && $level->isEmpty($mon['x'], $mon['y'])) {
+            $level->setTile($mon['x'], $mon['y'], $level->bg[$level->idx($mon['x'], $mon['y'])], F('GOLD'));
+        }
+        $me['gold'] += $r['gold'];
     }
 
     /** PlayerEndTurn: monsters, then hunger, thirst, poison and light */
@@ -831,6 +878,7 @@ final class GameService
         self::harmfulTile($me, self::loadLevel($gameId, (int)$me['depth']), $gameId);
         if (self::checkDeath($me, $gameId)) return;
         foreach (Inventory::endTurn($me['character'], $me['name']) as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
+        Magic::tick($me['character']);
         if ($me['character']['life'] < 1) {
             $me['character']['life'] = 0;
             $me['character']['dead'] = true;
@@ -1338,6 +1386,10 @@ final class GameService
         // created before level ups: every level down to the current one counts as visited
         if ($row['character'] !== null && !isset($row['character']['explored'])) {
             $row['character']['explored'] = range(1, max(1, $row['depth']));
+        }
+        // created before magic: the starting cast chances
+        if ($row['character'] !== null && !isset($row['character']['spellsKnown'])) {
+            $row['character']['spellsKnown'] = Magic::initialKnown($row['character']);
         }
         return $row;
     }

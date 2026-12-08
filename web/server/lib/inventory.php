@@ -421,8 +421,12 @@ final class Inventory
                 $say('MESSAGE_1077+1% +MESSAGE_0787', null, 'RED');
                 return;
         }
-        // enchantments (shield, haste, shapes, ...) come with the magic system
         $name = Items::spellName($spell);
+        if (Magic::itemSpell($c, $spell, $power)) {
+            $say($name ?? 'MESSAGE_0553', null, 'CYAN');
+            return;
+        }
+        // the other enchantments (haste, shapes, ...) come with the next schools
         $say(($name ?? 'MESSAGE_0553') . '+ (noch ohne Wirkung)', null, 'GREY');
     }
 

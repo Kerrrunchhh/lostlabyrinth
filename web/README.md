@@ -63,6 +63,7 @@ php web/server/tests/combat_test.php                                     # Monst
 php web/server/tests/traps_test.php                                      # Fallen: Verteilung, Entdecken, Ausweichen, Schaden, ohne Datenbank
 php web/server/tests/items_test.php                                      # Gegenstände, Ausrüstung, Hunger/Durst/Gift, Schätze, ohne Datenbank
 php web/server/tests/rooms_test.php                                      # Räume, Händler, Preise, ohne Datenbank
+php web/server/tests/magic_test.php                                      # Zauber: Chance, Kosten, Licht, Schild, Heilung, Blitze, Flächen, ohne Datenbank
 LOSTLABY_CONFIG=/pfad/test-config.php php web/server/tests/game_test.php # Spielablauf, braucht eine TEST-Datenbank
 ```
 Browser: <http://127.0.0.1:8765/web/tests/test.html> (Sichtlinie, Sprachdateien, Fertigkeiten-Regeln).
@@ -81,10 +82,12 @@ Browser: <http://127.0.0.1:8765/web/tests/test.html> (Sichtlinie, Sprachdateien,
 | `server/lib/traps.php` | `traps.pbi`, `init_fields.pbi`, `attributes.pbi` | Fallen verteilen, entdecken, ausweichen, Fallenlehre (Wirkungen in `game.php`) |
 | `server/lib/inventory.php` | `inventory.pbi`, `itemtest.pbi`, `check_spells.pbi`, `after_turn.pbi` | Rucksack, Anlegen, Benutzen, Rüstung/Gewicht, Hunger, Durst, Gift, Licht |
 | `server/lib/monsters.php` | `load_monsters.pbi`, `monster_random.pbi`, `levels.pbi` | Monsterprofile, Zufallsmonster nach Ebene, Spawnen |
-| `server/lib/combat.php` | `combat.pbi`, `attributes.pbi` | Nahkampf in beide Richtungen mit Waffen und Rüstung, Tod, Monsterkunde, Gold-Beute |
+| `server/lib/combat.php` | `combat.pbi`, `attributes.pbi` | Nahkampf in beide Richtungen mit Waffen und Rüstung, Tod, Monsterkunde, Gold-Beute, Zauberschaden an Monstern (Resistenzen) |
+| `server/lib/magic.php` | `magic.pbi`, `check_spells.pbi`, `attributes.pbi`, `after_turn.pbi` | Zaubern: Schulen, Zirkel, Erfolgschance mit Training, Patzer, Kosten, Zauberkraft, Grenzen pro Ebene, Dauer-Zauber, Zielen in gerader Linie |
 | `server/schema.sql` | – | Tabellen `games`, `players`, `levels`, `events`, `monsters`, `floor_items` |
 | `src/charcreate.js`, `src/skills.js` | `skills.pbi`, `playing_piece.pbi` | Charaktererstellung: Spielfigur, Vorlagen, Fertigkeiten |
 | `src/sheet.js` | – | Charakterbogen (Taste C) |
+| `src/spells.js` | `magic.pbi` (CastSpell), `other_procs.pbi` (select_field) | Zauberbuch (Taste Z/Y), Zielen auf der Karte |
 | `src/inventory.js`, `src/items.js` | `inventory.pbi`, `attributes.pbi` | Rucksack (Taste I), Gegenstandsnamen und -bilder, Hunger/Durst-Anzeige |
 | `src/game.js` | – | Spielzustand im Browser, Abfrage, Aktionen |
 | `src/los.js` | `los.pbi`, `procs_graphics.pbi` | Sichtlinien-Tabelle, Lichtradius |
@@ -93,7 +96,7 @@ Browser: <http://127.0.0.1:8765/web/tests/test.html> (Sichtlinie, Sprachdateien,
 | `src/data/fields.js`, `server/data/fields.json` | `constants.pbi`, `init_fields.pbi` | **generiert**: Tile-IDs und -Eigenschaften |
 | `src/data/skills.js`, `server/data/skills.json` | `constants.pbi`, `init_skills.pbi`, `skills.pbi` | **generiert**: 171 Fertigkeiten, Ausschlüsse, 9 Klassenvorlagen |
 | `src/data/monsters.js`, `server/data/monsters.json` | `monsters*/*/monsterdata.txt` | **generiert**: 275 Monster (Bilder werden direkt aus `pb/` geladen) |
-| `src/data/items.js`, `server/data/items.json` | `constants.pbi`, `init_items.pbi`, `init_spells.pbi` | **generiert**: 349 Gegenstände, Trank-/Pilzwirkungen, Hunger-/Durststufen |
+| `src/data/items.js`, `server/data/items.json` | `constants.pbi`, `init_items.pbi`, `init_spells.pbi` | **generiert**: 349 Gegenstände, 247 Zauber, Trank-/Pilzwirkungen, Hunger-/Durststufen |
 
 Daten neu erzeugen, wenn sich die PureBasic-Quellen ändern:
 
@@ -130,7 +133,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    brennen ab (Start im Dunkeln wie im Original), Essen, Trinken, Kräuter, Horn, Schlüssel; Tränke und Pilze
    wirken pro Spiel zufällig und sind erst nach dem Probieren bekannt; Hunger, Durst und Gift pro Zug;
    Truhen- und Schatzinhalte aus den Original-Schatztabellen, Pilze in Sackgassen, Monster-Beute (Gold, Truhen, Gegenstände).
-   Noch nicht: Zauber-Wirkungen von Tränken/Pilzen (Schild, Eile, Verwandlungen, ...), Schriftrollen, Bücher,
+   Noch nicht: die meisten Zauber-Wirkungen von Tränken/Pilzen (Eile, Verwandlungen, ...), Schriftrollen, Bücher,
    Werkzeuge (Schaufel, Spitzhacke, Seil), Zauberstäbe, Sonderboni magischer Gegenstände, Abnutzung
 
 6. ✅ Fallen wie im Original: ab Ebene 3 eine pro 30 freie Felder, unsichtbar bis entdeckt (Wahrnehmung, Fallenlehre,
@@ -144,6 +147,18 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Kaufen/Verkaufen mit Originalpreisen (halber Wert beim Verkauf, Feilschen −25 %), Verlassen beendet den Zug.
    Noch nicht: Räume mit Riesenmonstern (Drache, Hydra, Großdämon), Stabteile, Lehrer, Spieler, Altäre,
    Amboss und andere Sonderfelder in Räumen, Wassermonster, Knochenlauerer, der wandernde Händler (Fertigkeit Händler)
-8. Magie, Fernkampf, Flüsse
-9. Weitere Biome, Weltkarte, Städte, Extended-Inhalte
-10. Konten/Highscores, Sound & Musik
+8. ⏳ Magie wie im Original, Etappe 1: Zauberbuch (Taste Z bzw. Y), Zauber je nach Schule und Zirkel,
+   Startchance 50 % (+5 % pro Zauber bis 100 %), Zauberei/Natürliche Magie/Rüstung wirken auf die Chance,
+   Patzer (Schaden oder Chance −10 %) und besondere Erfolge (doppelte Wirkung), Manakosten (Alte Magie,
+   Feuermagie gibt Mana zurück), Zauberkraft mit weicher Grenze (Blutmagie, Arkane Gabe), Grenzen pro Ebene,
+   Dauer-Zauber mit Restdauer, Zielen in gerader Linie (Pfeiltasten oder Klick, Wände blockieren).
+   Zauber bisher: Grundmagie (Mondlicht, Unsichtbares sehen, Heilung, Schutzschild, Arkaner Schlag, Fallen zeigen,
+   Falle zerstören, Identifizieren, Vortex, Rune zerstören), Schadenszauber der Schulen (Funke, Feuerschlag,
+   Drachenfeuer, Frostschlag, Blitzschlag, Wirbelwind) und Flächenzauber (Erdbeben, Flammenmeer, Sternenfeuer,
+   Flutwelle, Prismatischer Strahl, Winde rufen), Lichtzauber (Magische Flamme, Sternenlicht, Polarlicht, Sonnenlicht),
+   Linderung; Tränke mit Schild-, Licht- und Unsichtbares-sehen-Wirkung.
+   Noch nicht: die übrigen Zauber der Schulen, Zauberweben, Schriftrollen/Freie Magie, Reagenzien, Meta-Magie,
+   Beschwörungen, Verwandlungen, Zauber auf andere Spieler
+9. Fernkampf, Flüsse
+10. Weitere Biome, Weltkarte, Städte, Extended-Inhalte
+11. Konten/Highscores, Sound & Musik

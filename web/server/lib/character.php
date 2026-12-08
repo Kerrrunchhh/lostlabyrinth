@@ -72,7 +72,9 @@ final class Character
      */
     public static function vision(array $c): int
     {
-        $sight = (int)floor((sqrt(Inventory::light($c)) + 0.8) * 24 + $c['perception'] * 4);
+        // light spells add the square of their light (PlayerGetVision)
+        $light = Inventory::light($c) + (class_exists('Magic') ? Magic::light($c) ** 2 : 0);
+        $sight = (int)floor((sqrt($light) + 0.8) * 24 + $c['perception'] * 4);
         if (in_array(Skills::id('NACHTSICHT'), $c['skills'], true)) $sight = (int)floor(32 * sqrt(2 * 5.5 ** 2)) + 1;
         if (in_array(Skills::id('KURZSICHTIG'), $c['skills'], true)) $sight = intdiv($sight, 2);
         return max(20, $sight);

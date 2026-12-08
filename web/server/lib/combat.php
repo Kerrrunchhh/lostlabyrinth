@@ -6,13 +6,14 @@
 // Ported from combat.pbi (PlayerDoMeleeAttack, DamageMonster, KillMonster, GivePlayerCombatExperience,
 // MonsterDropTreasure, MonsterDoAttack, DamagePlayer) and attributes.pbi (PlayerGetMeleeAttack,
 // PlayerGetMinDamage, PlayerGetMaxDamage, PlayerGetCriticalChance, PlayerGetDodge).
-// Not yet ported: special item bonuses, durability loss, spells and enchantments, fight styles,
+// Not yet ported: special item bonuses, durability loss, most enchantments, fight styles,
 // poison/disease/paralysis, stealing, big monsters, ranged attacks.
 
 require_once __DIR__ . '/rng.php';
 require_once __DIR__ . '/character.php';
 require_once __DIR__ . '/monsters.php';
 require_once __DIR__ . '/inventory.php';
+require_once __DIR__ . '/magic.php';
 
 final class Combat
 {
@@ -200,6 +201,83 @@ final class Combat
         return $out;
     }
 
+    /**
+     * DamageMonster for spells (and later other non-melee damage): flying and wind-proof monsters,
+     * invulnerability, resistance by damage type (rounded), armour only against physical damage.
+     * @param string $type NORMAL, FIRE, ICE, LIGHTNING, POISON, MAGIC, BANISH, TRUE, AIR, FLY, GROUND, WATER
+     * @param bool $magic  the damage is magical (ENCHANT_MAGIC): hurts invulnerable monsters
+     * @return array same as playerAttack; 'hit' = the monster was damaged at all
+     */
+    public static function damageMonster(array &$c, string $name, array &$mon, int $amount, string $type, int $depth, bool $magic = true): array
+    {
+        $def = Monsters::get($mon['kind']);
+        $out = ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false, 'hit' => false];
+        $flies = Monsters::hasTrait($def, 'FLYING');
+
+        if ($type === 'GROUND' || $type === 'WATER') {
+            if ($flies) return $out;
+            $type = 'NORMAL';
+        }
+        if ($type === 'FLY') {
+            if (!$flies) return $out;
+            $type = 'AIR';
+        }
+        if ($type === 'AIR') {
+            if (Monsters::hasTrait($def, 'AIRRESIST')) {
+                $out['events'][] = ['MESSAGE_0834', null, 'BLUE'];
+                return $out;
+            }
+            $type = 'NORMAL';
+        }
+        if ($type !== 'TRUE' && !$magic && Monsters::hasTrait($def, 'INVULNERABLE') && !self::has($c, 'GEISTERJAEGER')) {
+            $out['events'][] = ['MESSAGE_0736', null, 'RED'];
+            return $out;
+        }
+
+        $typeKey = 'MESSAGE_DAMAGE_TYPE_PHYSICAL';
+        if ($type !== 'TRUE') {
+            [$resist, $immune, $color, $typeKey] = match ($type) {
+                'LIGHTNING' => [$def['resist']['lightning'], 'MESSAGE_0329', 'BLUE', 'MESSAGE_DAMAGE_TYPE_LIGHTNING'],
+                'FIRE' => [$def['resist']['fire'], 'MESSAGE_0265', 'RED', 'MESSAGE_DAMAGE_TYPE_FIRE'],
+                'ICE' => [$def['resist']['cold'], 'MESSAGE_0267', 'WHITE', 'MESSAGE_DAMAGE_TYPE_COLD'],
+                'POISON' => [$def['resist']['poison'], 'MESSAGE_0456', 'GREEN', 'MESSAGE_DAMAGE_TYPE_POISON'],
+                'MAGIC' => [$def['resist']['magic'], 'MESSAGE_0312', 'PURPLE', 'MESSAGE_DAMAGE_TYPE_ARCANE'],
+                'BANISH' => [$def['resist']['banish'], null, 'RED', 'MESSAGE_DAMAGE_TYPE_ARCANE'],
+                default => [0, null, 'WHITE', 'MESSAGE_DAMAGE_TYPE_PHYSICAL'],
+            };
+            if ($resist >= 100) {
+                if ($immune) $out['events'][] = [$immune, null, $color];
+                elseif ($type === 'BANISH') $out['events'][] = ['MESSAGE_banish_resisted', self::args(['m' => '@' . $def['hash']]), 'RED'];
+            }
+            $amount = intdiv($amount * (100 - $resist) + 50, 100);
+            if ($type === 'NORMAL') $amount = max(0, $amount - rnd($def['armor']));
+        } else {
+            $typeKey = 'MESSAGE_DAMAGE_TYPE_TRUE';
+        }
+
+        $out['hit'] = true;
+        $mon['hp'] -= $amount;
+        $out['events'][] = ['MESSAGE_hit', self::args([
+            'a' => $name, 'b' => '@' . $def['hash'], 'd' => '@MESSAGE_damage_type', 'x' => (string)$amount, 't' => '@' . $typeKey,
+            'at' => [$mon['x'], $mon['y'], $depth, $amount],
+        ]), 'WHITE'];
+
+        if ($mon['hp'] < 1) {
+            if (self::has($c, 'PALADIN') && Monsters::hasType($def, 'UNDEAD')) self::heal($c, 1, 1);
+            self::kill($c, $mon, $def, $depth, $out);
+            return $out;
+        }
+        if ($mon['status'] === Monsters::STATUS_NORMAL) $mon['status'] = Monsters::STATUS_ALERT;
+        elseif ($mon['status'] === Monsters::STATUS_ASLEEP) $mon['status'] = Monsters::STATUS_NORMAL;
+        return $out;
+    }
+
+    /** CheckMonsterMagicResist: the monster shrugs the spell off (chance = its magic resistance) */
+    public static function resistsMagic(array $mon): bool
+    {
+        return 100 - self::chance() < Monsters::get($mon['kind'])['resist']['magic'];
+    }
+
     /** KillMonster (+ GivePlayerCombatExperience, gold part of MonsterDropTreasure) */
     private static function kill(array &$c, array $mon, array $def, int $depth, array &$out): void
     {
@@ -272,6 +350,7 @@ final class Combat
         }
 
         $amount = rnd($def['damage']) + 1;
+        $amount = Magic::shieldAbsorb($c, $amount);              // DamagePlayer: the shield spell first
         // DamagePlayer, physical: armour soaks min..max, toughness, at least 1 half of the time
         [$amin, $amax] = Inventory::armour($c);
         $amount = max(0, $amount - rnd(max(0, $amax - $amin)) - $amin);
@@ -299,6 +378,7 @@ final class Combat
     public static function damagePlayer(array &$c, int $amount, string $type, bool $piercing = false): int
     {
         if ($type === 'NORMAL' && !$piercing) {
+            $amount = Magic::shieldAbsorb($c, $amount);
             [$amin, $amax] = Inventory::armour($c);
             $amount = max(0, $amount - rnd(max(0, $amax - $amin)) - $amin);
         }

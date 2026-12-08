@@ -19,6 +19,12 @@ export const COLOR = {
 
 /** Duration of one hop on the map */
 export const HOP_MS = 260;
+/** Flight of a bolt spell; spell pictures stay a bit longer */
+export const BOLT_MS = 250;
+export const SPELL_FX_MS = 600;
+
+/** Direction a figure faces (face 0 up, 1 right, 2 down, 3 left) */
+const FACE_DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
 const b64ToBytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
@@ -41,6 +47,9 @@ export class Game {
     this.splashes = [];      // damage shown on the map: {x, y, amount, start}
     this.hops = [];          // figures hopping on the map (missed attack, monster attacking): {x, y, start}
     this.hopFree = 0;        // hops play one after another: time the last queued one ends
+    this.spellFx = [];       // spell pictures on the map: {kind: tile|bolt|area, x, y, fromX, fromY, icon, start}
+    this.fxFree = 0;         // damage splashes wait until the bolt has arrived
+    this.aim = null;         // aiming a spell (select_field): {spell, kind, x, y}
     this.path = [];          // queued click-to-move steps
     this.busy = false;       // an action is on its way to the server
     this.listeners = [];
@@ -136,10 +145,24 @@ export class Game {
       if (named.text?.startsWith("@") && fresh && e.player === this.me?.id) {
         this.roomScreens.push({ title: text, text: t(named.text.slice(1)), pic: named.pic || "" });
       }
+      // spell pictures: on a tile (sternchen), flying from the caster (animate_projectile), all around (attack_area)
+      const now = performance.now();
+      if (named.fx && fresh && named.fx[2] === this.me?.depth) {
+        this.spellFx.push({ kind: "tile", x: named.fx[0], y: named.fx[1], icon: named.fx[3], start: now });
+      }
+      if (named.bolt && fresh && named.bolt[4] === this.me?.depth) {
+        const [fromX, fromY, x, y, , icon] = named.bolt;
+        this.spellFx.push({ kind: "bolt", fromX, fromY, x, y, icon, start: now });
+        this.fxFree = now + BOLT_MS;
+      }
+      if (named.area && fresh && named.area[2] === this.me?.depth) {
+        this.spellFx.push({ kind: "area", x: named.area[0], y: named.area[1], icon: named.area[3], start: now });
+        this.fxFree = now + BOLT_MS;
+      }
       // damage splash on the map (DisplayDamage), together with the hop of the attacker
       const at = named.at;
       if (at && fresh && at[2] === this.me?.depth) {
-        this.splashes.push({ x: at[0], y: at[1], amount: at[3], start: hop ? start + HOP_MS / 2 : start });
+        this.splashes.push({ x: at[0], y: at[1], amount: at[3], start: Math.max(hop ? start + HOP_MS / 2 : start, this.fxFree) });
       }
     }
     const who = e.player && e.player !== this.me?.id ? `${this.playerName(e.player)}: ` : "";
@@ -247,6 +270,48 @@ export class Game {
 
   activate() {
     return this.send("activate");
+  }
+
+  /** Cast a spell; x, y: its target */
+  cast(spell, x, y) {
+    this.path = [];
+    return this.send("cast", x == null ? { spell } : { spell, x, y });
+  }
+
+  /**
+   * Aim a spell (select_field): the cursor starts on the nearest monster I can see in a straight
+   * line, up to 5 tiles away (or next to me).
+   */
+  startAiming(spell, kind) {
+    const { me, level } = this;
+    let best = null;
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+      for (let i = 1; i <= 5; i++) {
+        const x = me.x + dx * i, y = me.y + dy * i;
+        if (this.visibleMonsterAt(x, y)) { if (!best || i < best.i) best = { x, y, i }; break; }
+        if (level.blocksSight(x, y)) break;
+      }
+    }
+    this.aim = { spell, kind, x: best ? best.x : me.x + (FACE_DIR[me.face]?.[0] ?? 0), y: best ? best.y : me.y + (FACE_DIR[me.face]?.[1] ?? 1) };
+  }
+
+  /** Move the aiming cursor, at most 5 tiles from me */
+  moveAim(dx, dy) {
+    const a = this.aim;
+    a.x = Math.max(this.me.x - 5, Math.min(this.me.x + 5, a.x + dx));
+    a.y = Math.max(this.me.y - 5, Math.min(this.me.y + 5, a.y + dy));
+  }
+
+  /** Is the aimed tile in a straight line from me? (the original shows a red cross otherwise) */
+  aimStraight() {
+    const a = this.aim;
+    return a && (a.x === this.me.x) !== (a.y === this.me.y);
+  }
+
+  fireAim() {
+    const a = this.aim;
+    this.aim = null;
+    if (a) this.cast(a.spell, a.x, a.y);
   }
 
   /** End the turn, the remaining steps are lost (key X) */

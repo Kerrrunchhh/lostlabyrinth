@@ -12,6 +12,7 @@ import { showInventory, inventoryOpen } from "./inventory.js";
 import { openShop, closeShop, showShop, shopOpen } from "./shop.js";
 import { SKILL_ID } from "./skills.js";
 import { showLevelUp, levelUpOpen, levelUpKey } from "./levelup.js";
+import { showSpells, spellsOpen, spellsKey } from "./spells.js";
 
 const STEP_MS = 110;     // duration of one step animation
 const POLL_MS = 1000;    // how often to ask the server for changes
@@ -103,6 +104,7 @@ function run(game) {
   showDeath();
   game.onChange(() => { if (inventoryOpen()) showInventory(game); });
   game.onChange(() => { if (shopOpen()) showShop(game); });
+  game.onChange(() => { if (spellsOpen()) showSpells(game); });
   game.onChange(() => showLevelUp(game));
   showLevelUp(game);
 
@@ -155,6 +157,20 @@ function run(game) {
       if (KEYS[e.code] || ACTIVATE_KEYS.has(e.code)) e.preventDefault();
       return;
     }
+    if (spellsOpen()) {
+      spellsKey(game, e.code);
+      e.preventDefault();
+      return;
+    }
+    // aiming a spell: arrows move the cursor, Enter/Space casts, Esc aborts
+    if (game.aim) {
+      const d = KEYS[e.code];
+      if (d) game.moveAim(...[[0, -1], [1, 0], [0, 1], [-1, 0]][d - 1]);
+      else if (ACTIVATE_KEYS.has(e.code)) game.fireAim();
+      else if (e.code === "Escape") game.aim = null;
+      e.preventDefault();
+      return;
+    }
     if (KEYS[e.code]) {
       e.preventDefault(); // no page scrolling; the step happens on keyup
     } else if (ACTIVATE_KEYS.has(e.code)) {
@@ -162,6 +178,10 @@ function run(game) {
       e.preventDefault();
     } else if (e.code === "KeyX") {
       game.skip();
+    } else if (e.code === "KeyZ" || e.code === "KeyY") {
+      showInventory(game, false);
+      showSheet(game, false);
+      showSpells(game, true);
     } else if (e.code === "KeyC" || (e.code === "Escape" && !$("sheet").hidden)) {
       showInventory(game, false);
       showSheet(game, $("sheet").hidden);
@@ -172,7 +192,7 @@ function run(game) {
   });
   // one step per key press, on release: no double steps from key repeat
   window.addEventListener("keyup", (e) => {
-    if (!$("create").hidden || !KEYS[e.code] || shopOpen() || !room.hidden || levelUpOpen()) return;
+    if (!$("create").hidden || !KEYS[e.code] || shopOpen() || !room.hidden || levelUpOpen() || spellsOpen() || game.aim) return;
     e.preventDefault();
     game.path = [];
     if (!game.busy) game.move(KEYS[e.code]);
@@ -186,6 +206,12 @@ function run(game) {
     const p = toCanvas(e);
     const tile = renderer.screenToTile(game, p.x, p.y);
     if (!tile) return;
+    if (game.aim) {                      // aiming: the click chooses the target
+      game.aim.x = tile.x;
+      game.aim.y = tile.y;
+      game.fireAim();
+      return;
+    }
     if (tile.x === game.me.x && tile.y === game.me.y) activate();
     else game.planPath(tile.x, tile.y);
   });
@@ -193,6 +219,7 @@ function run(game) {
     const p = toCanvas(e);
     const tile = renderer.screenToTile(game, p.x, p.y);
     hoverText = tile && game.isVisible(tile.x, tile.y) ? game.tileName(tile.x, tile.y) : "";
+    if (tile && game.aim) { game.aim.x = tile.x; game.aim.y = tile.y; }
   });
 
   // poll for other players' moves

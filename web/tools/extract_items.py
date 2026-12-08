@@ -20,6 +20,14 @@ PB = Path(sys.argv[1]) if len(sys.argv) > 1 else WEB.parent / "pb"
 OUT_JS = WEB / "src" / "data" / "items.js"
 OUT_JSON = WEB / "server" / "data" / "items.json"
 
+SPELL_FIELDS = {
+    "hash": "hash", "cost": "cost", "level": "level", "duration": "duration", "school": "school", "icon": "icon",
+    "light": "light", "weavable": "weavable", "attack": "attack", "min_damage": "minDamage", "max_damage": "maxDamage",
+    "area": "area", "maxcastperlevel": "maxCast", "needreagent": "reagent", "minvalue": "minValue",
+    "shapechanging": "shapechanging", "summoning": "summoning", "exendedonly": "extendedOnly",
+    "scroll_chance": "scrollChance",
+}
+
 FIELDS = {
     "hash": "hash", "type": "type", "klasse": "class", "magisch": "magic", "qualitaet": "quality",
     "use_type": "use", "basevalue": "value", "weight": "weight", "unique": "unique", "stackable": "stackable",
@@ -171,9 +179,19 @@ def main():
             current = m.group(1)
             spells[current] = {"id": C["SPELL_" + current]}
             continue
-        m = re.match(r"spells\(SpellID\)\\(hash|level)\s*=\s*(.+)$", line)
+        m = re.match(r"spells\(SpellID\)\\(\w+)\s*=\s*(.+)$", line)
         if m and current:
-            spells[current][m.group(1)] = m.group(2).strip('"') if m.group(1) == "hash" else consts.eval(m.group(2))
+            field, raw = SPELL_FIELDS.get(m.group(1).lower()), m.group(2).strip()
+            if field is None:
+                continue
+            if field == "hash":
+                spells[current][field] = raw.strip('"')
+            elif field == "school":
+                spells[current][field] = raw[len("#SCHOOL_"):] if raw.startswith("#SCHOOL_") else None
+            elif field == "reagent":
+                spells[current][field] = raw[len("#ITEMTYPE_"):] if raw.startswith("#ITEMTYPE_") else raw.lstrip("#")
+            else:
+                spells[current][field] = consts.eval(raw)
 
     # effect lists of InitializePotions / InitializeMushrooms, in source order
     def effect_list(proc, array):
@@ -200,7 +218,7 @@ def main():
     client = {
         "items": {i["id"]: {k: i[k] for k in ["key", "hash", "type", "use", "class", "weight", "a1", "a2", "a3", "a4",
                                               "stackable", "quality", "durability"] if k in i} for i in items},
-        "spells": {v["id"]: v["hash"] for v in data["spells"].values()},
+        "spells": data["spells"],
         "starving": data["starving"],
         "dehydration": data["dehydration"],
     }

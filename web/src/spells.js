@@ -1,0 +1,150 @@
+// Spell book (key Z, like the original's spell button; Y for German keyboards): the spells this
+// character can cast, by school and circle, with cost and chance. Spells with a target switch
+// to aiming on the map (select_field): arrow keys move the cursor, Enter/Space casts, Esc aborts,
+// a click on a tile casts there.
+
+import { images } from "./assets.js";
+import { t } from "./i18n.js";
+import { ITEMDATA } from "./data/items.js";
+import { SKILLS } from "./skills.js";
+import { SKILL_ID } from "./skills.js";
+
+export const SPELLS = ITEMDATA.spells;
+
+const el = () => document.getElementById("spells");
+let sheetUrl = null;
+let selected = null;           // spell key under the cursor
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+
+/** School name (GetSchoolName): basic magic has its own text, the others are named after their skill */
+const SCHOOL_SKILL = {
+  EARTH: "ERDMAGIE", FIRE: "FEUERMAGIE", WATER: "WASSERMAGIE", AIR: "LUFTMAGIE", BLACK: "SCHWARZE_MAGIE",
+  DRUID: "DRUIDENMAGIE", STAR: "STERNENMAGIE", WHITE: "WEISSE_MAGIE", BARD: "ZAUBERLIEDER", ILLUSION: "ILLUSIONSMAGIE",
+  HIGH: "HOHE_MAGIE", WITCH: "HEXEREI", WARLOCK: "WARLOCK", TIME: "TIME_MAGIC", SUMMON: "BESCHWOERER",
+  FREE: "FREIE_MAGIE", SCROLL: "SCROLLORE",
+};
+export function schoolName(school) {
+  if (school === "BASIC") return t("MESSAGE_0885");
+  const skill = SKILLS.get(SKILL_ID[SCHOOL_SKILL[school]]);
+  return skill ? t(skill.hash + "_name") : school ?? "";
+}
+
+/** Position of a spell icon in spells.png: 16 per row, 34 px apart */
+export function spellIcon(icon) {
+  return { x: (icon % 16) * 34, y: Math.floor(icon / 16) * 34 };
+}
+
+export function spellName(key) {
+  return t(SPELLS[key].hash + "_name");
+}
+
+export function spellsOpen() {
+  return !el().hidden;
+}
+
+/** Spells of the book in the order shown: basic magic first, then by school, each by circle */
+function ordered(book) {
+  const keys = Object.keys(book);
+  const school = (k) => (SPELLS[k].school === "BASIC" ? "" : SPELLS[k].school ?? "~");
+  return keys.sort((a, b) => school(a).localeCompare(school(b)) || SPELLS[a].level - SPELLS[b].level);
+}
+
+/** Can the spell be cast right now? Returns the reason why not, or "" */
+function blocked(game, key) {
+  const b = game.me.spellbook[key];
+  if (!b.ready) return "noch nicht in der Web-Version";
+  if (b.limit) return "auf dieser Ebene schon zu oft";
+  if (game.me.character.mana < b.cost) return t("MESSAGE_0194");
+  return "";
+}
+
+/** Show (open = true), hide (false) or redraw if open (undefined) */
+export function showSpells(game, open) {
+  const root = el();
+  const book = game.me?.spellbook;
+  if (open === false || (open === undefined && root.hidden) || !book) {
+    root.hidden = true;
+    return;
+  }
+  sheetUrl ??= images.spells.toDataURL();
+  const c = game.me.character;
+  const keys = ordered(book);
+  if (!selected || !book[selected]) selected = keys.find((k) => !blocked(game, k)) ?? keys[0];
+
+  let lastSchool = null;
+  const rows = keys.map((key) => {
+    const s = SPELLS[key];
+    const b = book[key];
+    const icon = spellIcon(s.icon ?? 0);
+    const why = blocked(game, key);
+    let head = "";
+    if (s.school !== lastSchool) {
+      lastSchool = s.school;
+      head = `<tr class="school"><td colspan="5">${esc(schoolName(s.school))}</td></tr>`;
+    }
+    return `${head}<tr data-key="${key}" class="${key === selected ? "sel" : ""} ${why ? "off" : ""}">
+      <td><div class="icon" style="background:url(${sheetUrl}) -${icon.x}px -${icon.y}px"></div></td>
+      <td><b>${esc(spellName(key))}</b>${why ? `<div class="dim">${esc(why)}</div>` : ""}</td>
+      <td class="num" title="Zirkel">${s.level}</td>
+      <td class="num" title="Mana">${b.cost}</td>
+      <td class="num" title="Erfolgschance">${b.chance}%</td></tr>`;
+  }).join("");
+
+  const active = (c.enchantments ?? []).map((e) => {
+    const s = SPELLS[e.spell];
+    const icon = spellIcon(s?.icon ?? 0);
+    const extra = e.spell === "SHIELD" ? `, ${t("MESSAGE_0878")}${e.power}` : "";
+    return `<span class="ench"><span class="icon small" style="background:url(${sheetUrl}) -${icon.x / 2}px -${icon.y / 2}px / 272px auto"></span>
+      ${esc(spellName(e.spell))} (${e.duration < 0 ? "∞" : e.duration}${extra})</span>`;
+  }).join("");
+
+  const sel = SPELLS[selected];
+  root.innerHTML = `
+    <header>
+      <h2>${esc(t("MESSAGE_0580"))} <span class="dim">Zirkel ${c.circle} · Zauberkraft ${c.power}</span></h2>
+      <div>Mana <b>${c.mana}/${c.maxMana}</b></div>
+    </header>
+    ${active ? `<div class="active">${active}</div>` : ""}
+    <div class="list"><table>
+      <tr class="cols"><td></td><td></td><td class="num">Zirkel</td><td class="num">Mana</td><td class="num">Chance</td></tr>
+      ${rows || `<tr><td colspan="5"><i>Du kennst keine Zauber.</i></td></tr>`}
+    </table></div>
+    <footer>
+      <div class="desc">${sel ? `<b>${esc(spellName(selected))}</b>: ${esc(t(sel.hash + "_text"))}` : ""}</div>
+      <button id="spells-cast" ${!sel || blocked(game, selected) ? "disabled" : ""}>Zaubern</button>
+    </footer>
+    <p class="dim">↑↓ wählen, Enter zaubert, Z oder Esc schließt. Gezielte Zauber: Ziel mit den Pfeiltasten oder per Klick wählen.</p>`;
+  root.hidden = false;
+
+  root.querySelectorAll("tr[data-key]").forEach((tr) => {
+    tr.onclick = () => {
+      selected = tr.dataset.key;
+      showSpells(game);
+    };
+    tr.ondblclick = () => cast(game, tr.dataset.key);
+  });
+  root.querySelector("#spells-cast").onclick = () => cast(game, selected);
+  root.querySelector("tr.sel")?.scrollIntoView({ block: "nearest" });
+}
+
+/** Cast the spell, or start aiming if it needs a target */
+function cast(game, key) {
+  if (!key || blocked(game, key)) return;
+  showSpells(game, false);
+  const b = game.me.spellbook[key];
+  if (b.target) game.startAiming(key, b.target);
+  else game.cast(key);
+}
+
+/** Keys while the book is open */
+export function spellsKey(game, code) {
+  const keys = ordered(game.me.spellbook ?? {});
+  const i = keys.indexOf(selected);
+  if (code === "ArrowDown" || code === "KeyS") selected = keys[Math.min(keys.length - 1, i + 1)];
+  else if (code === "ArrowUp" || code === "KeyW") selected = keys[Math.max(0, i - 1)];
+  else if (code === "Enter" || code === "NumpadEnter" || code === "Space") return cast(game, selected);
+  else if (code === "Escape" || code === "KeyZ" || code === "KeyY") return showSpells(game, false);
+  else return;
+  showSpells(game);
+}
