@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<!-- Dev helper: stores a player token for a game and opens it.
+     tests/resume.html?game=CODE&token=TOKEN  (used for automated browser tests) -->
+<meta charset="utf-8">
+<script>
+  const p = new URLSearchParams(location.search);
+  localStorage.setItem(`lostlaby:token:${p.get("game")}`, p.get("token"));
+  location.replace(`../?game=${p.get("game")}`);
+</script>

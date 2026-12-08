@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lost Labyrinth</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <div class="stage">
+      <canvas id="screen" width="640" height="480"></canvas>
+
+      <form id="lobby" hidden>
+        <h1>Lost Labyrinth</h1>
+        <label>Dein Name <input id="lobby-name" maxlength="32" required autocomplete="nickname"></label>
+        <button type="submit" value="create">Neues Spiel</button>
+        <div class="or">oder einem Spiel beitreten</div>
+        <label>Spiel-Code <input id="lobby-code" maxlength="6" autocomplete="off"></label>
+        <button type="submit" value="join">Beitreten</button>
+        <p id="lobby-error" class="error"></p>
+      </form>
+
+      <section id="create" hidden>
+        <header>
+          <h2>Charakter: <span id="create-name"></span></h2>
+          <div>Punkte <b id="create-points"></b></div>
+        </header>
+        <div id="create-pieces"></div>
+        <div id="create-templates"></div>
+        <div class="create-body">
+          <div id="create-skills"></div>
+          <aside id="create-info">
+            <h3 id="create-info-title"></h3>
+            <p id="create-info-text"></p>
+            <p id="create-info-note"></p>
+          </aside>
+        </div>
+        <footer>
+          <span id="create-error" class="error"></span>
+          <button id="create-start" type="button">Abenteuer beginnen</button>
+        </footer>
+      </section>
+
+      <section id="sheet" hidden></section>
+
+      <section id="dead" hidden>
+        <h2>Du bist tot!</h2>
+        <p>Deine Mitspieler können weiterspielen. Du kannst mit einem neuen Charakter auf Ebene 1 neu anfangen.</p>
+        <button id="dead-new" type="button">Neuen Charakter erstellen</button>
+      </section>
+    </div>
+    <p class="help">Bewegen: Pfeiltasten / WASD &middot; Klick: hinlaufen &middot; In ein Monster laufen: angreifen &middot; Leertaste: Feld benutzen (Gold, Truhe, Treppe) &middot; C: Charakterbogen</p>
+    <p id="share" class="help" hidden>Mitspieler einladen: <span id="share-link"></span></p>
+  </main>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

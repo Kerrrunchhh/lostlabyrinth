@@ -1,0 +1,58 @@
+<?php
+// JSON API. All requests: POST application/json {"action": "...", ...}
+// The player token comes in the X-Player-Token header.
+//
+//   create   {name}                                    -> {code, token}
+//   join     {code, name}                              -> {code, token}
+//   state    {since, levelId, levelVersion, eventAfter} -> game state (or {unchanged})
+//   character {appearance: 0..27, skills: [skill ids]} -> {ok}
+//   move     {dir: 1 up | 2 right | 3 down | 4 left}   -> {ok}
+//   activate {}                                        -> {ok}
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/lib/game.php';
+
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
+
+function reply(array $data, int $status = 200): never
+{
+    http_response_code($status);
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+try {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') reply(['error' => 'POST only'], 405);
+    $in = json_decode(file_get_contents('php://input') ?: '{}', true, 16, JSON_THROW_ON_ERROR);
+    $token = (string)($_SERVER['HTTP_X_PLAYER_TOKEN'] ?? '');
+    $int = fn(string $k): int => (int)($in[$k] ?? 0);
+
+    switch ($in['action'] ?? '') {
+        case 'create':
+            reply(GameService::create((string)($in['name'] ?? '')));
+        case 'join':
+            reply(GameService::join((string)($in['code'] ?? ''), (string)($in['name'] ?? '')));
+        case 'state':
+            reply(GameService::state($token, $int('since'), $int('levelId'), $int('levelVersion'), $int('eventAfter')));
+        case 'character':
+            GameService::createCharacter($token, $int('appearance'), array_map('intval', (array)($in['skills'] ?? [])));
+            reply(['ok' => true]);
+        case 'move':
+            GameService::move($token, $int('dir'));
+            reply(['ok' => true]);
+        case 'activate':
+            GameService::activate($token);
+            reply(['ok' => true]);
+        default:
+            reply(['error' => 'unknown action'], 400);
+    }
+} catch (GameError $e) {
+    reply(['error' => $e->getMessage()], 409);
+} catch (JsonException $e) {
+    reply(['error' => 'invalid JSON'], 400);
+} catch (Throwable $e) {
+    error_log('lostlaby api: ' . $e);
+    reply(['error' => 'server error'], 500);
+}

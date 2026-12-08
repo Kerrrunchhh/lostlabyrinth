@@ -1,0 +1,69 @@
+// Character sheet overlay (key C): attributes with their limits, resistances and skills.
+
+import { t } from "./i18n.js";
+import { SKILLS, groupColor } from "./skills.js";
+
+const el = () => document.getElementById("sheet");
+
+export function showSheet(game, open) {
+  const root = el();
+  if (!open) {
+    root.hidden = true;
+    return;
+  }
+  const c = game.me.character;
+  const row = (label, value, limit) =>
+    `<tr><td>${label}</td><td><b>${value}</b></td><td class="dim">${limit != null ? `max ${limit}` : ""}</td></tr>`;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+
+  const cb = game.me.combat;
+  // monster lore (raised by kills): names as in the original's messages
+  const LORE_NAMES = { GOBLINOID: "MESSAGE_0618", SPIDER: "MESSAGE_0619", UNDEAD: "MESSAGE_0620", ANIMAL: "MESSAGE_0621", PLANT: "MESSAGE_0628", DEMON: null };
+  const lore = Object.entries(c.lore ?? {})
+    .filter(([, v]) => v > 0)
+    .map(([k, v]) => row(LORE_NAMES[k] ? esc(t(LORE_NAMES[k])) : "Dämonenkunde", v))
+    .join("");
+
+  const skills = [...c.skills]
+    .map((id) => SKILLS.get(id))
+    .sort((a, b) => a.group - b.group)
+    .map((s) => `<div title="${esc(t(s.hash + "_text"))}" style="color:${groupColor(s.group, true)}">${esc(t(s.hash + "_name"))}</div>`)
+    .join("");
+
+  root.innerHTML = `
+    <h2 style="margin:0;color:#e8d8a8;font:bold 18px serif">${esc(game.me.name)}</h2>
+    <div style="display:flex;gap:32px">
+      <table>
+        ${row("Leben", `${c.life}/${c.maxLife}`, c.lifeLimit)}
+        ${row("Mana", `${c.mana}/${c.maxMana}`, c.manaLimit)}
+        ${row("Angriff", c.attack)}
+        ${row("Stärke", c.strength, c.strengthLimit)}
+        ${row("Geschick", c.dexterity, c.dexterityLimit)}
+        ${row("Wahrnehmung", c.perception, c.perceptionLimit)}
+        ${row("Glück", c.luck, c.luckLimit)}
+        ${row("Zaubermacht", c.power, c.powerLimit)}
+        ${row("Geschwindigkeit", c.speed, c.speedLimit)}
+        ${row("Zirkel", c.circle)}
+        ${row("Gold", game.me.gold)}
+      </table>
+      <table>
+        ${row("Magieresistenz", c.resistMagic + "%")}
+        ${row("Giftresistenz", c.resistPoison + "%")}
+        ${row("Feuerresistenz", c.resistFire + "%")}
+        ${row("Kälteresistenz", c.resistCold + "%")}
+        ${row("Blitzresistenz", c.resistLightning + "%")}
+      </table>
+      <table>
+        ${row("Waffe", c.weapon ? esc(t(c.weapon.name + "_name")) : "keine")}
+        ${cb ? row("Angriffswert", cb.attack + "%") : ""}
+        ${cb ? row("Schaden", `${cb.damage[0]}-${cb.damage[1]}`) : ""}
+        ${cb ? row("Kritisch", cb.crit + "%") : ""}
+        ${cb ? row("Ausweichen", cb.dodge + "%") : ""}
+        ${lore}
+      </table>
+    </div>
+    <h3 style="margin:8px 0 4px;color:#e8d8a8">Fertigkeiten</h3>
+    <div class="skills">${skills || "<i>keine</i>"}</div>
+    <p class="dim">C oder Esc schließt</p>`;
+  root.hidden = false;
+}

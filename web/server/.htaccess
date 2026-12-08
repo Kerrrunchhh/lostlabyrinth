@@ -1,0 +1,4 @@
+# Only api.php is public. Libraries, data, tests, schema and credentials are not.
+<FilesMatch "^(?!api\.php$).*$">
+    Require all denied
+</FilesMatch>

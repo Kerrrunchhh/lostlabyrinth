@@ -1,0 +1,277 @@
+<?php
+// Melee combat between players and monsters. Pure rules on arrays, no database:
+// the game service loads and stores, these functions change the given character/monster
+// and return the messages for the log.
+//
+// Ported from combat.pbi (PlayerDoMeleeAttack, DamageMonster, KillMonster, GivePlayerCombatExperience,
+// MonsterDropTreasure, MonsterDoAttack, DamagePlayer) and attributes.pbi (PlayerGetMeleeAttack,
+// PlayerGetMinDamage, PlayerGetMaxDamage, PlayerGetCriticalChance, PlayerGetDodge).
+// Not yet ported: items/armour beyond the starting weapon, spells and enchantments, fight styles,
+// poison/disease/paralysis, stealing, big monsters, ranged attacks.
+
+require_once __DIR__ . '/rng.php';
+require_once __DIR__ . '/character.php';
+require_once __DIR__ . '/monsters.php';
+
+final class Combat
+{
+    /** Monster type => [lore key in character.lore, message key naming the lore] (GivePlayerCombatExperience) */
+    private const LORE = [
+        'SPIDER' => 'MESSAGE_0619', 'UNDEAD' => 'MESSAGE_0620', 'GOBLINOID' => 'MESSAGE_0618',
+        'ANIMAL' => 'MESSAGE_0621', 'PLANT' => 'MESSAGE_0628',
+        'DEMON' => 'MESSAGE_0618', // sic: the original names demon lore "goblin lore" too
+    ];
+
+    /** Weapon class needed by each weapon skill for its +2 damage */
+    private const WEAPON_SKILLS = ['SCHWERTKAMPF' => 'LONGBLADE', 'AXTKAMPF' => 'AXE', 'SPEERKAMPF' => 'POLEARM', 'HAMMERKAMPF' => 'HAMMER'];
+
+    public static function has(array $c, string $skill): bool
+    {
+        return in_array(Skills::id($skill), $c['skills'], true);
+    }
+
+    /** get_chance(#CHANCE_PERCENT) and friends: 1..100 */
+    private static function chance(): int
+    {
+        return rnd(99) + 1;
+    }
+
+    // ---- player attributes -------------------------------------------------------------------
+
+    /** PlayerGetMeleeAttack (no armour encumbrance yet) */
+    public static function meleeAttack(array $c): int
+    {
+        $rating = $c['attack'];
+        if (self::has($c, 'DUELIST')) $rating += intdiv($c['dexterity'], 2);
+        if (self::has($c, 'BATTLELUST')) $rating += intdiv($c['strength'], 2);
+        return 40 + $rating * 10 + ($c['weapon']['attack'] ?? 0) * 10;
+    }
+
+    /** PlayerGetMinDamage / PlayerGetMaxDamage */
+    public static function damageRange(array $c): array
+    {
+        $str = $c['strength'] * (self::has($c, 'BERSERKER') ? 2 : 1);
+        $weapon = $c['weapon'] ?? null;
+        $w = max(0, $weapon['damage'] ?? 0);
+        $min = $str + $w;
+        $max = 2 + $str * 2 + $w;
+
+        $bonus = 0;
+        if (self::has($c, 'WEAPONS_GRANDMASTERY')) {
+            if ($weapon) $bonus = 2;
+        } else {
+            foreach (self::WEAPON_SKILLS as $skill => $class) {
+                if (self::has($c, $skill) && ($weapon['class'] ?? null) === $class) $bonus += 2;
+            }
+        }
+        $min += $bonus;
+        $max += $bonus;
+
+        if (!$weapon) {
+            if (self::has($c, 'WAFFENLOSER_KAMPF')) { $min += 2; $max += 2; }
+            else { $min = intdiv($min, 2); $max = intdiv($max, 2); }
+        }
+
+        if (self::has($c, 'BLUTRAUSCH')) {
+            $life = $c['life'];
+            $full = $c['maxLife'];
+            $factor = match (true) {
+                $life <= intdiv($full, 4) => 5,
+                $life <= intdiv($full, 3) => 4,
+                $life <= intdiv($full, 2) => 3,
+                $life <= $full / 1.5 => 2,
+                default => 1,
+            };
+            $min *= $factor;
+            $max *= $factor;
+        }
+        return [$min, $max];
+    }
+
+    /** PlayerGetCriticalChance */
+    public static function criticalChance(array $c): int
+    {
+        $crit = max(0, $c['weapon']['crit'] ?? 0) + $c['dexterity'] + $c['luck'];
+        if (self::has($c, 'ASSASSINE')) return min(45, $crit * 2);
+        return min(30, $crit);
+    }
+
+    /** PlayerGetDodge (no armour, shield or enchantments yet) */
+    public static function dodge(array $c, bool $melee): int
+    {
+        $chance = $c['dexterity'] * 10;
+        if ($melee && self::has($c, 'PARRY')) $chance += intdiv(self::meleeAttack($c) - 40, 2);
+        return $chance;
+    }
+
+    // ---- player hits monster -----------------------------------------------------------------
+
+    /**
+     * PlayerDoMeleeAttack + DamageMonster + KillMonster.
+     * @param array $c      the attacker's character (changed: misses, lore, life/mana from gods/paladin)
+     * @param array $mon    monster row: kind, x, y, hp, status, skilldrop (changed: hp, status)
+     * @return array{events: array, killed: bool, gold: int, dropGold: bool}
+     *         dropGold: put a gold pile on the monster's tile (if it is empty)
+     */
+    public static function playerAttack(array &$c, string $name, array &$mon, int $depth): array
+    {
+        $def = Monsters::get($mon['kind']);
+        $out = ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false];
+
+        if (Monsters::hasTrait($def, 'INVULNERABLE') && !self::has($c, 'GEISTERJAEGER')) {
+            $out['events'][] = ['MESSAGE_0736', null, 'RED'];
+            return $out;
+        }
+
+        [$mini, $maxi] = self::damageRange($c);
+        $attack = self::meleeAttack($c);
+        if ($mon['status'] !== Monsters::STATUS_ASLEEP) $attack -= $def['defense'] * 10;
+        if (self::has($c, 'COMBAT_TRAINING')) $attack += ($c['misses'] ?? 0) * 10;
+
+        $bonus = function (int $att, int $dam) use (&$attack, &$mini, &$maxi) {
+            $attack += $att;
+            $mini += $dam;
+            $maxi += $dam;
+        };
+        $is = fn(string $type) => Monsters::hasType($def, $type);
+        $lore = $c['lore'] ?? [];
+        if ($is('ANIMAL') && self::has($c, 'HUNTER')) $bonus(30, 3);
+        if ($is('HUMAN') && self::has($c, 'KOPFGELDJAEGER')) $bonus(30, 3);
+        if ($is('GHOST') && self::has($c, 'GEISTERJAEGER')) $bonus(50, 5);
+        if ($is('GOBLINOID')) $bonus(($lore['GOBLINOID'] ?? 0) * 20, ($lore['GOBLINOID'] ?? 0) * 2);
+        if ($is('SPIDER')) $bonus(($lore['SPIDER'] ?? 0) * 20, ($lore['SPIDER'] ?? 0) * 2);
+        if ($is('UNDEAD')) {
+            $bonus(($lore['UNDEAD'] ?? 0) * 20, ($lore['UNDEAD'] ?? 0) * 2);
+            if (self::has($c, 'PALADIN')) $bonus(30, 3);
+        }
+        if ($is('ANIMAL')) $bonus(($lore['ANIMAL'] ?? 0) * 20, ($lore['ANIMAL'] ?? 0) * 2);
+        if ($is('PLANT')) $bonus(($lore['PLANT'] ?? 0) * 20, ($lore['PLANT'] ?? 0) * 2);
+        if ($is('DEMON')) {
+            $attack += ($lore['DEMON'] ?? 0) * 20;
+            $mini += ($lore['DEMON'] ?? 0) * 2;           // sic: only the minimum
+        }
+        $attack = max(1, min(99, $attack));
+
+        if (self::chance() >= $attack) {
+            $c['misses'] = ($c['misses'] ?? 0) + 1;
+            $out['events'][] = ['MESSAGE_0016+ (+MESSAGE_0615+#+%)', (string)$attack, 'WHITE'];
+            return $out;
+        }
+        $c['misses'] = 0;
+
+        $critical = !Monsters::hasTrait($def, 'RESISTCRITICAL') && self::chance() < self::criticalChance($c);
+        if ($critical) {
+            $amount = 0;
+        } else {
+            $amount = $mini + rnd(max(0, $maxi - $mini));
+            $amount = max(0, $amount - rnd($def['armor']));       // DamageMonster: armour soaks 0..armor
+        }
+        $mon['hp'] -= $amount;
+        // "at": where the browser shows the damage splash (DisplayDamage)
+        $at = ['at' => [$mon['x'], $mon['y'], $depth, $critical ? -1 : $amount]];
+        $out['events'][] = ['MESSAGE_hit', self::args(($critical
+            ? ['a' => $name, 'b' => '@' . $def['hash'], 'd' => '@MESSAGE_Critical']
+            : ['a' => $name, 'b' => '@' . $def['hash'], 'd' => '@MESSAGE_damage_type', 'x' => (string)$amount, 't' => '@MESSAGE_DAMAGE_TYPE_PHYSICAL']
+        ) + $at), 'WHITE'];
+
+        if ($mon['hp'] < 1 || $critical) {
+            if (self::has($c, 'PALADIN') && $is('UNDEAD')) self::heal($c, 1, 1);  // DamageMonster
+            self::kill($c, $mon, $def, $depth, $out);
+            return $out;
+        }
+        if ($mon['status'] === Monsters::STATUS_NORMAL) $mon['status'] = Monsters::STATUS_ALERT;
+        elseif ($mon['status'] === Monsters::STATUS_ASLEEP) $mon['status'] = Monsters::STATUS_NORMAL;
+        return $out;
+    }
+
+    /** KillMonster (+ GivePlayerCombatExperience, gold part of MonsterDropTreasure) */
+    private static function kill(array &$c, array $mon, array $def, int $depth, array &$out): void
+    {
+        $out['killed'] = true;
+        if (Monsters::hasType($def, 'UNDEAD') && self::has($c, 'PALADIN')) self::heal($c, 1, 1);
+        $out['events'][] = [$def['hash'] . '+MESSAGE_0627', null, 'BLUE'];
+        if ($mon['skilldrop'] >= Monsters::LATE_SPAWN) return;
+
+        // lore: chance (5 - lore) % per kill, doubled for fast learners
+        $learn = self::chance();
+        $factor = self::has($c, 'FAST_LEARNER') ? 2 : 1;
+        foreach (self::LORE as $type => $msg) {
+            if (!Monsters::hasType($def, $type)) continue;
+            $have = $c['lore'][$type] ?? 0;
+            if ($learn < (5 - $have) * $factor) {
+                $c['lore'][$type] = $have + 1;
+                $out['events'][] = ["MESSAGE_0625+$msg", null, 'PURPLE'];
+            }
+        }
+
+        // MonsterDropTreasure (gold only; food, blood and items come with the item system)
+        if (self::has($c, 'SOELDNER')) $out['gold'] += min(5, $depth);
+        $drop = $mon['skilldrop'];
+        if (Monsters::hasType($def, 'ANIMAL') && self::has($c, 'HUNTER') && $drop >= 250 && $drop < 500) $out['dropGold'] = true;
+        if (Monsters::hasType($def, 'HUMAN') && $drop < 600) {
+            if (self::has($c, 'KOPFGELDJAEGER')) $out['dropGold'] = true;
+            if (self::has($c, 'BOUNTY_HUNTER') && Monsters::hasTrait($def, 'THIEVERY')) $out['dropGold'] = true;
+        }
+
+        // gods of war and death: chance 200 / max to raise max life / mana by one
+        if (self::has($c, 'GOTT_DES_KRIEGES') && $c['maxLife'] < $c['lifeLimit'] && self::chance() < intdiv(200, max(1, $c['maxLife']))) {
+            $c['maxLife']++;
+            $out['events'][] = ['MESSAGE_0321', null, 'YELLOW'];
+        }
+        if (self::has($c, 'GOTT_DES_TODES') && $c['maxMana'] > 0 && $c['maxMana'] < $c['manaLimit'] && self::chance() < intdiv(200, $c['maxMana'])) {
+            $c['maxMana']++;
+            $out['events'][] = ['MESSAGE_0322', null, 'YELLOW'];
+        }
+    }
+
+    private static function heal(array &$c, int $life, int $mana): void
+    {
+        $c['life'] = min($c['maxLife'], $c['life'] + $life);
+        $c['mana'] = min($c['maxMana'], $c['mana'] + $mana);
+    }
+
+    // ---- monster hits player -----------------------------------------------------------------
+
+    /**
+     * MonsterDoAttack + DamagePlayer.
+     * @param ?array $at [x, y, depth] of the player, for the damage splash in the browser
+     * @return array events; $c['life'] and $c['dead'] are updated
+     */
+    public static function monsterAttack(array &$c, string $name, array $mon, ?array $at = null): array
+    {
+        $def = Monsters::get($mon['kind']);
+        if ($mon['status'] === Monsters::STATUS_ASLEEP || !empty($c['dead'])) return [];
+
+        if (self::has($c, 'DODGE') && self::chance() < 50) return [['MESSAGE_0178', null, 'BLUE']];
+
+        $attack = 30 + $def['attack'] * 10 - self::dodge($c, true);
+        $attack = max(10, min(90, $attack));
+
+        if (self::chance() >= $attack) {
+            return self::has($c, 'MONSTERKUNDE')
+                ? [['MESSAGE_0291+ (+MESSAGE_0615+#+%)', (string)$attack, 'BLUE']]
+                : [['MESSAGE_0291', null, 'BLUE']];
+        }
+
+        $amount = rnd($def['damage']) + 1;
+        // DamagePlayer, physical: armour (none yet), toughness, at least 1 half of the time
+        if (self::has($c, 'TOUGHNESS')) $amount = intdiv($amount * 2, 3);
+        elseif ($amount <= 0 && rnd(1)) $amount = 1;
+
+        $c['life'] -= $amount;
+        $events = [['MESSAGE_DAMAGE_TAKEN+ (+MESSAGE_DAMAGE_TYPE_PHYSICAL+)',
+            self::args(['m' => '@' . $def['hash'], 'p' => $name, 'd' => (string)$amount] + ($at ? ['at' => [...$at, $amount]] : [])), 'RED']];
+        if ($c['life'] < 1) {
+            $c['life'] = 0;
+            $c['dead'] = true;
+            $events[] = ['MESSAGE_0083', null, 'RED'];
+        }
+        return $events;
+    }
+
+    /** Placeholder values for a message: #k is replaced by the value, values starting with @ are language keys. */
+    private static function args(array $values): string
+    {
+        return json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+}

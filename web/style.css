@@ -1,0 +1,312 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #111;
+  color: #bbb;
+  font-family: sans-serif;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  gap: 8px;
+}
+
+#screen {
+  /* scale the 640x480 original resolution, keep pixels crisp */
+  width: min(100vw, calc((100vh - 40px) * 4 / 3));
+  aspect-ratio: 4 / 3;
+  image-rendering: pixelated;
+  background: #000;
+  display: block;
+}
+
+.help {
+  margin: 0;
+  font-size: 13px;
+}
+
+.error {
+  color: #f66;
+  white-space: pre-wrap;
+}
+
+.stage {
+  position: relative;
+}
+
+#lobby {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 280px;
+  height: fit-content;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px;
+  background: rgba(20, 16, 10, 0.95);
+  border: 2px solid #6b5a3a;
+  color: #e8d8a8;
+}
+
+#lobby[hidden] {
+  display: none;
+}
+
+#lobby h1 {
+  margin: 0 0 8px;
+  font: bold 24px serif;
+  text-align: center;
+}
+
+#lobby label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+#lobby input {
+  padding: 6px;
+  font-size: 15px;
+  background: #000;
+  color: #fff;
+  border: 1px solid #6b5a3a;
+}
+
+#lobby #lobby-code {
+  text-transform: uppercase;
+  letter-spacing: 3px;
+}
+
+#lobby button {
+  padding: 8px;
+  font-size: 15px;
+  background: #6b5a3a;
+  color: #fff;
+  border: 0;
+  cursor: pointer;
+}
+
+#lobby .or {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #aaa;
+  text-align: center;
+}
+
+#share-link {
+  color: #e8d8a8;
+  user-select: all;
+}
+
+/* ---- character creation / sheet ------------------------------------------------------- */
+#create, #sheet {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  background: rgba(10, 8, 5, 0.97);
+  border: 2px solid #6b5a3a;
+  color: #ddd;
+  font-size: 13px;
+  overflow: hidden;
+}
+
+#create[hidden], #sheet[hidden] {
+  display: none;
+}
+
+#create header, #create footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+#create h2 {
+  margin: 0;
+  font: bold 18px serif;
+  color: #e8d8a8;
+}
+
+#create-points {
+  font-size: 16px;
+  color: #ffff55;
+}
+
+#create-points.bad {
+  color: #ff5555;
+}
+
+#create-pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.piece {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.piece.chosen {
+  border-color: #ffff55;
+  background: #3a3220;
+}
+
+.piece.taken {
+  opacity: 0.2;
+  cursor: not-allowed;
+}
+
+#create-templates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+#create button, #sheet button {
+  padding: 4px 10px;
+  background: #6b5a3a;
+  color: #fff;
+  border: 0;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+#create button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.create-body {
+  flex: 1;
+  display: flex;
+  gap: 12px;
+  min-height: 0;
+}
+
+#create-skills {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 16px;
+  align-items: start;
+}
+
+#create-skills h3 {
+  margin: 6px 0 2px;
+  font-size: 13px;
+  break-after: avoid;
+}
+
+.skill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 4px;
+  cursor: pointer;
+  break-inside: avoid;
+}
+
+.skill:hover {
+  background: #2a2418;
+}
+
+.skill .jewel {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.skill .name {
+  flex: 1;
+}
+
+.skill .cost {
+  color: #aaa;
+}
+
+.skill.on .cost {
+  color: #fff;
+}
+
+.skill.blocked {
+  opacity: 0.35;
+}
+
+#create-info {
+  width: 34%;
+  overflow-y: auto;
+  border-left: 1px solid #6b5a3a;
+  padding-left: 12px;
+}
+
+#create-info h3 {
+  margin: 4px 0;
+  color: #e8d8a8;
+}
+
+#create-info-note {
+  color: #ff8080;
+}
+
+#sheet {
+  overflow-y: auto;
+}
+
+#sheet table {
+  border-collapse: collapse;
+}
+
+#sheet td {
+  padding: 1px 12px 1px 0;
+}
+
+#sheet .skills {
+  columns: 2;
+}
+
+.dim {
+  color: #888;
+}
+
+#dead {
+  position: absolute;
+  left: 120px;
+  top: 150px;
+  width: 400px;
+  padding: 16px 20px;
+  background: rgba(30, 5, 5, 0.95);
+  border: 2px solid #a03030;
+  color: #eee;
+  text-align: center;
+}
+
+#dead[hidden] {
+  display: none;
+}
+
+#dead h2 {
+  margin: 0 0 8px;
+  color: #ff5555;
+}
+
+#dead button {
+  padding: 6px 14px;
+  background: #a03030;
+  color: #fff;
+  border: 0;
+  cursor: pointer;
+}

@@ -1,0 +1,249 @@
+// Client-side game state. The PHP server owns the rules and decides whose turn it is;
+// the browser mirrors its state, computes what the player can see and sends actions.
+
+import { FIELD, FIELDS } from "./data/fields.js";
+import { Level } from "./level.js";
+import { FACE } from "./neighbour.js";
+import { t } from "./i18n.js";
+import { aStar } from "./astar.js";
+import { computeVisibility, HALF } from "./los.js";
+import { api } from "./net.js";
+import { SKILL_ID } from "./skills.js";
+import { MONSTERS } from "./data/monsters.js";
+
+export const COLOR = {
+  WHITE: "#ffffff", YELLOW: "#ffff55", GREY: "#aaaaaa", BLUE: "#7fb2ff", RED: "#ff5555", GREEN: "#66ff66",
+  PURPLE: "#d080ff",
+};
+
+const b64ToBytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+export class Game {
+  constructor(code, token) {
+    this.code = code;
+    this.token = token;
+    this.version = 0;
+    this.eventAfter = 0;
+    this.messages = [];
+    this.players = [];
+    this.me = null;          // my player entry
+    this.turnPlayer = 0;
+    this.turn = 0;
+    this.level = null;
+    this.monsters = [];      // monsters on my level: {id, kind, x, y, hp, status}
+    this.splashes = [];      // damage shown on the map: {x, y, amount, start}
+    this.path = [];          // queued click-to-move steps
+    this.busy = false;       // an action is on its way to the server
+    this.listeners = [];
+  }
+
+  get myTurn() {
+    return this.me && this.turnPlayer === this.me.id;
+  }
+
+  get player() {
+    return this.me;
+  }
+
+  get depth() {
+    return this.me?.depth ?? 0;
+  }
+
+  onChange(fn) {
+    this.listeners.push(fn);
+  }
+
+  /** Fetch the state from the server; cheap when nothing changed. */
+  async poll() {
+    const s = await api("state", {
+      since: this.version,
+      levelId: this.level?.id ?? 0,
+      levelVersion: this.level?.version ?? -1,
+      eventAfter: this.eventAfter,
+    }, this.token);
+    if (s.unchanged) return;
+
+    const before = this.me ? { x: this.me.x, y: this.me.y, depth: this.me.depth } : null;
+    this.loading = !this.me; // first state: old events are history, no splashes
+    this.version = s.version;
+    this.turn = s.turn;
+    this.turnPlayer = s.turnPlayer;
+    this.players = s.players;
+    this.me = s.players.find((p) => p.id === s.me);
+
+    if (s.level) this.setLevel(s.level);
+    this.monsters = s.monsters ?? [];
+    for (const e of s.events) this.addEvent(e);
+
+    this.updateVisibility();
+    for (const fn of this.listeners) fn(before);
+  }
+
+  setLevel(data) {
+    const level = new Level({ size: data.size, dungeonLevel: data.depth, floorType: data.floorType, wallType: data.wallType });
+    level.id = data.id;
+    level.version = data.version;
+    level.bg.set(b64ToBytes(data.bg));
+    level.fg.set(b64ToBytes(data.fg));
+    // automap is per browser and level
+    level.exploredKey = `lostlaby:map:${this.code}:${data.depth}`;
+    const saved = localStorage.getItem(level.exploredKey);
+    if (saved) level.explored.set(b64ToBytes(saved).subarray(0, level.explored.length));
+    this.level = level;
+    this.path = [];
+  }
+
+  saveExplored() {
+    const { level } = this;
+    if (!level) return;
+    let s = "";
+    for (const b of level.explored) s += String.fromCharCode(b);
+    localStorage.setItem(level.exploredKey, btoa(s));
+  }
+
+  addEvent(e) {
+    this.eventAfter = Math.max(this.eventAfter, e.id);
+    // arg is either the value for "#" parts, or JSON {"a": ...} for #a placeholders in the text;
+    // values starting with "@" are language keys themselves (monster names, damage types)
+    const named = e.arg?.startsWith("{") ? JSON.parse(e.arg) : null;
+    let text = e.msg.split("+").map((k) => (k === "#" ? e.arg ?? "" : t(k))).join("");
+    if (named) {
+      for (const [k, v] of Object.entries(named)) {
+        if (typeof v !== "string") continue;
+        text = text.replaceAll("#" + k, v.startsWith("@") ? t(v.slice(1)) : v);
+      }
+      // damage splash on the map (DisplayDamage), only for new events, not the backlog after loading
+      const at = named.at;
+      if (at && this.version && !this.loading && at[2] === this.me?.depth) {
+        this.splashes.push({ x: at[0], y: at[1], amount: at[3], start: performance.now() });
+      }
+    }
+    const who = e.player && e.player !== this.me?.id ? `${this.playerName(e.player)}: ` : "";
+    this.message(who + text, COLOR[e.color] ?? COLOR.WHITE);
+  }
+
+  playerName(id) {
+    return this.players.find((p) => p.id === id)?.name ?? "?";
+  }
+
+  message(text, color = COLOR.WHITE) {
+    this.messages.push({ text, color });
+    if (this.messages.length > 50) this.messages.shift();
+  }
+
+  /** PlayerGetVision (base case): area = sqrt(light) + 0.8, 24 px per point + 4 px per perception */
+  vision() {
+    const c = this.me.character;
+    let sight = Math.floor((Math.sqrt(c.light) + 0.8) * 24 + c.perception * 4);
+    // night vision: just enough to see every tile of the view (attributes.pbi)
+    if (c.skills.includes(SKILL_ID.NACHTSICHT)) sight = Math.floor(32 * Math.sqrt(2 * (HALF - 1.5) ** 2)) + 1;
+    if (c.skills.includes(SKILL_ID.KURZSICHTIG)) sight = Math.floor(sight / 2); // short sighted halves vision
+    return Math.max(20, sight);
+  }
+
+  updateVisibility() {
+    const { level, me } = this;
+    if (!level || !me || !me.hasCharacter) return;
+    this.visibility = computeVisibility(level, me.x, me.y, this.vision(), level.outdoor);
+    let changed = false;
+    for (let mx = 1; mx <= 13; mx++)
+      for (let my = 1; my <= 13; my++) {
+        if (!this.visibility.get(mx, my)) continue;
+        const wx = me.x - HALF + mx, wy = me.y - HALF + my;
+        if (level.inBounds(wx, wy) && !level.explored[level.idx(wx, wy)]) {
+          level.explored[level.idx(wx, wy)] = 1;
+          changed = true;
+        }
+      }
+    if (changed) this.saveExplored();
+  }
+
+  isVisible(wx, wy) {
+    return this.visibility?.get(HALF + wx - this.me.x, HALF + wy - this.me.y) > 0;
+  }
+
+  /** Other players on my level (for drawing). */
+  othersHere() {
+    return this.players.filter((p) => p.id !== this.me.id && p.hasCharacter && p.depth === this.me.depth);
+  }
+
+  // ---- actions -------------------------------------------------------------------------
+
+  async send(action, data = {}) {
+    if (this.busy) return;
+    if (!this.myTurn) {
+      this.message(`${this.playerName(this.turnPlayer)} ist am Zug`, COLOR.GREY);
+      this.path = [];
+      return;
+    }
+    this.busy = true;
+    try {
+      await api(action, data, this.token);
+    } catch (err) {
+      this.message(err.message, COLOR.RED);
+      this.path = [];
+    } finally {
+      this.busy = false;
+    }
+    await this.poll();
+  }
+
+  move(dir) {
+    if (this.me) this.me.face = FACE[dir]; // turn immediately, the server confirms
+    return this.send("move", { dir });
+  }
+
+  activate() {
+    return this.send("activate");
+  }
+
+  /** Monster on a tile that I can see, or undefined */
+  visibleMonsterAt(x, y) {
+    return this.monsters.find((m) => m.x === x && m.y === y && this.isVisible(x, y));
+  }
+
+  /**
+   * Click-to-move: plan a path over explored tiles. Visible monsters block the way;
+   * clicking one walks up to it and attacks.
+   */
+  planPath(tx, ty) {
+    const level = this.level;
+    if (!level.inBounds(tx, ty) || !level.explored[level.idx(tx, ty)]) return;
+    this.pathSeen = new Set(this.monsters.filter((m) => this.isVisible(m.x, m.y)).map((m) => m.id));
+    const routable = (x, y) => {
+      if (!level.explored[level.idx(x, y)]) return false;
+      if (this.visibleMonsterAt(x, y)) return x === tx && y === ty;
+      if (level.fg[level.idx(x, y)] === FIELD.DOOR2) return x === tx && y === ty;
+      return !level.isImpassable(x, y);
+    };
+    this.path = aStar(this.me.x, this.me.y, tx, ty, level, routable) ?? [];
+  }
+
+  /** Send the next queued path step. Returns false if there is none. */
+  stepPath() {
+    if (!this.path.length) return false;
+    // stop walking when a new monster comes into sight (or steps into the way)
+    const target = this.path.at(-1);
+    const surprise = this.monsters.some((m) => this.isVisible(m.x, m.y) && !this.pathSeen?.has(m.id));
+    const blocked = this.path.slice(0, -1).some((p) => this.visibleMonsterAt(p.x, p.y));
+    if (surprise || blocked || (this.me.character?.dead)) { this.path = []; return false; }
+    if (!target) return false;
+    const next = this.path.shift();
+    const dx = next.x - this.me.x, dy = next.y - this.me.y;
+    if (Math.abs(dx) + Math.abs(dy) !== 1) { this.path = []; return false; } // got pushed off the path
+    this.move(dy < 0 ? 1 : dx > 0 ? 2 : dy > 0 ? 3 : 4);
+    return true;
+  }
+
+  tileName(x, y) {
+    const m = this.visibleMonsterAt(x, y);
+    if (m) {
+      const hurt = MONSTERS[m.kind] && m.hp < MONSTERS[m.kind].life ? " (verletzt)" : "";
+      return t(m.kind) + (m.status === 2 ? " (schläft)" : "") + hurt;
+    }
+    const level = this.level;
+    const id = level.getFg(x, y) || level.getBg(x, y);
+    const hash = FIELDS[id]?.hash;
+    return hash ? t(hash + "_name") : "";
+  }
+}

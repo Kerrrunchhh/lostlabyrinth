@@ -1,0 +1,63 @@
+// Image loading. Sheets are loaded straight from the game's pb/tiles/ folder.
+
+export const images = {};
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(`failed to load ${src}`));
+    img.src = src;
+  });
+}
+
+/** Copy of an image with black made transparent (DisplayTransparentSprite) */
+function keyBlack(img) {
+  const c = document.createElement("canvas");
+  c.width = img.width;
+  c.height = img.height;
+  const ctx = c.getContext("2d");
+  ctx.drawImage(img, 0, 0);
+  const data = ctx.getImageData(0, 0, c.width, c.height);
+  const px = data.data;
+  for (let i = 0; i < px.length; i += 4) if (px[i] < 8 && px[i + 1] < 8 && px[i + 2] < 8) px[i + 3] = 0;
+  ctx.putImageData(data, 0, 0);
+  return c;
+}
+
+export async function loadAssets() {
+  const list = {
+    tiles: "../pb/tiles/tiles.png",
+    characters: "../pb/tiles/characters.png",
+    projectiles: "../pb/tiles/projektile.png",
+  };
+  await Promise.all(
+    Object.entries(list).map(async ([name, src]) => (images[name] = await loadImage(src)))
+  );
+  images.projectiles = keyBlack(images.projectiles);
+}
+
+// Monster sprites: loaded on first use from pb/monsters*/<name>/<image>, scaled to 32x32 per tile
+// like LoadOneMonster (ResizeImage), black is transparent (DisplayTransparentSprite).
+const monsterSprites = new Map();
+
+/** Canvas with the monster's picture, or null while it is still loading. */
+export function monsterSprite(info) {
+  let entry = monsterSprites.get(info.image);
+  if (!entry) {
+    entry = { canvas: null };
+    monsterSprites.set(info.image, entry);
+    loadImage(`../pb/${info.image}`).then((img) => {
+      const key = keyBlack(img);
+
+      const c = document.createElement("canvas");
+      c.width = 32 * info.size[0];
+      c.height = 32 * info.size[1];
+      const ctx = c.getContext("2d");
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(key, 0, 0, c.width, c.height);
+      entry.canvas = c;
+    }).catch((err) => console.warn(err.message));
+  }
+  return entry.canvas;
+}

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Lost Labyrinth tests</title></head>
+<body>
+<pre id="out">running...</pre>
+<script type="module">
+import { Level } from "../src/level.js";
+import { computeVisibility } from "../src/los.js";
+import { parseLanguage } from "../src/i18n.js";
+import { TEMPLATES, SKILL_ID, STARTING_POINTS, blockedReason, canRemove, isValid, pointsLeft } from "../src/skills.js";
+
+const results = [];
+const check = (name, fn) => {
+  try { fn(); results.push(`PASS ${name}`); }
+  catch (e) { results.push(`FAIL ${name}: ${e.message}`); }
+};
+const assert = (c, msg) => { if (!c) throw new Error(msg); };
+
+// Level generation is tested on the server: php server/tests/generator_test.php
+
+check("LOS: walls hide tiles behind them", () => {
+  // open room with a wall right of the player
+  const level = new Level({ size: 40 });
+  level.bg.fill(level.floorType);
+  const px = 20, py = 20;
+  level.setTile(px + 1, py, level.wallType);
+  const vis = computeVisibility(level, px, py, 400);
+  assert(vis.get(7, 7) > 0, "player tile invisible");
+  assert(vis.get(8, 7) > 0, "wall itself should be visible");
+  assert(vis.get(10, 7) === 0, "tile behind wall should be dark");
+  assert(vis.get(7, 10) > 0, "open tile below should be visible");
+});
+
+check("language parser", () => {
+  const t = parseLanguage('#self_name = "Deutsch"\nMESSAGE_0185 = "Die Tür ist verschlossen!"\n');
+  assert(t.MESSAGE_0185 === "Die Tür ist verschlossen!", "message not parsed");
+  assert(!("#self_name" in t), "comment parsed");
+});
+
+check("skills: all templates valid in the UI rules too", () => {
+  for (const tpl of TEMPLATES) {
+    const sel = new Set();
+    for (const id of tpl.skills) sel.add(id);
+    assert(isValid(sel), `${tpl.key} invalid`);
+    assert(pointsLeft(sel) === 0, `${tpl.key} points ${pointsLeft(sel)}`);
+  }
+});
+
+check("skills: exclusive, points and requirements block", () => {
+  const sel = new Set([SKILL_ID.NO_MAGIC]);
+  assert(blockedReason(sel, SKILL_ID.MANA)?.exclusiveWith === SKILL_ID.NO_MAGIC, "No Magic should block Mana");
+  assert(blockedReason(new Set(), SKILL_ID.CANNIBAL)?.requires, "Cannibal needs Outcast");
+  const withOutcast = new Set([SKILL_ID.AUSGESTOSSEN, SKILL_ID.CANNIBAL]);
+  assert(!canRemove(withOutcast, SKILL_ID.AUSGESTOSSEN), "Outcast removable while Cannibal chosen");
+  assert(pointsLeft(new Set()) === STARTING_POINTS, "start points");
+});
+
+document.getElementById("out").textContent = results.join("\n");
+</script>
+</body>
+</html>
