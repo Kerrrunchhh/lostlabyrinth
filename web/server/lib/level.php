@@ -23,6 +23,12 @@ final class Level
     public array $monsters = [];
     /** @var array[] items lying on the floor placed by the generator (x, y, item); stored in floor_items */
     public array $items = [];
+    /** @var array[] special rooms: nr, type (room name), x, y (top left), visions (not yet seen with Visions) */
+    public array $rooms = [];
+    /** @var array[] triggers left by explored rooms: x, y, tx, ty, signal, action, once (trigger.pbi) */
+    public array $triggers = [];
+    /** @var array<int,array> merchants by number (tile stat1): face, inventory (40 slots, null = empty) */
+    public array $merchants = [];
 
     public function __construct(int $size, int $depth, ?int $floorType = null, ?int $wallType = null)
     {
@@ -97,6 +103,29 @@ final class Level
     }
 
     // ---- storage -------------------------------------------------------------------------
+
+    /** Rooms, triggers and merchants as stored in levels.meta */
+    public function packMeta(): string
+    {
+        return json_encode(['rooms' => $this->rooms, 'triggers' => $this->triggers, 'merchants' => (object)$this->merchants]);
+    }
+
+    public function unpackMeta(?string $json): void
+    {
+        $m = $json ? json_decode($json, true) : [];
+        $this->rooms = $m['rooms'] ?? [];
+        $this->triggers = $m['triggers'] ?? [];
+        $this->merchants = [];
+        foreach ($m['merchants'] ?? [] as $nr => $merchant) $this->merchants[(int)$nr] = $merchant;
+    }
+
+    /** Merchant number for a new merchant on this level */
+    public function addMerchant(array $merchant): int
+    {
+        $nr = $this->merchants ? max(array_keys($this->merchants)) + 1 : 0;
+        $this->merchants[$nr] = $merchant;
+        return $nr;
+    }
 
     /** Pack all tile layers into one compressed binary string for the BLOB column. */
     public function packTiles(): string

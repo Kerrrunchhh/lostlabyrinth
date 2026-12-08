@@ -12,6 +12,8 @@
 //   equip    {slot: backpack index}                    -> {ok}   (put on / take off)
 //   use      {slot}                                    -> {ok}   (eat, drink, light, key, ...)
 //   drop     {slot}                                    -> {ok}   (whole stack onto the own tile)
+//   buy      {slot: merchant slot}                     -> {ok}   (standing on a trader)
+//   sell     {slot: backpack index}                    -> {ok}
 
 declare(strict_types=1);
 
@@ -60,6 +62,12 @@ try {
             reply(['ok' => true]);
         case 'drop':
             GameService::drop($token, $int('slot'));
+            reply(['ok' => true]);
+        case 'buy':
+            GameService::buy($token, $int('slot'));
+            reply(['ok' => true]);
+        case 'sell':
+            GameService::sell($token, $int('slot'));
             reply(['ok' => true]);
         default:
             reply(['error' => 'unknown action'], 400);

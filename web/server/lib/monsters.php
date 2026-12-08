@@ -40,6 +40,11 @@ final class Monsters
         return self::$byHash[$hash] ?? throw new RuntimeException("unknown monster $hash");
     }
 
+    public static function find(string $hash): ?array
+    {
+        return self::$byHash[$hash] ?? null;
+    }
+
     public static function hasTrait(array $m, string $trait): bool
     {
         return in_array($trait, $m['traits'], true);

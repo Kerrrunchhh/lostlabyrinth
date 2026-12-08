@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS levels (
   exit_x        SMALLINT NOT NULL,
   exit_y        SMALLINT NOT NULL,
   tiles         MEDIUMBLOB NOT NULL,
+  meta          MEDIUMTEXT NULL,                       -- JSON: rooms, triggers, merchants (Level::meta)
   version       INT UNSIGNED NOT NULL DEFAULT 0,       -- clients re-download tiles only when this changes
   UNIQUE KEY level_in_game (game_id, depth),
   FOREIGN KEY (game_id) REFERENCES games(id) ON DELETE CASCADE

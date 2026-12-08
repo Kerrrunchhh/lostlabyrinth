@@ -65,6 +65,7 @@ function serverLevel(int $levelId): Level
     $row = q('SELECT * FROM levels WHERE id = ?', [$levelId])->fetch();
     $l = new Level((int)$row['size'], (int)$row['depth'], (int)$row['floor_type'], (int)$row['wall_type']);
     $l->unpackTiles($row['tiles']);
+    $l->unpackMeta($row['meta']);
     $l->entrance = ['x' => (int)$row['entrance_x'], 'y' => (int)$row['entrance_y']];
     $l->exit = ['x' => (int)$row['exit_x'], 'y' => (int)$row['exit_y']];
     return $l;
@@ -182,7 +183,8 @@ check('locked door: message, no turn; unlocked door opens and is stored', functi
     for ($dir = 1; $dir <= 4; $dir++) {
         $x = $p['x'] + NEIGHBOUR[$dir][0];
         $y = $p['y'] + NEIGHBOUR[$dir][1];
-        if ($l->inBounds($x, $y) && !($alice['x'] === $x && $alice['y'] === $y)) break;
+        $monster = array_filter($s['monsters'], fn($m) => $m['x'] === $x && $m['y'] === $y);
+        if ($l->inBounds($x, $y) && !($alice['x'] === $x && $alice['y'] === $y) && !$monster) break;
     }
     ok($dir <= 4, 'no neighbour tile for the door');
 
@@ -433,6 +435,90 @@ check('traps: spotted, triggered, trapdoor', function () use (&$a, &$b) {
     GameService::move($a['token'], $dir);
     ok(me(st($a['token']))['depth'] === $depth + 1, 'did not fall a level deeper');
     ok(serverLevel($s['level']['id'])->getFg($x, $y) === F('TRAPDOOR2'), 'trapdoor should stay');
+});
+
+check('rooms: walking into the question marks explores the room', function () use (&$a, &$b) {
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $s = st($a['token']);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    q('DELETE FROM monsters WHERE game_id = ?', [$gameId]);
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 99, "$.maxLife", 99, "$.speed", 7) WHERE token = ?', [$a['token']]);
+    q('UPDATE players SET depth = 1 WHERE token = ?', [$b['token']]);   // out of the way
+    $s = st($a['token']);
+    $l = serverLevel($s['level']['id']);
+    $p = me($s);
+    ok($l->size >= 10, 'level too small for a room');
+    // an 8x8 room right next to Alice
+    $dir = $p['x'] + 8 <= $l->size ? 2 : 4;
+    $rx = $dir === 2 ? $p['x'] + 1 : $p['x'] - 8;
+    $ry = max(0, min($p['y'] - 3, $l->size - 7));
+    for ($i = 0; $i < 8; $i++) for ($j = 0; $j < 8; $j++) $l->setTile($rx + $i, $ry + $j, $l->floorType, F('QUESTIONMARK'), 0, 1);
+    $l->rooms = [['nr' => 1, 'type' => 'gold', 'x' => $rx, 'y' => $ry, 'visions' => true]];
+    q('UPDATE levels SET tiles = ?, meta = ? WHERE id = ?', [$l->packTiles(), $l->packMeta(), $s['level']['id']]);
+
+    $last = (int)(end($s['events'])['id'] ?? 0);
+    GameService::move($a['token'], $dir);
+    $s2 = GameService::state($a['token'], 0, 0, -1, $last);
+    $l2 = serverLevel($s['level']['id']);
+    ok(in_array('maps/rooms/gold/name', array_column($s2['events'], 'msg'), true), 'no room message: ' . implode(' | ', array_column($s2['events'], 'msg')));
+    $qm = 0;
+    $gold = 0;
+    for ($i = 0; $i < 8; $i++) for ($j = 0; $j < 8; $j++) {
+        if ($l2->getFg($rx + $i, $ry + $j) === F('QUESTIONMARK')) $qm++;
+        if ($l2->getFg($rx + $i, $ry + $j) === F('GOLD')) $gold++;
+    }
+    ok($qm === 0, "question marks left: $qm");
+    ok($gold > 0, 'no gold in the gold room');
+    ok(!empty($l2->rooms[0]['explored']), 'room not marked as explored');
+    ok($s2['turnPlayer'] === $s2['me'], 'exploring ended the turn');
+    ok(me($s2)['x'] === $p['x'] && me($s2)['y'] === $p['y'], 'moved while exploring');
+});
+
+check('merchant: wares on his tile, buy, sell, leaving ends the turn', function () use (&$a, &$b) {
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $s = st($a['token']);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    q('DELETE FROM monsters WHERE game_id = ?', [$gameId]);
+    q('UPDATE players SET gold = 100, character_data = JSON_SET(character_data, "$.speed", 7) WHERE token = ?', [$a['token']]);
+    $s = st($a['token']);
+    $l = serverLevel($s['level']['id']);
+    $dir = freeDir($s, $l);
+    $p = me($s);
+    $x = $p['x'] + NEIGHBOUR[$dir][0];
+    $y = $p['y'] + NEIGHBOUR[$dir][1];
+    $merchant = ['face' => F('TRADER9'), 'inventory' => array_fill(0, Merchants::SLOTS, null)];
+    $merchant['inventory'][0] = Items::spawn(Items::id('LAMPE1'));
+    $nr = $l->addMerchant($merchant);
+    $l->setTile($x, $y, $l->floorType, F('TRADER9'), $nr);
+    q('UPDATE levels SET tiles = ?, meta = ? WHERE id = ?', [$l->packTiles(), $l->packMeta(), $s['level']['id']]);
+    q('DELETE FROM floor_items WHERE game_id = ? AND x = ? AND y = ?', [$gameId, $x, $y]);
+    expectError(fn() => GameService::buy($a['token'], 0), 'kein Händler');
+
+    GameService::move($a['token'], $dir);
+    $s = st($a['token']);
+    ok($s['shop'] !== null && count($s['shop']['wares']) === 1 && $s['shop']['wares'][0]['slot'] === 0, 'shop: ' . json_encode($s['shop']));
+    $price = $s['shop']['wares'][0]['price'];
+    ok($price > 0 && $price <= 100, "price $price");
+    $count = count(me($s)['character']['inventory']);
+
+    GameService::buy($a['token'], 0);
+    $s = st($a['token']);
+    ok(me($s)['gold'] === 100 - $price, 'gold after buying: ' . me($s)['gold']);
+    ok(count(me($s)['character']['inventory']) === $count + 1, 'lamp not in the backpack');
+    ok(!$s['shop']['wares'], 'still for sale');
+    expectError(fn() => GameService::buy($a['token'], 0), 'gibt es nicht');
+
+    $slot = count(me($s)['character']['inventory']) - 1;
+    $back = $s['shop']['sell'][$slot];
+    ok($back === intdiv(Merchants::value(Items::spawn(Items::id('LAMPE1')), true, []), 2), "sell price $back");
+    GameService::sell($a['token'], $slot);
+    $s = st($a['token']);
+    ok(me($s)['gold'] === 100 - $price + $back, 'gold after selling');
+    ok(count($s['shop']['wares']) === 1, 'merchant did not get the lamp');
+    ok($s['turnPlayer'] === $s['me'], 'trading ended the turn');
+
+    GameService::activate($a['token']);
+    ok(st($a['token'])['turnPlayer'] !== $s['me'], 'leaving the shop did not end the turn');
 });
 
 exit($fail ? 1 : 0);

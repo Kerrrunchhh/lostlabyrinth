@@ -35,6 +35,7 @@ export async function loadAssets() {
   await Promise.all(
     Object.entries(list).map(async ([name, src]) => (images[name] = await loadImage(src)))
   );
+  images.tiles = keyBlack(images.tiles);   // DrawTile: DisplayTransparentSprite, e.g. gold lies on the floor
   images.projectiles = keyBlack(images.projectiles);
   images.items = keyBlack(images.items);
 }

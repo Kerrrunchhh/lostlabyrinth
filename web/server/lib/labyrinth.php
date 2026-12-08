@@ -1,6 +1,6 @@
 <?php
 // Port of levelgeneration/labyrinth.pbi (maze algorithm, corridor-end features, doors).
-// Not yet ported: rooms, rivers, traders, monsters, traps, level modifiers.
+// Not yet ported: rivers, level modifiers, most special features.
 
 require_once __DIR__ . '/level.php';
 require_once __DIR__ . '/rng.php';
@@ -8,6 +8,8 @@ require_once __DIR__ . '/astar.php';
 require_once __DIR__ . '/monsters.php';
 require_once __DIR__ . '/items.php';
 require_once __DIR__ . '/traps.php';
+require_once __DIR__ . '/rooms.php';
+require_once __DIR__ . '/merchants.php';
 
 /** PlaceDoor: tries to place a door/secret door/boulder at x,y */
 function place_door(int $x, int $y, Level $level, bool $blockerMode = false): bool
@@ -189,14 +191,25 @@ function generate_maze(Level $level): void
 }
 
 /**
- * Simplified GenerateLabyrinth: entrance corner, maze, stairs.
+ * Simplified GenerateLabyrinth: entrance corner, maze, rooms, stairs, traps, small trader, monsters.
  * Size: "The Labyrinth" starts at 10 (laby.pb) and grows by 1 per level (levels.pbi).
+ * @param int $gameSeed decides on which of the first nine levels the small traders stand
  */
-function generate_labyrinth(int $depth, int $seed): Level
+function generate_labyrinth(int $depth, int $seed, int $gameSeed = 0): Level
 {
+    $smallTraders = small_traders_code($gameSeed);
     rng_seed($seed);
     $size = 9 + $depth;
     $level = new Level($size, $depth);
+
+    // a small trader on this level? (CreateMerchant(..., #True) before the maze is dug)
+    $trader = null;
+    if ($depth > 9 && rnd(99) < 33 - intdiv(($depth - 10) * 33, 90)) {
+        $trader = Merchants::create(rnd(1) ? F('TRADER9') : F('TRADER10'), $depth, true);
+    }
+    if ($depth < 10 && ($depth - 1) % 3 === intdiv($smallTraders, 3 ** intdiv($depth - 1, 3)) % 3) {
+        $trader = Merchants::create(rnd(1) ? F('TRADER9') : F('TRADER10'), $depth, true);
+    }
 
     $level->entrance = match (rnd(3)) {
         0 => ['x' => 1, 'y' => 1],
@@ -206,13 +219,47 @@ function generate_labyrinth(int $depth, int $seed): Level
     };
 
     generate_maze($level);
+    Rooms::place($level);
 
     $level->setTile($level->entrance['x'], $level->entrance['y'], $level->floorType, F('STAIRS_UP'));
     $level->setTile($level->exit['x'], $level->exit['y'], $level->floorType, F('STAIRS_DOWN'));
 
     Traps::place($level);
+    if ($trader) {
+        $spot = free_tile($level);
+        if ($spot) $level->setTile($spot[0], $spot[1], $level->floorType, $trader['face'], $level->addMerchant($trader));
+    }
     place_monsters($level);
     return $level;
+}
+
+/**
+ * New game (laby.pb): one small trader in each of the levels 1-3, 4-6 and 7-9, never two in a row.
+ * Digit n (base 3) says which level of group n has the trader.
+ */
+function small_traders_code(int $gameSeed): int
+{
+    rng_seed($gameSeed ^ 0x7AADE5);
+    $code = rnd(2);
+    $i = $code === 2 ? rnd(1) + 1 : rnd(2);
+    $code += $i * 3;
+    $code += $i === 2 ? 9 * (rnd(1) + 1) : 9 * rnd(2);
+    return $code;
+}
+
+/** GetFreeTile: a random empty floor tile (not the stairs, no item on it) */
+function free_tile(Level $level): ?array
+{
+    $taken = [];
+    foreach ($level->items as $it) $taken[$level->idx($it['x'], $it['y'])] = true;
+    $free = [];
+    for ($x = 0; $x <= $level->size; $x++) {
+        for ($y = 0; $y <= $level->size; $y++) {
+            $i = $level->idx($x, $y);
+            if ($level->bg[$i] === $level->floorType && !$level->fg[$i] && !isset($taken[$i])) $free[] = [$x, $y];
+        }
+    }
+    return $free ? $free[rnd(count($free) - 1)] : null;
 }
 
 /**

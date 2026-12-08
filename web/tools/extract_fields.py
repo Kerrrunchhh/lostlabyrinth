@@ -19,7 +19,7 @@ OUT_JSON = WEB / "server" / "data" / "fields.json"  # same data for the PHP serv
 
 # PureBasic name -> JS property name
 PROPS = {
-    "hash": "hash", "Indestructible": "indestructible", "Water": "water",
+    "hash": "hash", "Indestructible": "indestructible", "water": "water",
     "block_walk": "blockWalk", "block_los": "blockLos", "block_item": "blockItem",
     "block_spawn": "blockSpawn", "is_person": "isPerson", "has_charges": "hasCharges",
     "has_treasure": "hasTreasure", "interaction": "interaction",

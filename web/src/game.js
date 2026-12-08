@@ -14,7 +14,7 @@ import { itemName } from "./items.js";
 
 export const COLOR = {
   WHITE: "#ffffff", YELLOW: "#ffff55", GREY: "#aaaaaa", BLUE: "#7fb2ff", RED: "#ff5555", GREEN: "#66ff66",
-  PURPLE: "#d080ff",
+  PURPLE: "#d080ff", CYAN: "#55ffff",
 };
 
 /** Duration of one hop on the map */
@@ -36,6 +36,8 @@ export class Game {
     this.level = null;
     this.monsters = [];      // monsters on my level: {id, kind, x, y, hp, status}
     this.items = [];         // items on the floor of my level: {x, y, id, amount, ...}
+    this.shop = null;        // standing at a merchant: {face, wares: [{slot, price, label, id, ...}], sell: [price per backpack slot]}
+    this.roomScreens = [];   // rooms I just explored (picture and text to show): {title, text, pic}
     this.splashes = [];      // damage shown on the map: {x, y, amount, start}
     this.hops = [];          // figures hopping on the map (missed attack, monster attacking): {x, y, start}
     this.hopFree = 0;        // hops play one after another: time the last queued one ends
@@ -81,6 +83,7 @@ export class Game {
     if (s.level) this.setLevel(s.level);
     this.monsters = s.monsters ?? [];
     this.items = s.items ?? [];
+    this.shop = s.shop ?? null;
     for (const e of s.events) this.addEvent(e);
 
     this.updateVisibility();
@@ -128,6 +131,10 @@ export class Game {
         start = Math.max(start, this.hopFree);
         this.hopFree = start + HOP_MS;
         this.hops.push({ x: hop[0], y: hop[1], start });
+      }
+      // a room I explored (DisplayEventScreen) or saw in a vision (DescribeRoomContent)
+      if (named.text?.startsWith("@") && fresh && e.player === this.me?.id) {
+        this.roomScreens.push({ title: text, text: t(named.text.slice(1)), pic: named.pic || "" });
       }
       // damage splash on the map (DisplayDamage), together with the hop of the attacker
       const at = named.at;

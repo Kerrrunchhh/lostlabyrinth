@@ -9,6 +9,8 @@ require_once __DIR__ . '/character.php';
 require_once __DIR__ . '/combat.php';
 require_once __DIR__ . '/inventory.php';
 require_once __DIR__ . '/traps.php';
+require_once __DIR__ . '/rooms.php';
+require_once __DIR__ . '/merchants.php';
 
 final class GameError extends RuntimeException {}
 
@@ -146,6 +148,28 @@ final class GameService
         $items = array_map(fn($r) => ['x' => (int)$r['x'], 'y' => (int)$r['y']] + json_decode($r['item'], true),
             q('SELECT x, y, item FROM floor_items WHERE game_id = ? AND depth = ?', [$game['id'], $me['depth']])->fetchAll());
 
+        // standing on a trader: his wares with prices, and what he pays for the own items
+        $shop = null;
+        if ($me['character'] !== null) {
+            $here = self::loadLevel((int)$game['id'], (int)$me['depth']);
+            $i = $here->idx($me['x'], $me['y']);
+            $merchant = $here->merchants[$here->stat1[$i]] ?? null;
+            if (Merchants::isTrader($here->fg[$i]) && $merchant) {
+                $effects = Items::effects((int)$game['seed']);
+                $c = $me['character'];
+                $wares = [];
+                foreach ($merchant['inventory'] as $n => $item) {
+                    if (!$item) continue;
+                    $label = self::itemLabel($item['id'], true, $effects);
+                    $wares[] = ['slot' => $n, 'price' => Merchants::buyPrice($c, $item, $effects), 'label' => $label] + $item;
+                }
+                $shop = [
+                    'face' => $merchant['face'], 'wares' => $wares,
+                    'sell' => array_map(fn($item) => Merchants::sellPrice($c, $item, $effects), $c['inventory'] ?? []),
+                ];
+            }
+        }
+
         $events = q(
             'SELECT id, player_id, msg, arg, color FROM events WHERE game_id = ? AND id > ? ORDER BY id DESC LIMIT 50',
             [$game['id'], $eventAfter]
@@ -161,6 +185,7 @@ final class GameService
             'level' => $levelOut,
             'monsters' => $monsters,
             'items' => $items,
+            'shop' => $shop,
             'events' => array_reverse(array_map(fn($e) => [
                 'id' => (int)$e['id'], 'player' => $e['player_id'] === null ? null : (int)$e['player_id'],
                 'msg' => $e['msg'], 'arg' => $e['arg'], 'color' => $e['color'],
@@ -288,6 +313,74 @@ final class GameService
         });
     }
 
+    /** Buy an item from the merchant the player stands on (DisplayMerchantScreen, "Buy Item"); no turn */
+    public static function buy(string $token, int $slot): void
+    {
+        self::action($token, function (array &$me, Level $level, int $gameId) use ($slot): bool {
+            [$nr, $merchant] = self::merchantHere($me, $level);
+            $item = $merchant['inventory'][$slot] ?? null;
+            if (!$item) throw new GameError('Diese Ware gibt es nicht');
+            $effects = Items::effects(self::seed($gameId));
+            $price = Merchants::buyPrice($me['character'], $item, $effects);
+            if ($price > $me['gold']) throw new GameError('Zu wenig Gold');
+            $item['equipped'] = false;
+            if (Inventory::add($me['character'], $item) === null) {
+                self::event($gameId, $me['id'], 'MESSAGE_0428', null, 'RED');
+                return false;
+            }
+            $me['gold'] -= $price;
+            // the merchant's wares are identified
+            if (in_array(Items::get($item['id'])['type'], ['POTION', 'MUSHROOM'], true)) Inventory::identify($me['character'], $item['id']);
+            $level->merchants[$nr]['inventory'][$slot] = null;
+            self::event($gameId, $me['id'], 'MESSAGE_0437+' . self::itemLabel($item['id'], true, $effects), null, 'YELLOW');
+            return false;
+        });
+    }
+
+    /** Sell an item (a bundle of ammunition, or one of a stack) to the merchant the player stands on; no turn */
+    public static function sell(string $token, int $slot): void
+    {
+        self::action($token, function (array &$me, Level $level, int $gameId) use ($slot): bool {
+            [$nr, $merchant] = self::merchantHere($me, $level);
+            self::slot($me, $slot);
+            $c = &$me['character'];
+            $item = $c['inventory'][$slot];
+            $p = Items::get($item['id']);
+            if ($p['key'] === 'BEUTEL') throw new GameError('Das kauft der Händler nicht');
+            $free = array_search(null, $merchant['inventory'], true);
+            if ($free === false) throw new GameError('Der Händler hat keinen Platz mehr');
+
+            $effects = Items::effects(self::seed($gameId));
+            $price = Merchants::sellPrice($c, $item, $effects);
+            $stack = $p['type'] === 'AMMUNITION' ? max(1, $p['a1']) : 1;
+            $label = self::itemLabel($item['id'], in_array($item['id'], $c['known'] ?? [], true) || $p['type'] !== 'POTION', $effects);
+            $sold = $item;
+            $sold['equipped'] = false;
+            if ($item['amount'] <= $stack) {
+                array_splice($c['inventory'], $slot, 1);
+            } else {
+                $sold['amount'] = $stack;
+                $c['inventory'][$slot]['amount'] -= $stack;
+            }
+            unset($sold['equipped']);
+            $level->merchants[$nr]['inventory'][$free] = $sold;
+            $me['gold'] += $price;
+            if ($p['type'] === 'POTION') Inventory::identify($c, $item['id']);   // all but mushrooms
+            self::event($gameId, $me['id'], 'MESSAGE_0438+' . $label, null, 'YELLOW');
+            return false;
+        });
+    }
+
+    /** @return array{0:int,1:array} number and data of the merchant on the player's tile */
+    private static function merchantHere(array $me, Level $level): array
+    {
+        $i = $level->idx($me['x'], $me['y']);
+        $nr = $level->stat1[$i];
+        if (!Merchants::isTrader($level->fg[$i]) || !isset($level->merchants[$nr])) throw new GameError('Hier ist kein Händler');
+        if (Inventory::has($me['character'], 'AUSGESTOSSEN')) throw new GameError('Niemand will mit dir reden!');
+        return [$nr, $level->merchants[$nr]];
+    }
+
     /** PlayerGetMaxSpeed: base speed less the weight encumbrance (no spells, pathfinder bonus or sneaking yet) */
     public static function maxSpeed(array $c): int
     {
@@ -324,12 +417,12 @@ final class GameService
 
             $me = self::player($token, true);
             $level = self::loadLevel($gameId, (int)$me['depth']);
-            $levelBefore = $level->packTiles();
+            $levelBefore = $level->packTiles() . $level->packMeta();
             $depthBefore = (int)$me['depth'];
 
             $endsTurn = $rule($me, $level, $gameId);
 
-            if ($level->packTiles() !== $levelBefore) self::saveLevel($level);
+            if ($level->packTiles() . $level->packMeta() !== $levelBefore) self::saveLevel($level);
             if ((int)$me['depth'] !== $depthBefore) {
                 // arrived on another level: entrance when going down, exit when going up
                 $target = self::loadLevel($gameId, (int)$me['depth']);
@@ -436,6 +529,10 @@ final class GameService
         }
 
         switch ($level->fg[$i]) {
+            case F('QUESTIONMARK'):
+                self::exploreRoom($me, $level, $gameId, $x, $y);
+                return false;
+
             case F('ICE'):
                 // a block of ice: break it with an attack, or hurt yourself on it
                 if (rnd(99) + 1 < Combat::meleeAttack($me['character']) - intdiv((int)$me['depth'], 2)) {
@@ -469,6 +566,38 @@ final class GameService
         return null;
     }
 
+    /**
+     * Walking into an unexplored room (#FIELD_QUESTIONMARK): with Visions the room is only described
+     * the first time, else it is explored: its contents appear and the boss rooms pull the explorer in.
+     */
+    private static function exploreRoom(array &$me, Level $level, int $gameId, int $x, int $y): void
+    {
+        $room = Rooms::at($level, $x, $y);
+        if (!$room) return;
+        $tpl = Rooms::$rooms[$room['type']];
+        $info = Combat::args(['pic' => $tpl['picture'] ? '../pb/' . $tpl['path'] . '/' . $tpl['picture'] : '', 'text' => '@' . $tpl['path'] . '/text']);
+
+        if ($room['visions'] && Inventory::has($me['character'], 'VISIONEN')) {
+            foreach ($level->rooms as $n => $r) if ($r['nr'] === $room['nr']) $level->rooms[$n]['visions'] = false;
+            self::event($gameId, $me['id'], 'SKILL_Visions_name+: +' . $tpl['path'] . '/name', $info, 'CYAN');
+            return;
+        }
+
+        $out = Rooms::explore($level, $room, (int)$me['depth'] + (int)$me['character']['luck']);
+        foreach ($out['monsters'] as $m) {
+            $taken = q('SELECT 1 FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $me['depth'], $m['x'], $m['y']])->fetchColumn();
+            if (!$taken) self::insertMonster($gameId, (int)$me['depth'], $m);
+        }
+        foreach ($out['items'] as $it) {
+            if (!self::floorItem($gameId, $me['depth'], $it['x'], $it['y'])) self::putItem($gameId, $me['depth'], $it['x'], $it['y'], $it['item']);
+        }
+        if ($out['enter']) {
+            $me['x'] = $out['enter']['x'];
+            $me['y'] = $out['enter']['y'];
+        }
+        self::event($gameId, $me['id'], $tpl['path'] . '/name', $info, 'CYAN');
+    }
+
     /** @return bool true = turn ends */
     private static function activateTile(array &$me, Level $level, int $gameId): bool
     {
@@ -487,6 +616,12 @@ final class GameService
             }
             q('DELETE FROM floor_items WHERE id = ?', [$floor['id']]);
             return !$swift;
+        }
+
+        // a trader: the browser shows his wares while the player stands here; leaving the shop ends the turn
+        if (Merchants::isTrader($level->fg[$i])) {
+            if (Inventory::has($me['character'], 'AUSGESTOSSEN')) self::event($gameId, $me['id'], 'MESSAGE_0327');
+            return true;
         }
 
         switch ($level->fg[$i]) {
@@ -543,6 +678,9 @@ final class GameService
 
         if ($r['killed']) {
             q('DELETE FROM monsters WHERE id = ?', [$mon['id']]);
+            if (Rooms::resolve($level, Rooms::SIGNAL_MONSTER_DIES, $mon['x'], $mon['y'])) {
+                self::event($gameId, $me['id'], 'Ein Ausgang öffnet sich!', null, 'YELLOW');
+            }
             // MonsterDropTreasure: the loot decided when it was spawned
             $item = (int)($mon['item'] ?? 0);
             $container = (int)($mon['container'] ?? 0);
@@ -1028,13 +1166,13 @@ final class GameService
         $row = q('SELECT * FROM levels WHERE game_id = ? AND depth = ?', [$gameId, $depth])->fetch();
         if (!$row) {
             $seed = (int)q('SELECT seed FROM games WHERE id = ?', [$gameId])->fetchColumn();
-            $level = generate_labyrinth($depth, $seed + $depth * 7919);
+            $level = generate_labyrinth($depth, $seed + $depth * 7919, $seed);
             mt_srand(); // back to unpredictable randomness for gameplay
             q(
-                'INSERT INTO levels (game_id, depth, size, floor_type, wall_type, entrance_x, entrance_y, exit_x, exit_y, tiles)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                'INSERT INTO levels (game_id, depth, size, floor_type, wall_type, entrance_x, entrance_y, exit_x, exit_y, tiles, meta)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 [$gameId, $depth, $level->size, $level->floorType, $level->wallType,
-                 $level->entrance['x'], $level->entrance['y'], $level->exit['x'], $level->exit['y'], $level->packTiles()]
+                 $level->entrance['x'], $level->entrance['y'], $level->exit['x'], $level->exit['y'], $level->packTiles(), $level->packMeta()]
             );
             $level->id = (int)db()->lastInsertId();
             foreach ($level->monsters as $m) self::insertMonster($gameId, $depth, $m);
@@ -1047,12 +1185,13 @@ final class GameService
         $level->entrance = ['x' => (int)$row['entrance_x'], 'y' => (int)$row['entrance_y']];
         $level->exit = ['x' => (int)$row['exit_x'], 'y' => (int)$row['exit_y']];
         $level->unpackTiles($row['tiles']);
+        $level->unpackMeta($row['meta'] ?? null);
         return $level;
     }
 
     private static function saveLevel(Level $level): void
     {
-        q('UPDATE levels SET tiles = ?, version = version + 1 WHERE id = ?', [$level->packTiles(), $level->id]);
+        q('UPDATE levels SET tiles = ?, meta = ?, version = version + 1 WHERE id = ?', [$level->packTiles(), $level->packMeta(), $level->id]);
     }
 
     private static function player(string $token, bool $lock = false): array

@@ -44,6 +44,7 @@ einmalig als Admin ausführen (phpMyAdmin → Datenbank `lostlaby` → SQL), in 
 | `002_character.sql` | Spalte `players.character_data` (Fertigkeiten + Werte als JSON) |
 | `003_monsters.sql` | Tabelle `monsters`, `events.arg` länger (255) |
 | `004_items.sql` | Tabelle `floor_items`, Monster-Beute (`monsters.container`, `monsters.item`), `events.msg` länger (255) |
+| `005_rooms.sql` | Spalte `levels.meta` (Räume, Auslöser, Händler mit Waren als JSON) |
 
 Neue Installationen brauchen nur `schema.sql`, das ist immer auf dem neuesten Stand.
 
@@ -61,6 +62,7 @@ php web/server/tests/character_test.php                                  # Ferti
 php web/server/tests/combat_test.php                                     # Monster-Daten, Spawnen, Kampfformeln, ohne Datenbank
 php web/server/tests/traps_test.php                                      # Fallen: Verteilung, Entdecken, Ausweichen, Schaden, ohne Datenbank
 php web/server/tests/items_test.php                                      # Gegenstände, Ausrüstung, Hunger/Durst/Gift, Schätze, ohne Datenbank
+php web/server/tests/rooms_test.php                                      # Räume, Händler, Preise, ohne Datenbank
 LOSTLABY_CONFIG=/pfad/test-config.php php web/server/tests/game_test.php # Spielablauf, braucht eine TEST-Datenbank
 ```
 Browser: <http://127.0.0.1:8765/web/tests/test.html> (Sichtlinie, Sprachdateien, Fertigkeiten-Regeln).
@@ -100,6 +102,7 @@ python3 web/tools/extract_fields.py
 python3 web/tools/extract_skills.py
 python3 web/tools/extract_monsters.py
 python3 web/tools/extract_items.py
+python3 web/tools/extract_rooms.py
 ```
 
 Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_0008`, `#` = Wert),
@@ -125,12 +128,19 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    wirken pro Spiel zufällig und sind erst nach dem Probieren bekannt; Hunger, Durst und Gift pro Zug;
    Truhen- und Schatzinhalte aus den Original-Schatztabellen, Pilze in Sackgassen, Monster-Beute (Gold, Truhen, Gegenstände).
    Noch nicht: Zauber-Wirkungen von Tränken/Pilzen (Schild, Eile, Verwandlungen, ...), Schriftrollen, Bücher,
-   Werkzeuge (Schaufel, Spitzhacke, Seil), Zauberstäbe, Sonderboni magischer Gegenstände, Abnutzung, Händler
+   Werkzeuge (Schaufel, Spitzhacke, Seil), Zauberstäbe, Sonderboni magischer Gegenstände, Abnutzung
 
 6. ✅ Fallen wie im Original: ab Ebene 3 eine pro 30 freie Felder, unsichtbar bis entdeckt (Wahrnehmung, Fallenlehre,
    Gefahrenspüren), Ausweichen, Fallenkunde entschärft entdeckte Fallen. Speer-, Axt-, Pfeil- (mit Gift), Netz-, Alarm-
    (Hinterhalt), Manaentzug-, Falltür- und Runenfallen (Feuer, Eis, Giftwolken, Rückversetzung); Spinnennetze halten fest
    (Fackel brennt sie weg), Eisblöcke, Feuer und Giftwolken schaden. Noch nicht: Flüche der Fluch-Rune
-7. Magie, Fernkampf, Flüsse, Räume (`maps/rooms`)
-8. Weitere Biome, Weltkarte, Städte, Extended-Inhalte
-9. Konten/Highscores, Sound & Musik
+7. ✅ Räume und Händler wie im Original: ab Ebene 4 ein bis drei 8×8-Räume aus `pb/maps/rooms` (Fragezeichen, beim
+   Hineinlaufen aufgedeckt, mit Bild und Text; Visionen zeigen sie vorher), mit ihren Monstern, Truhen, Fallen,
+   Gegenständen und Händlern; Boss-Räume ziehen den Entdecker hinein, der Ausgang öffnet sich, wenn der Boss stirbt.
+   Kleine Händler (je einer in Ebene 1–3, 4–6, 7–9, danach seltener), große Händler mit Waren je nach Aussehen;
+   Kaufen/Verkaufen mit Originalpreisen (halber Wert beim Verkauf, Feilschen −25 %), Verlassen beendet den Zug.
+   Noch nicht: Räume mit Riesenmonstern (Drache, Hydra, Großdämon), Stabteile, Lehrer, Spieler, Altäre,
+   Amboss und andere Sonderfelder in Räumen, Wassermonster, Knochenlauerer, der wandernde Händler (Fertigkeit Händler)
+8. Magie, Fernkampf, Flüsse
+9. Weitere Biome, Weltkarte, Städte, Extended-Inhalte
+10. Konten/Highscores, Sound & Musik

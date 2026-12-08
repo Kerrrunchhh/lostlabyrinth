@@ -47,13 +47,22 @@
 
       <section id="inventory" hidden></section>
 
+      <section id="shop" hidden></section>
+
+      <section id="room" hidden>
+        <img id="room-pic" alt="">
+        <h2 id="room-title"></h2>
+        <p id="room-text"></p>
+        <button id="room-ok" type="button">OK</button>
+      </section>
+
       <section id="dead" hidden>
         <h2>Du bist tot!</h2>
         <p>Deine Mitspieler können weiterspielen. Du kannst mit einem neuen Charakter auf Ebene 1 neu anfangen.</p>
         <button id="dead-new" type="button">Neuen Charakter erstellen</button>
       </section>
     </div>
-    <p class="help">Bewegen: Pfeiltasten / WASD &middot; Klick: hinlaufen &middot; In ein Monster laufen: angreifen &middot; Leertaste: Feld benutzen (aufheben, Truhe, Treppe) &middot; I: Rucksack &middot; C: Charakterbogen &middot; X: Zug beenden</p>
+    <p class="help">Bewegen: Pfeiltasten / WASD &middot; Klick: hinlaufen &middot; In ein Monster laufen: angreifen &middot; Leertaste: Feld benutzen (aufheben, Truhe, Treppe, Händler) &middot; I: Rucksack &middot; C: Charakterbogen &middot; X: Zug beenden</p>
     <p id="share" class="help" hidden>Mitspieler einladen: <span id="share-link"></span></p>
   </main>
   <script type="module" src="src/main.js"></script>

@@ -9,6 +9,8 @@ import { api, tokens } from "./net.js";
 import { characterScreen } from "./charcreate.js";
 import { showSheet } from "./sheet.js";
 import { showInventory, inventoryOpen } from "./inventory.js";
+import { openShop, closeShop, showShop, shopOpen } from "./shop.js";
+import { SKILL_ID } from "./skills.js";
 
 const STEP_MS = 110;     // duration of one step animation
 const POLL_MS = 1000;    // how often to ask the server for changes
@@ -99,6 +101,33 @@ function run(game) {
   game.onChange(showDeath);
   showDeath();
   game.onChange(() => { if (inventoryOpen()) showInventory(game); });
+  game.onChange(() => { if (shopOpen()) showShop(game); });
+
+  // activate the own tile; at a merchant this opens his wares first, leaving him ends the turn
+  const activate = () => {
+    const outcast = game.me.character?.skills.includes(SKILL_ID.AUSGESTOSSEN);
+    if (game.shop && game.myTurn && !outcast) {
+      showInventory(game, false);
+      showSheet(game, false);
+      openShop(game, () => game.activate());
+    } else {
+      game.activate();
+    }
+  };
+
+  // explored rooms show their picture and text (DisplayEventScreen), one after another
+  const room = $("room");
+  const nextRoom = () => {
+    const r = game.roomScreens.shift();
+    if (!r) { room.hidden = true; return; }
+    $("room-pic").hidden = !r.pic;
+    if (r.pic) $("room-pic").src = r.pic;
+    $("room-title").textContent = r.title;
+    $("room-text").textContent = r.text;
+    room.hidden = false;
+  };
+  $("room-ok").onclick = nextRoom;
+  game.onChange(() => { if (room.hidden && game.roomScreens.length) nextRoom(); });
 
   // animate my own step when the server confirms it
   game.onChange((before) => {
@@ -109,10 +138,19 @@ function run(game) {
 
   window.addEventListener("keydown", (e) => {
     if (!$("create").hidden) return; // typing into the creation screen
+    if (!room.hidden) {
+      if (["Enter", "Space", "Escape", "NumpadEnter"].includes(e.code)) { nextRoom(); e.preventDefault(); }
+      return;
+    }
+    if (shopOpen()) {
+      if (e.code === "Escape") closeShop();
+      if (KEYS[e.code] || ACTIVATE_KEYS.has(e.code)) e.preventDefault();
+      return;
+    }
     if (KEYS[e.code]) {
       e.preventDefault(); // no page scrolling; the step happens on keyup
     } else if (ACTIVATE_KEYS.has(e.code)) {
-      game.activate();
+      activate();
       e.preventDefault();
     } else if (e.code === "KeyX") {
       game.skip();
@@ -126,7 +164,7 @@ function run(game) {
   });
   // one step per key press, on release: no double steps from key repeat
   window.addEventListener("keyup", (e) => {
-    if (!$("create").hidden || !KEYS[e.code]) return;
+    if (!$("create").hidden || !KEYS[e.code] || shopOpen() || !room.hidden) return;
     e.preventDefault();
     game.path = [];
     if (!game.busy) game.move(KEYS[e.code]);
@@ -140,7 +178,7 @@ function run(game) {
     const p = toCanvas(e);
     const tile = renderer.screenToTile(game, p.x, p.y);
     if (!tile) return;
-    if (tile.x === game.me.x && tile.y === game.me.y) game.activate();
+    if (tile.x === game.me.x && tile.y === game.me.y) activate();
     else game.planPath(tile.x, tile.y);
   });
   canvas.addEventListener("mousemove", (e) => {
