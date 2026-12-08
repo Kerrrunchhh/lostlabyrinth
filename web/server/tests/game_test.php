@@ -237,6 +237,41 @@ check('gold on activate, stairs down creates level 2', function () use (&$a) {
     ok($s['level']['depth'] === 2 && $s['level']['size'] === 11, 'level 2 not sent');
     $l2 = serverLevel($s['level']['id']);
     ok(me($s)['x'] === $l2->entrance['x'] && me($s)['y'] === $l2->entrance['y'], 'not at the entrance of level 2');
+
+    // first visit of level 2: a level up waits; nothing else goes until it is chosen
+    $c = me($s)['character'];
+    ok(($c['levelUps'] ?? 0) === 1, 'no level up: ' . json_encode($c['levelUps'] ?? null));
+    ok($c['explored'] === [1, 2], 'explored: ' . json_encode($c['explored']));
+    q('UPDATE games SET turn_player = ? WHERE id = (SELECT game_id FROM players WHERE id = ?)', [$s['me'], $s['me']]);
+    expectError(fn() => GameService::skip($a['token']), 'Verbesserung');
+    expectError(fn() => GameService::advance($a['token'], 11), 'Ungültig');
+    GameService::advance($a['token'], 4);   // life: + life gain, also the current life
+    $c2 = me(st($a['token']))['character'];
+    ok($c2['maxLife'] === $c['maxLife'] + $c['lifeGain'] && $c2['life'] === $c['life'] + $c['lifeGain'], 'life not raised');
+    ok($c2['levelUps'] === 0, 'level up not used');
+    expectError(fn() => GameService::advance($a['token'], 1), 'Keine Verbesserung');
+
+    // back up and down again: no second level up
+    $l2->setTile($l2->entrance['x'], $l2->entrance['y'], $l2->floorType, F('STAIRS_UP'));
+    GameService::activate($a['token']);
+    ok(me(st($a['token']))['depth'] === 1, 'not back on level 1');
+    q('UPDATE games SET turn_player = ? WHERE id = (SELECT game_id FROM players WHERE id = ?)', [$s['me'], $s['me']]);
+    $l1 = serverLevel($levelId);
+    $p1 = me(st($a['token']));
+    $l1->setTile($p1['x'], $p1['y'], $l1->floorType, F('STAIRS_DOWN'));
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l1->packTiles(), $levelId]);
+    GameService::activate($a['token']);
+    $c3 = me(st($a['token']))['character'];
+    ok(me(st($a['token']))['depth'] === 2 && $c3['levelUps'] === 0, 'level up again on a known level');
+});
+
+check('level up: limits, stupidity, wisdom', function () use (&$a) {
+    $id = me(st($a['token']))['id'];
+    $set = fn(string $json) => q("UPDATE players SET character_data = JSON_MERGE_PATCH(character_data, ?) WHERE id = ?", [$json, $id]);
+    $set('{"levelUps": 1, "dexterity": 15, "dexterityLimit": 15}');
+    expectError(fn() => GameService::advance($a['token'], 2), 'Maximum');
+    GameService::advance($a['token'], 1);
+    $set('{"levelUps": 0}');
 });
 
 check('idle player is skipped', function () use (&$a, &$b) {
@@ -434,6 +469,7 @@ check('traps: spotted, triggered, trapdoor', function () use (&$a, &$b) {
     $depth = me($s)['depth'];
     GameService::move($a['token'], $dir);
     ok(me(st($a['token']))['depth'] === $depth + 1, 'did not fall a level deeper');
+    ok((me(st($a['token']))['character']['levelUps'] ?? 0) === 0, 'level up after falling through a trapdoor');
     ok(serverLevel($s['level']['id'])->getFg($x, $y) === F('TRAPDOOR2'), 'trapdoor should stay');
 });
 

@@ -115,7 +115,10 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
 1. ✅ Labyrinth-Generator, Rendering, Bewegung, Sicht, Automap, Treppen, Gold, Türen
 2. ✅ Server (PHP + MySQL), Lobby mit Spiel-Code, rundenbasierter Mehrspieler
 3. ✅ Charakter wie im Original: Spielfigur, 14 Fertigkeitspunkte, Ausschlüsse, Klassenvorlagen, Startwerte, Charakterbogen
-   (Fertigkeiten wirken bisher auf Startwerte, Startausrüstung, Sicht und Kampf)
+   (Fertigkeiten wirken bisher auf Startwerte, Startausrüstung, Sicht und Kampf).
+   Levelaufstieg beim ersten Betreten jeder neuen Ebene (nicht nach einer Falltür): eine von 10 Verbesserungen bis
+   zum Maximum wählen; Dummheit, Weisheit und Udjat-Auge wirken; Bonus von Pfeilmacher, Söldner, Arkane Schriften,
+   Natürliches Mana und Visionen. Noch nicht: Freie Magie beim Zirkel-Aufstieg, Fluch der Namenlosen
 4. ✅ Monster und Nahkampf wie im Original: ein Monster pro 12 Felder (nicht in Eingangsnähe), 10 % schlafend/wachsam,
    Monster bewegen sich nicht, greifen aber nach jedem Zug des Spielers an, wenn sie neben ihm stehen;
    neue Monster tauchen außer Sicht auf (1 + Ebene/7 % pro Zug). Treffer, Kritische, Rüstung, Ausweichen,

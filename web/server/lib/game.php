@@ -225,6 +225,7 @@ final class GameService
             $level = self::loadLevel((int)$game['id'], $me['depth']);
             $spot = self::freeSpot($level, (int)$game['id'], $me['id'], $level->entrance['x'], $level->entrance['y'], 1);
             $character = Character::build($skills, Items::effects(self::seed((int)$game['id'])));
+            $character['explored'] = [(int)$me['depth']];
             q('UPDATE players SET appearance = ?, character_data = ?, x = ?, y = ? WHERE id = ?',
                 [$appearance, json_encode($character), $spot['x'], $spot['y'], $me['id']]);
             if (Inventory::light($character) === 0) self::event((int)$game['id'], $me['id'], 'Tipp: Taste I öffnet den Rucksack. Zünde eine Fackel an!', null, 'YELLOW');
@@ -311,6 +312,121 @@ final class GameService
             self::putItem($gameId, $me['depth'], $me['x'], $me['y'], Inventory::take($me['character'], $slot));
             return true;
         });
+    }
+
+    /** Stats that can be raised on a level up (PLAYER_STAT_1..10): [value key, maximum key or number, gain key or 1] */
+    public const ADVANCE = [
+        1 => ['attack', 150, 1], 2 => ['dexterity', 'dexterityLimit', 1], 3 => ['strength', 'strengthLimit', 1],
+        4 => ['maxLife', 'lifeLimit', 'lifeGain'], 5 => ['maxSpeed', 'speedLimit', 1], 6 => ['perception', 'perceptionLimit', 1],
+        7 => ['luck', 'luckLimit', 1], 8 => ['maxMana', 'manaLimit', 'manaGain'], 9 => ['power', 'powerLimit', 1],
+        10 => ['circle', 15, 1],
+    ];
+
+    /**
+     * Choose the improvement of a level up (DoLevelUpScreen). Needs no turn, but every other action waits
+     * until all level ups are chosen.
+     */
+    public static function advance(string $token, int $stat): void
+    {
+        if (!isset(self::ADVANCE[$stat])) throw new GameError('Ungültige Verbesserung');
+        db()->beginTransaction();
+        try {
+            $me = self::player($token, true);
+            $c = &$me['character'];
+            if ($c === null || !empty($c['dead'])) throw new GameError('Kein lebender Charakter');
+            if (($c['levelUps'] ?? 0) < 1) throw new GameError('Keine Verbesserung offen');
+            if ($stat >= 8 && Inventory::has($c, 'NO_MAGIC')) throw new GameError('Ohne Magie nicht möglich');
+            [$key, $max, $gain] = self::ADVANCE[$stat];
+            $max = is_int($max) ? $max : $c[$max];
+            $gain = is_int($gain) ? $gain : $c[$gain];
+            if ($c[$key] >= $max) throw new GameError('Schon am Maximum');
+            $c[$key] += $gain;
+            if ($stat === 4) $c['life'] += $gain;
+            if ($stat === 8) $c['mana'] += $gain;
+            $c['levelUps']--;
+            unset($c);
+            q('UPDATE players SET character_data = ? WHERE id = ?', [json_encode($me['character']), $me['id']]);
+            self::event($me['game_id'], $me['id'], 'PLAYER_STAT_' . $stat . '+ +#', (string)$me['character'][$key], 'GREEN');
+            self::bumpVersion($me['game_id']);
+            db()->commit();
+        } catch (Throwable $e) {
+            db()->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * PlayerEnterLevel, first visit of a level: a level up (not after falling through a trapdoor) and the
+     * bonuses of some skills (scroll, arrows, mercenary pay, natural mana, visions of the rooms).
+     */
+    private static function enterLevel(array &$me, int $gameId, Level $level, bool $allowLevelUp): void
+    {
+        $c = &$me['character'];
+        $depth = (int)$me['depth'];
+        if (in_array($depth, $c['explored'] ?? [], true)) return;
+        $c['explored'][] = $depth;
+        $c['levelsExplored'] = ($c['levelsExplored'] ?? 0) + 1;
+        $c['udjatBen'] = true;
+        if ($allowLevelUp) self::levelUp($me, $gameId, true);
+
+        $give = function (int $id, int $amount = -1) use (&$me, $gameId) {
+            if (count($me['character']['inventory'] ?? []) < Inventory::size($me['character'])) self::giveItem($me, $gameId, Items::spawn($id, $amount));
+        };
+        if (Inventory::has($c, 'ARCANE_WRITINGS')) $give(Items::id('SCHRIFTROLLE'));
+        if (Inventory::has($c, 'PFEILMACHER')) {
+            $special = ['KOECHER', 'PFEILE_SCHWARZ', 'ZAUBERPFEIL', 'PFEIL1', 'PFEIL2', 'PFEIL3', 'PFEIL4'][rnd(6)];
+            $give(Items::id($special), 5 + intdiv($depth, 3));
+            $give(Items::id('PFEIL'), 15 + (int)($depth * 0.75));
+        }
+        if (Inventory::has($c, 'SOELDNER')) {
+            $me['gold'] += $depth * 5;
+            self::event($gameId, $me['id'], 'MESSAGE_0006+#+MESSAGE_0008', (string)($depth * 5), 'YELLOW');
+        }
+        if (Inventory::has($c, 'NATURAL_MANA') && $c['levelsExplored'] % 2 === 0) {
+            if ($c['maxMana'] < $c['manaLimit']) $c['maxMana']++;
+            if ($c['mana'] < $c['maxMana']) $c['mana']++;
+        }
+        if (Inventory::has($c, 'VISIONEN') && $level->rooms) {
+            $names = array_map(fn($r) => Rooms::$rooms[$r['type']]['path'] . '/name', $level->rooms);
+            self::event($gameId, $me['id'], 'SKILL_Visions_name+: +' . implode('+, +', $names), null, 'CYAN');
+        }
+    }
+
+    /** GivePlayerLevelUp: one more improvement to choose; stupidity may waste it, wisdom and the Udjat eye add one */
+    private static function levelUp(array &$me, int $gameId, bool $modifiers): void
+    {
+        $c = &$me['character'];
+        $c['characterLevel'] = ($c['characterLevel'] ?? 1) + 1;
+        if ($modifiers) {
+            if (Inventory::has($c, 'DUMM')) {
+                $c['dumm'] = ($c['dumm'] ?? 0) + 1;
+                if ($c['dumm'] > 4) {
+                    $c['dumm'] = 0;
+                    self::event($gameId, $me['id'], 'MESSAGE_0125', null, 'GREY');
+                    return;
+                }
+            }
+            if (!empty($c['udjatBen'])) {
+                foreach ($c['inventory'] ?? [] as $n => $item) {
+                    if (Items::get($item['id'])['key'] !== 'UDJAT' || $item['status'] <= 0) continue;
+                    $c['udjatBen'] = false;
+                    $c['inventory'][$n]['status']--;
+                    self::event($gameId, $me['id'], 'MESSAGE_0062+MESSAGE_0063+ +MESSAGE_0064', null, 'GREEN');
+                    self::levelUp($me, $gameId, false);
+                    break;
+                }
+            }
+            if (Inventory::has($c, 'WEISHEIT')) {
+                $c['weisheit'] = ($c['weisheit'] ?? 0) + 1;
+                if ($c['weisheit'] > 3) {
+                    $c['weisheit'] = 0;
+                    self::event($gameId, $me['id'], 'MESSAGE_0065+MESSAGE_0063+ +MESSAGE_0064', null, 'GREEN');
+                    self::levelUp($me, $gameId, false);
+                }
+            }
+        }
+        $c['levelUps'] = ($c['levelUps'] ?? 0) + 1;
+        self::event($gameId, $me['id'], 'MESSAGE_0050', null, 'GREEN');
     }
 
     /** Buy an item from the merchant the player stands on (DisplayMerchantScreen, "Buy Item"); no turn */
@@ -404,6 +520,7 @@ final class GameService
             $me = self::player($token);
             if ($me['character'] === null) throw new GameError('Erst einen Charakter erstellen');
             if (!empty($me['character']['dead'])) throw new GameError('Du bist tot');
+            if (($me['character']['levelUps'] ?? 0) > 0) throw new GameError('Erst eine Verbesserung wählen');
             $game = q('SELECT * FROM games WHERE id = ? FOR UPDATE', [$me['game_id']])->fetch();
             $gameId = (int)$game['id'];
 
@@ -441,6 +558,8 @@ final class GameService
                 $at = self::freeSpot($target, $gameId, $me['id'], $at['x'], $at['y'], $me['depth']);
                 $me['x'] = $at['x'];
                 $me['y'] = $at['y'];
+                self::enterLevel($me, $gameId, $target, empty($me['noLevelUp']));
+                unset($me['noLevelUp']);
             }
             if ($endsTurn) {
                 self::endTurn($me, $gameId);
@@ -870,7 +989,10 @@ final class GameService
                 }
                 $c['inventory'] = array_values(array_filter($c['inventory'] ?? [], fn($it) => $it['amount'] > 0));
                 if ($broken) self::event($gameId, $me['id'], 'MESSAGE_0348+' . implode('+, +', array_slice($broken, 0, 4)));
-                if (!self::checkDeath($me, $gameId)) $me['depth']++;
+                if (!self::checkDeath($me, $gameId)) {
+                    $me['depth']++;
+                    $me['noLevelUp'] = true;   // PlayerEnterLevel(..., AllowLevelUp = #False)
+                }
                 break;
 
             case F('NET_TRAP'):
@@ -1212,6 +1334,10 @@ final class GameService
                     break;
                 }
             }
+        }
+        // created before level ups: every level down to the current one counts as visited
+        if ($row['character'] !== null && !isset($row['character']['explored'])) {
+            $row['character']['explored'] = range(1, max(1, $row['depth']));
         }
         return $row;
     }

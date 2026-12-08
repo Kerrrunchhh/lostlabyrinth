@@ -11,6 +11,7 @@ import { showSheet } from "./sheet.js";
 import { showInventory, inventoryOpen } from "./inventory.js";
 import { openShop, closeShop, showShop, shopOpen } from "./shop.js";
 import { SKILL_ID } from "./skills.js";
+import { showLevelUp, levelUpOpen, levelUpKey } from "./levelup.js";
 
 const STEP_MS = 110;     // duration of one step animation
 const POLL_MS = 1000;    // how often to ask the server for changes
@@ -102,6 +103,8 @@ function run(game) {
   showDeath();
   game.onChange(() => { if (inventoryOpen()) showInventory(game); });
   game.onChange(() => { if (shopOpen()) showShop(game); });
+  game.onChange(() => showLevelUp(game));
+  showLevelUp(game);
 
   // activate the own tile; at a merchant this opens his wares first, leaving him ends the turn
   const activate = () => {
@@ -138,6 +141,11 @@ function run(game) {
 
   window.addEventListener("keydown", (e) => {
     if (!$("create").hidden) return; // typing into the creation screen
+    if (levelUpOpen() && room.hidden) {
+      levelUpKey(game, e.code);
+      e.preventDefault();
+      return;
+    }
     if (!room.hidden) {
       if (["Enter", "Space", "Escape", "NumpadEnter"].includes(e.code)) { nextRoom(); e.preventDefault(); }
       return;
@@ -164,7 +172,7 @@ function run(game) {
   });
   // one step per key press, on release: no double steps from key repeat
   window.addEventListener("keyup", (e) => {
-    if (!$("create").hidden || !KEYS[e.code] || shopOpen() || !room.hidden) return;
+    if (!$("create").hidden || !KEYS[e.code] || shopOpen() || !room.hidden || levelUpOpen()) return;
     e.preventDefault();
     game.path = [];
     if (!game.busy) game.move(KEYS[e.code]);

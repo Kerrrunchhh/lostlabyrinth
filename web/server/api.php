@@ -14,6 +14,7 @@
 //   drop     {slot}                                    -> {ok}   (whole stack onto the own tile)
 //   buy      {slot: merchant slot}                     -> {ok}   (standing on a trader)
 //   sell     {slot: backpack index}                    -> {ok}
+//   advance  {stat: 1..10}                             -> {ok}   (level up: attack, dexterity, ... circle; no turn needed)
 
 declare(strict_types=1);
 
@@ -65,6 +66,9 @@ try {
             reply(['ok' => true]);
         case 'buy':
             GameService::buy($token, $int('slot'));
+            reply(['ok' => true]);
+        case 'advance':
+            GameService::advance($token, $int('stat'));
             reply(['ok' => true]);
         case 'sell':
             GameService::sell($token, $int('slot'));

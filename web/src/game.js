@@ -212,6 +212,20 @@ export class Game {
     await this.poll();
   }
 
+  /** An action that does not need the turn (level up) */
+  async sendAnytime(action, data = {}) {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      await api(action, data, this.token);
+    } catch (err) {
+      this.message(err.message, COLOR.RED);
+    } finally {
+      this.busy = false;
+    }
+    await this.poll();
+  }
+
   /** Pixel offset of a hopping figure on tile x,y right now (0 = on the ground) */
   hopOffset(x, y, now) {
     for (const h of this.hops) {
