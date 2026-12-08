@@ -164,8 +164,10 @@ export class Game {
         this.fxFree = now + BOLT_MS;
       }
       if (named.area && fresh && named.area[2] === this.me?.depth) {
-        this.spellFx.push({ kind: "area", x: named.area[0], y: named.area[1], icon: named.area[3], start: now });
-        this.fxFree = now + BOLT_MS;
+        // after the bolt, if it flies to the spot (fireball): radius 5 around the caster, 1 for an explosion
+        const begin = named.bolt ? now + BOLT_MS : now;
+        this.spellFx.push({ kind: "area", x: named.area[0], y: named.area[1], icon: named.area[3], r: named.area[4] ?? 5, start: begin });
+        this.fxFree = begin + BOLT_MS;
       }
       // damage splash on the map (DisplayDamage), together with the hop of the attacker
       const at = named.at;
@@ -173,6 +175,7 @@ export class Game {
         this.splashes.push({ x: at[0], y: at[1], amount: at[3], start: Math.max(hop ? start + HOP_MS / 2 : start, this.fxFree) });
       }
     }
+    if (!e.msg) return;           // only a picture (the fireballs of an inferno)
     const who = e.player && e.player !== this.me?.id ? `${this.playerName(e.player)}: ` : "";
     this.message(who + text, COLOR[e.color] ?? COLOR.WHITE);
   }
@@ -189,7 +192,7 @@ export class Game {
   /** PlayerGetVision (base case): area = sqrt(light) + 0.8, 24 px per point + 4 px per perception */
   vision() {
     const c = this.me.character;
-    let sight = Math.floor((Math.sqrt(c.light) + 0.8) * 24 + c.perception * 4);
+    let sight = Math.floor((Math.sqrt(c.light) + 0.8) * 24 + (c.perception + (c.bonus?.perception ?? 0)) * 4);
     // night vision: just enough to see every tile of the view (attributes.pbi)
     if (c.skills.includes(SKILL_ID.NACHTSICHT)) sight = Math.floor(32 * Math.sqrt(2 * (HALF - 1.5) ** 2)) + 1;
     if (c.skills.includes(SKILL_ID.KURZSICHTIG)) sight = Math.floor(sight / 2); // short sighted halves vision
@@ -310,9 +313,10 @@ export class Game {
     a.y = Math.max(this.me.y - 5, Math.min(this.me.y + 5, a.y + dy));
   }
 
-  /** Is the aimed tile in a straight line from me? (the original shows a red cross otherwise) */
+  /** Is the aimed tile in a straight line from me (any tile for a meteor)? The original shows a red cross otherwise */
   aimStraight() {
     const a = this.aim;
+    if (a?.kind === "free") return a.x !== this.me.x || a.y !== this.me.y;     // meteor: any tile
     return a && (a.x === this.me.x) !== (a.y === this.me.y);
   }
 

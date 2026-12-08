@@ -154,6 +154,7 @@ export class Renderer {
     game.spellFx = game.spellFx.filter((f) => now - f.start < SPELL_FX_MS);
     const at = (x, y) => [VIEW.x + (x - player.x + HALF - 2) * TILE + offX, VIEW.y + (y - player.y + HALF - 2) * TILE + offY];
     for (const f of game.spellFx) {
+      if (now < f.start) continue;
       const icon = spellIcon(f.icon ?? 0);
       const k = (now - f.start) / SPELL_FX_MS;
       ctx.globalAlpha = Math.max(0, 1 - k * k);
@@ -164,8 +165,8 @@ export class Renderer {
         ctx.drawImage(images.spells, icon.x, icon.y, TILE, TILE, ax + (bx - ax) * b, ay + (by - ay) * b, TILE, TILE);
       } else if (f.kind === "area") {
         ctx.globalAlpha *= 0.6;
-        for (let dx = -5; dx <= 5; dx++)
-          for (let dy = -5; dy <= 5; dy++) {
+        for (let dx = -f.r; dx <= f.r; dx++)
+          for (let dy = -f.r; dy <= f.r; dy++) {
             if (!game.isVisible(f.x + dx, f.y + dy)) continue;
             const [sx, sy] = at(f.x + dx, f.y + dy);
             ctx.drawImage(images.spells, icon.x, icon.y, TILE, TILE, sx, sy, TILE, TILE);

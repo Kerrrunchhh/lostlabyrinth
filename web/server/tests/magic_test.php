@@ -244,5 +244,120 @@ check('potion of shield: an enchantment with the potion power', function () {
     ok(!Magic::itemSpell($c, 'HASTE', 20), 'not yet');
 });
 
+/** A mage of the given schools, circle 15, plenty of mana, every spell mastered; casts until it works */
+function master(array $schools): array
+{
+    $me = mage(array_map(fn($k) => Skills::id($k), $schools));
+    $me['character']['circle'] = 15;
+    $me['character']['mana'] = $me['character']['maxMana'] = 500;
+    foreach (Magic::all() as $k => $s) $me['character']['spellsKnown'][$k] = 100;
+    return $me;
+}
+function castUntil(array &$me, string $key, ?array $target, Level $level, array &$mons, callable $done): array
+{
+    for ($i = 0; $i < 30; $i++) {
+        $r = Magic::cast($me, $key, $target, $level, $mons, []);
+        if ($done($me['character'], $mons)) return $r;
+    }
+    throw new RuntimeException("$key never worked");
+}
+
+check('protection and strengthening spells raise resistances and attributes', function () {
+    rng_seed(3);
+    $me = master(['FEUERMAGIE', 'ERDMAGIE', 'STERNENMAGIE']);
+    $mons = [];
+    $level = room();
+    castUntil($me, 'FIRESHIELD', null, $level, $mons, fn($c) => Magic::enchantment($c, 'FIRESHIELD') > 0);
+    ok(Character::resist($me['character'], 'FIRE') >= 25, 'fire resistance ' . Character::resist($me['character'], 'FIRE'));
+    $strength = $me['character']['strength'];
+    castUntil($me, 'EARTHEN_STRENGTH', null, $level, $mons, fn($c) => Magic::enchantment($c, 'EARTHEN_STRENGTH') > 0);
+    ok(Character::strength($me['character']) > $strength, 'stronger');
+    $c = mage([])['character'];
+    ok(Magic::itemSpell($c, 'LUCK_SPELL', 8) && Character::luck($c) === $c['luck'] + 5, 'potion of luck: 3 + 8/4');
+});
+
+check('white protection pays damage with mana, keeping the rounding', function () {
+    $c = mage([])['character'];
+    Magic::itemSpell($c, 'WHITE_PROTECTION', 5);
+    $c['enchantments'][0]['power'] = 0;
+    $c['mana'] = 10;
+    $life = $c['life'];
+    Combat::damagePlayer($c, 7, 'FIRE');
+    ok($c['life'] === $life && $c['mana'] === 7 && $c['enchantments'][0]['power'] === 1, json_encode([$c['life'], $c['mana'], $c['enchantments'][0]]));
+    Combat::damagePlayer($c, 1, 'FIRE');                  // the rounding adds up to one more mana
+    ok($c['mana'] === 6 && $c['enchantments'][0]['power'] === 0, 'rounding: ' . $c['mana']);
+    Combat::damagePlayer($c, 5, 'TRUE');
+    ok($c['life'] === $life - 5 && $c['mana'] === 6, 'true damage gets through');
+    $c['mana'] = 1;
+    Combat::damagePlayer($c, 5, 'FIRE');
+    ok($c['life'] === $life - 8 && $c['mana'] === 0, 'mana runs out: ' . $c['life']);
+});
+
+check('cure poison, true healing, refresh', function () {
+    rng_seed(4);
+    $me = master(['WEISSE_MAGIE', 'WASSERMAGIE']);
+    $mons = [];
+    $level = room();
+    $me['character']['poison'] = 30;
+    castUntil($me, 'CURE_POISON', null, $level, $mons, fn($c) => $c['poison'] === 0);
+    $me['character']['life'] = 1;
+    castUntil($me, 'TRUE_HEALING', null, $level, $mons, fn($c) => $c['life'] === $c['maxLife']);
+    $me['character']['thirst'] = 100;
+    castUntil($me, 'REFRESH', null, $level, $mons, fn($c) => $c['thirst'] === 40);
+});
+
+check('fireball burns the target and the 8 tiles around it', function () use ($goblin) {
+    rng_seed(5);
+    $me = master(['FEUERMAGIE']);
+    $level = room();
+    $mons = ['9,5' => $goblin(9, 5, 500), '10,6' => $goblin(10, 6, 500), '11,5' => $goblin(11, 5, 500)];
+    castUntil($me, 'FIREBALL', [9, 5], $level, $mons, fn($c, $m) => $m['9,5']['hp'] < 500);
+    ok($mons['10,6']['hp'] < 500 && $mons['11,5']['hp'] === 500, json_encode(array_column($mons, 'hp')));
+});
+
+check('inferno: a fireball in every open direction, exploding at the first monster', function () use ($goblin) {
+    rng_seed(6);
+    $me = master(['FEUERMAGIE']);
+    $level = room();
+    $mons = ['5,2' => $goblin(5, 2, 500), '9,5' => $goblin(9, 5, 500), '8,8' => $goblin(8, 8, 500)];
+    castUntil($me, 'INFERNO', null, $level, $mons, fn($c, $m) => $m['5,2']['hp'] < 500);
+    ok($mons['9,5']['hp'] < 500 && $mons['8,8']['hp'] === 500, json_encode(array_column($mons, 'hp')));
+});
+
+check('meteor: any tile in reach, no straight line needed', function () use ($goblin) {
+    rng_seed(7);
+    $me = master(['STERNENMAGIE']);
+    $level = room();
+    $mons = ['8,8' => $goblin(8, 8, 500)];
+    castUntil($me, 'METEOR', [8, 8], $level, $mons, fn($c, $m) => $m['8,8']['hp'] < 500);
+    $r = Magic::cast($me, 'METEOR', [11, 11], $level, $mons, []);
+    ok(!$r['cast'], 'too far');
+});
+
+check('drain life heals the caster, not on undead', function () use ($goblin) {
+    rng_seed(8);
+    $me = master(['SCHWARZE_MAGIE', 'STERNENMAGIE']);
+    $level = room();
+    $mons = ['8,5' => $goblin(8, 5, 500), '5,8' => ['kind' => 'monsters/ancientvampire/', 'x' => 5, 'y' => 8, 'hp' => 500] + $goblin(5, 8, 500)];
+    $me['character']['life'] = 1;
+    castUntil($me, 'DRAIN_LIFE', [8, 5], $level, $mons, fn($c, $m) => $m['8,5']['hp'] < 500);
+    ok($me['character']['life'] === 1 + 500 - $mons['8,5']['hp'], 'healed by the damage');
+    for ($i = 0; $i < 5; $i++) Magic::cast($me, 'DRAIN_LIFE', [5, 8], $level, $mons, []);
+    ok($mons['5,8']['hp'] === 500, 'the vampire has no life');
+    $r = Magic::cast($me, 'COSMIC_BLAST', [5, 2], $level, $mons, []);
+    ok(!$r['cast'] && $r['events'][0][0] === 'MESSAGE_1049', 'cosmic blast needs a monster');
+});
+
+check('dehydration dries water up, treasure stays', function () {
+    rng_seed(9);
+    $me = master(['WASSERMAGIE']);
+    $level = room();
+    $mons = [];
+    $level->setTile(8, 5, F('WATER_CHEST'), 0, 7);
+    castUntil($me, 'DEHYDRATION', [8, 5], $level, $mons, fn() => $level->bg[$level->idx(8, 5)] !== F('WATER_CHEST'));
+    $i = $level->idx(8, 5);
+    ok($level->bg[$i] === $level->floorType && $level->fg[$i] === F('CHEST') && $level->stat1[$i] === 7, 'a chest on land');
+});
+
 echo $fail ? "\n$fail FAILED\n" : "\nall passed\n";
 exit($fail ? 1 : 0);

@@ -75,7 +75,7 @@ final class Traps
     public static function findSkill(array $c, int $depth): int
     {
         $has = fn(string $s) => Inventory::has($c, $s);
-        $find = $c['perception'] * 10 - $depth + 20;
+        $find = Character::perception($c) * 10 - $depth + 20;
         $max = 90;
         if ($has('VISIONEN')) $find += 30;
         if ($has('GEFAHREN_SPUEREN')) $find += 90;              // #DangerSenseBonus

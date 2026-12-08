@@ -13,6 +13,9 @@ export function showSheet(game, open) {
     return;
   }
   const c = game.me.character;
+  // an attribute raised by an enchantment: the effective value, the bonus in green
+  const withBonus = (base, bonus, unit = "") =>
+    bonus ? `${base + bonus}${unit} <span style="color:#6c6">(+${bonus})</span>` : base + unit;
   const row = (label, value, limit) =>
     `<tr><td>${label}</td><td><b>${value}</b></td><td class="dim">${limit != null ? `max ${limit}` : ""}</td></tr>`;
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
@@ -38,21 +41,21 @@ export function showSheet(game, open) {
         ${row("Leben", `${c.life}/${c.maxLife}`, c.lifeLimit)}
         ${row("Mana", `${c.mana}/${c.maxMana}`, c.manaLimit)}
         ${row("Angriff", c.attack)}
-        ${row("Stärke", c.strength, c.strengthLimit)}
+        ${row("Stärke", withBonus(c.strength, c.bonus?.strength), c.strengthLimit)}
         ${row("Geschick", c.dexterity, c.dexterityLimit)}
-        ${row("Wahrnehmung", c.perception, c.perceptionLimit)}
-        ${row("Glück", c.luck, c.luckLimit)}
-        ${row("Zaubermacht", c.power, c.powerLimit)}
+        ${row("Wahrnehmung", withBonus(c.perception, c.bonus?.perception), c.perceptionLimit)}
+        ${row("Glück", withBonus(c.luck, c.bonus?.luck), c.luckLimit)}
+        ${row("Zaubermacht", withBonus(c.power, c.bonus?.power), c.powerLimit)}
         ${row("Geschwindigkeit", c.speed, c.speedLimit)}
         ${row("Zirkel", c.circle)}
         ${row("Gold", game.me.gold)}
       </table>
       <table>
-        ${row("Magieresistenz", c.resistMagic + "%")}
-        ${row("Giftresistenz", c.resistPoison + "%")}
-        ${row("Feuerresistenz", c.resistFire + "%")}
-        ${row("Kälteresistenz", c.resistCold + "%")}
-        ${row("Blitzresistenz", c.resistLightning + "%")}
+        ${row("Magieresistenz", withBonus(c.resistMagic ?? 0, c.bonus?.resistMagic, "%"))}
+        ${row("Giftresistenz", withBonus(c.resistPoison ?? 0, c.bonus?.resistPoison, "%"))}
+        ${row("Feuerresistenz", withBonus(c.resistFire ?? 0, c.bonus?.resistFire, "%"))}
+        ${row("Kälteresistenz", withBonus(c.resistCold ?? 0, c.bonus?.resistCold, "%"))}
+        ${row("Blitzresistenz", withBonus(c.resistLightning ?? 0, c.bonus?.resistLightning, "%"))}
       </table>
       <table>
         ${row("Waffe", esc((c.inventory ?? []).filter((i) => i.equipped && ITEMS[i.id]?.type === "WEAPON").map((i) => t(ITEMS[i.id].hash + "_name")).join(", ") || "keine"))}

@@ -63,7 +63,7 @@ php web/server/tests/combat_test.php                                     # Monst
 php web/server/tests/traps_test.php                                      # Fallen: Verteilung, Entdecken, Ausweichen, Schaden, ohne Datenbank
 php web/server/tests/items_test.php                                      # Gegenstände, Ausrüstung, Hunger/Durst/Gift, Schätze, ohne Datenbank
 php web/server/tests/rooms_test.php                                      # Räume, Händler, Preise, ohne Datenbank
-php web/server/tests/magic_test.php                                      # Zauber: Chance, Kosten, Licht, Schild, Heilung, Blitze, Flächen, ohne Datenbank
+php web/server/tests/magic_test.php                                      # Zauber: Chance, Kosten, Licht, Schild, Heilung, Blitze, Flächen, Schutz, Feuerball, ..., ohne Datenbank
 LOSTLABY_CONFIG=/pfad/test-config.php php web/server/tests/game_test.php # Spielablauf, braucht eine TEST-Datenbank
 ```
 Browser: <http://127.0.0.1:8765/web/tests/test.html> (Sichtlinie, Sprachdateien, Fertigkeiten-Regeln).
@@ -162,8 +162,13 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Drachenfeuer, Frostschlag, Blitzschlag, Wirbelwind) und Flächenzauber (Erdbeben, Flammenmeer, Sternenfeuer,
    Flutwelle, Prismatischer Strahl, Winde rufen), Lichtzauber (Magische Flamme, Sternenlicht, Polarlicht, Sonnenlicht),
    Linderung; Tränke mit Schild-, Licht- und Unsichtbares-sehen-Wirkung.
-   Noch nicht: die übrigen Zauber der Schulen, Zauberweben, Schriftrollen/Freie Magie, Reagenzien, Meta-Magie,
-   Beschwörungen, Verwandlungen, Zauber auf andere Spieler
+   Etappe 2: Schutzzauber (Feuer-/Eisschild, Giftschutz, Blitzschutz, Magieabwehr) und Stärkungen (Erdstärke,
+   Glück, Macht, Hexenblick, Kraftschlag) wirken auf Resistenzen und Attribute (Charakterbogen zeigt den Bonus,
+   Wahrnehmung auch auf die Sicht), Weißer Schutz (Schaden kostet Mana), Gift heilen, Wahre Heilung, Erfrischung,
+   Feuerball (3×3), Flammenstoß, Inferno, Meteor (beliebiges Feld), Lebensentzug, Kosmischer Schlag, Austrocknung
+   (Wasser wird Land); die passenden Tränke wirken genauso.
+   Noch nicht: die übrigen Zauber der Schulen (Zeit-, Illusions-, Bardenzauber, ...), Zauberweben,
+   Schriftrollen/Freie Magie, Reagenzien, Meta-Magie, Beschwörungen, Verwandlungen, Zauber auf andere Spieler
 9. Fernkampf, Flüsse
 10. Weitere Biome, Weltkarte, Städte, Extended-Inhalte
 11. Konten/Highscores, Sound & Musik

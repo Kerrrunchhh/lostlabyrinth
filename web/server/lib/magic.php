@@ -48,12 +48,22 @@ final class Magic
         'TIDAL_WAVE' => ['WATER', false], 'PRISMATIC_SPRAY' => ['ANY', false], 'CALL_WINDS' => ['FLY', false],
     ];
 
-    /** Spells without a target */
-    private const SELF = ['MOONLIGHT', 'MAGIC_FLAME', 'STARLIGHT', 'POLARLIGHT', 'SUNLIGHT', 'VIEW_INVISIBLE', 'SHIELD',
-        'HEAL', 'EASE_PAIN', 'SHOW_TRAPS', 'IDENTIFY'];
+    /** Protection spells: resistance 20 + 5 per spell power (at most 100), lasting duration x power (x special) */
+    private const PROTECTION = ['FIRESHIELD', 'ICESHIELD', 'POISON_PROTECTION', 'PROTECTION_LIGHTNING', 'WARD_AGAINST_MAGIC'];
 
-    /** Spells with a target tile and what may be targeted */
-    private const TARGET = ['DESTROY_TRAP' => 'trap', 'VORTEX' => 'tile', 'DESTROY_RUNE' => 'rune'];
+    /** Strengthening spells: bonus 3 + power / 4 (strength, luck, spell power) */
+    private const BOOST = ['EARTHEN_STRENGTH', 'LUCK_SPELL', 'MIGHT'];
+
+    /** Enchantments whose bonus is the spell power itself (perception, melee damage, see invisible) */
+    private const PLAIN = ['WITCH_SIGHT', 'POWER_STRIKE', 'VIEW_INVISIBLE'];
+
+    /** Spells without a target */
+    private const SELF = ['HEAL', 'EASE_PAIN', 'SHOW_TRAPS', 'IDENTIFY', 'SHIELD', 'WHITE_PROTECTION', 'CURE_POISON',
+        'TRUE_HEALING', 'REFRESH', 'INFERNO'];
+
+    /** Spells with a target tile and what may be targeted (monster: a visible monster, free: any tile, no straight line) */
+    private const TARGET = ['DESTROY_TRAP' => 'tile', 'VORTEX' => 'tile', 'DESTROY_RUNE' => 'tile', 'FIREBALL' => 'tile',
+        'FLAMEBURST' => 'tile', 'DEHYDRATION' => 'tile', 'DRAIN_LIFE' => 'monster', 'COSMIC_BLAST' => 'monster', 'METEOR' => 'free'];
 
     public static function all(): array
     {
@@ -68,15 +78,15 @@ final class Magic
     /** Can this spell be cast in the web version yet? */
     public static function implemented(string $key): bool
     {
-        return isset(self::BOLT[$key]) || isset(self::AREA[$key]) || in_array($key, self::SELF, true) || isset(self::TARGET[$key]);
+        return isset(self::BOLT[$key]) || isset(self::AREA[$key]) || in_array($key, self::SELF, true) || isset(self::TARGET[$key])
+            || self::isEnchantment($key);
     }
 
     /** What the browser has to ask for: null (nothing), 'monster' or 'tile' (a target in a straight line) */
     public static function targetKind(string $key): ?string
     {
         if (isset(self::BOLT[$key])) return self::BOLT[$key] === 'MAGIC' ? 'monster' : 'tile';
-        if (isset(self::TARGET[$key])) return 'tile';
-        return null;
+        return self::TARGET[$key] ?? null;
     }
 
     private static function has(array $c, string $skill): bool
@@ -255,17 +265,63 @@ final class Magic
      */
     public static function itemSpell(array &$c, string $key, int $power): bool
     {
-        $s = self::all()[$key] ?? null;
-        if (!$s) return false;
+        if (!self::isEnchantment($key)) return false;
+        self::enchant($c, $key, 1, $power, -1);
+        return true;
+    }
+
+    /** A spell that only puts an enchantment on the caster */
+    private static function isEnchantment(string $key): bool
+    {
+        return isset(self::LIGHT[$key]) || in_array($key, [...self::PROTECTION, ...self::BOOST, ...self::PLAIN, 'SHIELD', 'WHITE_PROTECTION'], true);
+    }
+
+    /**
+     * The enchantment of such a spell (the cases in PlayerCastSpell): its power and duration from the
+     * spell power and the success (2 = special success).
+     */
+    private static function enchant(array &$c, string $key, int $special, int $power, int $source = 0): void
+    {
+        $duration = self::spell($key)['duration'];
         if (isset(self::LIGHT[$key])) {
-            self::addEnchantment($c, $key, self::LIGHT[$key], $s['duration'] * $power, -1);
-            return true;
+            self::addEnchantment($c, $key, self::LIGHT[$key], $duration * $special * $power, $source);
+        } elseif (in_array($key, self::PROTECTION, true)) {
+            self::addEnchantment($c, $key, min(20 + 5 * $power, 100), $special * $duration * $power, $source);
+        } elseif (in_array($key, self::BOOST, true)) {
+            $p = $special * $power;
+            self::addEnchantment($c, $key, 3 + intdiv($p, 4), $duration * $p, $source);
+        } elseif ($key === 'SHIELD') {
+            $p = $special * $power;
+            self::addEnchantment($c, $key, rnd(3) + $p * 2, $duration * $p, $source);
+        } elseif ($key === 'WHITE_PROTECTION') {
+            self::addEnchantment($c, $key, rnd(4), $duration * $special * $power, $source);
+        } else {
+            $p = $special * $power;
+            self::addEnchantment($c, $key, $p, $duration * $p, $source);
         }
-        if ($key === 'VIEW_INVISIBLE' || $key === 'SHIELD') {
-            self::addEnchantment($c, $key, $key === 'SHIELD' ? rnd(3) + $power * 2 : $power, $s['duration'] * $power, -1);
-            return true;
+    }
+
+    /**
+     * DamagePlayer: white protection turns damage into mana loss (2 damage per mana, 5 for white mages);
+     * the enchantment's power keeps the rest of the rounding. @return int damage left
+     */
+    public static function whiteProtection(array &$c, int $amount): int
+    {
+        foreach ($c['enchantments'] ?? [] as $n => $e) {
+            if ($e['spell'] !== 'WHITE_PROTECTION') continue;
+            $factor = self::hasSchool($c, 'WHITE') ? 5 : 2;
+            $reduction = min($amount, max(0, $c['mana']) * $factor);
+            $c['mana'] -= intdiv($reduction, $factor);
+            $power = $e['power'] + $reduction % $factor;
+            if ($power >= $factor) {
+                $power -= $factor;
+                $c['mana']--;
+            }
+            $c['mana'] = max(0, $c['mana']);
+            $c['enchantments'][$n]['power'] = $power;
+            return $amount - $reduction;
         }
-        return false;
+        return $amount;
     }
 
     // ---- casting -------------------------------------------------------------------------------
@@ -283,14 +339,14 @@ final class Magic
 
         $ok = $chance > 99 || rnd(99) + 1 < $chance;
         $botch = self::has($c, 'SORCERY') ? 2 : 1;
-        $luck = max(1, 21 - $c['luck']);
+        $luck = max(1, 21 - Character::luck($c));
         if ($ok) {
             if (rnd(2000 * $botch - 1) < $luck) {
                 self::botch($c, $key, $say);
                 return 0;
             }
             $factor = self::has($c, 'MAGIELEHRE') ? 2 : 1;
-            if (($s['weavable'] ?? 0) && rnd(199) < (5 + $c['luck']) * $factor) {
+            if (($s['weavable'] ?? 0) && rnd(199) < (5 + Character::luck($c)) * $factor) {
                 $say('MESSAGE_0737', null, 'GREEN');
                 return 2;
             }
@@ -411,23 +467,50 @@ final class Magic
         $fx = fn(int $x, int $y) => ['fx' => [$x, $y, $depth, $s['icon'] ?? 0]];
         $named = fn(array $more = []) => ['s' => '@' . $s['hash'] . '_name'] + $more;
 
-        // ---- light, view invisible, shield
-        if (isset(self::LIGHT[$key])) {
+        // ---- enchantments on the caster: light, protection, strength, shield, ...
+        if (self::isEnchantment($key)) {
             $special = self::castSuccess($c, $key, $say);
             if ($special) {
-                self::addEnchantment($c, $key, self::LIGHT[$key], $s['duration'] * $special * self::power($c, $key));
+                self::enchant($c, $key, $special, self::power($c, $key));
                 $say('#s', $named($fx($me['x'], $me['y'])), 'CYAN');
             }
             return $special;
         }
-        if ($key === 'VIEW_INVISIBLE' || $key === 'SHIELD') {
+
+        // ---- cure poison (white mages: all of it), true healing, refresh (a drink)
+        if ($key === 'CURE_POISON' || $key === 'TRUE_HEALING' || $key === 'REFRESH') {
             $special = self::castSuccess($c, $key, $say);
             if ($special) {
-                $power = $special * self::power($c, $key);
-                $duration = $s['duration'] * $power;
-                if ($key === 'SHIELD') $power = rnd(3) + $power * 2;
-                self::addEnchantment($c, $key, $power, $duration);
+                if ($key === 'CURE_POISON') {
+                    $c['poison'] = self::hasSchool($c, 'WHITE') ? 0 : max(0, ($c['poison'] ?? 0) - $special * self::power($c, $key) * 2);
+                } elseif ($key === 'TRUE_HEALING') {
+                    $c['life'] = max($c['life'], $c['maxLife']);
+                } else {
+                    Inventory::drink($c, 60);
+                }
                 $say('#s', $named($fx($me['x'], $me['y'])), 'CYAN');
+            }
+            return $special;
+        }
+
+        // ---- inferno: a fireball in each open direction, exploding (3x3) at the first monster or wall
+        if ($key === 'INFERNO') {
+            $special = self::castSuccess($c, $key, $say);
+            if (!$special) return 0;
+            $say('#s', $named($fx($me['x'], $me['y'])), 'CYAN');
+            foreach ([[0, -1], [1, 0], [0, 1], [-1, 0]] as [$dx, $dy]) {
+                if ($level->isImpassable($me['x'] + $dx, $me['y'] + $dy)) continue;
+                for ($i = 1; $i <= 6; $i++) {
+                    $x = $me['x'] + $i * $dx;
+                    $y = $me['y'] + $i * $dy;
+                    $hit = isset($monsters["$x,$y"]) && empty($monsters["$x,$y"]['dead']);
+                    if (!$level->isImpassable($x, $y) && !$hit) continue;
+                    $say('', Combat::args(['bolt' => [$me['x'], $me['y'], $x, $y, $depth, $s['icon'] ?? 0], 'area' => [$x, $y, $depth, $s['icon'] ?? 0, 1]]), 'CYAN');
+                    for ($ox = -1; $ox <= 1; $ox++) for ($oy = -1; $oy <= 1; $oy++) {
+                        self::damageTile($me, $level, $monsters, $x + $ox, $y + $oy, self::boltDamage($c, $key, $special), 'FIRE', true, $out);
+                    }
+                    break;
+                }
             }
             return $special;
         }
@@ -497,9 +580,26 @@ final class Magic
             return $special;
         }
 
-        // ---- everything else needs a target in a straight line
+        // ---- everything else needs a target
         if (!$target) throw new GameError('Ziel fehlt');
         [$tx, $ty] = [(int)$target[0], (int)$target[1]];
+
+        // meteor: any tile up to 5 steps away; 2/3 physical and 1/3 fire damage on it and the 8 around it
+        if ($key === 'METEOR') {
+            if (abs($tx - $me['x']) > 5 || abs($ty - $me['y']) > 5 || !$level->inBounds($tx, $ty)) return -1;
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                $damage = self::boltDamage($c, $key, $special);
+                $fire = intdiv($damage, 3);
+                $say('#s', $named(['area' => [$tx, $ty, $depth, $s['icon'] ?? 0, 1]]), 'CYAN');
+                for ($ox = -1; $ox <= 1; $ox++) for ($oy = -1; $oy <= 1; $oy++) {
+                    self::damageTile($me, $level, $monsters, $tx + $ox, $ty + $oy, $damage - $fire, 'NORMAL', true, $out);
+                    if ($fire) self::damageTile($me, $level, $monsters, $tx + $ox, $ty + $oy, $fire, 'FIRE', true, $out);
+                }
+            }
+            return $special;
+        }
+
         if (!self::inSight($level, $me['x'], $me['y'], $tx, $ty)) {
             $say('MESSAGE_0233', null, 'BLUE');
             return -1;
@@ -518,6 +618,100 @@ final class Magic
             if ($special) {
                 $say('#s', $named(['bolt' => [$me['x'], $me['y'], $tx, $ty, $depth, $s['icon'] ?? 0]]), 'CYAN');
                 self::damageTile($me, $level, $monsters, $tx, $ty, self::boltDamage($c, $key, $special), $type, true, $out);
+            }
+            return $special;
+        }
+
+        // fireball: one damage roll on the target and the 8 tiles around it
+        if ($key === 'FIREBALL') {
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                $damage = self::boltDamage($c, $key, $special);
+                $say('#s', $named(['bolt' => [$me['x'], $me['y'], $tx, $ty, $depth, $s['icon'] ?? 0], 'area' => [$tx, $ty, $depth, $s['icon'] ?? 0, 1]]), 'CYAN');
+                for ($ox = -1; $ox <= 1; $ox++) for ($oy = -1; $oy <= 1; $oy++) {
+                    self::damageTile($me, $level, $monsters, $tx + $ox, $ty + $oy, $damage, 'FIRE', true, $out);
+                }
+            }
+            return $special;
+        }
+
+        // flame burst: flames on the 5 tiles in the target's direction, up to the first wall
+        if ($key === 'FLAMEBURST') {
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                [$dx, $dy] = [$tx <=> $me['x'], $ty <=> $me['y']];
+                $end = 0;
+                while ($end < 5 && !$level->isImpassable($me['x'] + ($end + 1) * $dx, $me['y'] + ($end + 1) * $dy)) $end++;
+                $say('#s', $named(['bolt' => [$me['x'], $me['y'], $me['x'] + $end * $dx, $me['y'] + $end * $dy, $depth, $s['icon'] ?? 0]]), 'CYAN');
+                for ($i = 1; $i <= $end; $i++) {
+                    self::damageTile($me, $level, $monsters, $me['x'] + $i * $dx, $me['y'] + $i * $dy, self::boltDamage($c, $key, $special), 'FIRE', true, $out);
+                }
+            }
+            return $special;
+        }
+
+        // drain life: magic damage (at most what the monster has left) heals the caster; not on undead, constructs, ghosts
+        if ($key === 'DRAIN_LIFE') {
+            if (!$visible) {
+                $say('MESSAGE_0600', null, 'BLUE');
+                return -1;
+            }
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                $p = $special * self::power($c, $key);
+                $damage = rnd($p) + $p;
+                $def = Monsters::get($mon['kind']);
+                $say('#s', $named(['bolt' => [$tx, $ty, $me['x'], $me['y'], $depth, $s['icon'] ?? 0]]), 'CYAN');
+                if (!Monsters::hasType($def, 'UNDEAD') && !Monsters::hasType($def, 'CONSTRUCT') && !Monsters::hasType($def, 'GHOST')) {
+                    if (!Combat::resistsMagic($mon)) {
+                        $damage = min($damage, $mon['hp']);
+                        self::hitMonster($me, $monsters, "$tx,$ty", $damage, 'MAGIC', $out);
+                        $c['life'] = min($c['maxLife'], $c['life'] + $damage);
+                    } else {
+                        $say('MESSAGE_0735', null, 'BLUE');
+                    }
+                }
+            }
+            return $special;
+        }
+
+        // cosmic blast: fire, cold and lightning, half a damage roll each
+        if ($key === 'COSMIC_BLAST') {
+            if (!$visible) {
+                $say('MESSAGE_1049', null, 'BLUE');
+                return -1;
+            }
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                $say('#s', $named(['bolt' => [$me['x'], $me['y'], $tx, $ty, $depth, $s['icon'] ?? 0]]), 'CYAN');
+                if (!self::resisted($mon, $say)) {
+                    foreach (['FIRE', 'ICE', 'LIGHTNING'] as $type) {
+                        if (!empty($monsters["$tx,$ty"]['dead'])) break;
+                        self::hitMonster($me, $monsters, "$tx,$ty", intdiv(self::boltDamage($c, $key, $special), 2), $type, $out);
+                    }
+                }
+            }
+            return $special;
+        }
+
+        // dehydration: true damage to anything that is not dry, and water turns into land
+        if ($key === 'DEHYDRATION') {
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                $p = $special * self::power($c, $key);
+                $say('#s', $named($fx($tx, $ty)), 'CYAN');
+                if ($mon) {
+                    if (Monsters::hasTrait(Monsters::get($mon['kind']), 'DRY')) $say('MESSAGE_0268', null, 'BLUE');
+                    elseif (!self::resisted($mon, $say)) self::hitMonster($me, $monsters, "$tx,$ty", rnd($p) + $p * 2, 'TRUE', $out);
+                }
+                $i = $level->idx($tx, $ty);
+                $bg = $level->bg[$i];
+                if (in_array($bg, [F('WATER'), F('WATERMONSTER'), F('PARTIALLY_WATER')], true)) $level->clearTile($tx, $ty);
+                elseif ($bg === F('WATER_SKELETON')) $level->setTile($tx, $ty, $level->floorType, F('SKELETON'), $level->stat1[$i]);
+                elseif ($bg === F('WATER_CHEST')) $level->setTile($tx, $ty, $level->floorType, F('CHEST'), $level->stat1[$i]);
+                elseif ($bg === F('WATER_GREEN_CHEST')) $level->setTile($tx, $ty, $level->floorType, F('GREENCHEST1'), $level->stat1[$i]);
+                elseif ($bg === F('WATER_GOLD')) $level->setTile($tx, $ty, $level->floorType, F('GOLD'));
+                if ($level->fg[$i] === F('TRICKLE')) $level->clearTile($tx, $ty);
             }
             return $special;
         }

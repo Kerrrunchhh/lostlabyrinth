@@ -212,7 +212,7 @@ final class Inventory
         $grams = 0;
         foreach ($c['inventory'] ?? [] as $i) $grams += Items::get($i['id'])['weight'] * $i['amount'];
         $level = intdiv(max(0, intdiv($grams, 1000) - 10), 10);
-        return max(0, $level - intdiv($c['strength'], 2));
+        return max(0, $level - intdiv(Character::strength($c), 2));
     }
 
     /** Light of the burning light sources (torch 9, lamp 16, candle 4) */
@@ -438,7 +438,7 @@ final class Inventory
     /** PlayerAddPoison: reduced by poison resistance, the fraction rounds up by chance */
     public static function addPoison(array &$c, int $amount): void
     {
-        $damage = $amount * (100 - $c['resistPoison']) / 100;
+        $damage = $amount * (100 - Character::resist($c, 'POISON')) / 100;
         if ($damage <= 0) return;
         $c['poison'] = ($c['poison'] ?? 0) + (int)floor($damage);
         $fraction = (int)round(($damage - floor($damage)) * 100);

@@ -111,6 +111,18 @@ final class GameService
                 $p['dead'] = !empty($c['dead']);
                 if ($p['id'] === $me['id']) {
                     $c['light'] = Inventory::light($c) + Magic::light($c) ** 2;
+                    // what enchantments add to the attributes (sheet, vision)
+                    $c['bonus'] = array_filter([
+                        'strength' => Character::strength($c) - $c['strength'],
+                        'perception' => Character::perception($c) - $c['perception'],
+                        'luck' => Character::luck($c) - $c['luck'],
+                        'power' => Magic::enchantment($c, 'MIGHT') + Magic::enchantment($c, 'BLESSINGS_OF_THE_STARS'),
+                        'resistMagic' => Character::resist($c, 'MAGIC') - $c['resistMagic'],
+                        'resistPoison' => Character::resist($c, 'POISON') - $c['resistPoison'],
+                        'resistFire' => Character::resist($c, 'FIRE') - $c['resistFire'],
+                        'resistCold' => Character::resist($c, 'COLD') - $c['resistCold'],
+                        'resistLightning' => Character::resist($c, 'LIGHTNING') - ($c['resistLightning'] ?? 0),
+                    ]);
                     $p['character'] = $c;
                     $p['spellbook'] = self::spellbook($c, (int)$me['depth']);
                     $p['combat'] = [
@@ -688,7 +700,7 @@ final class GameService
 
             case F('HIDDEN_TREASURE'):
                 // get_chance(#CHANCE_TREASURE) < PlayerGetFindTreasureSkill (placeholder value)
-                if (rnd(99) + 1 < 20 + $me['character']['perception'] * 2) {
+                if (rnd(99) + 1 < 20 + Character::perception($me['character']) * 2) {
                     $level->fg[$i] = F('HIDDEN_TREASURE2');
                     return false;
                 }
@@ -714,7 +726,7 @@ final class GameService
             return;
         }
 
-        $out = Rooms::explore($level, $room, (int)$me['depth'] + (int)$me['character']['luck']);
+        $out = Rooms::explore($level, $room, (int)$me['depth'] + Character::luck($me['character']));
         foreach ($out['monsters'] as $m) {
             $taken = q('SELECT 1 FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $me['depth'], $m['x'], $m['y']])->fetchColumn();
             if (!$taken) self::insertMonster($gameId, (int)$me['depth'], $m);
@@ -939,7 +951,7 @@ final class GameService
                 $say($msg, $arg, $color);
             });
         };
-        $roll = max(0, min(100, $level->stat1[$i] + $c['luck']));
+        $roll = max(0, min(100, $level->stat1[$i] + Character::luck($c)));
         if ($roll <= 7) {
             $spell(['LOSE_MAGIC_RESIST', 'LOSE_MANA', 'LOSE_POISON_RESIST', 'LOSE_LIFE'][rnd(3)], 1);
         } elseif ($roll <= 25) {
@@ -1374,7 +1386,7 @@ final class GameService
         $i = $level->idx($me['x'], $me['y']);
         $id = $level->stat1[$i];
         if ($id <= 0) {
-            $treasureLevel = $me['depth'] + $c['luck'];
+            $treasureLevel = $me['depth'] + Character::luck($c);
             $id = match ($level->fg[$i]) {
                 F('BLUECHEST2') => Items::uncommonTreasure($treasureLevel),
                 F('GREENCHEST2') => Items::magicTreasure($treasureLevel),
@@ -1482,7 +1494,7 @@ final class GameService
     /** PlayerFindGold: amount = 1 + chance(0..255) * (50 + luck) / 512 */
     private static function findGold(array &$me, int $gameId): void
     {
-        $amount = 1 + intdiv(rnd(255) * (50 + (int)$me['character']['luck']), 512);
+        $amount = 1 + intdiv(rnd(255) * (50 + Character::luck($me['character'])), 512);
         $me['gold'] += $amount;
         self::event($gameId, $me['id'], 'MESSAGE_0006+#+MESSAGE_0008', (string)$amount, 'YELLOW');
     }

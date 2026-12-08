@@ -66,6 +66,44 @@ final class Character
         return null;
     }
 
+    /** Power of an active enchantment (0 if none, or before magic.php is loaded) */
+    private static function ench(array $c, string $spell): int
+    {
+        return class_exists('Magic') ? Magic::enchantment($c, $spell) : 0;
+    }
+
+    /** PlayerGetLuck: luck spell and blessings of the stars on top */
+    public static function luck(array $c): int
+    {
+        return $c['luck'] + self::ench($c, 'LUCK_SPELL') + self::ench($c, 'BLESSINGS_OF_THE_STARS');
+    }
+
+    /** PlayerGetStrength: earthen strength on top */
+    public static function strength(array $c): int
+    {
+        return $c['strength'] + self::ench($c, 'EARTHEN_STRENGTH');
+    }
+
+    /** PlayerGetPerception: witch sight and blessings of the stars on top */
+    public static function perception(array $c): int
+    {
+        return $c['perception'] + self::ench($c, 'WITCH_SIGHT') + self::ench($c, 'BLESSINGS_OF_THE_STARS');
+    }
+
+    /**
+     * fire_resistance, cold_resistance, ...: the protection spells add their power, at most 100.
+     * @param string $type FIRE, COLD (or ICE), LIGHTNING, POISON, MAGIC
+     */
+    public static function resist(array $c, string $type): int
+    {
+        [$base, $spell] = match ($type) {
+            'FIRE' => [$c['resistFire'], 'FIRESHIELD'], 'COLD', 'ICE' => [$c['resistCold'], 'ICESHIELD'],
+            'LIGHTNING' => [$c['resistLightning'] ?? 0, 'PROTECTION_LIGHTNING'], 'POISON' => [$c['resistPoison'], 'POISON_PROTECTION'],
+            'MAGIC' => [$c['resistMagic'], 'WARD_AGAINST_MAGIC'], default => [0, null],
+        };
+        return min(100, $base + ($spell ? self::ench($c, $spell) : 0));
+    }
+
     /**
      * PlayerGetVision (base case) in pixels: area = sqrt(light) + 0.8, 24 px per point + 4 px per perception.
      * Same as Game.vision() in the browser.
@@ -74,7 +112,7 @@ final class Character
     {
         // light spells add the square of their light (PlayerGetVision)
         $light = Inventory::light($c) + (class_exists('Magic') ? Magic::light($c) ** 2 : 0);
-        $sight = (int)floor((sqrt($light) + 0.8) * 24 + $c['perception'] * 4);
+        $sight = (int)floor((sqrt($light) + 0.8) * 24 + self::perception($c) * 4);
         if (in_array(Skills::id('NACHTSICHT'), $c['skills'], true)) $sight = (int)floor(32 * sqrt(2 * 5.5 ** 2)) + 1;
         if (in_array(Skills::id('KURZSICHTIG'), $c['skills'], true)) $sight = intdiv($sight, 2);
         return max(20, $sight);

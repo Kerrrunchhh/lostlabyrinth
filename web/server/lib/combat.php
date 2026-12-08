@@ -51,7 +51,7 @@ final class Combat
     {
         $rating = $c['attack'];
         if (self::has($c, 'DUELIST')) $rating += intdiv($c['dexterity'], 2);
-        if (self::has($c, 'BATTLELUST')) $rating += intdiv($c['strength'], 2);
+        if (self::has($c, 'BATTLELUST')) $rating += intdiv(Character::strength($c), 2);
         $attack = 40 + $rating * 10 + self::weaponSum($c, 'attack') * 10;
         if (!self::has($c, 'KAMPF_IN_RUESTUNG')) $attack = intdiv($attack * (50 - Inventory::armour($c)[2]), 50);
         return $attack;
@@ -60,7 +60,7 @@ final class Combat
     /** PlayerGetMinDamage / PlayerGetMaxDamage */
     public static function damageRange(array $c): array
     {
-        $str = $c['strength'] * (self::has($c, 'BERSERKER') ? 2 : 1);
+        $str = Character::strength($c) * (self::has($c, 'BERSERKER') ? 2 : 1);
         $weapons = Inventory::weapons($c);
         $weapon = $weapons[0] ?? null;
         $w = max(0, self::weaponSum($c, 'damage'));
@@ -96,13 +96,14 @@ final class Combat
             $min *= $factor;
             $max *= $factor;
         }
-        return [$min, $max];
+        $strike = Magic::enchantment($c, 'POWER_STRIKE');        // power strike adds to both
+        return [$min + $strike, $max + $strike];
     }
 
     /** PlayerGetCriticalChance */
     public static function criticalChance(array $c): int
     {
-        $crit = max(0, self::weaponSum($c, 'crit')) + $c['dexterity'] + $c['luck'];
+        $crit = max(0, self::weaponSum($c, 'crit')) + $c['dexterity'] + Character::luck($c);
         if (self::has($c, 'ASSASSINE')) return min(45, $crit * 2);
         return min(30, $crit);
     }
@@ -355,7 +356,8 @@ final class Combat
         [$amin, $amax] = Inventory::armour($c);
         $amount = max(0, $amount - rnd(max(0, $amax - $amin)) - $amin);
         if (self::has($c, 'TOUGHNESS')) $amount = intdiv($amount * 2, 3);
-        elseif ($amount <= 0 && rnd(1)) $amount = 1;
+        $amount = Magic::whiteProtection($c, $amount);           // white protection pays damage with mana
+        if (!self::has($c, 'TOUGHNESS') && $amount <= 0 && rnd(1)) $amount = 1;
 
         $c['life'] -= $amount;
         $events = [['MESSAGE_DAMAGE_TAKEN+ (+MESSAGE_DAMAGE_TYPE_PHYSICAL+)',
@@ -372,6 +374,7 @@ final class Combat
      * DamagePlayer for damage that is not a monster's blow (traps, burning tiles):
      * physical damage is soaked by armour (unless armour piercing), elemental damage by resistance
      * (rounded), toughness takes a third off everything but true damage.
+     * White protection turns damage (but true damage) into mana loss.
      * @param string $type NORMAL, FIRE, COLD, POISON or TRUE
      * @return int damage done; life may drop below 1, the caller handles death
      */
@@ -383,11 +386,12 @@ final class Combat
             $amount = max(0, $amount - rnd(max(0, $amax - $amin)) - $amin);
         }
         $resist = match ($type) {
-            'FIRE' => $c['resistFire'], 'COLD' => $c['resistCold'], 'POISON' => $c['resistPoison'], default => 0,
+            'FIRE', 'COLD', 'POISON' => Character::resist($c, $type), default => 0,
         };
         $amount = intdiv($amount * (100 - $resist) + 50, 100);
         if (self::has($c, 'TOUGHNESS') && $type !== 'TRUE') $amount = intdiv($amount * 2, 3);
         $amount = max(0, $amount);
+        if ($type !== 'TRUE') $amount = Magic::whiteProtection($c, $amount);
         $c['life'] -= $amount;
         return $amount;
     }
