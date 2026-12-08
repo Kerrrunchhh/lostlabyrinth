@@ -164,7 +164,13 @@ export class Renderer {
         const b = Math.min(1, (now - f.start) / BOLT_MS);
         const [ax, ay] = at(f.fromX, f.fromY);
         const [bx, by] = at(f.x, f.y);
-        ctx.drawImage(images.spells, icon.x, icon.y, TILE, TILE, ax + (bx - ax) * b, ay + (by - ay) * b, TILE, TILE);
+        const px = ax + (bx - ax) * b, py = ay + (by - ay) * b;
+        if (f.pic) {
+          const { sheet, sx, sy, w, h } = f.pic;
+          ctx.drawImage(images[sheet], sx, sy, w, h, px + (TILE - w) / 2, py + (TILE - h) / 2, w, h);
+        } else {
+          ctx.drawImage(images.spells, icon.x, icon.y, TILE, TILE, px, py, TILE, TILE);
+        }
       } else if (f.kind === "area") {
         ctx.globalAlpha *= 0.6;
         for (let dx = -f.r; dx <= f.r; dx++)

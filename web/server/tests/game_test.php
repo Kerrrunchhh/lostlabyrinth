@@ -623,6 +623,42 @@ check('fear and blindness wear off turn by turn; the browser sees them', functio
     q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x IN (0, 1) AND y = 0', [$gameId, $p['depth']]);
 });
 
+check('a fire-breathing monster three tiles away burns the player at the end of the turn', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $l = serverLevel($s['level']['id']);
+    // a straight line of 3 open tiles from Alice
+    $spot = null;
+    for ($d = 1; $d <= 4 && !$spot; $d++) {
+        $free = true;
+        for ($i = 1; $i <= 3; $i++) {
+            $x = $p['x'] + NEIGHBOUR[$d][0] * $i;
+            $y = $p['y'] + NEIGHBOUR[$d][1] * $i;
+            if (!$l->inBounds($x, $y) || $l->isImpassable($x, $y)) $free = false;
+        }
+        if ($free) $spot = [$p['x'] + NEIGHBOUR[$d][0] * 3, $p['y'] + NEIGHBOUR[$d][1] * 3];
+    }
+    if (!$spot) {                                      // make room: clear the tiles to the right
+        for ($i = 1; $i <= 3; $i++) $l->clearTile($p['x'] + $i, $p['y']);
+        q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $s['level']['id']]);
+        $spot = [$p['x'] + 3, $p['y']];
+    }
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND ABS(x - ?) + ABS(y - ?) <= 12', [$gameId, $p['depth'], $p['x'], $p['y']]);
+    q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, skilldrop) VALUES (?, ?, ?, ?, ?, 50, 0, 0)',
+        [$gameId, $p['depth'], $spot[0], $spot[1], 'monsters/efreet/']);
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 99, "$.maxLife", 99, "$.dead", false, "$.resistFire", 0) WHERE token = ?', [$a['token']]);
+    $last = (int)(end($s['events'])['id'] ?? 0);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    GameService::skip($a['token']);
+    $after = GameService::state($a['token'], 0, 0, -1, $last);
+    $msgs = array_column($after['events'], 'msg');
+    ok(in_array('MESSAGE_0313', $msgs, true), 'no fire breath: ' . implode(' | ', $msgs));
+    ok(me($after)['character']['life'] < 99, 'not burnt');
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $spot[0], $spot[1]]);
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 99, "$.dead", false) WHERE token = ?', [$a['token']]);
+});
+
 check('holy places: nexus refills mana, sanctum heals, both vanish; altar ignores the godless; fountain runs dry', function () use (&$a) {
     $s = st($a['token']);
     $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();

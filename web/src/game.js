@@ -163,6 +163,13 @@ export class Game {
         this.spellFx.push({ kind: "bolt", fromX, fromY, x, y, icon, start: now });
         this.fxFree = now + BOLT_MS;
       }
+      // a monster's arrow, stone, breath or spell (animate_projectile): a picture from projektile.png or items.png
+      if (named.shot && fresh && named.shot[4] === this.me?.depth) {
+        const [fromX, fromY, x, y, , sheet, sx, sy, w, h] = named.shot;
+        const begin = Math.max(now, this.fxFree);
+        this.spellFx.push({ kind: "bolt", fromX, fromY, x, y, pic: { sheet, sx, sy, w, h }, start: begin });
+        this.fxFree = begin + BOLT_MS;
+      }
       if (named.area && fresh && named.area[2] === this.me?.depth) {
         // after the bolt, if it flies to the spot (fireball): radius 5 around the caster, 1 for an explosion
         const begin = named.bolt ? now + BOLT_MS : now;

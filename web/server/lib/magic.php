@@ -56,7 +56,7 @@ final class Magic
     private const BOOST = ['EARTHEN_STRENGTH', 'LUCK_SPELL', 'MIGHT'];
 
     /** Enchantments whose bonus is the spell power itself (perception, melee damage, see invisible, critical hits) */
-    private const PLAIN = ['WITCH_SIGHT', 'POWER_STRIKE', 'VIEW_INVISIBLE', '1000_BLADES'];
+    private const PLAIN = ['WITCH_SIGHT', 'POWER_STRIKE', 'VIEW_INVISIBLE', '1000_BLADES', 'WARD_AGAINST_MISSILES', 'PROTECTION_PETRIFY'];
 
     /** banish_monster: the monster type each banish spell kills, and the message for a wrong target */
     private const BANISH = [
@@ -289,7 +289,7 @@ final class Magic
     private static function isEnchantment(string $key): bool
     {
         return isset(self::LIGHT[$key]) || in_array($key, [...self::PROTECTION, ...self::BOOST, ...self::PLAIN, 'SHIELD',
-            'WHITE_PROTECTION', 'TRAP_ALERT', 'HELPFUL_WINDS', 'BREAKER'], true);
+            'WHITE_PROTECTION', 'TRAP_ALERT', 'HELPFUL_WINDS', 'BREAKER', 'TELEPORT_SHIELD'], true);
     }
 
     /**
@@ -317,7 +317,7 @@ final class Magic
         } elseif ($key === 'HELPFUL_WINDS') {               // more steps
             $p = $special * $power;
             self::addEnchantment($c, $key, 2 + intdiv($p, 2), $duration * $p, $source);
-        } elseif ($key === 'BREAKER') {                     // armour piercing blows
+        } elseif ($key === 'BREAKER' || $key === 'TELEPORT_SHIELD') {   // armour piercing blows; no teleporting
             self::addEnchantment($c, $key, 1, $duration * $special * $power, $source);
         } else {
             $p = $special * $power;

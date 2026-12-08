@@ -356,16 +356,18 @@ final class Combat
      *                    with it the attacking monster hops (every attack, hit or not)
      * @return array events; $c['life'] and $c['dead'] are updated
      */
-    public static function monsterAttack(array &$c, string $name, array $mon, ?array $at = null): array
+    public static function monsterAttack(array &$c, string $name, array $mon, ?array $at = null, bool $ranged = false): array
     {
         $def = Monsters::get($mon['kind']);
         // sleeping and frightened monsters do not attack
         if ($mon['status'] === Monsters::STATUS_ASLEEP || ($mon['fear'] ?? 0) > 0 || !empty($c['dead'])) return [];
-        $hop = $at && isset($mon['x'], $mon['y']) ? ['hop' => [(int)$mon['x'], (int)$mon['y'], $at[2]]] : [];
+        $hop = $at && isset($mon['x'], $mon['y']) && !$ranged ? ['hop' => [(int)$mon['x'], (int)$mon['y'], $at[2]]] : [];
 
+        // arrows and stones: the ward against missiles stops them
+        if ($ranged && Magic::enchantment($c, 'WARD_AGAINST_MISSILES')) return [['MESSAGE_0025', null, 'BLUE']];
         if (self::has($c, 'DODGE') && self::chance() < 50) return [['MESSAGE_0178', $hop ? self::args($hop) : null, 'BLUE']];
 
-        $attack = 30 + $def['attack'] * 10 - self::dodge($c, true);
+        $attack = 30 + $def['attack'] * 10 - self::dodge($c, !$ranged);
         $attack = max(10, min(90, $attack));
         if ($mon['status'] === Monsters::STATUS_BLIND) $attack = intdiv($attack, 2);   // blind: 5..45 %
 
@@ -400,7 +402,7 @@ final class Combat
      * physical damage is soaked by armour (unless armour piercing), elemental damage by resistance
      * (rounded), toughness takes a third off everything but true damage.
      * White protection turns damage (but true damage) into mana loss.
-     * @param string $type NORMAL, FIRE, COLD, POISON or TRUE
+     * @param string $type NORMAL, FIRE, COLD, LIGHTNING, POISON, MAGIC, DRAIN or TRUE
      * @return int damage done; life may drop below 1, the caller handles death
      */
     public static function damagePlayer(array &$c, int $amount, string $type, bool $piercing = false): int
@@ -411,7 +413,9 @@ final class Combat
             $amount = max(0, $amount - rnd(max(0, $amax - $amin)) - $amin);
         }
         $resist = match ($type) {
-            'FIRE', 'COLD', 'POISON' => Character::resist($c, $type), default => 0,
+            'FIRE', 'COLD', 'POISON', 'LIGHTNING', 'MAGIC' => Character::resist($c, $type),
+            'DRAIN' => self::has($c, 'VAMPIRISM') ? 100 : Character::resist($c, 'MAGIC'),    // life drain
+            default => 0,
         };
         $amount = intdiv($amount * (100 - $resist) + 50, 100);
         if (self::has($c, 'TOUGHNESS') && $type !== 'TRUE') $amount = intdiv($amount * 2, 3);

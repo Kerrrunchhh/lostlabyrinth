@@ -13,6 +13,7 @@ require_once __DIR__ . '/traps.php';
 require_once __DIR__ . '/rooms.php';
 require_once __DIR__ . '/merchants.php';
 require_once __DIR__ . '/magic.php';
+require_once __DIR__ . '/monster_ranged.php';
 
 final class GameService
 {
@@ -1095,16 +1096,65 @@ final class GameService
     private static function monsterTurn(array &$me, int $gameId): void
     {
         $depth = (int)$me['depth'];
+        $level = self::loadLevel($gameId, $depth);
+        $levelBefore = $level->packTiles();
+        $monsters = [];
+        foreach (q('SELECT * FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $depth])->fetchAll() as $m) {
+            foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop', 'duration', 'fear'] as $k) $m[$k] = (int)$m[$k];
+            $monsters["{$m['x']},{$m['y']}"] = $m;
+        }
+        $before = $monsters;
+
+        // melee: the monsters next to the player hit, spellcasters cast instead half of the time
+        $queue = [];
         for ($i = 1; $i <= 4 && empty($me['character']['dead']); $i++) {
-            $mon = q('SELECT * FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?',
-                [$gameId, $depth, $me['x'] + NEIGHBOUR[$i][0], $me['y'] + NEIGHBOUR[$i][1]])->fetch();
-            if (!$mon) continue;
-            $mon['status'] = (int)$mon['status'];
-            $mon['fear'] = (int)$mon['fear'];
-            foreach (Combat::monsterAttack($me['character'], $me['name'], $mon, [$me['x'], $me['y'], $depth]) as [$msg, $arg, $color]) {
+            $k = ($me['x'] + NEIGHBOUR[$i][0]) . ',' . ($me['y'] + NEIGHBOUR[$i][1]);
+            if (!isset($monsters[$k])) continue;
+            if (MonsterRanged::castsInstead($monsters[$k])) {
+                $queue[] = $k;
+                continue;
+            }
+            foreach (Combat::monsterAttack($me['character'], $me['name'], $monsters[$k], [$me['x'], $me['y'], $depth]) as [$msg, $arg, $color]) {
                 self::event($gameId, $me['id'], $msg, $arg, $color);
             }
         }
+
+        // ranged: shots, breath, gazes, spells and charges (MonsterDoRangedAttack)
+        $effects = null;
+        $label = function (array $item) use (&$effects, $gameId, $me) {
+            $effects ??= Items::effects(self::seed($gameId));
+            return self::itemLabel($item['id'], in_array($item['id'], $me['character']['known'] ?? [], true), $effects);
+        };
+        foreach ([...$queue, ...MonsterRanged::attackers($me, $level, $monsters)] as $k) {
+            if (!empty($me['character']['dead'])) break;
+            if (!isset($monsters[$k]) || !empty($monsters[$k]['dead'])) continue;
+            foreach (MonsterRanged::attack($me, $k, $level, $monsters, $label) as [$msg, $arg, $color]) {
+                self::event($gameId, $me['id'], $msg, $arg, $color);
+            }
+        }
+        if (!empty($me['teleported'])) {                     // teleported to the entrance
+            unset($me['teleported']);
+            $at = self::freeSpot($level, $gameId, $me['id'], $me['x'], $me['y'], $depth);
+            [$me['x'], $me['y']] = [$at['x'], $at['y']];
+        }
+
+        // store what changed: hp (drained, healed, burnt), a charge, monsters killed or summoned
+        $byId = [];
+        foreach ($before as $m) $byId[$m['id']] = $m;
+        foreach ($monsters as $m) {
+            if (!isset($m['id'])) {
+                self::insertMonster($gameId, $depth, $m);
+                continue;
+            }
+            unset($byId[$m['id']]);
+            $old = $before["{$m['x']},{$m['y']}"] ?? null;
+            if (!empty($m['dead'])) {
+                q('DELETE FROM monsters WHERE id = ?', [$m['id']]);
+            } elseif (!$old || $old['id'] !== $m['id'] || $old['hp'] !== $m['hp'] || $old['status'] !== $m['status']) {
+                q('UPDATE monsters SET x = ?, y = ?, hp = ?, status = ? WHERE id = ?', [$m['x'], $m['y'], $m['hp'], $m['status'], $m['id']]);
+            }
+        }
+        if ($level->packTiles() !== $levelBefore) self::saveLevel($level);
 
         // fear and blindness wear off (after_turn.pbi)
         q('UPDATE monsters SET fear = fear - 1 WHERE game_id = ? AND depth = ? AND fear > 0', [$gameId, $depth]);
@@ -1112,7 +1162,6 @@ final class GameService
             [Monsters::STATUS_NORMAL, $gameId, $depth, Monsters::STATUS_BLIND]);
 
         if (1 + intdiv($depth, 7) < rnd(99) + 1) return;
-        $level = self::loadLevel($gameId, $depth);
         $occupied = [];
         $watchers = [];
         foreach (q('SELECT id, x, y, character_data FROM players WHERE game_id = ? AND depth = ? AND ' . self::ALIVE, [$gameId, $depth])->fetchAll() as $p) {

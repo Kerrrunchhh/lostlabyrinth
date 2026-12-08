@@ -64,6 +64,7 @@ php web/server/tests/combat_test.php                                     # Monst
 php web/server/tests/traps_test.php                                      # Fallen: Verteilung, Entdecken, Ausweichen, Schaden, ohne Datenbank
 php web/server/tests/items_test.php                                      # Gegenstände, Ausrüstung, Hunger/Durst/Gift, Schätze, ohne Datenbank
 php web/server/tests/rooms_test.php                                      # Räume, Händler, Preise, ohne Datenbank
+php web/server/tests/monster_ranged_test.php                             # Fernkampf und Zauber der Monster, ohne Datenbank
 php web/server/tests/magic_test.php                                      # Zauber: Chance, Kosten, Licht, Schild, Heilung, Blitze, Flächen, Schutz, Feuerball, ..., ohne Datenbank
 LOSTLABY_CONFIG=/pfad/test-config.php php web/server/tests/game_test.php # Spielablauf, braucht eine TEST-Datenbank
 ```
@@ -84,6 +85,7 @@ Browser: <http://127.0.0.1:8765/web/tests/test.html> (Sichtlinie, Sprachdateien,
 | `server/lib/inventory.php` | `inventory.pbi`, `itemtest.pbi`, `check_spells.pbi`, `after_turn.pbi` | Rucksack, Anlegen, Benutzen, Rüstung/Gewicht, Hunger, Durst, Gift, Licht |
 | `server/lib/monsters.php` | `load_monsters.pbi`, `monster_random.pbi`, `levels.pbi` | Monsterprofile, Zufallsmonster nach Ebene, Spawnen |
 | `server/lib/combat.php` | `combat.pbi`, `attributes.pbi` | Nahkampf in beide Richtungen mit Waffen und Rüstung, Tod, Monsterkunde, Gold-Beute, Zauberschaden an Monstern (Resistenzen) |
+| `server/lib/monster_ranged.php` | `ranged_combat.pbi` (MonsterDoRangedAttack), `combat.pbi` (DoAllMonsterAttacks) | Fernkampf, Atem, Blicke, Ansturm und Zauber der Monster |
 | `server/lib/magic.php` | `magic.pbi`, `check_spells.pbi`, `attributes.pbi`, `after_turn.pbi` | Zaubern: Schulen, Zirkel, Erfolgschance mit Training, Patzer, Kosten, Zauberkraft, Grenzen pro Ebene, Dauer-Zauber, Zielen in gerader Linie |
 | `server/schema.sql` | – | Tabellen `games`, `players`, `levels`, `events`, `monsters`, `floor_items` |
 | `src/charcreate.js`, `src/skills.js` | `skills.pbi`, `playing_piece.pbi` | Charaktererstellung: Spielfigur, Vorlagen, Fertigkeiten |
@@ -127,8 +129,12 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Monster bewegen sich nicht, greifen aber nach jedem Zug des Spielers an, wenn sie neben ihm stehen;
    neue Monster tauchen außer Sicht auf (1 + Ebene/7 % pro Zug). Treffer, Kritische, Rüstung, Ausweichen,
    Monsterkunde, Startwaffe, Jäger/Kopfgeldjäger/Paladin/Götter-Boni. Tod → neuer Charakter auf Ebene 1.
-   Noch nicht: Fernkampf und Zauber der Monster, Gift/Krankheit/Lähmung, Diebstahl, große Monster (2×2),
-   Flucht, Hinterhalte, Kampfstile, Schleichen
+   Fernkampf der Monster (in gerader Linie bis zu ihrer Reichweite, Wände halten ihn auf): Pfeile, Steine,
+   Feuer-/Frost-/Giftatem, Blitze, Versteinern, Todesblick, Netze, Ansturm, und ihre Zauber (Feuerball, Frostball,
+   Donnerkeil, Feuerlanze, Leben/Mana rauben, Diebstahl, Teleport zum Eingang, Bannen der Zauber, Heilung,
+   Monster rufen); Zauberer zaubern auch im Nahkampf zur Hälfte. Das Geschoss fliegt sichtbar.
+   Noch nicht: Flüche, Gegenzauber, Unsichtbarkeit und Schleichen gegen Fernkampf, Gift/Krankheit/Lähmung im
+   Nahkampf, Diebstahl im Nahkampf, große Monster (2×2), Flucht, Hinterhalte, Kampfstile
 5. ✅ Gegenstände & Inventar: 349 Gegenstände aus `init_items.pbi`, Rucksack (40 Plätze), Startausrüstung je
    Fertigkeit, Waffen und Rüstung wirken im Kampf (Behinderung, Gewicht, Parieren mit Schild), Fackeln/Lampen/Kerzen
    brennen ab (Start im Dunkeln wie im Original), Essen, Trinken, Kräuter, Horn, Schlüssel; Tränke und Pilze
