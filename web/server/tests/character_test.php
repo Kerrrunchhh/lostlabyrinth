@@ -68,7 +68,7 @@ check('Cannibal needs Outcast, Vampirism also Forsaken', function () use ($S) {
 check('starting values: defaults (SpawnPlayer)', function () {
     $c = Character::build([]);
     ok($c['maxLife'] === 12 && $c['maxMana'] === 12 && $c['attack'] === 1 && $c['strength'] === 1, 'defaults');
-    ok($c['light'] === 9, 'torch light 3*3');
+    ok(Inventory::light($c) === 0, 'torch not lit yet (as in the original)');
 });
 
 check('starting values: warrior template', function () use ($template) {
@@ -82,7 +82,10 @@ check('starting values: white mage (Mana, Weak, Poverty)', function () use ($tem
     $c = Character::build($template('WHITE_MAGE'));
     ok($c['maxMana'] === 21 && $c['manaLimit'] === 200, 'mana skill');
     ok($c['maxLife'] === 10 && $c['lifeLimit'] === 50, 'weak');
-    ok($c['light'] === 4, 'poverty: candle 2*2');
+    $candle = array_search(Items::id('CANDLE'), array_column($c['inventory'], 'id'), true);
+    ok($candle !== false && Inventory::light($c) === 0, 'poverty: candles');
+    Inventory::toggleEquip($c, $candle);
+    ok(Inventory::light($c) === 4, 'poverty: candle 2*2 when lit');
     ok($c['power'] === 4 && $c['circle'] === 4, 'power/circle got ' . $c['power'] . '/' . $c['circle']);
 });
 

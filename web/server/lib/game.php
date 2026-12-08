@@ -1,11 +1,14 @@
 <?php
 // Game service: turn order, movement and tile interactions, persisted in MySQL.
-// Rules ported from movement.pbi (bump interactions) and special_field.pbi (activate tile).
+// Rules ported from movement.pbi (bump interactions), special_field.pbi (activate tile, chest),
+// inventory.pbi (objekt, DropItem) and itemtest.pbi (keys).
 
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/labyrinth.php';
 require_once __DIR__ . '/character.php';
 require_once __DIR__ . '/combat.php';
+require_once __DIR__ . '/inventory.php';
+require_once __DIR__ . '/traps.php';
 
 final class GameError extends RuntimeException {}
 
@@ -96,6 +99,7 @@ final class GameService
             foreach (['id', 'seat', 'depth', 'x', 'y', 'face', 'appearance', 'gold', 'idle'] as $k) $p[$k] = (int)$p[$k];
             $p['active'] = $p['idle'] < self::IDLE_SECONDS;
             $c = $p['character_data'] === null ? null : json_decode($p['character_data'], true);
+            if ($p['id'] === $me['id']) $c = $me['character'];
             unset($p['character_data']);
             $p['hasCharacter'] = $c !== null;
             if ($c !== null) {
@@ -104,11 +108,20 @@ final class GameService
                 $p['maxLife'] = $c['maxLife'];
                 $p['dead'] = !empty($c['dead']);
                 if ($p['id'] === $me['id']) {
+                    $c['light'] = Inventory::light($c);
                     $p['character'] = $c;
                     $p['combat'] = [
                         'attack' => Combat::meleeAttack($c), 'damage' => Combat::damageRange($c),
                         'crit' => Combat::criticalChance($c), 'dodge' => Combat::dodge($c, true),
+                        'armour' => array_slice(Inventory::armour($c), 0, 2), 'encumbrance' => Inventory::encumbrance($c),
+                        'weight' => array_sum(array_map(fn($i) => Items::get($i['id'])['weight'] * $i['amount'], $c['inventory'] ?? [])),
+                        'backpack' => Inventory::size($c),
+                        'maxSpeed' => self::maxSpeed($c),
                     ];
+                    // identified potions and mushrooms: what they do
+                    $effects = Items::effects((int)$game['seed']);
+                    $p['known'] = (object)array_combine($c['known'] ?? [], array_map(
+                        fn($id) => Items::spellName($effects[$id] ?? null), $c['known'] ?? []));
                 }
             }
         }
@@ -130,6 +143,9 @@ final class GameService
             'hp' => (int)$m['hp'], 'status' => (int)$m['status'],
         ], q('SELECT id, kind, x, y, hp, status FROM monsters WHERE game_id = ? AND depth = ?', [$game['id'], $me['depth']])->fetchAll());
 
+        $items = array_map(fn($r) => ['x' => (int)$r['x'], 'y' => (int)$r['y']] + json_decode($r['item'], true),
+            q('SELECT x, y, item FROM floor_items WHERE game_id = ? AND depth = ?', [$game['id'], $me['depth']])->fetchAll());
+
         $events = q(
             'SELECT id, player_id, msg, arg, color FROM events WHERE game_id = ? AND id > ? ORDER BY id DESC LIMIT 50',
             [$game['id'], $eventAfter]
@@ -144,6 +160,7 @@ final class GameService
             'players' => $players,
             'level' => $levelOut,
             'monsters' => $monsters,
+            'items' => $items,
             'events' => array_reverse(array_map(fn($e) => [
                 'id' => (int)$e['id'], 'player' => $e['player_id'] === null ? null : (int)$e['player_id'],
                 'msg' => $e['msg'], 'arg' => $e['arg'], 'color' => $e['color'],
@@ -182,8 +199,10 @@ final class GameService
             // start at the entrance, or next to it if someone already stands there
             $level = self::loadLevel((int)$game['id'], $me['depth']);
             $spot = self::freeSpot($level, (int)$game['id'], $me['id'], $level->entrance['x'], $level->entrance['y'], 1);
+            $character = Character::build($skills, Items::effects(self::seed((int)$game['id'])));
             q('UPDATE players SET appearance = ?, character_data = ?, x = ?, y = ? WHERE id = ?',
-                [$appearance, json_encode(Character::build($skills)), $spot['x'], $spot['y'], $me['id']]);
+                [$appearance, json_encode($character), $spot['x'], $spot['y'], $me['id']]);
+            if (Inventory::light($character) === 0) self::event((int)$game['id'], $me['id'], 'Tipp: Taste I öffnet den Rucksack. Zünde eine Fackel an!', null, 'YELLOW');
             self::bumpVersion((int)$game['id']);
             db()->commit();
         } catch (Throwable $e) {
@@ -194,7 +213,7 @@ final class GameService
 
     // ---- actions --------------------------------------------------------------------------
 
-    /** Move one step: dir 1 up, 2 right, 3 down, 4 left */
+    /** Move one step: dir 1 up, 2 right, 3 down, 4 left. A step costs one point of speed; the turn ends at 0. */
     public static function move(string $token, int $dir): void
     {
         if ($dir < 1 || $dir > 4) throw new GameError('invalid direction');
@@ -209,6 +228,19 @@ final class GameService
 
             $me['x'] = $tx;
             $me['y'] = $ty;
+            $me['character']['speed']--;
+            $ends = false;
+            if (Traps::isTrap($level->getFg($tx, $ty))) $ends = self::triggerTrap($me, $level, $gameId);
+            if ((int)$me['depth'] === $level->depth && self::harmfulTile($me, $level, $gameId)) $ends = true;
+            return $ends || $me['character']['speed'] < 1;
+        });
+    }
+
+    /** End the turn without using the remaining steps (skip button, key X) */
+    public static function skip(string $token): void
+    {
+        self::action($token, function (array &$me, Level $level, int $gameId): bool {
+            self::event($gameId, $me['id'], 'MESSAGE_0947');
             return true;
         });
     }
@@ -217,6 +249,54 @@ final class GameService
     public static function activate(string $token): void
     {
         self::action($token, fn(array &$me, Level $level, int $gameId): bool => self::activateTile($me, $level, $gameId));
+    }
+
+    /** Equip or take off an item (PlayerEquipItem / PlayerUnEquipItem); does not take a turn */
+    public static function equip(string $token, int $slot): void
+    {
+        self::action($token, function (array &$me, Level $level, int $gameId) use ($slot): bool {
+            self::slot($me, $slot);
+            foreach (Inventory::toggleEquip($me['character'], $slot) as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
+            return false;
+        });
+    }
+
+    /** Use an item (ActivateItem): eat, drink, keys, light a torch, ... */
+    public static function useItem(string $token, int $slot): void
+    {
+        self::action($token, function (array &$me, Level $level, int $gameId) use ($slot): bool {
+            self::slot($me, $slot);
+            $key = Items::get($me['character']['inventory'][$slot]['id'])['key'];
+            if ($key === 'GOLDENER_SCHLUESSEL' || $key === 'SILBERNER_SCHLUESSEL') return self::useKey($me, $level, $gameId, $slot);
+            $r = Inventory::useItem($me['character'], $slot, Items::effects(self::seed($gameId)));
+            foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
+            return $r['endsTurn'];
+        });
+    }
+
+    /** Put an item (the whole stack) on the floor where the player stands (DropItem) */
+    public static function drop(string $token, int $slot): void
+    {
+        self::action($token, function (array &$me, Level $level, int $gameId) use ($slot): bool {
+            self::slot($me, $slot);
+            if (self::floorItem($gameId, $me['depth'], $me['x'], $me['y']) || !self::itemFits($level, $me['x'], $me['y'])) {
+                self::event($gameId, $me['id'], 'MESSAGE_0233', null, 'RED');
+                return false;
+            }
+            self::putItem($gameId, $me['depth'], $me['x'], $me['y'], Inventory::take($me['character'], $slot));
+            return true;
+        });
+    }
+
+    /** PlayerGetMaxSpeed: base speed less the weight encumbrance (no spells, pathfinder bonus or sneaking yet) */
+    public static function maxSpeed(array $c): int
+    {
+        return max(1, $c['maxSpeed'] - Inventory::encumbrance($c));
+    }
+
+    private static function slot(array $me, int $slot): void
+    {
+        if (!isset($me['character']['inventory'][$slot])) throw new GameError('Kein Gegenstand in diesem Fach');
     }
 
     /**
@@ -254,11 +334,27 @@ final class GameService
                 // arrived on another level: entrance when going down, exit when going up
                 $target = self::loadLevel($gameId, (int)$me['depth']);
                 $at = $me['depth'] > $depthBefore ? $target->entrance : $target->exit;
+                if (($me['arrive'] ?? null) === 'random') {           // teleported: anywhere on the level
+                    for ($k = 0; $k < 500; $k++) {
+                        $rx = rnd($target->size - 3) + 2;
+                        $ry = rnd($target->size - 3) + 2;
+                        if ($target->isEmpty($rx, $ry)) {
+                            $at = ['x' => $rx, 'y' => $ry];
+                            break;
+                        }
+                    }
+                }
+                unset($me['arrive']);
                 $at = self::freeSpot($target, $gameId, $me['id'], $at['x'], $at['y'], $me['depth']);
                 $me['x'] = $at['x'];
                 $me['y'] = $at['y'];
             }
-            if ($endsTurn) self::monsterTurn($me, $gameId);
+            if ($endsTurn) {
+                self::endTurn($me, $gameId);
+                $me['character']['speed'] = self::maxSpeed($me['character']);   // full steps for the next turn
+            }
+            // heavier backpack: never more steps left than the maximum (mainscreen.pbi)
+            $me['character']['speed'] = min($me['character']['speed'], self::maxSpeed($me['character']));
             q(
                 'UPDATE players SET depth = ?, x = ?, y = ?, face = ?, gold = ?, character_data = ?, last_seen = CURRENT_TIMESTAMP WHERE id = ?',
                 [$me['depth'], $me['x'], $me['y'], $me['face'], $me['gold'], json_encode($me['character']), $me['id']]
@@ -315,13 +411,51 @@ final class GameService
             [$gameId, $me['depth'], $x, $y, $me['id']])->fetchColumn();
         if ($other) return false;
 
+        // stuck in a spider web? (CheckMovement) a burning torch or candle burns it, else dexterity may tear it
+        $here = $level->idx($me['x'], $me['y']);
+        if ($level->fg[$here] === F('NET')) {
+            $torch = array_values(array_filter(Inventory::equipped($me['character'], 'LIGHT'),
+                fn($l) => in_array(Items::get($l['id'])['key'], ['FACKEL1', 'FACKEL2', 'CANDLE'], true)));
+            if ($torch) {
+                $level->clearTile($me['x'], $me['y']);
+                self::event($gameId, $me['id'], 'MESSAGE_burn_web', Combat::args(['x' => '@' . Items::get($torch[0]['id'])['hash'] . '_name']));
+            } elseif (rnd(99) + 1 < 10 + $me['character']['dexterity'] * 5) {
+                self::event($gameId, $me['id'], 'MESSAGE_0860');
+            } else {
+                self::event($gameId, $me['id'], 'MESSAGE_0861');
+                return true;
+            }
+        }
+
+        // a trap not found yet may be spotted before stepping on it (stays where it is)
+        $fg = $level->fg[$i];
+        if (Traps::isTrap($fg) && $level->stat2[$i] > -1 && $level->stat2[$i] < Traps::findSkill($me['character'], (int)$me['depth'])) {
+            $level->stat2[$i] = -1;
+            self::event($gameId, $me['id'], 'Du entdeckst eine Falle: +' . Fields::prop($fg, 'hash') . '_name', null, 'YELLOW');
+            return false;
+        }
+
         switch ($level->fg[$i]) {
-            case F('DOOR2'):
-                if ($level->stat1[$i] === 2) {           // unlocked
-                    $level->fg[$i] = F('OPEN_DOOR');
-                    return true;
+            case F('ICE'):
+                // a block of ice: break it with an attack, or hurt yourself on it
+                if (rnd(99) + 1 < Combat::meleeAttack($me['character']) - intdiv((int)$me['depth'], 2)) {
+                    $level->clearTile($x, $y);
+                } else {
+                    self::event($gameId, $me['id'], 'MESSAGE_0003', null, 'BLUE');
+                    self::hurt($me, $gameId, 1, 'COLD', 'TILE_Ice_name');
                 }
-                self::event($gameId, $me['id'], $level->stat1[$i] === 1 ? 'MESSAGE_0524' : 'MESSAGE_0185');
+                return true;
+
+            case F('DOOR2'):
+                // opening a door costs no step; lock picking opens locked (not reinforced) doors
+                if (Inventory::has($me['character'], 'PAWS')) {
+                    self::event($gameId, $me['id'], 'MESSAGE_0800');
+                } elseif ($level->stat1[$i] === 2 || Inventory::has($me['character'], 'SCHLOESSER_OEFFNEN')) {
+                    if ($level->stat1[$i] === 1) self::event($gameId, $me['id'], 'MESSAGE_0524');
+                    else $level->fg[$i] = F('OPEN_DOOR');
+                } else {
+                    self::event($gameId, $me['id'], 'MESSAGE_0185');
+                }
                 return false;
 
             case F('HIDDEN_TREASURE'):
@@ -339,6 +473,22 @@ final class GameService
     private static function activateTile(array &$me, Level $level, int $gameId): bool
     {
         $i = $level->idx($me['x'], $me['y']);
+        $swift = Inventory::has($me['character'], 'SWIFT');
+
+        // an item on the floor is picked up first (objekt)
+        $floor = self::floorItem($gameId, $me['depth'], $me['x'], $me['y']);
+        if ($floor && !(Inventory::has($me['character'], 'UNAUFMERKSAM') && Items::get($floor['item']['id'])['type'] === 'MUSHROOM')) {
+            $item = $floor['item'];
+            if (Items::get($item['id'])['key'] === 'BEUTEL') {
+                $me['gold'] += $item['amount'];
+                self::event($gameId, $me['id'], 'MESSAGE_0006+#+MESSAGE_0008', (string)$item['amount'], 'YELLOW');
+            } elseif (!self::giveItem($me, $gameId, $item)) {
+                return false;
+            }
+            q('DELETE FROM floor_items WHERE id = ?', [$floor['id']]);
+            return !$swift;
+        }
+
         switch ($level->fg[$i]) {
             case F('GOLD'):
                 $level->clearTile($me['x'], $me['y']);
@@ -346,18 +496,16 @@ final class GameService
                 return true;
 
             case F('HIDDEN_TREASURE2'):
-                // revealed treasure turns into what it contains
-                $level->fg[$i] = $level->stat1[$i];
-                $level->stat1[$i] = 0;
+                // dug up (Dig_Treasure; no shovel needed yet): the container appears, holding the treasure
+                $level->setTile($me['x'], $me['y'], $level->bg[$i], $level->stat1[$i], $level->stat2[$i]);
+                self::event($gameId, $me['id'], 'MESSAGE_0248', null, 'YELLOW');
                 return self::activateTile($me, $level, $gameId);
 
             case F('CHEST'):
             case F('BLUECHEST2'):
             case F('GREENCHEST2'):
-                // TODO: chest() gives items; until the item system (init_items.pbi) is ported it gives gold
-                $level->clearTile($me['x'], $me['y']);
-                self::findGold($me, $gameId);
-                return true;
+                self::openChest($me, $level, $gameId);
+                return !$swift;
 
             case F('GREENCHEST1'):
                 self::event($gameId, $me['id'], 'MESSAGE_0978', null, 'BLUE');
@@ -390,11 +538,23 @@ final class GameService
             return false;
         }
         foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop'] as $k) $mon[$k] = (int)$mon[$k];
-        $r = Combat::playerAttack($me['character'], $me['name'], $mon, (int)$me['depth']);
+        $r = Combat::playerAttack($me['character'], $me['name'], $mon, (int)$me['depth'], [$me['x'], $me['y']]);
         foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
 
         if ($r['killed']) {
             q('DELETE FROM monsters WHERE id = ?', [$mon['id']]);
+            // MonsterDropTreasure: the loot decided when it was spawned
+            $item = (int)($mon['item'] ?? 0);
+            $container = (int)($mon['container'] ?? 0);
+            if ($item) {
+                if (!$container && $item > 0) {
+                    if (!self::floorItem($gameId, $me['depth'], $mon['x'], $mon['y']) && self::itemFits($level, $mon['x'], $mon['y'])) {
+                        self::putItem($gameId, $me['depth'], $mon['x'], $mon['y'], Items::spawn($item));
+                    }
+                } elseif ($container && $level->isEmpty($mon['x'], $mon['y'])) {
+                    $level->setTile($mon['x'], $mon['y'], $level->bg[$level->idx($mon['x'], $mon['y'])], $container, $item);
+                }
+            }
             if ($r['dropGold'] && $level->isEmpty($mon['x'], $mon['y'])) {
                 $level->setTile($mon['x'], $mon['y'], $level->bg[$level->idx($mon['x'], $mon['y'])], F('GOLD'));
             }
@@ -403,6 +563,22 @@ final class GameService
             q('UPDATE monsters SET hp = ?, status = ? WHERE id = ?', [$mon['hp'], $mon['status'], $mon['id']]);
         }
         return true;
+    }
+
+    /** PlayerEndTurn: monsters, then hunger, thirst, poison and light */
+    private static function endTurn(array &$me, int $gameId): void
+    {
+        if (self::checkDeath($me, $gameId)) return;
+        self::monsterTurn($me, $gameId);
+        if (!empty($me['character']['dead'])) return;
+        self::harmfulTile($me, self::loadLevel($gameId, (int)$me['depth']), $gameId);
+        if (self::checkDeath($me, $gameId)) return;
+        foreach (Inventory::endTurn($me['character'], $me['name']) as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
+        if ($me['character']['life'] < 1) {
+            $me['character']['life'] = 0;
+            $me['character']['dead'] = true;
+            self::event($gameId, $me['id'], 'MESSAGE_0083', null, 'RED');
+        }
     }
 
     /**
@@ -442,8 +618,368 @@ final class GameService
 
     private static function insertMonster(int $gameId, int $depth, array $m): void
     {
-        q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, skilldrop) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            [$gameId, $depth, $m['x'], $m['y'], $m['kind'], $m['hp'], $m['status'], $m['skilldrop']]);
+        q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, skilldrop, container, item) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$gameId, $depth, $m['x'], $m['y'], $m['kind'], $m['hp'], $m['status'], $m['skilldrop'], $m['container'] ?? 0, $m['item'] ?? 0]);
+    }
+
+    // ---- traps and harmful tiles -----------------------------------------------------------
+
+    /** A character with no life left dies (KillPlayer). @return bool dead */
+    private static function checkDeath(array &$me, int $gameId): bool
+    {
+        if (!empty($me['character']['dead'])) return true;
+        if ($me['character']['life'] >= 1) return false;
+        $me['character']['life'] = 0;
+        $me['character']['dead'] = true;
+        self::event($gameId, $me['id'], 'MESSAGE_0083', null, 'RED');
+        return true;
+    }
+
+    /** Damage from a trap or tile, with the message and the splash on the map. @return int damage done */
+    private static function hurt(array &$me, int $gameId, int $amount, string $type, string $source, bool $piercing = false): int
+    {
+        $done = Combat::damagePlayer($me['character'], $amount, $type, $piercing);
+        $typeKey = ['NORMAL' => 'MESSAGE_DAMAGE_TYPE_PHYSICAL', 'FIRE' => 'MESSAGE_DAMAGE_TYPE_FIRE', 'COLD' => 'MESSAGE_DAMAGE_TYPE_COLD',
+                    'POISON' => 'MESSAGE_DAMAGE_TYPE_POISON', 'TRUE' => 'MESSAGE_DAMAGE_TYPE_TRUE'][$type];
+        self::event($gameId, $me['id'], "MESSAGE_DAMAGE_TAKEN+ (+$typeKey+)", Combat::args([
+            'm' => '@' . $source, 'p' => $me['name'], 'd' => (string)$done, 'at' => [$me['x'], $me['y'], (int)$me['depth'], $done],
+        ]), 'RED');
+        return $done;
+    }
+
+    /**
+     * PlayerTriggerTrap: the player stepped on a trap. Found traps are easier to dodge and get disarmed
+     * with trap lore; traps that do not persist are gone afterwards.
+     * @return bool turn ends
+     */
+    private static function triggerTrap(array &$me, Level $level, int $gameId): bool
+    {
+        $c = &$me['character'];
+        $depth = (int)$me['depth'];
+        $x = $me['x'];
+        $y = $me['y'];
+        $i = $level->idx($x, $y);
+        $tile = $level->fg[$i];
+        $flags = Traps::flags($tile);
+        $name = Fields::prop($tile, 'hash') . '_name';
+        $dodgeDiff = $level->stat1[$i];
+        $dodge = Traps::dodgeChance($c, $depth);
+
+        if ($level->stat2[$i] < 0) {                       // already found
+            $dodge += 30;
+            if (Inventory::has($c, 'FALLENKUNDE')) {
+                $level->clearTile($x, $y);
+                self::event($gameId, $me['id'], 'MESSAGE_0953', null, 'BLUE');
+                return false;
+            }
+        }
+
+        if ($flags & Traps::PERSISTS) {
+            if ($level->stat2[$i] >= 0) $level->stat2[$i] = -1;   // a trap that went off is known
+        } else {
+            $level->clearTile($x, $y);
+        }
+
+        if (($flags & Traps::DODGABLE) && $dodgeDiff < $dodge) {
+            self::event($gameId, $me['id'], "MESSAGE_0180+(+$name+)");
+            $learn = true;
+            if ($flags & Traps::PERSISTS) {                // no training by dodging the same trap again and again
+                $learn = $level->stat2[$i] !== -2;
+                $level->stat2[$i] = -2;
+            }
+            if ($learn && Traps::learn($c)) self::event($gameId, $me['id'], 'MESSAGE_0625+MESSAGE_0622', null, 'PURPLE');
+            return true;
+        }
+
+        $chance = fn() => rnd(99) + 1;
+        switch ($tile) {
+            case F('SPEARTRAP2'):
+            case F('SPEARTRAP_PERMA'):
+            case F('AXETRAP2'):
+            case F('AXETRAP_PERMA'):
+            case F('DARTTRAP2'):
+            case F('DARTTRAP_PERMA'):
+                [$damage, $msg] = match ($tile) {
+                    F('SPEARTRAP2'), F('SPEARTRAP_PERMA') => [rnd(intdiv($depth * 4, 7)) + 3, 'MESSAGE_0017'],
+                    F('AXETRAP2'), F('AXETRAP_PERMA') => [rnd(intdiv($depth * 2, 3)) + max(6, ($depth - 75) * 2), 'MESSAGE_0018'],
+                    default => [2 + rnd(1 + intdiv($depth, 10)), 'MESSAGE_0019'],
+                };
+                if (Inventory::has($c, 'DODGE') && rnd(1)) {
+                    self::event($gameId, $me['id'], 'MESSAGE_0178', null, 'RED');
+                    break;
+                }
+                self::event($gameId, $me['id'], $msg, null, 'RED');
+                $done = self::hurt($me, $gameId, $damage, 'NORMAL', $name);
+                if ($done > 0 && ($tile === F('DARTTRAP2') || $tile === F('DARTTRAP_PERMA'))) {
+                    Inventory::addPoison($c, 7 + intdiv($depth, 3));     // poisoned dart
+                }
+                break;
+
+            case F('TRAPDOOR2'):
+                // PlayerDoPitTrap: fall one level deeper, potions may break
+                self::hurt($me, $gameId, intdiv($depth * $depth, 120) + rnd(5) + 1, 'TRUE', $name);
+                self::event($gameId, $me['id'], 'MESSAGE_0022', null, 'RED');
+                $broken = [];
+                $effects = Items::effects(self::seed($gameId));
+                foreach ($c['inventory'] ?? [] as $n => $item) {
+                    $type = Items::get($item['id'])['type'];
+                    if ($type !== 'POTION' && $type !== 'ALCOHOLIC') continue;
+                    $count = 0;
+                    for ($k = 0; $k < $item['amount']; $k++) if ($chance() <= 20 + intdiv($depth * 2, 3)) $count++;
+                    if (!$count) continue;
+                    $broken[] = self::itemLabel($item['id'], in_array($item['id'], $c['known'] ?? [], true), $effects);
+                    $c['inventory'][$n]['amount'] -= $count;
+                }
+                $c['inventory'] = array_values(array_filter($c['inventory'] ?? [], fn($it) => $it['amount'] > 0));
+                if ($broken) self::event($gameId, $me['id'], 'MESSAGE_0348+' . implode('+, +', array_slice($broken, 0, 4)));
+                if (!self::checkDeath($me, $gameId)) $me['depth']++;
+                break;
+
+            case F('NET_TRAP'):
+                // spider webs on and around the player
+                self::event($gameId, $me['id'], "MESSAGE_ACTIVATE_TRAP+(+$name+)", null, 'RED');
+                for ($k = 0; $k <= 4; $k++) {
+                    $nx = $x + NEIGHBOUR[$k][0];
+                    $ny = $y + NEIGHBOUR[$k][1];
+                    if ($level->isEmpty($nx, $ny)) $level->setTile($nx, $ny, $level->getBg($nx, $ny), F('NET'));
+                }
+                break;
+
+            case F('ALARM_TRAP'):
+            case F('ALARM_TRAP_PERMA'):
+                // an ambush next to the player, and every monster nearby is alert
+                self::event($gameId, $me['id'], "MESSAGE_ACTIVATE_TRAP+(+$name+)", null, 'RED');
+                self::ambush($me, $level, $gameId, Monsters::random((int)($depth * 1.1)));
+                q('UPDATE monsters SET status = ? WHERE game_id = ? AND depth = ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?',
+                    [Monsters::STATUS_ALERT, $gameId, $depth, $x - 5, $x + 5, $y - 5, $y + 5]);
+                break;
+
+            case F('RUNETRAP_CURSE2'):
+                // sometimes back to an older level; curses come with the magic system
+                if ($depth >= 3 && $chance() > 85) {
+                    self::event($gameId, $me['id'], 'MESSAGE_0663');
+                    $me['depth'] = max(1, $depth - 1 - rnd(1));
+                    $me['arrive'] = 'random';
+                } else {
+                    self::event($gameId, $me['id'], 'MESSAGE_0020', null, 'GREY');
+                }
+                break;
+
+            case F('RUNETRAP_POISON2'):
+            case F('RUNETRAP_FIRE2'):
+            case F('RUNETRAP_ICE2'):
+                // the runes cover the surroundings with poison clouds, fire or ice (70 % of the free tiles)
+                $color = $tile === F('RUNETRAP_POISON2') ? 'GREEN' : 'RED';
+                self::event($gameId, $me['id'], 'MESSAGE_0020', null, $color);
+                [$newTile, $damage] = match ($tile) {
+                    F('RUNETRAP_POISON2') => [F('POISONEOUS'), 1 + intdiv($depth, 5)],
+                    F('RUNETRAP_FIRE2') => [F('FIRE2'), 1 + intdiv($depth, 6)],
+                    default => [F('ICE'), 0],
+                };
+                $todo = intdiv($depth * 3, 4);
+                foreach (self::spiral() as [$dx, $dy]) {
+                    if ($todo <= 0) break;
+                    $nx = $x + $dx;
+                    $ny = $y + $dy;
+                    if (!$level->inBounds($nx, $ny)) continue;
+                    if ($level->isEmpty($nx, $ny)) {
+                        if (rnd(99) < 70) {                  // skip some, so hidden things stay hidden
+                            $level->setTile($nx, $ny, $level->getBg($nx, $ny), $newTile, $damage);
+                            $todo--;
+                        }
+                    } elseif ($newTile === F('POISONEOUS') && $level->getFg($nx, $ny) === F('POISONEOUS')) {
+                        $level->stat1[$level->idx($nx, $ny)] += $damage;
+                        $todo--;
+                    }
+                }
+                $level->setTile($x, $y, $level->getBg($x, $y), $newTile, $damage);
+                break;
+
+            case F('MANALOSS2'):
+            case F('MANALOSS_PERMA'):
+                self::event($gameId, $me['id'], 'MESSAGE_0023', null, 'BLUE');
+                $c['mana'] = 0;
+                break;
+
+            case F('NAILPIT'):
+                if (Inventory::equipped($c, 'BOOTS')) {
+                    self::event($gameId, $me['id'], 'MESSAGE_0832');
+                } else {
+                    self::event($gameId, $me['id'], 'MESSAGE_0831', null, 'RED');
+                    self::hurt($me, $gameId, 1 + intdiv($depth * 100, 3500), 'NORMAL', $name, true);
+                }
+                break;
+        }
+        return true;
+    }
+
+    /**
+     * Fire and poison clouds hurt whoever stands in them, on entering and at the end of the turn (harmful_tile).
+     * @return bool turn ends
+     */
+    private static function harmfulTile(array &$me, Level $level, int $gameId): bool
+    {
+        $i = $level->idx($me['x'], $me['y']);
+        $type = $level->fg[$i] ?: $level->bg[$i];
+        if ($type === F('POISONEOUS')) {
+            Inventory::addPoison($me['character'], $level->stat1[$i]);
+        } elseif ($type === F('FIRE2')) {
+            self::hurt($me, $gameId, $level->stat1[$i], 'FIRE', 'TILE_Fire_name');
+            return true;
+        }
+        return false;
+    }
+
+    /** AmbushPlayer: a monster appears on a free tile next to the player, alert, without loot */
+    private static function ambush(array $me, Level $level, int $gameId, ?array $monster): void
+    {
+        if (!$monster) return;
+        $occupied = [];
+        foreach (q('SELECT x, y FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $me['depth']])->fetchAll() as $m) {
+            $occupied[$level->idx((int)$m['x'], (int)$m['y'])] = true;
+        }
+        foreach (q('SELECT x, y FROM players WHERE game_id = ? AND depth = ? AND ' . self::ALIVE, [$gameId, $me['depth']])->fetchAll() as $p) {
+            $occupied[$level->idx((int)$p['x'], (int)$p['y'])] = true;
+        }
+        $free = [];
+        for ($k = 1; $k <= 4; $k++) {
+            $nx = $me['x'] + NEIGHBOUR[$k][0];
+            $ny = $me['y'] + NEIGHBOUR[$k][1];
+            if ($level->inBounds($nx, $ny) && Monsters::tileIsFree($level, $nx, $ny, $occupied)) $free[] = [$nx, $ny];
+        }
+        if (!$free) return;
+        [$nx, $ny] = $free[rnd(count($free) - 1)];
+        self::insertMonster($gameId, (int)$me['depth'], ['kind' => $monster['hash'], 'x' => $nx, 'y' => $ny, 'hp' => $monster['life'],
+            'status' => Monsters::STATUS_ALERT, 'skilldrop' => Monsters::LATE_SPAWN]);
+    }
+
+    /** Offsets around a tile, nearest first (the neighbour table beyond the eight surrounding tiles) */
+    private static function spiral(): array
+    {
+        static $list = null;
+        if ($list) return $list;
+        $list = [];
+        for ($dx = -8; $dx <= 8; $dx++) for ($dy = -8; $dy <= 8; $dy++) if ($dx || $dy) $list[] = [$dx, $dy];
+        usort($list, fn($a, $b) => ($a[0] ** 2 + $a[1] ** 2) <=> ($b[0] ** 2 + $b[1] ** 2));
+        return $list;
+    }
+
+    // ---- items --------------------------------------------------------------------------------
+
+    /** chest(): the item inside (stat1), or a new one if the chest was empty; the chest stays if the backpack is full */
+    private static function openChest(array &$me, Level $level, int $gameId): void
+    {
+        $c = $me['character'];
+        if (count($c['inventory'] ?? []) >= Inventory::size($c)) {
+            self::event($gameId, $me['id'], 'MESSAGE_0428', null, 'RED');
+            return;
+        }
+        $i = $level->idx($me['x'], $me['y']);
+        $id = $level->stat1[$i];
+        if ($id <= 0) {
+            $treasureLevel = $me['depth'] + $c['luck'];
+            $id = match ($level->fg[$i]) {
+                F('BLUECHEST2') => Items::uncommonTreasure($treasureLevel),
+                F('GREENCHEST2') => Items::magicTreasure($treasureLevel),
+                default => Items::mundaneTreasure($treasureLevel),
+            };
+        }
+        if (self::giveItem($me, $gameId, Items::spawn($id))) $level->clearTile($me['x'], $me['y']);
+    }
+
+    /** AddBackpackItem with the "you find" message. @return bool false if the backpack is full */
+    private static function giveItem(array &$me, int $gameId, array $item): bool
+    {
+        $item['equipped'] = false;
+        if (Inventory::add($me['character'], $item) === null) {
+            self::event($gameId, $me['id'], 'MESSAGE_0428', null, 'RED');
+            return false;
+        }
+        $known = in_array($item['id'], $me['character']['known'] ?? [], true);
+        $name = self::itemLabel($item['id'], $known, Items::effects(self::seed($gameId)));
+        if ($item['amount'] > 1) self::event($gameId, $me['id'], 'MESSAGE_0006+# +' . $name, (string)$item['amount'], 'YELLOW');
+        else self::event($gameId, $me['id'], 'MESSAGE_0006+' . $name, null, 'YELLOW');
+        return true;
+    }
+
+    /** Message parts naming an item; potions and mushrooms only show their effect once identified */
+    private static function itemLabel(int $id, bool $known, array $effects): string
+    {
+        $p = Items::get($id);
+        if ($p['type'] === 'POTION') {
+            return $known ? 'MESSAGE_0734+ (+' . (Items::spellName($effects[$id] ?? null) ?? 'MESSAGE_0722') . '+)' : 'MESSAGE_0586';
+        }
+        if ($p['type'] === 'MUSHROOM') {
+            return 'MESSAGE_0585+ (+' . ($known ? (Items::spellName($effects[$id] ?? null) ?? 'MESSAGE_0722') : 'MESSAGE_0553') . '+)';
+        }
+        return $p['hash'] . '_name';
+    }
+
+    /**
+     * Golden and silver keys on a locked door, blue or green chest on or next to the player's tile
+     * (ActivateItem, #OBJECT_GOLDENER_SCHLUESSEL). The key is used up.
+     */
+    private static function useKey(array &$me, Level $level, int $gameId, int $slot): bool
+    {
+        $golden = Items::get($me['character']['inventory'][$slot]['id'])['key'] === 'GOLDENER_SCHLUESSEL';
+        foreach ([[0, 0], [0, -1], [1, 0], [0, 1], [-1, 0]] as [$dx, $dy]) {
+            $x = $me['x'] + $dx;
+            $y = $me['y'] + $dy;
+            if (!$level->inBounds($x, $y)) continue;
+            $i = $level->idx($x, $y);
+            switch ($level->fg[$i]) {
+                case F('DOOR2'):
+                    if ($level->stat1[$i] === 2) continue 2;
+                    if ($level->stat1[$i] === 1) {               // jammed: no key fits
+                        self::event($gameId, $me['id'], 'MESSAGE_0524');
+                        return false;
+                    }
+                    $level->fg[$i] = F('OPEN_DOOR');
+                    break;
+                case F('GREENCHEST1'):
+                    if (!$golden && !Inventory::has($me['character'], 'SCHLOESSER_OEFFNEN')) {
+                        self::event($gameId, $me['id'], 'MESSAGE_0978', null, 'BLUE');
+                        return false;
+                    }
+                    $level->fg[$i] = F('GREENCHEST2');
+                    break;
+                case F('BLUECHEST1'):
+                    $level->fg[$i] = F('BLUECHEST2');
+                    break;
+                default:
+                    continue 2;
+            }
+            Inventory::removeOne($me['character'], $slot);
+            return true;
+        }
+        self::event($gameId, $me['id'], 'MESSAGE_0255');
+        return false;
+    }
+
+    /** @return ?array{id:int,item:array} */
+    private static function floorItem(int $gameId, int $depth, int $x, int $y): ?array
+    {
+        $row = q('SELECT id, item FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $depth, $x, $y])->fetch();
+        return $row ? ['id' => (int)$row['id'], 'item' => json_decode($row['item'], true)] : null;
+    }
+
+    /** TileIsFreeForItem: walkable, and no chest, gold or stairs there */
+    private static function itemFits(Level $level, int $x, int $y): bool
+    {
+        if ($level->isImpassable($x, $y)) return false;
+        $fg = $level->fg[$level->idx($x, $y)];
+        return $fg === 0 || in_array($fg, [F('OPEN_DOOR'), F('NET')], true);
+    }
+
+    private static function putItem(int $gameId, int $depth, int $x, int $y, array $item): void
+    {
+        unset($item['equipped']);
+        q('INSERT INTO floor_items (game_id, depth, x, y, item) VALUES (?, ?, ?, ?, ?)', [$gameId, $depth, $x, $y, json_encode($item)]);
+    }
+
+    private static function seed(int $gameId): int
+    {
+        return (int)q('SELECT seed FROM games WHERE id = ?', [$gameId])->fetchColumn();
     }
 
     /** PlayerFindGold: amount = 1 + chance(0..255) * (50 + luck) / 512 */
@@ -502,6 +1038,7 @@ final class GameService
             );
             $level->id = (int)db()->lastInsertId();
             foreach ($level->monsters as $m) self::insertMonster($gameId, $depth, $m);
+            foreach ($level->items as $it) self::putItem($gameId, $depth, $it['x'], $it['y'], $it['item']);
             return $level;
         }
         $level = new Level((int)$row['size'], (int)$row['depth'], (int)$row['floor_type'], (int)$row['wall_type']);
@@ -524,6 +1061,19 @@ final class GameService
         if (!$row) throw new GameError('unknown player');
         foreach (['id', 'game_id', 'seat', 'depth', 'x', 'y', 'face', 'gold', 'appearance'] as $k) $row[$k] = (int)$row[$k];
         $row['character'] = $row['character_data'] === null ? null : json_decode($row['character_data'], true);
+        if ($row['character'] !== null && !isset($row['character']['inventory'])) {
+            // created before there were items: give the starting equipment, with the torch already burning
+            // as it did back then (stored with the next action)
+            $fresh = Character::build($row['character']['skills'], Items::effects(self::seed($row['game_id'])));
+            foreach (['inventory', 'known', 'hunger', 'thirst', 'poison'] as $k) $row['character'][$k] = $fresh[$k];
+            unset($row['character']['weapon'], $row['character']['light']);
+            foreach ($row['character']['inventory'] as $n => $i) {
+                if (Items::get($i['id'])['type'] === 'LIGHT') {
+                    Inventory::toggleEquip($row['character'], $n);
+                    break;
+                }
+            }
+        }
         return $row;
     }
 

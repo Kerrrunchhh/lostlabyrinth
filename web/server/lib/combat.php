@@ -6,12 +6,13 @@
 // Ported from combat.pbi (PlayerDoMeleeAttack, DamageMonster, KillMonster, GivePlayerCombatExperience,
 // MonsterDropTreasure, MonsterDoAttack, DamagePlayer) and attributes.pbi (PlayerGetMeleeAttack,
 // PlayerGetMinDamage, PlayerGetMaxDamage, PlayerGetCriticalChance, PlayerGetDodge).
-// Not yet ported: items/armour beyond the starting weapon, spells and enchantments, fight styles,
+// Not yet ported: special item bonuses, durability loss, spells and enchantments, fight styles,
 // poison/disease/paralysis, stealing, big monsters, ranged attacks.
 
 require_once __DIR__ . '/rng.php';
 require_once __DIR__ . '/character.php';
 require_once __DIR__ . '/monsters.php';
+require_once __DIR__ . '/inventory.php';
 
 final class Combat
 {
@@ -38,21 +39,30 @@ final class Combat
 
     // ---- player attributes -------------------------------------------------------------------
 
-    /** PlayerGetMeleeAttack (no armour encumbrance yet) */
+    /** Sum of the equipped weapons' attack, damage or crit (PlayerGetWeaponAttack etc.) */
+    private static function weaponSum(array $c, string $field): int
+    {
+        return array_sum(array_column(Inventory::weapons($c), $field));
+    }
+
+    /** PlayerGetMeleeAttack */
     public static function meleeAttack(array $c): int
     {
         $rating = $c['attack'];
         if (self::has($c, 'DUELIST')) $rating += intdiv($c['dexterity'], 2);
         if (self::has($c, 'BATTLELUST')) $rating += intdiv($c['strength'], 2);
-        return 40 + $rating * 10 + ($c['weapon']['attack'] ?? 0) * 10;
+        $attack = 40 + $rating * 10 + self::weaponSum($c, 'attack') * 10;
+        if (!self::has($c, 'KAMPF_IN_RUESTUNG')) $attack = intdiv($attack * (50 - Inventory::armour($c)[2]), 50);
+        return $attack;
     }
 
     /** PlayerGetMinDamage / PlayerGetMaxDamage */
     public static function damageRange(array $c): array
     {
         $str = $c['strength'] * (self::has($c, 'BERSERKER') ? 2 : 1);
-        $weapon = $c['weapon'] ?? null;
-        $w = max(0, $weapon['damage'] ?? 0);
+        $weapons = Inventory::weapons($c);
+        $weapon = $weapons[0] ?? null;
+        $w = max(0, self::weaponSum($c, 'damage'));
         $min = $str + $w;
         $max = 2 + $str * 2 + $w;
 
@@ -61,7 +71,7 @@ final class Combat
             if ($weapon) $bonus = 2;
         } else {
             foreach (self::WEAPON_SKILLS as $skill => $class) {
-                if (self::has($c, $skill) && ($weapon['class'] ?? null) === $class) $bonus += 2;
+                if (self::has($c, $skill) && in_array($class, array_column($weapons, 'class'), true)) $bonus += 2;
             }
         }
         $min += $bonus;
@@ -91,17 +101,21 @@ final class Combat
     /** PlayerGetCriticalChance */
     public static function criticalChance(array $c): int
     {
-        $crit = max(0, $c['weapon']['crit'] ?? 0) + $c['dexterity'] + $c['luck'];
+        $crit = max(0, self::weaponSum($c, 'crit')) + $c['dexterity'] + $c['luck'];
         if (self::has($c, 'ASSASSINE')) return min(45, $crit * 2);
         return min(30, $crit);
     }
 
-    /** PlayerGetDodge (no armour, shield or enchantments yet) */
+    /** PlayerGetDodge (no enchantments yet) */
     public static function dodge(array $c, bool $melee): int
     {
         $chance = $c['dexterity'] * 10;
-        if ($melee && self::has($c, 'PARRY')) $chance += intdiv(self::meleeAttack($c) - 40, 2);
-        return $chance;
+        if (!self::has($c, 'KAMPF_IN_RUESTUNG')) $chance -= intdiv(Inventory::armour($c)[2], 2) * 5;
+        if ($melee && self::has($c, 'PARRY')) {
+            $parry = self::meleeAttack($c) - 40;
+            $chance += Inventory::equipped($c, 'SHIELD') ? $parry : intdiv($parry, 2);
+        }
+        return $chance - Inventory::encumbrance($c) * 10;
     }
 
     // ---- player hits monster -----------------------------------------------------------------
@@ -110,10 +124,11 @@ final class Combat
      * PlayerDoMeleeAttack + DamageMonster + KillMonster.
      * @param array $c      the attacker's character (changed: misses, lore, life/mana from gods/paladin)
      * @param array $mon    monster row: kind, x, y, hp, status, skilldrop (changed: hp, status)
+     * @param ?array $self  [x, y] of the attacker: on a miss the browser lets the figure hop
      * @return array{events: array, killed: bool, gold: int, dropGold: bool}
      *         dropGold: put a gold pile on the monster's tile (if it is empty)
      */
-    public static function playerAttack(array &$c, string $name, array &$mon, int $depth): array
+    public static function playerAttack(array &$c, string $name, array &$mon, int $depth, ?array $self = null): array
     {
         $def = Monsters::get($mon['kind']);
         $out = ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false];
@@ -154,7 +169,8 @@ final class Combat
 
         if (self::chance() >= $attack) {
             $c['misses'] = ($c['misses'] ?? 0) + 1;
-            $out['events'][] = ['MESSAGE_0016+ (+MESSAGE_0615+#+%)', (string)$attack, 'WHITE'];
+            $out['events'][] = ['MESSAGE_0016+ (+MESSAGE_0615+#a+%)',
+                self::args(['a' => (string)$attack] + ($self ? ['hop' => [$self[0], $self[1], $depth]] : [])), 'WHITE'];
             return $out;
         }
         $c['misses'] = 0;
@@ -234,33 +250,37 @@ final class Combat
 
     /**
      * MonsterDoAttack + DamagePlayer.
-     * @param ?array $at [x, y, depth] of the player, for the damage splash in the browser
+     * @param ?array $at [x, y, depth] of the player, for the damage splash in the browser;
+     *                    with it the attacking monster hops (every attack, hit or not)
      * @return array events; $c['life'] and $c['dead'] are updated
      */
     public static function monsterAttack(array &$c, string $name, array $mon, ?array $at = null): array
     {
         $def = Monsters::get($mon['kind']);
         if ($mon['status'] === Monsters::STATUS_ASLEEP || !empty($c['dead'])) return [];
+        $hop = $at && isset($mon['x'], $mon['y']) ? ['hop' => [(int)$mon['x'], (int)$mon['y'], $at[2]]] : [];
 
-        if (self::has($c, 'DODGE') && self::chance() < 50) return [['MESSAGE_0178', null, 'BLUE']];
+        if (self::has($c, 'DODGE') && self::chance() < 50) return [['MESSAGE_0178', $hop ? self::args($hop) : null, 'BLUE']];
 
         $attack = 30 + $def['attack'] * 10 - self::dodge($c, true);
         $attack = max(10, min(90, $attack));
 
         if (self::chance() >= $attack) {
             return self::has($c, 'MONSTERKUNDE')
-                ? [['MESSAGE_0291+ (+MESSAGE_0615+#+%)', (string)$attack, 'BLUE']]
-                : [['MESSAGE_0291', null, 'BLUE']];
+                ? [['MESSAGE_0291+ (+MESSAGE_0615+#a+%)', self::args(['a' => (string)$attack] + $hop), 'BLUE']]
+                : [['MESSAGE_0291', $hop ? self::args($hop) : null, 'BLUE']];
         }
 
         $amount = rnd($def['damage']) + 1;
-        // DamagePlayer, physical: armour (none yet), toughness, at least 1 half of the time
+        // DamagePlayer, physical: armour soaks min..max, toughness, at least 1 half of the time
+        [$amin, $amax] = Inventory::armour($c);
+        $amount = max(0, $amount - rnd(max(0, $amax - $amin)) - $amin);
         if (self::has($c, 'TOUGHNESS')) $amount = intdiv($amount * 2, 3);
         elseif ($amount <= 0 && rnd(1)) $amount = 1;
 
         $c['life'] -= $amount;
         $events = [['MESSAGE_DAMAGE_TAKEN+ (+MESSAGE_DAMAGE_TYPE_PHYSICAL+)',
-            self::args(['m' => '@' . $def['hash'], 'p' => $name, 'd' => (string)$amount] + ($at ? ['at' => [...$at, $amount]] : [])), 'RED']];
+            self::args(['m' => '@' . $def['hash'], 'p' => $name, 'd' => (string)$amount] + ($at ? ['at' => [...$at, $amount]] : []) + $hop), 'RED']];
         if ($c['life'] < 1) {
             $c['life'] = 0;
             $c['dead'] = true;
@@ -269,8 +289,31 @@ final class Combat
         return $events;
     }
 
+    /**
+     * DamagePlayer for damage that is not a monster's blow (traps, burning tiles):
+     * physical damage is soaked by armour (unless armour piercing), elemental damage by resistance
+     * (rounded), toughness takes a third off everything but true damage.
+     * @param string $type NORMAL, FIRE, COLD, POISON or TRUE
+     * @return int damage done; life may drop below 1, the caller handles death
+     */
+    public static function damagePlayer(array &$c, int $amount, string $type, bool $piercing = false): int
+    {
+        if ($type === 'NORMAL' && !$piercing) {
+            [$amin, $amax] = Inventory::armour($c);
+            $amount = max(0, $amount - rnd(max(0, $amax - $amin)) - $amin);
+        }
+        $resist = match ($type) {
+            'FIRE' => $c['resistFire'], 'COLD' => $c['resistCold'], 'POISON' => $c['resistPoison'], default => 0,
+        };
+        $amount = intdiv($amount * (100 - $resist) + 50, 100);
+        if (self::has($c, 'TOUGHNESS') && $type !== 'TRUE') $amount = intdiv($amount * 2, 3);
+        $amount = max(0, $amount);
+        $c['life'] -= $amount;
+        return $amount;
+    }
+
     /** Placeholder values for a message: #k is replaced by the value, values starting with @ are language keys. */
-    private static function args(array $values): string
+    public static function args(array $values): string
     {
         return json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }

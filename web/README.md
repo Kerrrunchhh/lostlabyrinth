@@ -43,11 +43,14 @@ einmalig als Admin ausführen (phpMyAdmin → Datenbank `lostlaby` → SQL), in 
 |---|---|
 | `002_character.sql` | Spalte `players.character_data` (Fertigkeiten + Werte als JSON) |
 | `003_monsters.sql` | Tabelle `monsters`, `events.arg` länger (255) |
+| `004_items.sql` | Tabelle `floor_items`, Monster-Beute (`monsters.container`, `monsters.item`), `events.msg` länger (255) |
 
 Neue Installationen brauchen nur `schema.sql`, das ist immer auf dem neuesten Stand.
 
-- Steuerung: Pfeiltasten/WASD/Numpad, Mausklick = hinlaufen, Leertaste/Enter = Feld benutzen,
-  in ein Monster laufen (oder es anklicken) = angreifen
+- Steuerung: Pfeiltasten/WASD/Numpad, Mausklick = hinlaufen, Leertaste/Enter = Feld benutzen
+  (Gegenstand aufheben, Truhe öffnen, Treppe), in ein Monster laufen (oder es anklicken) = angreifen,
+  I = Rucksack, C = Charakterbogen, X = Zug beenden. Ein Zug hat so viele Schritte wie die Geschwindigkeit
+  (Start 7, weniger bei zu schwerem Rucksack); Angreifen, Aufheben, Essen usw. beenden ihn sofort
 - `?lang=english` – andere Sprache (alle Original-Sprachdateien werden direkt aus `pb/languages/` geladen)
 
 ## Tests
@@ -56,6 +59,8 @@ Neue Installationen brauchen nur `schema.sql`, das ist immer auf dem neuesten St
 php web/server/tests/generator_test.php                                  # Generator, ohne Datenbank
 php web/server/tests/character_test.php                                  # Fertigkeiten-Regeln + Startwerte, ohne Datenbank
 php web/server/tests/combat_test.php                                     # Monster-Daten, Spawnen, Kampfformeln, ohne Datenbank
+php web/server/tests/traps_test.php                                      # Fallen: Verteilung, Entdecken, Ausweichen, Schaden, ohne Datenbank
+php web/server/tests/items_test.php                                      # Gegenstände, Ausrüstung, Hunger/Durst/Gift, Schätze, ohne Datenbank
 LOSTLABY_CONFIG=/pfad/test-config.php php web/server/tests/game_test.php # Spielablauf, braucht eine TEST-Datenbank
 ```
 Browser: <http://127.0.0.1:8765/web/tests/test.html> (Sichtlinie, Sprachdateien, Fertigkeiten-Regeln).
@@ -64,17 +69,21 @@ Browser: <http://127.0.0.1:8765/web/tests/test.html> (Sichtlinie, Sprachdateien,
 
 | Datei | Original | Inhalt |
 |---|---|---|
-| `server/api.php` | – | JSON-API: create, join, state, move, activate |
-| `server/lib/game.php` | `movement.pbi`, `special_field.pbi` | Zugreihenfolge, Bewegung, Türen, Gold, Truhen, Treppen |
+| `server/api.php` | – | JSON-API: create, join, state, move, activate, equip, use, drop |
+| `server/lib/game.php` | `movement.pbi`, `special_field.pbi` | Zugreihenfolge, Bewegung, Türen, Gold, Truhen, Treppen, Aufheben/Hinlegen, Schlüssel, Monster-Beute |
 | `server/lib/labyrinth.php` | `levelgeneration/labyrinth.pbi` | Maze-Generator, Türen, Gangende-Features |
 | `server/lib/level.php` | `structures.pbi` (World), `tiles.pbi` | Leveldaten, Packen als BLOB, gefilterte Client-Sicht |
 | `server/lib/astar.php`, `src/astar.js` | `astar.pbi` | Wegfindung (Server: Generator, Browser: Klick-Laufen) |
-| `server/lib/character.php` | `skills.pbi`, `advance.pbi`, `laby.pb` (SpawnPlayer) | Fertigkeiten prüfen, Startwerte + Startwaffe berechnen |
+| `server/lib/character.php` | `skills.pbi`, `advance.pbi`, `laby.pb` (SpawnPlayer) | Fertigkeiten prüfen, Startwerte + Startausrüstung |
+| `server/lib/items.php` | `inventory.pbi` (SpawnItem), `random_treasure.pbi`, `init_items.pbi` | Gegenstandsprofile, Zufallsschätze, Trank-/Pilzwirkungen pro Spiel |
+| `server/lib/traps.php` | `traps.pbi`, `init_fields.pbi`, `attributes.pbi` | Fallen verteilen, entdecken, ausweichen, Fallenlehre (Wirkungen in `game.php`) |
+| `server/lib/inventory.php` | `inventory.pbi`, `itemtest.pbi`, `check_spells.pbi`, `after_turn.pbi` | Rucksack, Anlegen, Benutzen, Rüstung/Gewicht, Hunger, Durst, Gift, Licht |
 | `server/lib/monsters.php` | `load_monsters.pbi`, `monster_random.pbi`, `levels.pbi` | Monsterprofile, Zufallsmonster nach Ebene, Spawnen |
-| `server/lib/combat.php` | `combat.pbi`, `attributes.pbi` | Nahkampf in beide Richtungen, Tod, Monsterkunde, Gold-Beute |
-| `server/schema.sql` | – | Tabellen `games`, `players`, `levels`, `events`, `monsters` |
+| `server/lib/combat.php` | `combat.pbi`, `attributes.pbi` | Nahkampf in beide Richtungen mit Waffen und Rüstung, Tod, Monsterkunde, Gold-Beute |
+| `server/schema.sql` | – | Tabellen `games`, `players`, `levels`, `events`, `monsters`, `floor_items` |
 | `src/charcreate.js`, `src/skills.js` | `skills.pbi`, `playing_piece.pbi` | Charaktererstellung: Spielfigur, Vorlagen, Fertigkeiten |
 | `src/sheet.js` | – | Charakterbogen (Taste C) |
+| `src/inventory.js`, `src/items.js` | `inventory.pbi`, `attributes.pbi` | Rucksack (Taste I), Gegenstandsnamen und -bilder, Hunger/Durst-Anzeige |
 | `src/game.js` | – | Spielzustand im Browser, Abfrage, Aktionen |
 | `src/los.js` | `los.pbi`, `procs_graphics.pbi` | Sichtlinien-Tabelle, Lichtradius |
 | `src/render.js` | `procs_graphics.pbi` | Zeichnen |
@@ -82,6 +91,7 @@ Browser: <http://127.0.0.1:8765/web/tests/test.html> (Sichtlinie, Sprachdateien,
 | `src/data/fields.js`, `server/data/fields.json` | `constants.pbi`, `init_fields.pbi` | **generiert**: Tile-IDs und -Eigenschaften |
 | `src/data/skills.js`, `server/data/skills.json` | `constants.pbi`, `init_skills.pbi`, `skills.pbi` | **generiert**: 171 Fertigkeiten, Ausschlüsse, 9 Klassenvorlagen |
 | `src/data/monsters.js`, `server/data/monsters.json` | `monsters*/*/monsterdata.txt` | **generiert**: 275 Monster (Bilder werden direkt aus `pb/` geladen) |
+| `src/data/items.js`, `server/data/items.json` | `constants.pbi`, `init_items.pbi`, `init_spells.pbi` | **generiert**: 349 Gegenstände, Trank-/Pilzwirkungen, Hunger-/Durststufen |
 
 Daten neu erzeugen, wenn sich die PureBasic-Quellen ändern:
 
@@ -89,6 +99,7 @@ Daten neu erzeugen, wenn sich die PureBasic-Quellen ändern:
 python3 web/tools/extract_fields.py
 python3 web/tools/extract_skills.py
 python3 web/tools/extract_monsters.py
+python3 web/tools/extract_items.py
 ```
 
 Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_0008`, `#` = Wert),
@@ -101,14 +112,25 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
 1. ✅ Labyrinth-Generator, Rendering, Bewegung, Sicht, Automap, Treppen, Gold, Türen
 2. ✅ Server (PHP + MySQL), Lobby mit Spiel-Code, rundenbasierter Mehrspieler
 3. ✅ Charakter wie im Original: Spielfigur, 14 Fertigkeitspunkte, Ausschlüsse, Klassenvorlagen, Startwerte, Charakterbogen
-   (Fertigkeiten wirken bisher nur auf Startwerte und Sicht; Startausrüstung kommt mit den Gegenständen)
+   (Fertigkeiten wirken bisher auf Startwerte, Startausrüstung, Sicht und Kampf)
 4. ✅ Monster und Nahkampf wie im Original: ein Monster pro 12 Felder (nicht in Eingangsnähe), 10 % schlafend/wachsam,
    Monster bewegen sich nicht, greifen aber nach jedem Zug des Spielers an, wenn sie neben ihm stehen;
    neue Monster tauchen außer Sicht auf (1 + Ebene/7 % pro Zug). Treffer, Kritische, Rüstung, Ausweichen,
    Monsterkunde, Startwaffe, Jäger/Kopfgeldjäger/Paladin/Götter-Boni. Tod → neuer Charakter auf Ebene 1.
    Noch nicht: Fernkampf und Zauber der Monster, Gift/Krankheit/Lähmung, Diebstahl, große Monster (2×2),
-   Flucht, Hinterhalte, Kampfstile, Schleichen; Gegenstands-Beute kommt mit den Gegenständen
-5. Gegenstände & Inventar (`init_items.pbi`), Truheninhalte (bisher Gold als Platzhalter), Händler
-6. Magie, Fernkampf, Fallen, Flüsse, Räume (`maps/rooms`)
-7. Weitere Biome, Weltkarte, Städte, Extended-Inhalte
-8. Konten/Highscores, Sound & Musik
+   Flucht, Hinterhalte, Kampfstile, Schleichen
+5. ✅ Gegenstände & Inventar: 349 Gegenstände aus `init_items.pbi`, Rucksack (40 Plätze), Startausrüstung je
+   Fertigkeit, Waffen und Rüstung wirken im Kampf (Behinderung, Gewicht, Parieren mit Schild), Fackeln/Lampen/Kerzen
+   brennen ab (Start im Dunkeln wie im Original), Essen, Trinken, Kräuter, Horn, Schlüssel; Tränke und Pilze
+   wirken pro Spiel zufällig und sind erst nach dem Probieren bekannt; Hunger, Durst und Gift pro Zug;
+   Truhen- und Schatzinhalte aus den Original-Schatztabellen, Pilze in Sackgassen, Monster-Beute (Gold, Truhen, Gegenstände).
+   Noch nicht: Zauber-Wirkungen von Tränken/Pilzen (Schild, Eile, Verwandlungen, ...), Schriftrollen, Bücher,
+   Werkzeuge (Schaufel, Spitzhacke, Seil), Zauberstäbe, Sonderboni magischer Gegenstände, Abnutzung, Händler
+
+6. ✅ Fallen wie im Original: ab Ebene 3 eine pro 30 freie Felder, unsichtbar bis entdeckt (Wahrnehmung, Fallenlehre,
+   Gefahrenspüren), Ausweichen, Fallenkunde entschärft entdeckte Fallen. Speer-, Axt-, Pfeil- (mit Gift), Netz-, Alarm-
+   (Hinterhalt), Manaentzug-, Falltür- und Runenfallen (Feuer, Eis, Giftwolken, Rückversetzung); Spinnennetze halten fest
+   (Fackel brennt sie weg), Eisblöcke, Feuer und Giftwolken schaden. Noch nicht: Flüche der Fluch-Rune
+7. Magie, Fernkampf, Flüsse, Räume (`maps/rooms`)
+8. Weitere Biome, Weltkarte, Städte, Extended-Inhalte
+9. Konten/Highscores, Sound & Musik

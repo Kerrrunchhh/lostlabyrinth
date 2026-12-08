@@ -21,6 +21,8 @@ final class Level
     /** @var int[] */ public array $stat2;
     /** @var array[] monsters placed by the generator (kind, x, y, hp, status, skilldrop); stored in their own table */
     public array $monsters = [];
+    /** @var array[] items lying on the floor placed by the generator (x, y, item); stored in floor_items */
+    public array $items = [];
 
     public function __construct(int $size, int $depth, ?int $floorType = null, ?int $wallType = null)
     {
@@ -128,6 +130,7 @@ final class Level
         $secret = [F('SECRET_DOOR'), F('ILLU_WALL_UNDETECTED')];
         foreach ($fg as $i => $f) {
             if ($f === $hidden) $fg[$i] = 0;
+            elseif ($f && (Fields::prop($f, 'isTrap') & 1) && $this->stat2[$i] > -1) $fg[$i] = 0;   // trap not found yet
             elseif (in_array($f, $secret, true)) $fg[$i] = $this->wallType;
         }
         return [

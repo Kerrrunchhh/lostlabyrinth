@@ -105,7 +105,7 @@ main {
 }
 
 /* ---- character creation / sheet ------------------------------------------------------- */
-#create, #sheet {
+#create, #sheet, #inventory {
   position: absolute;
   inset: 0;
   display: flex;
@@ -119,7 +119,7 @@ main {
   overflow: hidden;
 }
 
-#create[hidden], #sheet[hidden] {
+#create[hidden], #sheet[hidden], #inventory[hidden] {
   display: none;
 }
 
@@ -174,7 +174,7 @@ main {
   gap: 4px;
 }
 
-#create button, #sheet button {
+#create button, #sheet button, #inventory button {
   padding: 4px 10px;
   background: #6b5a3a;
   color: #fff;
@@ -309,4 +309,68 @@ main {
   color: #fff;
   border: 0;
   cursor: pointer;
+}
+
+#inventory header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+#inventory h2 {
+  margin: 0;
+  font: bold 18px serif;
+  color: #e8d8a8;
+}
+
+#inventory .list {
+  flex: 1;
+  overflow-y: auto;
+}
+
+#inventory table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+#inventory td {
+  padding: 2px 4px;
+  border-bottom: 1px solid #2a2418;
+  vertical-align: middle;
+}
+
+#inventory tr.equipped td {
+  background: rgba(107, 90, 58, 0.25);
+}
+
+#inventory td:first-child {
+  width: 36px;
+}
+
+#inventory .icon {
+  width: 32px;
+  height: 32px;
+}
+
+#inventory .acts {
+  text-align: right;
+  white-space: nowrap;
+}
+
+#inventory .acts button {
+  margin-left: 4px;
+}
+
+#inventory .dim-btn {
+  background: #3a3226;
+}
+
+#inventory .tag {
+  color: #ffff55;
+  font-size: 11px;
+}
+
+#inventory .dim, #inventory p {
+  color: #888;
+  font-size: 11px;
 }

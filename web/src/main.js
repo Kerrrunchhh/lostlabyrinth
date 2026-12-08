@@ -8,6 +8,7 @@ import { DIR } from "./neighbour.js";
 import { api, tokens } from "./net.js";
 import { characterScreen } from "./charcreate.js";
 import { showSheet } from "./sheet.js";
+import { showInventory, inventoryOpen } from "./inventory.js";
 
 const STEP_MS = 110;     // duration of one step animation
 const POLL_MS = 1000;    // how often to ask the server for changes
@@ -97,6 +98,7 @@ function run(game) {
   };
   game.onChange(showDeath);
   showDeath();
+  game.onChange(() => { if (inventoryOpen()) showInventory(game); });
 
   // animate my own step when the server confirms it
   game.onChange((before) => {
@@ -112,8 +114,14 @@ function run(game) {
     } else if (ACTIVATE_KEYS.has(e.code)) {
       game.activate();
       e.preventDefault();
+    } else if (e.code === "KeyX") {
+      game.skip();
     } else if (e.code === "KeyC" || (e.code === "Escape" && !$("sheet").hidden)) {
+      showInventory(game, false);
       showSheet(game, $("sheet").hidden);
+    } else if (e.code === "KeyI" || (e.code === "Escape" && inventoryOpen())) {
+      showSheet(game, false);
+      showInventory(game, !inventoryOpen());
     }
   });
   // one step per key press, on release: no double steps from key repeat

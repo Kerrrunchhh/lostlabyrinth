@@ -4,6 +4,7 @@
 
 require_once __DIR__ . '/rng.php';
 require_once __DIR__ . '/level.php';
+require_once __DIR__ . '/items.php';
 
 final class Monsters
 {
@@ -85,7 +86,7 @@ final class Monsters
      * @param array $occupied   idx => true for tiles with a monster or player
      * @param array $watchers   [x, y, sightInPixels] of the players on this level
      * @param array $noSpawn    [[x, y], ...]
-     * @return ?array monster row: kind, x, y, hp, status, skilldrop
+     * @return ?array monster row: kind, x, y, hp, status, skilldrop, container, item
      */
     public static function spawnRandom(Level $level, ?array $m, array $occupied, array $watchers = [], array $noSpawn = [], bool $loot = true): ?array
     {
@@ -100,13 +101,57 @@ final class Monsters
             foreach ($noSpawn as [$nx, $ny]) {
                 if (abs($nx - $x) + abs($ny - $y) <= 4) continue 2;
             }
-            return [
+            $row = [
                 'kind' => $m['hash'], 'x' => $x, 'y' => $y, 'hp' => $m['life'],
                 'status' => self::randomStatus($m),
                 'skilldrop' => $loot ? rnd(999) : self::LATE_SPAWN,
+                'container' => 0, 'item' => 0,
             ];
+            if ($loot) [$row['container'], $row['item']] = self::treasure($m);
+            return $row;
         }
         return null;
+    }
+
+    /**
+     * SpawnMonster, treasure part: what the monster leaves behind when killed.
+     * @return array{0:int,1:int} [container tile (0 = item on the floor), item id (-1 = gold)]
+     */
+    public static function treasure(array $m): array
+    {
+        $container = 0;
+        $item = 0;
+        $level = $m['minlevel'];
+        $chance = fn() => rnd(99) + 1;
+        if (in_array($m['hash'], ['monsters/spiderqueen/', 'monsters/lordoftheundead/', 'monsters/goblinking/'], true) && $chance() < 70) {
+            $item = Items::magicTreasure($level);
+        }
+        if (self::hasTrait($m, 'MAGICTREASURE') && rnd(1) && !$item) {
+            $t = match ($m['hash']) { 'monsters/mimic_blue/' => 75, 'monsters/mimic_green/' => 95, default => $chance() };
+            if ($t <= 40) {
+                [$container, $item] = [F('GOLD'), -1];
+            } elseif ($t >= 51 && $t <= 70) {
+                [$container, $item] = [F('CHEST'), Items::mundaneTreasure($level)];
+            } elseif ($t >= 71 && $t <= 90) {
+                $container = rnd(1) ? F('BLUECHEST1') : F('BLUECHEST2');
+                $item = Items::uncommonTreasure($level);
+            } elseif ($t >= 91) {
+                $container = rnd(1) ? F('GREENCHEST1') : F('GREENCHEST2');
+                $item = Items::magicTreasure($level);
+            }
+        }
+        if (self::hasTrait($m, 'TREASURE') && rnd(1) && !$item) {
+            $t = $chance();
+            if ($t <= 75) {
+                [$container, $item] = [F('GOLD'), -1];
+            } elseif ($t <= 95) {
+                [$container, $item] = [F('CHEST'), Items::mundaneTreasure($level)];
+            } else {
+                $container = rnd(1) ? F('BLUECHEST1') : F('BLUECHEST2');
+                $item = Items::uncommonTreasure($level);
+            }
+        }
+        return [$container, $item];
     }
 
     /** TileIsFreeForMonster (land monsters) */

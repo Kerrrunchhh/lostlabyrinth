@@ -8,6 +8,10 @@
 //   character {appearance: 0..27, skills: [skill ids]} -> {ok}
 //   move     {dir: 1 up | 2 right | 3 down | 4 left}   -> {ok}
 //   activate {}                                        -> {ok}
+//   skip     {}                                        -> {ok}   (end the turn, steps left are lost)
+//   equip    {slot: backpack index}                    -> {ok}   (put on / take off)
+//   use      {slot}                                    -> {ok}   (eat, drink, light, key, ...)
+//   drop     {slot}                                    -> {ok}   (whole stack onto the own tile)
 
 declare(strict_types=1);
 
@@ -44,6 +48,18 @@ try {
             reply(['ok' => true]);
         case 'activate':
             GameService::activate($token);
+            reply(['ok' => true]);
+        case 'skip':
+            GameService::skip($token);
+            reply(['ok' => true]);
+        case 'equip':
+            GameService::equip($token, $int('slot'));
+            reply(['ok' => true]);
+        case 'use':
+            GameService::useItem($token, $int('slot'));
+            reply(['ok' => true]);
+        case 'drop':
+            GameService::drop($token, $int('slot'));
             reply(['ok' => true]);
         default:
             reply(['error' => 'unknown action'], 400);

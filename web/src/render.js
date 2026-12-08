@@ -5,6 +5,8 @@ import { images, monsterSprite } from "./assets.js";
 import { MONSTERS } from "./data/monsters.js";
 import { FIELD, FIELDS } from "./data/fields.js";
 import { HALF, MATRIX_SIZE } from "./los.js";
+import { itemIcon, needs } from "./items.js";
+import { HOP_MS } from "./game.js";
 
 export const WIDTH = 640;
 export const HEIGHT = 480;
@@ -102,6 +104,18 @@ export class Renderer {
       }
     }
 
+    // items on the floor (DrawTile: the item picture over the tile)
+    for (const it of game.items) {
+      if (!game.isVisible(it.x, it.y)) continue;
+      const icon = itemIcon(it.id);
+      const sx = VIEW.x + (it.x - player.x + HALF - 2) * TILE + offX;
+      const sy = VIEW.y + (it.y - player.y + HALF - 2) * TILE + offY;
+      ctx.drawImage(images.items, icon.x, icon.y, TILE, TILE, sx, sy, TILE, TILE);
+    }
+
+    const now = performance.now();
+    game.hops = game.hops.filter((h) => now - h.start < HOP_MS);
+
     // monsters I can see, with a health bar once hurt and "z" while asleep
     for (const m of game.monsters) {
       if (!game.isVisible(m.x, m.y)) continue;
@@ -109,7 +123,7 @@ export class Renderer {
       const sprite = info && monsterSprite(info);
       const sx = VIEW.x + (m.x - player.x + HALF - 2) * TILE + offX;
       const sy = VIEW.y + (m.y - player.y + HALF - 2) * TILE + offY;
-      if (sprite) ctx.drawImage(sprite, 0, 0, TILE, TILE, sx, sy, TILE, TILE);
+      if (sprite) ctx.drawImage(sprite, 0, 0, TILE, TILE, sx, sy + game.hopOffset(m.x, m.y, now), TILE, TILE);
       if (info && m.hp < info.life) {
         ctx.fillStyle = "#300";
         ctx.fillRect(sx + 2, sy + TILE - 4, TILE - 4, 3);
@@ -128,18 +142,20 @@ export class Renderer {
       if (!game.isVisible(p.x, p.y)) continue;
       const sx = VIEW.x + (p.x - player.x + HALF - 2) * TILE + offX;
       const sy = VIEW.y + (p.y - player.y + HALF - 2) * TILE + offY;
-      this.drawCharacter(p, sx, sy, 0);
+      this.drawCharacter(p, sx, sy + game.hopOffset(p.x, p.y, now), 0);
     }
 
     // me, always in the centre of the view
-    this.drawCharacter(player, VIEW.x + (HALF - 2) * TILE, VIEW.y + (HALF - 2) * TILE, anim && anim.t < 0.5 ? 1 : 0);
+    this.drawCharacter(player, VIEW.x + (HALF - 2) * TILE,
+      VIEW.y + (HALF - 2) * TILE + (anim ? 0 : game.hopOffset(player.x, player.y, now)), anim && anim.t < 0.5 ? 1 : 0);
 
-    // damage splashes (DisplayDamage): grey blot with the amount, skull for a critical hit
-    const now = performance.now();
+    // damage splashes (DisplayDamage): grey blot with the amount, skull for a critical hit;
+    // a splash may wait for the hop of its attacker
     game.splashes = game.splashes.filter((s) => now - s.start < SPLASH_MS);
     ctx.font = "bold 13px sans-serif";
     ctx.textAlign = "center";
     for (const s of game.splashes) {
+      if (s.start > now) continue;
       const sx = VIEW.x + (s.x - player.x + HALF - 2) * TILE + offX;
       const sy = VIEW.y + (s.y - player.y + HALF - 2) * TILE + offY;
       const critical = s.amount < 0;
@@ -201,11 +217,15 @@ export class Renderer {
     });
     this.drawBar("Leben", c.life, c.maxLife, "#d03030", 52 + 3 * 17);
     this.drawBar("Mana", c.mana, c.maxMana, "#3060e0", 52 + 4 * 17);
+    // steps left in this turn (speed / max speed, the original's orange counter)
+    const max = game.me.combat?.maxSpeed ?? c.maxSpeed;
+    this.drawBar("Schritte", c.speed, max, "#ef832c", 52 + 5 * 17);
 
     // players, turn marker in front, idle players greyed out
     ctx.font = "12px monospace";
-    game.players.slice(0, 4).forEach((p, n) => {
-      const y = 52 + 5 * 17 + 4 + n * 15;
+    const shown = game.players.length > 4 ? 3 : 4;   // the fourth line says how many more there are
+    game.players.slice(0, shown).forEach((p, n) => {
+      const y = 52 + 6 * 17 + 4 + n * 15;
       const turn = p.id === game.turnPlayer;
       ctx.fillStyle = turn ? "#ffff55" : p.active ? "#ddd" : "#666";
       const where = p.depth === game.depth ? "" : ` (E${p.depth})`;
@@ -214,13 +234,13 @@ export class Renderer {
     });
     if (game.players.length > 4) {
       ctx.fillStyle = "#888";
-      ctx.fillText(`+${game.players.length - 4} weitere`, SIDEBAR_X + 8, 52 + 5 * 17 + 4 + 4 * 15);
+      ctx.fillText(`+${game.players.length - 3} weitere`, SIDEBAR_X + 8, 52 + 6 * 17 + 4 + 3 * 15);
     }
   }
 
   drawBar(label, value, max, color, y) {
     const { ctx } = this;
-    const x = SIDEBAR_X + 60, w = 150, h = 10;
+    const x = SIDEBAR_X + 72, w = 138, h = 10;
     ctx.fillStyle = "#aaa";
     ctx.fillText(label, SIDEBAR_X, y);
     ctx.fillStyle = "#222";
@@ -284,6 +304,13 @@ export class Renderer {
     if (!game.myTurn) {
       ctx.fillStyle = "#ffff55";
       ctx.fillText(`${game.playerName(game.turnPlayer)} ist am Zug ...`, SIDEBAR_X, MINIMAP.y + MINIMAP.size + 38);
+    }
+    // hunger, thirst, poison (the original's effect list)
+    let x = SIDEBAR_X;
+    for (const [text, color] of needs(game.me.character)) {
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, MINIMAP.y + MINIMAP.size + 56);
+      x += ctx.measureText(text).width + 10;
     }
   }
 }

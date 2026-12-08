@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS events (
   id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   game_id       INT UNSIGNED NOT NULL,
   player_id     INT UNSIGNED NULL,
-  msg           VARCHAR(64)  NOT NULL,                 -- e.g. MESSAGE_0185
+  msg           VARCHAR(255) NOT NULL,                 -- e.g. MESSAGE_0185
   arg           VARCHAR(255) NULL,                     -- optional value (gold amount, ...) or JSON {"a":..} for #a placeholders
   color         VARCHAR(8)   NOT NULL DEFAULT 'WHITE',
   KEY by_game (game_id, id),
@@ -70,6 +70,20 @@ CREATE TABLE IF NOT EXISTS monsters (
   hp            SMALLINT     NOT NULL,
   status        TINYINT UNSIGNED NOT NULL DEFAULT 0,   -- 0 normal, 1 alert, 2 asleep
   skilldrop     SMALLINT UNSIGNED NOT NULL DEFAULT 0,  -- 0..999 random, 1000 = late spawn without loot
+  container     SMALLINT NOT NULL DEFAULT 0,           -- loot: tile left behind (gold, chest), 0 = item on the floor
+  item          SMALLINT NOT NULL DEFAULT 0,           -- loot: item id, -1 = gold, 0 = nothing
   UNIQUE KEY monster_tile (game_id, depth, x, y),
+  FOREIGN KEY (game_id) REFERENCES games(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Items lying on the floor, at most one per tile (TileSetItem)
+CREATE TABLE IF NOT EXISTS floor_items (
+  id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  game_id       INT UNSIGNED NOT NULL,
+  depth         SMALLINT UNSIGNED NOT NULL,
+  x             SMALLINT NOT NULL,
+  y             SMALLINT NOT NULL,
+  item          VARCHAR(255) NOT NULL,                 -- item instance as JSON (id, amount, status, power, durability)
+  UNIQUE KEY floor_item_tile (game_id, depth, x, y),
   FOREIGN KEY (game_id) REFERENCES games(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -2,6 +2,7 @@
 
 import { t } from "./i18n.js";
 import { SKILLS, groupColor } from "./skills.js";
+import { ITEMS } from "./items.js";
 
 const el = () => document.getElementById("sheet");
 
@@ -22,7 +23,7 @@ export function showSheet(game, open) {
   const lore = Object.entries(c.lore ?? {})
     .filter(([, v]) => v > 0)
     .map(([k, v]) => row(LORE_NAMES[k] ? esc(t(LORE_NAMES[k])) : "Dämonenkunde", v))
-    .join("");
+    .join("") + (c.trapLore ? row(esc(t("MESSAGE_0622")), c.trapLore) : "");
 
   const skills = [...c.skills]
     .map((id) => SKILLS.get(id))
@@ -54,7 +55,8 @@ export function showSheet(game, open) {
         ${row("Blitzresistenz", c.resistLightning + "%")}
       </table>
       <table>
-        ${row("Waffe", c.weapon ? esc(t(c.weapon.name + "_name")) : "keine")}
+        ${row("Waffe", esc((c.inventory ?? []).filter((i) => i.equipped && ITEMS[i.id]?.type === "WEAPON").map((i) => t(ITEMS[i.id].hash + "_name")).join(", ") || "keine"))}
+        ${cb?.armour ? row("Rüstung", `${cb.armour[0]}-${cb.armour[1]}`) : ""}
         ${cb ? row("Angriffswert", cb.attack + "%") : ""}
         ${cb ? row("Schaden", `${cb.damage[0]}-${cb.damage[1]}`) : ""}
         ${cb ? row("Kritisch", cb.crit + "%") : ""}

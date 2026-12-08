@@ -1,7 +1,7 @@
 <?php
 // Character creation: skill selection rules (skills.pbi AddSkill/locken) and starting
 // attributes (SpawnPlayer in laby.pb + InitializePlayer in advance.pbi).
-// Effects that hand out items are not ported yet (no item system); they only affect stats here.
+// and starting equipment (InitializePlayer).
 
 final class Skills
 {
@@ -32,17 +32,9 @@ Skills::load();
 
 final class Character
 {
+    /** SelectApperance: pieces 0..27 */
     public const APPEARANCES = 28;
 
-    /** Starting weapons from init_items.pbi: attri1 attack, attri2 damage, attri3 critical, klasse */
-    public const WEAPONS = [
-        'DAGGER'       => ['name' => 'ITEM_Dagger', 'class' => 'DAGGER', 'attack' => 0, 'damage' => 1, 'crit' => 5],
-        'LONGSWORD'    => ['name' => 'ITEM_Longsword', 'class' => 'LONGBLADE', 'attack' => 1, 'damage' => 4, 'crit' => 5],
-        'AXE3'         => ['name' => 'ITEM_Axe_(2H)', 'class' => 'AXE', 'attack' => 1, 'damage' => 8, 'crit' => 6],
-        'SPEAR1'       => ['name' => 'ITEM_Spear', 'class' => 'POLEARM', 'attack' => 2, 'damage' => 6, 'crit' => 10],
-        'HAMMER'       => ['name' => 'ITEM_War_Hammer_(2H)', 'class' => 'HAMMER', 'attack' => -1, 'damage' => 10, 'crit' => 10],
-        'MORNINGSTAR1' => ['name' => 'ITEM_Morning_Star_(1H)', 'class' => 'HAMMER', 'attack' => 0, 'damage' => 7, 'crit' => 15],
-    ]; // SelectApperance: pieces 0..27
 
     /**
      * Validate a skill selection like the original selection screen would allow it.
@@ -80,14 +72,17 @@ final class Character
      */
     public static function vision(array $c): int
     {
-        $sight = (int)floor((sqrt($c['light']) + 0.8) * 24 + $c['perception'] * 4);
+        $sight = (int)floor((sqrt(Inventory::light($c)) + 0.8) * 24 + $c['perception'] * 4);
         if (in_array(Skills::id('NACHTSICHT'), $c['skills'], true)) $sight = (int)floor(32 * sqrt(2 * 5.5 ** 2)) + 1;
         if (in_array(Skills::id('KURZSICHTIG'), $c['skills'], true)) $sight = intdiv($sight, 2);
         return max(20, $sight);
     }
 
-    /** Starting attributes for a validated skill list. */
-    public static function build(array $skillIds): array
+    /**
+     * Starting attributes and equipment for a validated skill list.
+     * @param array $effects this game's potion and mushroom effects (Items::effects)
+     */
+    public static function build(array $skillIds, array $effects = []): array
     {
         $skillIds = array_values(array_unique(array_map('intval', $skillIds)));
         sort($skillIds);
@@ -151,28 +146,106 @@ final class Character
         $c['life'] = $c['maxLife'];
         $c['mana'] = $c['maxMana'];
 
-        // Starting light source: a torch (3*3), with Poverty only candles (2*2).
-        // TODO: becomes an inventory item once items are ported.
-        $c['light'] = $has('ARM') ? 2 * 2 : 3 * 3;
-
-        // Starting weapon (InitializePlayer: default equipment, Veteran, weapon skills; the last equipped wins).
-        // TODO: becomes an inventory item once items are ported.
-        $c['weapon'] = null;
-        if (!$has('ARM') && !$has('WAFFENLOSER_KAMPF') && !$has('SCHWACHE_ARME')) $c['weapon'] = self::WEAPONS['DAGGER'];
-        if ($has('VETERAN')) $c['weapon'] = self::WEAPONS['MORNINGSTAR1'];
-        $master = $has('WEAPONS_GRANDMASTERY');
-        if ($has('SCHWERTKAMPF') || $master) $c['weapon'] = self::WEAPONS['LONGSWORD'];
-        if ($has('AXTKAMPF') || $master) $c['weapon'] = self::WEAPONS['AXE3'];
-        if ($has('SPEERKAMPF') || $master) $c['weapon'] = self::WEAPONS['SPEAR1'];
-        if ($has('HAMMERKAMPF') || $master) $c['weapon'] = self::WEAPONS['HAMMER'];
-
         // monster lore (goblinlehre, spinnenlehre, ...), raised by killing monsters
         $c['lore'] = ['GOBLINOID' => 0, 'SPIDER' => 0, 'UNDEAD' => 0, 'ANIMAL' => 0, 'PLANT' => 0, 'DEMON' => 0];
         $c['misses'] = 0;     // ConsecutiveMisses
         $c['dead'] = false;
+        $c['hunger'] = 0;
+        $c['thirst'] = 0;
+        $c['poison'] = 0;
 
         $c['skills'] = $skillIds;
+        self::startingItems($c, $has, $effects);
         $c['pointsLeft'] = Skills::$data['startingPoints'] - array_sum(array_map(fn($id) => Skills::$byId[$id]['cost'], $skillIds));
         return $c;
     }
+
+    /** InitializePlayer: default equipment and the items that skills bring, in the original order */
+    private static function startingItems(array &$c, callable $has, array $effects): void
+    {
+        $c['inventory'] = [];
+        $c['known'] = [];
+        $give = function (string $key, int $amount = -1, bool $equip = false) use (&$c): void {
+            $slot = Inventory::add($c, Items::spawn(Items::id($key), $amount));
+            if ($equip && $slot !== null && !$c['inventory'][$slot]['equipped']) Inventory::toggleEquip($c, $slot);
+        };
+        $potion = fn(string $spell) => array_search($spell, array_filter($effects, fn($s, $id) => Items::get($id)['type'] === 'POTION', ARRAY_FILTER_USE_BOTH), true);
+
+        if (!$has('ARM')) {
+            $give('FACKEL1', 5);
+            $give($has('VEGETARIAN') ? 'TOFU' : 'HUEHNCHEN', 3);
+            $give('WASSERSCHLAUCH');
+            $give('WASSERSCHLAUCH');
+            $give('DAGGER', -1, !$has('WAFFENLOSER_KAMPF') && !$has('SCHWACHE_ARME'));
+            if (!$has('CLUMSY')) {
+                $give('SCHLEUDER', -1, !$has('BOGENSCHIESSEN'));
+                $give('STEINE', 20, !$has('BOGENSCHIESSEN'));
+            }
+            $id = $potion('TRUE_HEALING');
+            if ($id !== false) {
+                Inventory::add($c, Items::spawn($id, 3));
+                $c['known'][] = $id;
+            }
+        } else {
+            $give('CANDLE', 2);   // Poverty: candles to survive on
+        }
+        if ($has('SCHATZJAEGER')) {
+            $give('SCHAUFEL');
+            if (!$has('ARM')) {
+                $give('GOLDENER_SCHLUESSEL', 3);
+                $give('WHIP', -1, true);
+            }
+        }
+        if ($has('VETERAN')) {
+            foreach (['HELM1', 'LEDERRUESTUNG1', 'SCHILD1', 'MORNINGSTAR1', 'HANDSCHUHE1', 'STIEFEL1'] as $key) $give($key, -1, true);
+            foreach ($c['lore'] as $type => $v) $c['lore'][$type] = $v + 2;
+            $c['trapLore'] = ($c['trapLore'] ?? 0) + 2;
+            $c['poisonLore'] = ($c['poisonLore'] ?? 0) + 2;
+        }
+        if ($has('PFEILMACHER')) foreach (['PFEIL1', 'PFEIL2', 'PFEILE_SCHWARZ'] as $key) $give($key);
+        if ($has('GIFTKENNTNIS')) {
+            $c['poisonLore'] = ($c['poisonLore'] ?? 0) + 2;
+            foreach ($effects as $id => $spell) {
+                if ($spell === 'WEAK_POISON' || $spell === 'STRONG_POISON') $c['known'][] = $id;
+            }
+            $id = $potion('STRONG_POISON');
+            if ($id !== false) Inventory::add($c, Items::spawn($id, 5));
+        }
+        if ($has('DRUNKEN_MASTER')) foreach (['BIER', 'BRANDY', 'WEIN', 'CIDER', 'MEAD'] as $key) $give($key);
+        if ($has('BOGENSCHIESSEN')) {
+            $give('BOGEN', -1, true);
+            $give('PFEIL', -1, true);
+        }
+        if ($has('VAMPIRISM')) $give('BLOOD', 3);
+        if ($has('SPELUNKER')) {
+            $give('LAMPE1');
+            $give('OEL', 5);
+            $give('SEIL_MAGISCH');
+            $give('SPITZHACKE');
+            $give('SCHAUFEL');
+        }
+        $master = $has('WEAPONS_GRANDMASTERY');
+        if ($has('SCHWERTKAMPF') || $master) $give('LONGSWORD', -1, true);
+        if ($has('AXTKAMPF') || $master) $give('AXE3', -1, true);
+        if ($has('SPEERKAMPF') || $master) $give('SPEAR1', -1, true);
+        if ($has('HAMMERKAMPF') || $master) $give('HAMMER', -1, true);
+        if ($master) $give('SENSE2');
+        if ($has('KAMPF_IN_RUESTUNG')) $give('PLATTENPANZER1', -1, true);
+        if ($has('WURFWAFFEN')) $give('DAGGER', 5);
+        if ($has('SCHLEICHEN')) $give('SLEEPING_POWDER', 12);
+        if ($has('UEBERLEBEN')) {
+            $give('FALLENWERKZEUG');
+            $give('ANGEL');
+            $give('HUEHNCHEN');
+            $give('KRAEUTER', 5);
+        }
+        if ($has('RINGMEISTERUNG')) {
+            $rings = ['RING2', 'RING_BLAU', 'RING_ROT', 'RING_GRUEN', 'RING1', 'TOTENKOPFRING',
+                      'RING_KLEIN1', 'RING_KLEIN2', 'RING_KLEIN3', 'RING_KLEIN4', 'RING_KLEIN5', 'RING_KLEIN6'];
+            $give($rings[rnd(11)], -1, true);
+        }
+        $c['known'] = array_values(array_unique($c['known']));
+    }
 }
+
+require_once __DIR__ . '/inventory.php';

@@ -10,11 +10,15 @@ import { computeVisibility, HALF } from "./los.js";
 import { api } from "./net.js";
 import { SKILL_ID } from "./skills.js";
 import { MONSTERS } from "./data/monsters.js";
+import { itemName } from "./items.js";
 
 export const COLOR = {
   WHITE: "#ffffff", YELLOW: "#ffff55", GREY: "#aaaaaa", BLUE: "#7fb2ff", RED: "#ff5555", GREEN: "#66ff66",
   PURPLE: "#d080ff",
 };
+
+/** Duration of one hop on the map */
+export const HOP_MS = 260;
 
 const b64ToBytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
@@ -31,7 +35,10 @@ export class Game {
     this.turn = 0;
     this.level = null;
     this.monsters = [];      // monsters on my level: {id, kind, x, y, hp, status}
+    this.items = [];         // items on the floor of my level: {x, y, id, amount, ...}
     this.splashes = [];      // damage shown on the map: {x, y, amount, start}
+    this.hops = [];          // figures hopping on the map (missed attack, monster attacking): {x, y, start}
+    this.hopFree = 0;        // hops play one after another: time the last queued one ends
     this.path = [];          // queued click-to-move steps
     this.busy = false;       // an action is on its way to the server
     this.listeners = [];
@@ -73,6 +80,7 @@ export class Game {
 
     if (s.level) this.setLevel(s.level);
     this.monsters = s.monsters ?? [];
+    this.items = s.items ?? [];
     for (const e of s.events) this.addEvent(e);
 
     this.updateVisibility();
@@ -112,10 +120,19 @@ export class Game {
         if (typeof v !== "string") continue;
         text = text.replaceAll("#" + k, v.startsWith("@") ? t(v.slice(1)) : v);
       }
-      // damage splash on the map (DisplayDamage), only for new events, not the backlog after loading
+      const fresh = this.version && !this.loading; // only new events, not the backlog after loading
+      // a figure hops: the attacker who missed, a monster attacking; queued so they come one by one
+      let start = performance.now();
+      const hop = named.hop;
+      if (hop && fresh && hop[2] === this.me?.depth) {
+        start = Math.max(start, this.hopFree);
+        this.hopFree = start + HOP_MS;
+        this.hops.push({ x: hop[0], y: hop[1], start });
+      }
+      // damage splash on the map (DisplayDamage), together with the hop of the attacker
       const at = named.at;
-      if (at && this.version && !this.loading && at[2] === this.me?.depth) {
-        this.splashes.push({ x: at[0], y: at[1], amount: at[3], start: performance.now() });
+      if (at && fresh && at[2] === this.me?.depth) {
+        this.splashes.push({ x: at[0], y: at[1], amount: at[3], start: hop ? start + HOP_MS / 2 : start });
       }
     }
     const who = e.player && e.player !== this.me?.id ? `${this.playerName(e.player)}: ` : "";
@@ -188,6 +205,20 @@ export class Game {
     await this.poll();
   }
 
+  /** Pixel offset of a hopping figure on tile x,y right now (0 = on the ground) */
+  hopOffset(x, y, now) {
+    for (const h of this.hops) {
+      const t = (now - h.start) / HOP_MS;
+      if (h.x === x && h.y === y && t >= 0 && t < 1) return -Math.round(Math.sin(Math.PI * t) * 8);
+    }
+    return 0;
+  }
+
+  /** Item lying on a tile that I can see, or undefined */
+  visibleItemAt(x, y) {
+    return this.items.find((i) => i.x === x && i.y === y && this.isVisible(x, y));
+  }
+
   move(dir) {
     if (this.me) this.me.face = FACE[dir]; // turn immediately, the server confirms
     return this.send("move", { dir });
@@ -195,6 +226,12 @@ export class Game {
 
   activate() {
     return this.send("activate");
+  }
+
+  /** End the turn, the remaining steps are lost (key X) */
+  skip() {
+    this.path = [];
+    return this.send("skip");
   }
 
   /** Monster on a tile that I can see, or undefined */
@@ -213,7 +250,10 @@ export class Game {
     const routable = (x, y) => {
       if (!level.explored[level.idx(x, y)]) return false;
       if (this.visibleMonsterAt(x, y)) return x === tx && y === ty;
-      if (level.fg[level.idx(x, y)] === FIELD.DOOR2) return x === tx && y === ty;
+      const fg = level.fg[level.idx(x, y)];
+      if (fg === FIELD.DOOR2) return x === tx && y === ty;
+      // found traps, fire and poison clouds: only walked onto on purpose
+      if (FIELDS[fg]?.isTrap || fg === FIELD.FIRE2 || fg === FIELD.POISONEOUS) return x === tx && y === ty;
       return !level.isImpassable(x, y);
     };
     this.path = aStar(this.me.x, this.me.y, tx, ty, level, routable) ?? [];
@@ -241,6 +281,8 @@ export class Game {
       const hurt = MONSTERS[m.kind] && m.hp < MONSTERS[m.kind].life ? " (verletzt)" : "";
       return t(m.kind) + (m.status === 2 ? " (schläft)" : "") + hurt;
     }
+    const item = this.visibleItemAt(x, y);
+    if (item) return (item.amount > 1 ? `${item.amount} × ` : "") + itemName(item.id, this.me.known ?? {});
     const level = this.level;
     const id = level.getFg(x, y) || level.getBg(x, y);
     const hash = FIELDS[id]?.hash;

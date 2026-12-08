@@ -1,0 +1,74 @@
+// Item names, pictures and the needs (hunger, thirst, poison) as the original shows them.
+
+import { ITEMDATA } from "./data/items.js";
+import { t } from "./i18n.js";
+
+export const ITEMS = ITEMDATA.items;
+
+/** Display name; potions and mushrooms only tell their effect once identified (known: id -> spell name key or null) */
+export function itemName(id, known = {}) {
+  const p = ITEMS[id];
+  if (!p) return "?";
+  const isKnown = Object.prototype.hasOwnProperty.call(known, id);
+  if (p.type === "POTION") return isKnown ? `${t("MESSAGE_0734")} (${t(known[id] ?? "MESSAGE_0722")})` : t("MESSAGE_0586");
+  if (p.type === "MUSHROOM") return `${t("MESSAGE_0585")} (${isKnown ? t(known[id] ?? "MESSAGE_0722") : t("MESSAGE_0553")})`;
+  return t(p.hash + "_name");
+}
+
+/** Position of the item picture in items.png: one 32x32 tile per item id, 16 per row */
+export function itemIcon(id) {
+  return { x: ((id - 1) % 16) * 32, y: Math.floor((id - 1) / 16) * 32 };
+}
+
+/** What a click on "use" does (ActivateItem), or null */
+export function useLabel(item) {
+  const p = ITEMS[item.id];
+  if (!p) return null;
+  if (p.type === "LIGHT") return item.equipped ? "Löschen" : "Anzünden";
+  if (["POTION", "ALCOHOLIC"].includes(p.type) || p.key === "WASSERSCHLAUCH" || p.key === "BLOOD") return "Trinken";
+  if (["FOOD", "MUSHROOM"].includes(p.type) || p.key === "KRAEUTER") return "Essen";
+  if (p.key === "HORN") return "Benutzen";
+  if (p.key === "GOLDENER_SCHLUESSEL" || p.key === "SILBERNER_SCHLUESSEL") return "Aufschließen";
+  return null;
+}
+
+/** Can be worn or wielded (PlayerEquipItem) */
+export function equippable(item) {
+  const p = ITEMS[item.id];
+  return !!p && p.type !== "LIGHT" && (p.use === "EQUIP" || ["RING", "NECKLACE", "MASK", "BELT"].includes(p.type));
+}
+
+/** Short details: weapon and armour values, charges, burn time */
+export function itemDetails(item) {
+  const p = ITEMS[item.id];
+  if (!p) return "";
+  const parts = [];
+  if (p.type === "WEAPON") parts.push(`Angriff ${p.a1 >= 0 ? "+" : ""}${p.a1}, Schaden ${p.a2}, Krit ${p.a3}%${p.a4 === 2 ? ", zweihändig" : ""}`);
+  if (["ARMOR", "SHIELD", "HELMET", "GLOVE", "BOOTS", "MASK"].includes(p.type)) parts.push(`Rüstung ${p.a2}-${p.a3}${p.a1 ? `, Behinderung ${p.a1}` : ""}`);
+  if (p.type === "BOW") parts.push(`Fernkampf (noch nicht möglich)`);
+  if (p.type === "LIGHT") parts.push(`brennt noch ${item.status} Runden`);
+  if (p.key === "WASSERSCHLAUCH") parts.push(`${item.status} Schlucke`);
+  if (p.type === "FOOD" && p.a1) parts.push(`sättigt ${p.a1}`);
+  if (p.durability && item.durability < p.durability / 2) parts.push(item.durability === 0 ? "kaputt" : "beschädigt");
+  parts.push(`${(p.weight * item.amount / 1000).toLocaleString("de-DE")} kg`);
+  return parts.join(" · ");
+}
+
+/** Hunger, thirst and poison stage like the effect list of the original: [text, colour] or null */
+export function needs(c) {
+  const out = [];
+  const [s1, s2, s3, s4, s5] = ITEMDATA.starving;
+  const [d1, d2, d3, d4] = ITEMDATA.dehydration;
+  const h = c.hunger ?? 0, d = c.thirst ?? 0;
+  if (h >= s5) out.push([t("MESSAGE_0772"), "#ff4040"]);
+  else if (h >= s4) out.push([t("MESSAGE_0099"), "#ff4040"]);
+  else if (h >= s3) out.push([t("MESSAGE_0751"), "#c88000"]);
+  else if (h >= s2) out.push([t("MESSAGE_0098"), "#7fb2ff"]);
+  else if (h >= s1) out.push([t("MESSAGE_0097"), "#7fb2ff"]);
+  if (d >= d4) out.push([t("MESSAGE_0773"), "#ff4040"]);
+  else if (d >= d3) out.push([t("MESSAGE_0096"), "#ff4040"]);
+  else if (d >= d2) out.push([t("MESSAGE_0095"), "#7fb2ff"]);
+  else if (d >= d1) out.push([t("MESSAGE_0094"), "#7fb2ff"]);
+  if (c.poison > 0) out.push([`${t("MESSAGE_0645")}${c.poison}`, "#40ff40"]);
+  return out;
+}

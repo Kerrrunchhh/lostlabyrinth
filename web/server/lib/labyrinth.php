@@ -6,6 +6,8 @@ require_once __DIR__ . '/level.php';
 require_once __DIR__ . '/rng.php';
 require_once __DIR__ . '/astar.php';
 require_once __DIR__ . '/monsters.php';
+require_once __DIR__ . '/items.php';
+require_once __DIR__ . '/traps.php';
 
 /** PlaceDoor: tries to place a door/secret door/boulder at x,y */
 function place_door(int $x, int $y, Level $level, bool $blockerMode = false): bool
@@ -69,24 +71,37 @@ function place_corridor_end_feature(int $x, int $y, Level $level): void
         }
         // TODO: regular mimics (needs monsters)
     } elseif ($r <= 84) {
-        if (rnd(99) < 50) $fieldType = F('HIDDEN_TREASURE');
-        // else: mushroom item (needs items)
+        if (rnd(99) < 50) {
+            $fieldType = F('HIDDEN_TREASURE');
+        } else {
+            $level->items[] = ['x' => $x, 'y' => $y, 'item' => Items::spawn(Items::randomOfType('MUSHROOM', true, $level->depth))];
+        }
     } else {
         $fieldType = rnd(1) ? F('ROCK') : F('NET');
     }
 
+    // what is inside: chests hold an item id in stat1, hidden treasure the container in stat1
+    // and the item in stat2 (unlocked green chests are filled when opened)
     $contains = 0;
-    if ($fieldType === F('HIDDEN_TREASURE')) {
+    $treasure = 0;
+    if ($fieldType === F('CHEST')) $contains = Items::mundaneTreasure($level->depth);
+    elseif ($fieldType === F('GREENCHEST1')) $contains = Items::magicTreasure($level->depth);
+    elseif ($fieldType === F('BLUECHEST1') || $fieldType === F('BLUECHEST2')) $contains = Items::uncommonTreasure($level->depth);
+    elseif ($fieldType === F('HIDDEN_TREASURE')) {
         if (rnd(100) > 50) {
-            $contains = rnd(100) > 80
-                ? (rnd(100) > 80 ? F('GREENCHEST2') : F('GREENCHEST1'))
-                : F('CHEST');
+            if (rnd(100) > 80) {
+                $treasure = Items::magicTreasure($level->depth);
+                $contains = rnd(100) > 80 ? F('GREENCHEST2') : F('GREENCHEST1');
+            } else {
+                $contains = F('CHEST');
+                $treasure = Items::mundaneTreasure($level->depth);
+            }
         } else {
             $contains = F('GOLD');
         }
     }
 
-    $level->setTile($x, $y, $level->floorType, $fieldType, $contains, 0);
+    $level->setTile($x, $y, $level->floorType, $fieldType, $contains, $treasure);
 }
 
 /** GenerateMaze: randomized depth-first digging from the entrance */
@@ -166,9 +181,10 @@ function generate_maze(Level $level): void
     }
     $level->exit = ['x' => $ex, 'y' => $ey];
 
-    // mark the main corridor
+    // mark the main corridor (not where stat2 already holds hidden treasure)
     foreach (astar($level->entrance['x'], $level->entrance['y'], $ex, $ey, $level) ?? [] as $p) {
-        $level->stat2[$level->idx($p['x'], $p['y'])] = 1;
+        $i = $level->idx($p['x'], $p['y']);
+        if (!$level->fg[$i]) $level->stat2[$i] = 1;
     }
 }
 
@@ -194,6 +210,7 @@ function generate_labyrinth(int $depth, int $seed): Level
     $level->setTile($level->entrance['x'], $level->entrance['y'], $level->floorType, F('STAIRS_UP'));
     $level->setTile($level->exit['x'], $level->exit['y'], $level->floorType, F('STAIRS_DOWN'));
 
+    Traps::place($level);
     place_monsters($level);
     return $level;
 }

@@ -123,7 +123,7 @@ check('join errors', function () {
     expectError(fn() => GameService::create('   '), 'Name');
 });
 
-check('turn order: Bob cannot move first, Alice then Bob', function () use (&$a, &$b) {
+check('turn order: Bob cannot move first, Alice walks her steps, then Bob', function () use (&$a, &$b) {
     $s = st($a['token']);
     $l = serverLevel($s['level']['id']);
     expectError(fn() => GameService::move($b['token'], 1), 'not your turn');
@@ -139,7 +139,13 @@ check('turn order: Bob cannot move first, Alice then Bob', function () use (&$a,
     GameService::move($a['token'], $dir);
     $s2 = st($a['token']);
     ok(me($s2)['x'] !== me($s)['x'] || me($s2)['y'] !== me($s)['y'], 'Alice did not move');
+    ok($s2['turnPlayer'] === $s2['me'] && me($s2)['character']['speed'] === me($s)['character']['speed'] - 1, 'a step costs one, Alice still on');
+    // the last step ends the turn
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.speed", 1) WHERE token = ?', [$a['token']]);
+    GameService::move($a['token'], [1 => 3, 2 => 4, 3 => 1, 4 => 2][$dir]);   // and back
+    $s2 = st($a['token']);
     ok($s2['turnPlayer'] !== $s2['me'], 'turn did not pass to Bob');
+    ok(me($s2)['character']['speed'] === me($s2)['combat']['maxSpeed'], 'steps not refilled: ' . me($s2)['character']['speed'] . '/' . me($s2)['combat']['maxSpeed']);
     ok($s2['turn'] === 1, 'turn counter');
     expectError(fn() => GameService::move($a['token'], $dir), 'not your turn');
 });
@@ -189,12 +195,17 @@ check('locked door: message, no turn; unlocked door opens and is stored', functi
     ok($after['turnPlayer'] === $after['me'], 'locked door ended the turn');
     ok(in_array('MESSAGE_0185', array_column($after['events'], 'msg'), true), 'no locked message');
 
-    // unlock it: bumping opens it and ends the turn
+    // unlock it: bumping opens it, costs no step
     $l->setTile($x, $y, $l->floorType, F('DOOR2'), 2);
     q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+    $speed = me(st($b['token']))['character']['speed'];
     GameService::move($b['token'], $dir);
     ok(serverLevel($levelId)->getFg($x, $y) === F('OPEN_DOOR'), 'door not opened in DB');
-    ok(st($b['token'])['turnPlayer'] !== me(st($b['token']))['id'], 'opening did not end the turn');
+    ok(me(st($b['token']))['character']['speed'] === $speed, 'opening cost a step');
+
+    // X: Bob ends his turn
+    GameService::skip($b['token']);
+    ok(st($b['token'])['turnPlayer'] !== me(st($b['token']))['id'], 'skip did not end the turn');
 });
 
 check('gold on activate, stairs down creates level 2', function () use (&$a) {
@@ -261,7 +272,7 @@ check('walking into a monster attacks it; monsters next to the player strike bac
     ok(me($after)['x'] === $p['x'] && me($after)['y'] === $p['y'], 'Alice walked into the monster');
     ok($after['turnPlayer'] !== $after['me'], 'attack did not end the turn');
     $msgs = array_column($after['events'], 'msg');
-    ok(in_array('MESSAGE_hit', $msgs, true) || in_array('MESSAGE_0016+ (+MESSAGE_0615+#+%)', $msgs, true), 'no hit/miss message: ' . implode(' | ', $msgs));
+    ok(in_array('MESSAGE_hit', $msgs, true) || in_array('MESSAGE_0016+ (+MESSAGE_0615+#a+%)', $msgs, true), 'no hit/miss message: ' . implode(' | ', $msgs));
     $goblin = array_values(array_filter($after['monsters'], fn($m) => $m['x'] === $x && $m['y'] === $y));
     if (!$goblin) {   // a critical hit kills at once
         ok(in_array('monsters/goblin/+MESSAGE_0627', $msgs, true), 'goblin vanished without dying');
@@ -305,6 +316,123 @@ check('a dead character cannot act, is skipped, and may start over', function ()
     GameService::createCharacter($a['token'], 11, []);
     $me = me(st($a['token']));
     ok(!$me['dead'] && $me['depth'] === 1 && $me['gold'] === 0 && $me['life'] === 12, 'new character wrong: ' . json_encode($me));
+});
+
+check('items: chest, equip, drop, pick up, eat, key', function () use (&$a, &$b) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $myTurn = function () use ($s, $gameId, $b) {
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+        q('UPDATE players SET last_seen = NOW() WHERE token = ?', [$b['token']]);
+        q('DELETE FROM monsters WHERE game_id = ?', [$gameId]);
+    };
+    $inv = fn() => me(st($a['token']))['character']['inventory'];
+    $slotOf = fn(string $key) => array_search(Items::id($key), array_column($inv(), 'id'), true);
+    $p = me($s);
+    ok(count($p['character']['inventory']) >= 8 && isset($s['items']), 'starting inventory / floor items in state');
+    ok(count((array)$p['known']) === 1, 'the healing potion is known');
+    ok($p['character']['light'] === 0, 'torch not lit');
+
+    // a chest with a longsword under Alice
+    $levelId = $s['level']['id'];
+    $l = serverLevel($levelId);
+    $l->setTile($p['x'], $p['y'], $l->floorType, F('CHEST'), Items::id('LONGSWORD'));
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+    q('DELETE FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $p['x'], $p['y']]);
+    $myTurn();
+    $last = (int)(end($s['events'])['id'] ?? 0);
+    GameService::activate($a['token']);
+    ok($slotOf('LONGSWORD') !== false, 'longsword not in the backpack');
+    ok(serverLevel($levelId)->getFg($p['x'], $p['y']) === 0, 'chest not removed');
+    $msgs = array_column(GameService::state($a['token'], 0, 0, -1, $last)['events'], 'msg');
+    ok(in_array('MESSAGE_0006+ITEM_Longsword_name', $msgs, true), 'no find message: ' . implode(' | ', $msgs));
+
+    // equip: no turn needed
+    $myTurn();
+    GameService::equip($a['token'], $slotOf('FACKEL1'));
+    $s2 = st($a['token']);
+    ok(me($s2)['character']['light'] === 9, 'torch not burning');
+    ok($s2['turnPlayer'] === $s2['me'], 'equipping ended the turn');
+    GameService::equip($a['token'], $slotOf('LONGSWORD'));
+    ok(me(st($a['token']))['combat']['damage'][0] === 5, 'longsword not in use: ' . json_encode(me(st($a['token']))['combat']));
+
+    // drop and pick up again
+    GameService::drop($a['token'], $slotOf('LONGSWORD'));
+    ok($slotOf('LONGSWORD') === false, 'still carried');
+    $floor = array_values(array_filter(st($a['token'])['items'], fn($i) => $i['x'] === $p['x'] && $i['y'] === $p['y']));
+    ok($floor && $floor[0]['id'] === Items::id('LONGSWORD'), 'not on the floor');
+    $myTurn();
+    GameService::activate($a['token']);
+    ok($slotOf('LONGSWORD') !== false, 'not picked up');
+    ok(!array_filter(st($a['token'])['items'], fn($i) => $i['x'] === $p['x'] && $i['y'] === $p['y']), 'still on the floor');
+
+    // eat: turns made Alice a little hungry
+    $myTurn();
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.hunger", 150) WHERE token = ?', [$a['token']]);
+    GameService::useItem($a['token'], $slotOf('HUEHNCHEN'));
+    $c = me(st($a['token']))['character'];
+    ok($c['hunger'] === 51, 'chicken: 150 - 100 + 1 turn = 51, got ' . $c['hunger']);
+    ok($c['inventory'][$slotOf('HUEHNCHEN')]['amount'] === 2, 'chicken not eaten');
+
+    // golden key opens a locked blue chest next to... on the tile
+    $l = serverLevel($levelId);
+    $l->setTile($p['x'], $p['y'], $l->floorType, F('BLUECHEST1'), Items::id('HELM1'));
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+    $c = me(st($a['token']))['character'];
+    Inventory::add($c, Items::spawn(Items::id('GOLDENER_SCHLUESSEL')));
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+    $myTurn();
+    GameService::useItem($a['token'], $slotOf('GOLDENER_SCHLUESSEL'));
+    ok(serverLevel($levelId)->getFg($p['x'], $p['y']) === F('BLUECHEST2'), 'chest not unlocked');
+    ok($slotOf('GOLDENER_SCHLUESSEL') === false, 'key not used up');
+});
+
+check('traps: spotted, triggered, trapdoor', function () use (&$a, &$b) {
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $setup = function (int $trap, int $dodge, int $find) use ($a, $b, $gameId) {
+        $s = st($a['token']);
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+        q('UPDATE players SET last_seen = NOW() WHERE token = ?', [$b['token']]);
+        q('DELETE FROM monsters WHERE game_id = ?', [$gameId]);
+        q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 99, "$.maxLife", 99, "$.speed", 7) WHERE token = ?', [$a['token']]);
+        $s = st($a['token']);
+        $l = serverLevel($s['level']['id']);
+        $dir = freeDir($s, $l);
+        $p = me($s);
+        $x = $p['x'] + NEIGHBOUR[$dir][0];
+        $y = $p['y'] + NEIGHBOUR[$dir][1];
+        $l->setTile($x, $y, $l->floorType, $trap, $dodge, $find);
+        q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $s['level']['id']]);
+        q('DELETE FROM floor_items WHERE game_id = ? AND x = ? AND y = ?', [$gameId, $x, $y]);
+        return [$s, $dir, $x, $y];
+    };
+
+    // easy to find: Alice spots it and stays where she is
+    [$s, $dir, $x, $y] = $setup(F('SPEARTRAP2'), 99, 0);
+    GameService::move($a['token'], $dir);
+    $s2 = st($a['token']);
+    ok(me($s2)['x'] === me($s)['x'] && me($s2)['y'] === me($s)['y'], 'walked onto a spotted trap');
+    ok(serverLevel($s['level']['id'])->stat2[serverLevel($s['level']['id'])->idx($x, $y)] === -1, 'not marked as found');
+    $fg = array_values(unpack('C*', base64_decode($s2['level']['fg'])));
+    ok($fg[serverLevel($s['level']['id'])->idx($x, $y)] === F('SPEARTRAP2'), 'found trap not sent to the browser');
+    ok($s2['turnPlayer'] === $s2['me'], 'spotting ended the turn');
+
+    // hidden and hard to dodge: it goes off, hurts, is gone, the turn ends
+    [$s, $dir, $x, $y] = $setup(F('SPEARTRAP2'), 99, 99);
+    $last = (int)(end($s['events'])['id'] ?? 0);
+    GameService::move($a['token'], $dir);
+    $s2 = GameService::state($a['token'], 0, 0, -1, $last);
+    ok(me($s2)['x'] === $x && me($s2)['y'] === $y, 'did not step onto the trap');
+    ok(in_array('MESSAGE_0017', array_column($s2['events'], 'msg'), true), 'no spear trap message: ' . implode(' | ', array_column($s2['events'], 'msg')));
+    ok(serverLevel($s['level']['id'])->getFg($x, $y) === 0, 'spear trap still there');
+    ok($s2['turnPlayer'] !== $s2['me'], 'trap did not end the turn');
+
+    // trapdoor: one level down
+    [$s, $dir, $x, $y] = $setup(F('TRAPDOOR2'), 99, 99);
+    $depth = me($s)['depth'];
+    GameService::move($a['token'], $dir);
+    ok(me(st($a['token']))['depth'] === $depth + 1, 'did not fall a level deeper');
+    ok(serverLevel($s['level']['id'])->getFg($x, $y) === F('TRAPDOOR2'), 'trapdoor should stay');
 });
 
 exit($fail ? 1 : 0);

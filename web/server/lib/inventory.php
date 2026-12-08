@@ -1,0 +1,518 @@
+<?php
+// The backpack: adding, equipping, using items, and what happens to a player every turn
+// (hunger, thirst, poison, burning light sources).
+// Ported from inventory.pbi (AddBackpackItem, StackItem, RemoveInventoryItem, DoPlayerEat/Drink),
+// itemtest.pbi (PlayerEquipItem, PlayerUnEquipItem, ActivateItem), check_spells.pbi (the instant
+// spells of potions and mushrooms), traps.pbi (PlayerAddPoison) and after_turn.pbi (PlayerEndTurn).
+//
+// The character keeps: inventory (list of item instances, see items.php), known (identified potion and
+// mushroom ids), hunger, thirst, hungerFraction, thirstFraction, poison.
+// Not yet ported: special bonuses of magic items, enchantments, durability loss, scrolls and books,
+// tools (shovel, pickaxe, rope, ...), staffs and wands, drunkenness.
+
+require_once __DIR__ . '/items.php';
+require_once __DIR__ . '/character.php';
+
+final class Inventory
+{
+    /** Slot types that hold exactly one equipped item */
+    private const SINGLE_SLOT = ['HELMET', 'GLOVE', 'BOOTS', 'ARMOR', 'SHIELD', 'MASK', 'BELT', 'NECKLACE', 'BOW', 'AMMUNITION', 'LIGHT'];
+    private const ARMOUR = ['HELMET', 'GLOVE', 'BOOTS', 'ARMOR', 'SHIELD', 'MASK'];
+
+    public static function has(array $c, string $skill): bool
+    {
+        return in_array(Skills::id($skill), $c['skills'], true);
+    }
+
+    public static function size(array $c): int
+    {
+        // #BACKPACK_LIMIT - 10, Pack Mule: #BACKPACK_LIMIT - 2
+        return self::has($c, 'PACK_MULE') ? Items::$data['backpack'] + 8 : Items::$data['backpack'];
+    }
+
+    private static function type(array $item): string
+    {
+        return Items::get($item['id'])['type'];
+    }
+
+    // ---- adding and removing ---------------------------------------------------------------
+
+    /** StackItem: same kind, same state -> one stack */
+    private static function stacks(array $a, array $b): bool
+    {
+        return $a['id'] === $b['id'] && Items::get($a['id'])['stackable']
+            && $a['status'] === $b['status'] && $a['power'] === $b['power'] && $a['durability'] === $b['durability'];
+    }
+
+    /**
+     * AddBackpackItem: stack it or put it into a free slot.
+     * @return ?int slot index, null if the backpack is full
+     */
+    public static function add(array &$c, array $item): ?int
+    {
+        $c['inventory'] ??= [];
+        if (Items::get($item['id'])['stackable']) {
+            foreach ($c['inventory'] as $n => $other) {
+                if (!$other['equipped'] && self::stacks($item, $other)) {
+                    $c['inventory'][$n]['amount'] += $item['amount'];
+                    return $n;
+                }
+            }
+        }
+        if (count($c['inventory']) >= self::size($c)) return null;
+        $c['inventory'][] = $item;
+        return count($c['inventory']) - 1;
+    }
+
+    /** RemoveInventoryItem: one piece (a full bundle of ammunition) */
+    public static function removeOne(array &$c, int $slot): void
+    {
+        $item = &$c['inventory'][$slot];
+        $p = Items::get($item['id']);
+        if ($p['type'] === 'AMMUNITION') $item['amount'] = 1 + $item['amount'] - max(1, $p['a1']);
+        if ($item['amount'] > 1) {
+            $item['amount']--;
+            return;
+        }
+        unset($item);
+        array_splice($c['inventory'], $slot, 1);
+    }
+
+    /** Take a whole stack out of the backpack (to drop it) */
+    public static function take(array &$c, int $slot): array
+    {
+        $item = $c['inventory'][$slot];
+        $item['equipped'] = false;
+        array_splice($c['inventory'], $slot, 1);
+        return $item;
+    }
+
+    /** SplitItemStack (reverse): one piece stays in the slot to be equipped, the rest moves to a free slot */
+    private static function splitOne(array &$c, int $slot): bool
+    {
+        $item = $c['inventory'][$slot];
+        if ($item['amount'] <= 1) return true;
+        if (count($c['inventory']) >= self::size($c)) return false;
+        $rest = $item;
+        $rest['amount']--;
+        $rest['equipped'] = false;
+        $c['inventory'][$slot]['amount'] = 1;
+        $c['inventory'][] = $rest;
+        return true;
+    }
+
+    // ---- equipment ---------------------------------------------------------------------------
+
+    /** Equipped items of one type */
+    public static function equipped(array $c, string $type): array
+    {
+        return array_values(array_filter($c['inventory'] ?? [], fn($i) => $i['equipped'] && self::type($i) === $type));
+    }
+
+    /**
+     * PlayerEquipItem / PlayerUnEquipItem.
+     * @return array events
+     */
+    public static function toggleEquip(array &$c, int $slot): array
+    {
+        $item = $c['inventory'][$slot];
+        if ($item['equipped']) {
+            $c['inventory'][$slot]['equipped'] = false;
+            return [];
+        }
+        $p = Items::get($item['id']);
+        $type = $p['type'];
+        if ($p['use'] !== 'EQUIP' && $p['use'] !== 'IGNITE' && !in_array($type, ['RING', 'NECKLACE', 'MASK', 'BELT'], true)) {
+            return [['MESSAGE_0255', null, 'WHITE']];
+        }
+        if (in_array($type, ['WEAPON', 'MASK', ...self::ARMOUR], true) && $p['durability'] && $item['durability'] === 0) return [];
+
+        // who may wear what
+        if ($type === 'LIGHT' && self::has($c, 'PAWS')) return [['MESSAGE_0803', null, 'RED']];
+        if (in_array($type, ['HELMET', 'BOOTS', 'ARMOR', 'GLOVE'], true) && self::has($c, 'VERUNSTALTET')) return [['MESSAGE_0872', null, 'RED']];
+        if ($type === 'WEAPON' && (self::has($c, 'SCHWACHE_ARME') || self::has($c, 'PAWS'))) return [['MESSAGE_0873', null, 'RED']];
+        if ($type === 'BOW' && self::has($c, 'PAWS')) return [['MESSAGE_0803', null, 'RED']];
+        if ($type === 'BOW' && self::has($c, 'CLUMSY')) return [['MESSAGE_0874', null, 'RED']];
+        if ($type === 'RING' && self::has($c, 'NO_RINGS')) return [];
+        if ($type === 'NECKLACE' && self::has($c, 'NO_AMULETS')) return [];
+        if ($type === 'LIGHT' && $item['status'] < 1) return [];      // burnt out
+
+        if ($type !== 'AMMUNITION' && !self::splitOne($c, $slot)) return [['MESSAGE_0945', null, 'RED']];
+
+        $unequip = function (callable $which) use (&$c) {
+            foreach ($c['inventory'] as $n => $i) if ($i['equipped'] && $which($i)) $c['inventory'][$n]['equipped'] = false;
+        };
+        $twoHanded = fn($i) => self::type($i) === 'WEAPON' && Items::get($i['id'])['a4'] === 2 && !self::has($c, 'MONKEY_GRIP');
+
+        if ($type === 'WEAPON') {
+            $weapons = self::equipped($c, 'WEAPON');
+            $shield = self::equipped($c, 'SHIELD');
+            if ($twoHanded($item)) {
+                $unequip(fn($i) => in_array(self::type($i), ['WEAPON', 'SHIELD'], true));
+            } elseif ($shield || count($weapons) > 1 || array_filter($weapons, $twoHanded) || !self::has($c, 'TWOHANDED_FIGHTING')) {
+                // one free hand is needed: the first weapon goes
+                $first = true;
+                $unequip(function ($i) use (&$first) {
+                    if (self::type($i) !== 'WEAPON' || !$first) return false;
+                    $first = false;
+                    return true;
+                });
+            }
+        } elseif ($type === 'SHIELD') {
+            $unequip(fn($i) => self::type($i) === 'SHIELD' || $twoHanded($i));
+        } elseif ($type === 'RING') {
+            $rings = self::equipped($c, 'RING');
+            if (count($rings) >= 2) {
+                $first = true;
+                $unequip(function ($i) use (&$first) {
+                    if (self::type($i) !== 'RING' || !$first) return false;
+                    $first = false;
+                    return true;
+                });
+            }
+        } elseif (in_array($type, self::SINGLE_SLOT, true)) {
+            $unequip(fn($i) => self::type($i) === $type);
+        }
+        $c['inventory'][$slot]['equipped'] = true;
+        return [];
+    }
+
+    /** Equipped weapons as [name, class, attack, damage, crit] (two with two-weapon fighting) */
+    public static function weapons(array $c): array
+    {
+        if (!isset($c['inventory'])) return isset($c['weapon']) && $c['weapon'] ? [$c['weapon']] : []; // characters from before items
+        return array_map(function ($i) {
+            $p = Items::get($i['id']);
+            $half = $p['durability'] && $i['durability'] < intdiv($p['durability'], 2);
+            $v = fn(int $x) => $i['durability'] === 0 && $p['durability'] ? 0 : ($half ? intdiv($x, 2) : $x);
+            return ['name' => $p['hash'], 'class' => $p['class'] ?? null, 'attack' => $v($p['a1']), 'damage' => $v($p['a2']), 'crit' => $v($p['a3'])];
+        }, self::equipped($c, 'WEAPON'));
+    }
+
+    /** PlayerGetArmor: [min, max, encumbrance] of all worn armour (attri2, attri3, attri1) */
+    public static function armour(array $c): array
+    {
+        $min = $max = $enc = 0;
+        foreach ($c['inventory'] ?? [] as $i) {
+            if (!$i['equipped'] || !in_array(self::type($i), self::ARMOUR, true)) continue;
+            $p = Items::get($i['id']);
+            $half = $p['durability'] && $i['durability'] < intdiv($p['durability'], 2);
+            $broken = $p['durability'] && $i['durability'] === 0;
+            $min += $broken ? 0 : ($half ? intdiv($p['a2'], 2) : $p['a2']);
+            $max += $broken ? 0 : ($half ? intdiv($p['a3'], 2) : $p['a3']);
+            $enc += $p['a1'];
+        }
+        return [$min, $max, $enc];
+    }
+
+    /** PlayerGetEncumberance: every 10 kg above 10 kg, less half the strength */
+    public static function encumbrance(array $c): int
+    {
+        if (self::has($c, 'PACK_MULE')) return 0;
+        $grams = 0;
+        foreach ($c['inventory'] ?? [] as $i) $grams += Items::get($i['id'])['weight'] * $i['amount'];
+        $level = intdiv(max(0, intdiv($grams, 1000) - 10), 10);
+        return max(0, $level - intdiv($c['strength'], 2));
+    }
+
+    /** Light of the burning light sources (torch 9, lamp 16, candle 4) */
+    public static function light(array $c): int
+    {
+        if (!isset($c['inventory'])) return $c['light'] ?? 0;
+        $light = 0;
+        foreach (self::equipped($c, 'LIGHT') as $i) if ($i['status'] > 0) $light += Items::lightOf($i['id']);
+        return $light;
+    }
+
+    // ---- using items -------------------------------------------------------------------------
+
+    /**
+     * ActivateItem for what can be used without a target.
+     * @param array $effects  item id => spell key of this game's potions and mushrooms
+     * @return array{events: array, endsTurn: bool}
+     */
+    public static function useItem(array &$c, int $slot, array $effects): array
+    {
+        $item = $c['inventory'][$slot];
+        $p = Items::get($item['id']);
+        $out = ['events' => [], 'endsTurn' => false];
+        $say = function (string $msg, ?string $arg = null, string $color = 'WHITE') use (&$out) {
+            $out['events'][] = [$msg, $arg, $color];
+        };
+        $noConsume = self::has($c, 'NO_CONSUMPTION');
+
+        switch ($p['type']) {
+            case 'POTION':
+                if ($noConsume) { $say('MESSAGE_0802', null, 'RED'); return $out; }
+                self::drink($c, 10);
+                self::identify($c, $item['id']);
+                self::removeOne($c, $slot);
+                self::castItemSpell($c, $effects[$item['id']] ?? null, 20, $say);
+                $out['endsTurn'] = true;
+                return $out;
+
+            case 'MUSHROOM':
+                if ($noConsume || self::has($c, 'VAMPIRISM')) return $out;
+                self::eat($c, 10);
+                self::identify($c, $item['id']);
+                self::removeOne($c, $slot);
+                self::castItemSpell($c, $effects[$item['id']] ?? null, 1, $say);
+                $out['endsTurn'] = true;
+                return $out;
+
+            case 'FOOD':
+                if (self::has($c, 'VAMPIRISM')) return $out;
+                if ($p['key'] === 'HUMAN_MEAT' && !self::has($c, 'CANNIBAL')) { $say('MESSAGE_0770', null, 'BLUE'); return $out; }
+                if ($p['a3'] && self::has($c, 'VEGETARIAN')) { $say('MESSAGE_1030', null, 'BLUE'); return $out; }
+                self::eat($c, $p['key'] === 'TOFU' && self::has($c, 'VEGETARIAN') ? $p['a1'] * 2 : $p['a1']);
+                self::drink($c, $p['a2']);
+                self::removeOne($c, $slot);
+                $out['endsTurn'] = true;
+                return $out;
+
+            case 'ALCOHOLIC':
+                self::drink($c, $p['a2']);
+                self::removeOne($c, $slot);
+                $out['endsTurn'] = true;
+                return $out;
+        }
+
+        switch ($p['key']) {
+            case 'WASSERSCHLAUCH':
+                if ($item['status'] > 0 && ($c['thirst'] ?? 0) > 0) {
+                    $c['inventory'][$slot]['status']--;
+                    self::drink($c, $p['a2']);
+                    $out['endsTurn'] = true;
+                }
+                return $out;
+
+            case 'BLOOD':
+                if (self::has($c, 'CANNIBAL')) {
+                    self::drink($c, $p['a1']);
+                } elseif (self::has($c, 'VAMPIRISM')) {
+                    self::heal($c, 9 + rnd(5) + 1);
+                    self::drink($c, $p['a1'], true);
+                    $say('MESSAGE_0039', null, 'GREEN');
+                } else {
+                    $say('MESSAGE_0770', null, 'BLUE');
+                    return $out;
+                }
+                self::removeOne($c, $slot);
+                $out['endsTurn'] = true;
+                return $out;
+
+            case 'KRAEUTER':
+                if ($noConsume) { $say('MESSAGE_0802', null, 'RED'); return $out; }
+                if (self::has($c, 'VAMPIRISM')) { $say('MESSAGE_0987', null, 'RED'); return $out; }
+                $amount = rnd(5) + 1;                            // get_chance(#CHANCE_HERBHEAL): 1..6
+                if (self::has($c, 'HEILKUNDE')) $amount *= 2;
+                self::heal($c, $amount);
+                self::removeOne($c, $slot);
+                $say('MESSAGE_0039', null, 'GREEN');
+                $out['endsTurn'] = true;
+                return $out;
+
+            case 'HORN':
+                self::heal($c, rnd(15) + 5);
+                $c['poison'] = 0;
+                self::removeOne($c, $slot);
+                $say('MESSAGE_0039', null, 'BLUE');
+                $out['endsTurn'] = true;
+                return $out;
+        }
+
+        if (in_array($p['use'], ['EQUIP', 'IGNITE'], true) || in_array($p['type'], ['RING', 'NECKLACE', 'MASK', 'BELT'], true)) {
+            $out['events'] = self::toggleEquip($c, $slot);
+            return $out;
+        }
+        $say('MESSAGE_0255');   // not usable (yet)
+        return $out;
+    }
+
+    /** Potions and mushrooms: AddBackpackItem/ActivateItem remember the kind once tried */
+    public static function identify(array &$c, int $id): void
+    {
+        $c['known'] ??= [];
+        if (!in_array($id, $c['known'], true)) $c['known'][] = $id;
+    }
+
+    /**
+     * The instant spells of potions and mushrooms (PlayerCastSpell from an item, check_spells.pbi).
+     * @param int $power item spell power: 20 for potions, 1 for mushrooms
+     */
+    private static function castItemSpell(array &$c, ?string $spell, int $power, callable $say): void
+    {
+        switch ($spell) {
+            case null:
+                $say('MESSAGE_0038', null, 'GREEN');                  // no effect, tastes awful
+                return;
+            case 'HEAL':
+                self::heal($c, rnd(3) + $power * 2);
+                $say('MESSAGE_0039', null, 'GREEN');
+                return;
+            case 'TRUE_HEALING':
+                $c['life'] = $c['maxLife'];
+                $say('MESSAGE_0039', null, 'GREEN');
+                return;
+            case 'MANA':
+                $c['mana'] = min($c['maxMana'], $c['mana'] + rnd(10) + 3);
+                $say('MESSAGE_0043', null, 'GREEN');
+                return;
+            case 'GREATER_MANA':
+                $c['mana'] = $c['maxMana'];
+                $say('MESSAGE_0043', null, 'GREEN');
+                return;
+            case 'MANA_VOID':
+                $c['mana'] = 0;
+                $say('MESSAGE_0222', null, 'GREEN');
+                return;
+            case 'CURE_POISON':
+                $c['poison'] = 0;
+                $say('MESSAGE_0222', null, 'GREEN');
+                return;
+            case 'WEAK_POISON':
+                self::addPoison($c, rnd(10) + 1);
+                $say('MESSAGE_0040', null, 'GREEN');
+                return;
+            case 'STRONG_POISON':
+                self::addPoison($c, rnd(15) + 15);
+                $say('MESSAGE_0040', null, 'GREEN');
+                return;
+            case 'GAIN_LIFE':
+                if ($c['maxLife'] >= $c['lifeLimit']) { $say('MESSAGE_0038', null, 'BLUE'); return; }
+                $c['maxLife']++;
+                $c['life']++;
+                $say('MESSAGE_1076+1 +PLAYER_STAT_4', null, 'GREEN');
+                return;
+            case 'GAIN_MANA':
+                if ($c['maxMana'] >= $c['manaLimit']) { $say('MESSAGE_0038', null, 'BLUE'); return; }
+                $c['maxMana']++;
+                $c['mana']++;
+                $say('MESSAGE_1076+1 +PLAYER_STAT_8', null, 'GREEN');
+                return;
+            case 'LOSE_LIFE':
+                if ($c['maxLife'] <= 1) { $say('MESSAGE_0038', null, 'BLUE'); return; }
+                $c['maxLife']--;
+                if ($c['life'] > 1) $c['life']--;
+                $say('MESSAGE_1077+1 +PLAYER_STAT_4', null, 'RED');
+                return;
+            case 'LOSE_MANA':
+                if ($c['maxMana'] <= 1) { $say('MESSAGE_0038', null, 'BLUE'); return; }
+                $c['maxMana']--;
+                if ($c['mana'] > 1) $c['mana']--;
+                $say('MESSAGE_1077+1 +PLAYER_STAT_8', null, 'RED');
+                return;
+            case 'GAIN_MAGIC_RESIST':
+                if (self::has($c, 'MAGIESCHWAECHE')) { $say('MESSAGE_0038', null, 'BLUE'); return; }
+                $c['resistMagic']++;
+                $say('MESSAGE_1076+1% +MESSAGE_0703', null, 'GREEN');
+                return;
+            case 'GAIN_POISON_RESIST':
+                if (self::has($c, 'GIFTSCHWAECHE')) { $say('MESSAGE_0038', null, 'BLUE'); return; }
+                $c['resistPoison']++;
+                $say('MESSAGE_1076+1% +MESSAGE_0787', null, 'GREEN');
+                return;
+            case 'LOSE_MAGIC_RESIST':
+                $c['resistMagic']--;
+                $say('MESSAGE_1077+1% +MESSAGE_0703', null, 'RED');
+                return;
+            case 'LOSE_POISON_RESIST':
+                $c['resistPoison']--;
+                $say('MESSAGE_1077+1% +MESSAGE_0787', null, 'RED');
+                return;
+        }
+        // enchantments (shield, haste, shapes, ...) come with the magic system
+        $name = Items::spellName($spell);
+        $say(($name ?? 'MESSAGE_0553') . '+ (noch ohne Wirkung)', null, 'GREY');
+    }
+
+    public static function heal(array &$c, int $amount): void
+    {
+        $c['life'] = min($c['maxLife'], $c['life'] + $amount);
+    }
+
+    /** PlayerAddPoison: reduced by poison resistance, the fraction rounds up by chance */
+    public static function addPoison(array &$c, int $amount): void
+    {
+        $damage = $amount * (100 - $c['resistPoison']) / 100;
+        if ($damage <= 0) return;
+        $c['poison'] = ($c['poison'] ?? 0) + (int)floor($damage);
+        $fraction = (int)round(($damage - floor($damage)) * 100);
+        if (100 - (rnd(99) + 1) < $fraction) $c['poison']++;
+    }
+
+    /** DoPlayerEat */
+    public static function eat(array &$c, int $value): void
+    {
+        if (self::has($c, 'UEBERLEBEN')) $value *= 2;
+        $c['hunger'] = max(0, ($c['hunger'] ?? 0) - $value);
+    }
+
+    /** DoPlayerDrink */
+    public static function drink(array &$c, int $value, bool $blood = false): void
+    {
+        if (self::has($c, 'UEBERLEBEN')) $value *= 2;
+        if ($blood || !self::has($c, 'VAMPIRISM')) $c['thirst'] = max(0, ($c['thirst'] ?? 0) - $value);
+    }
+
+    // ---- every turn ----------------------------------------------------------------------------
+
+    /**
+     * PlayerEndTurn: thirst and hunger grow (scale 100 % = 1 per turn) and hurt when too high,
+     * poison works, burning lights burn down.
+     * @return array events (life may drop below 1: the caller handles death)
+     */
+    public static function endTurn(array &$c, string $name): array
+    {
+        $events = [];
+        $hurt = function (int $amount, string $reason, string $type) use (&$c, &$events, $name) {
+            $c['life'] -= $amount;
+            $events[] = ["MESSAGE_DAMAGE_TAKEN+ (+$type+)", json_encode(['m' => "@$reason", 'p' => $name, 'd' => (string)$amount]), 'RED'];
+        };
+        [$d1, $d2, $d3, $d4] = Items::$data['dehydration'];
+        [$s1, $s2, $s3, $s4, $s5] = Items::$data['starving'];
+
+        // thirst (vampires get thirsty slowly)
+        $c['thirstFraction'] = ($c['thirstFraction'] ?? 0) + (self::has($c, 'VAMPIRISM') ? 34 : 100);
+        $add = intdiv($c['thirstFraction'], 100);
+        $c['thirst'] = ($c['thirst'] ?? 0) + $add;
+        $c['thirstFraction'] -= 100 * $add;
+        if ($c['thirst'] >= $d4) $hurt(2 + intdiv($c['thirst'] - $d4, 50), 'MESSAGE_ROD_Thirst', 'MESSAGE_DAMAGE_TYPE_TRUE');
+        elseif ($c['thirst'] >= $d3) $hurt(1, 'MESSAGE_ROD_Thirst', 'MESSAGE_DAMAGE_TYPE_TRUE');
+
+        // hunger
+        if (!self::has($c, 'VAMPIRISM')) {
+            $c['hungerFraction'] = ($c['hungerFraction'] ?? 0) + (self::has($c, 'GLUTTONY') ? 200 : 100);
+            $add = intdiv($c['hungerFraction'], 100);
+            $c['hunger'] = ($c['hunger'] ?? 0) + $add;
+            $c['hungerFraction'] -= 100 * $add;
+            if ($c['hunger'] >= $s5) $hurt(2 + intdiv($c['hunger'] - $s5, 50), 'MESSAGE_ROD_Hunger', 'MESSAGE_DAMAGE_TYPE_TRUE');
+            elseif ($c['hunger'] >= $s4) $hurt(1, 'MESSAGE_ROD_Hunger', 'MESSAGE_DAMAGE_TYPE_TRUE');
+        }
+
+        // burning light sources; burnt torches and candles are gone
+        foreach ($c['inventory'] ?? [] as $n => $i) {
+            if (!$i['equipped'] || self::type($i) !== 'LIGHT') continue;
+            $c['inventory'][$n]['status']--;
+            if ($c['inventory'][$n]['status'] < 1) {
+                $c['inventory'][$n]['equipped'] = false;
+                $key = Items::get($i['id'])['key'];
+                $events[] = [Items::get($i['id'])['hash'] . '_name+MESSAGE_0257', null, 'BLUE'];
+                if ($key === 'CANDLE' || $key === 'FACKEL1') $c['inventory'][$n]['gone'] = true;
+            }
+        }
+        $c['inventory'] = array_values(array_filter($c['inventory'] ?? [], fn($i) => empty($i['gone'])));
+
+        // poison
+        $poison = $c['poison'] ?? 0;
+        if ($poison === 1) {
+            $c['poison'] = 0;
+            $hurt(1, 'MESSAGE_ROD_Poison', 'MESSAGE_DAMAGE_TYPE_POISON');
+        } elseif ($poison > 1) {
+            $damage = intdiv($poison, 20) + 1;               // #POISON_DAMAGE_FACTOR
+            $c['poison'] = $poison - $damage;
+            $hurt($damage, 'MESSAGE_ROD_Poison', 'MESSAGE_DAMAGE_TYPE_POISON');
+        }
+        return $events;
+    }
+}

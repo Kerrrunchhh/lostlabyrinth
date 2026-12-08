@@ -42,11 +42,12 @@ check('random monsters respect the dungeon level', function () {
 });
 
 check('starting weapons', function () use ($S) {
-    ok(Character::build([])['weapon']['name'] === 'ITEM_Dagger', 'dagger by default');
-    ok(Character::build($S('ARM'))['weapon'] === null, 'poverty: no dagger');
-    ok(Character::build($S('WAFFENLOSER_KAMPF'))['weapon'] === null, 'martial arts: dagger stays in the pack');
-    ok(Character::build($S('SCHWERTKAMPF'))['weapon']['name'] === 'ITEM_Longsword', 'swordfighting');
-    ok(Character::build($S('VETERAN'))['weapon']['name'] === 'ITEM_Morning_Star_(1H)', 'veteran');
+    $weapon = fn(array $skills) => array_column(Inventory::weapons(Character::build($skills)), 'name');
+    ok($weapon([]) === ['ITEM_Dagger'], 'dagger by default');
+    ok($weapon($S('ARM')) === [], 'poverty: no dagger');
+    ok($weapon($S('WAFFENLOSER_KAMPF')) === [], 'martial arts: dagger stays in the pack');
+    ok($weapon($S('SCHWERTKAMPF')) === ['ITEM_Longsword'], 'swordfighting: ' . json_encode($weapon($S('SCHWERTKAMPF'))));
+    ok($weapon($S('VETERAN')) === ['ITEM_Morning_Star_(1H)'], 'veteran');
 });
 
 check('attack, damage and critical values (attributes.pbi)', function () use ($S) {
