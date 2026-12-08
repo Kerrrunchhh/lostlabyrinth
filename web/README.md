@@ -133,8 +133,11 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Feuer-/Frost-/Giftatem, Blitze, Versteinern, Todesblick, Netze, Ansturm, und ihre Zauber (Feuerball, Frostball,
    Donnerkeil, Feuerlanze, Leben/Mana rauben, Diebstahl, Teleport zum Eingang, Bannen der Zauber, Heilung,
    Monster rufen); Zauberer zaubern auch im Nahkampf zur Hälfte. Das Geschoss fliegt sichtbar.
+   Hinterhalte: nach 30 ruhigen Zügen steigt die Chance um 1 % pro Zug, dann taucht ein Hinterhalt-Monster
+   neben dem Spieler auf (Gefahren spüren verhindert die Hälfte, das Lied der Einsamkeit hält den Zähler an);
+   Monster mit „Verstärkung“ holen zu 60 % ein weiteres ihrer Art, wenn sie einen Schlag überleben.
    Noch nicht: Flüche, Gegenzauber, Unsichtbarkeit und Schleichen gegen Fernkampf, Gift/Krankheit/Lähmung im
-   Nahkampf, Diebstahl im Nahkampf, große Monster (2×2), Flucht, Hinterhalte, Kampfstile
+   Nahkampf, Diebstahl im Nahkampf, große Monster (2×2), Flucht, Hinterhalte an Grabsteinen, Kampfstile
 5. ✅ Gegenstände & Inventar: 349 Gegenstände aus `init_items.pbi`, Rucksack (40 Plätze), Startausrüstung je
    Fertigkeit, Waffen und Rüstung wirken im Kampf (Behinderung, Gewicht, Parieren mit Schild), Fackeln/Lampen/Kerzen
    brennen ab (Start im Dunkeln wie im Original), Essen, Trinken, Kräuter, Horn, Schlüssel; Tränke und Pilze

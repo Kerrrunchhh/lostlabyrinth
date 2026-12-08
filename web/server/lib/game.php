@@ -1000,6 +1000,13 @@ final class GameService
         foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
 
         self::monsterHit($me, $level, $gameId, $mon, $r);
+
+        // the monster survived: it may call reinforcements, another one of its kind next to the player
+        $def = Monsters::get($mon['kind']);
+        if (!$r['killed'] && Monsters::hasTrait($def, 'BACKUP') && $mon['skilldrop'] < Monsters::LATE_SPAWN && rnd(99) < 60
+            && self::ambush($me, $level, $gameId, $def)) {
+            self::event($gameId, $me['id'], 'MESSAGE_0036', null, 'RED');
+        }
         return true;
     }
 
@@ -1076,6 +1083,7 @@ final class GameService
     private static function endTurn(array &$me, int $gameId): void
     {
         if (self::checkDeath($me, $gameId)) return;
+        self::checkAmbush($me, $gameId);
         self::monsterTurn($me, $gameId);
         if (!empty($me['character']['dead'])) return;
         self::harmfulTile($me, self::loadLevel($gameId, (int)$me['depth']), $gameId);
@@ -1396,9 +1404,9 @@ final class GameService
     }
 
     /** AmbushPlayer: a monster appears on a free tile next to the player, alert, without loot */
-    private static function ambush(array $me, Level $level, int $gameId, ?array $monster): void
+    private static function ambush(array $me, Level $level, int $gameId, ?array $monster): bool
     {
-        if (!$monster) return;
+        if (!$monster) return false;
         $occupied = [];
         foreach (q('SELECT x, y FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $me['depth']])->fetchAll() as $m) {
             $occupied[$level->idx((int)$m['x'], (int)$m['y'])] = true;
@@ -1412,10 +1420,36 @@ final class GameService
             $ny = $me['y'] + NEIGHBOUR[$k][1];
             if ($level->inBounds($nx, $ny) && Monsters::tileIsFree($level, $nx, $ny, $occupied)) $free[] = [$nx, $ny];
         }
-        if (!$free) return;
+        if (!$free) return false;
         [$nx, $ny] = $free[rnd(count($free) - 1)];
         self::insertMonster($gameId, (int)$me['depth'], ['kind' => $monster['hash'], 'x' => $nx, 'y' => $ny, 'hp' => $monster['life'],
             'status' => Monsters::STATUS_ALERT, 'skilldrop' => Monsters::LATE_SPAWN]);
+        return true;
+    }
+
+    /**
+     * The ambush in PlayerEndTurn: a counter grows by 100 every turn (not while the song of loneliness
+     * plays); after 30 quiet turns the chance is (counter - 3000) in 10000. Sensing danger calls off
+     * half of them. An ambush monster of the level (or of the number of levels explored, if more)
+     * appears next to the player and the counter starts again.
+     */
+    private static function checkAmbush(array &$me, int $gameId): void
+    {
+        $c = &$me['character'];
+        if (Magic::enchantment($c, 'SONG_OF_LONELINESS')) return;
+        $c['ambush'] = ($c['ambush'] ?? 0) + 100;
+        $chance = $c['ambush'] - 3000;
+        if ($chance <= 0 || rnd(10000) >= $chance) return;
+        if (Inventory::has($c, 'GEFAHREN_SPUEREN') && rnd(99) < 50) {
+            $c['ambush'] = 0;
+            return;
+        }
+        $depth = (int)$me['depth'];
+        $level = self::loadLevel($gameId, $depth);
+        if (self::ambush($me, $level, $gameId, Monsters::random(max($depth, $c['levelsExplored'] ?? 0), true))) {
+            self::event($gameId, $me['id'], 'MESSAGE_0004', null, 'RED');
+            $c['ambush'] = 0;
+        }
     }
 
     /** Offsets around a tile, nearest first (the neighbour table beyond the eight surrounding tiles) */

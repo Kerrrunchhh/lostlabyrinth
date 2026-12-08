@@ -20,6 +20,8 @@ final class Monsters
     public static array $byHash = [];
     /** @var array[] RandomLandMonsters, sorted by minlevel */
     public static array $land = [];
+    /** @var array[] RandomLandAmbushMonsters: the land monsters with the ambush trait */
+    public static array $ambush = [];
 
     public static function load(): void
     {
@@ -34,6 +36,7 @@ final class Monsters
             self::$land[] = $m;
         }
         usort(self::$land, fn($a, $b) => $a['minlevel'] <=> $b['minlevel']); // stable
+        self::$ambush = array_values(array_filter(self::$land, fn($m) => self::hasTrait($m, 'AMBUSH')));
     }
 
     public static function get(string $hash): array
@@ -58,14 +61,14 @@ final class Monsters
     }
 
     /**
-     * RandomMonster: any monster up to this dungeon level; 3/4 of them are taken from those
+     * RandomMonster (GenerateRandomMonster; with $ambush from the ambush monsters): any monster up to this dungeon level; 3/4 of them are taken from those
      * whose minimum level is above a third of the dungeon level (the weak ones are rarer).
      */
-    public static function random(int $depth): ?array
+    public static function random(int $depth, bool $ambush = false): ?array
     {
         $valid = [];
         $low = -1;
-        foreach (self::$land as $m) {
+        foreach ($ambush ? self::$ambush : self::$land as $m) {
             if ($m['minlevel'] > $depth) break;
             if ($low === -1 && $m['minlevel'] > intdiv($depth, 3)) $low = count($valid);
             $valid[] = $m;

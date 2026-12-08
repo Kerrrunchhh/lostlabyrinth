@@ -659,6 +659,40 @@ check('a fire-breathing monster three tiles away burns the player at the end of 
     q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 99, "$.dead", false) WHERE token = ?', [$a['token']]);
 });
 
+check('ambush after a long quiet time; a giant rat calls reinforcements', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $l = serverLevel($s['level']['id']);
+    $near = fn() => (int)q('SELECT COUNT(*) FROM monsters WHERE game_id = ? AND depth = ? AND ABS(x - ?) + ABS(y - ?) = 1',
+        [$gameId, $p['depth'], $p['x'], $p['y']])->fetchColumn();
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND ABS(x - ?) + ABS(y - ?) <= 12', [$gameId, $p['depth'], $p['x'], $p['y']]);
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 999, "$.maxLife", 999, "$.dead", false, "$.ambush", 20000) WHERE token = ?', [$a['token']]);
+    $last = (int)(end($s['events'])['id'] ?? 0);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    GameService::skip($a['token']);
+    $after = GameService::state($a['token'], 0, 0, -1, $last);
+    ok(in_array('MESSAGE_0004', array_column($after['events'], 'msg'), true) && $near() === 1, 'no ambush');
+    ok((me($after)['character']['ambush'] ?? -1) === 0, 'counter not reset');
+
+    // reinforcements: hit a tough giant rat until it calls another one
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND ABS(x - ?) + ABS(y - ?) <= 12', [$gameId, $p['depth'], $p['x'], $p['y']]);
+    $dir = freeDir($s, $l);
+    q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, skilldrop) VALUES (?, ?, ?, ?, ?, 999, 0, 0)',
+        [$gameId, $p['depth'], $p['x'] + NEIGHBOUR[$dir][0], $p['y'] + NEIGHBOUR[$dir][1], 'monsters/giantrat/']);
+    $called = false;
+    for ($i = 0; $i < 30 && !$called; $i++) {
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+        q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 999, "$.dead", false, "$.ambush", 0) WHERE token = ?', [$a['token']]);
+        $last = (int)(end(st($a['token'])['events'])['id'] ?? 0);
+        GameService::move($a['token'], $dir);
+        $called = in_array('MESSAGE_0036', array_column(GameService::state($a['token'], 0, 0, -1, $last)['events'], 'msg'), true);
+    }
+    ok($called && $near() >= 2, 'no reinforcements in 30 blows');
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND ABS(x - ?) + ABS(y - ?) <= 12', [$gameId, $p['depth'], $p['x'], $p['y']]);
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 99, "$.maxLife", 99, "$.dead", false) WHERE token = ?', [$a['token']]);
+});
+
 check('holy places: nexus refills mana, sanctum heals, both vanish; altar ignores the godless; fountain runs dry', function () use (&$a) {
     $s = st($a['token']);
     $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
