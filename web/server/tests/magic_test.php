@@ -359,5 +359,71 @@ check('dehydration dries water up, treasure stays', function () {
     ok($level->bg[$i] === $level->floorType && $level->fg[$i] === F('CHEST') && $level->stat1[$i] === 7, 'a chest on land');
 });
 
+check('banish undead: an undead is gone, a goblin is the wrong target', function () use ($goblin) {
+    rng_seed(10);
+    $me = master(['WEISSE_MAGIE']);
+    $level = room();
+    $mons = ['8,5' => ['kind' => 'monsters/skeleton/'] + $goblin(8, 5), '5,8' => $goblin(5, 8)];
+    castUntil($me, 'BANISH_UNDEAD', [8, 5], $level, $mons, fn($c, $m) => !empty($m['8,5']['dead']));
+    $r = castUntil($me, 'BANISH_UNDEAD', [5, 8], $level, $mons, fn() => true);
+    for ($i = 0; $i < 10 && !in_array('MESSAGE_0190', array_column($r['events'], 0), true); $i++) {
+        $r = Magic::cast($me, 'BANISH_UNDEAD', [5, 8], $level, $mons, []);
+    }
+    ok(in_array('MESSAGE_0190', array_column($r['events'], 0), true), 'no undead there');
+    ok(empty($mons['5,8']['dead']), 'goblin not banished');
+});
+
+check('sleep, blindness and fear keep monsters from hurting', function () use ($goblin) {
+    rng_seed(11);
+    $me = master(['ILLUSIONSMAGIE', 'SCHWARZE_MAGIE']);
+    $level = room();
+    $mons = ['8,5' => $goblin(8, 5), '5,8' => $goblin(5, 8), '2,5' => $goblin(2, 5)];
+    castUntil($me, 'SLEEP', [8, 5], $level, $mons, fn($c, $m) => $m['8,5']['status'] === Monsters::STATUS_ASLEEP);
+    castUntil($me, 'BLIND', [5, 8], $level, $mons, fn($c, $m) => $m['5,8']['status'] === Monsters::STATUS_BLIND);
+    ok($mons['5,8']['duration'] > 0 && $mons['5,8']['duration'] <= 100, 'blind for a while');
+    castUntil($me, 'FEAR', [2, 5], $level, $mons, fn($c, $m) => ($m['2,5']['fear'] ?? 0) > 2);
+    $c = $me['character'];
+    ok(Combat::monsterAttack($c, 'Merlin', $mons['8,5']) === [] && Combat::monsterAttack($c, 'Merlin', $mons['2,5']) === [], 'no attacks');
+});
+
+check('dead man\'s gold, portal, banish fire, magic apple', function () {
+    rng_seed(12);
+    $me = master(['SCHWARZE_MAGIE', 'ERDMAGIE', 'WASSERMAGIE', 'DRUIDENMAGIE']);
+    $level = room();
+    $mons = [];
+    $level->setTile(8, 5, F('EMPTY'), F('SKELETON'));
+    castUntil($me, 'DEAD_MANS_GOLD', [8, 5], $level, $mons, fn() => $level->fg[$level->idx(8, 5)] === F('GOLD'));
+    $r = Magic::cast($me, 'DEAD_MANS_GOLD', [5, 8], $level, $mons, []);
+    ok(!$r['cast'], 'no bones');
+
+    $level->setTile(5, 3, F('WALL'));
+    castUntil($me, 'PORTAL', [5, 3], $level, $mons, fn() => !$level->isImpassable(5, 3));
+    $r = Magic::cast($me, 'PORTAL', [5, 0], $level, $mons, []);
+    ok(!$r['cast'] && $r['events'][0][0] === 'MESSAGE_0334', 'outer wall');
+
+    $level->setTile(6, 6, F('EMPTY'), F('FIRE1'));
+    castUntil($me, 'BANISH_FIRE', null, $level, $mons, fn() => $level->fg[$level->idx(6, 6)] === 0);
+
+    castUntil($me, 'MAGIC_APPLE', null, $level, $mons, fn($c) => in_array(Items::id('APFEL_GRUEN'), array_column($c['inventory'] ?? [], 'id'), true));
+});
+
+check('chaos casts a first-circle spell for free; enchantments help in combat', function () use ($goblin) {
+    rng_seed(13);
+    $me = master(['HOHE_MAGIE']);
+    $level = room();
+    $mons = ['8,5' => $goblin(8, 5, 500)];
+    $r = castUntil($me, 'CHAOS', null, $level, $mons, fn() => true);
+    ok(count($r['events']) >= 1, 'something happened');
+    ok(Magic::power($me['character'], 'MOONLIGHT') === Magic::power($me['character']), 'power back to normal');
+
+    $c = mage([])['character'];
+    $crit = Combat::criticalChance($c);
+    $find = Traps::findSkill($c, 1);
+    Magic::itemSpell($c, '1000_BLADES', 2);
+    Magic::itemSpell($c, 'TRAP_ALERT', 4);
+    ok(Combat::criticalChance($c) === min(30, $crit + 8), 'a thousand blades');
+    ok(Traps::findSkill($c, 1) > $find, 'trap alert');
+});
+
 echo $fail ? "\n$fail FAILED\n" : "\nall passed\n";
 exit($fail ? 1 : 0);

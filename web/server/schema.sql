@@ -69,7 +69,9 @@ CREATE TABLE IF NOT EXISTS monsters (
   y             SMALLINT NOT NULL,
   kind          VARCHAR(64)  NOT NULL,                 -- monster hash, e.g. monsters/goblin/
   hp            SMALLINT     NOT NULL,
-  status        TINYINT UNSIGNED NOT NULL DEFAULT 0,   -- 0 normal, 1 alert, 2 asleep
+  status        TINYINT UNSIGNED NOT NULL DEFAULT 0,   -- 0 normal, 1 alert, 2 asleep, 3 blind
+  duration      SMALLINT     NOT NULL DEFAULT 0,       -- turns left of blindness
+  fear          SMALLINT     NOT NULL DEFAULT 0,       -- turns left of fear: no attacks
   skilldrop     SMALLINT UNSIGNED NOT NULL DEFAULT 0,  -- 0..999 random, 1000 = late spawn without loot
   container     SMALLINT NOT NULL DEFAULT 0,           -- loot: tile left behind (gold, chest), 0 = item on the floor
   item          SMALLINT NOT NULL DEFAULT 0,           -- loot: item id, -1 = gold, 0 = nothing

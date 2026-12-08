@@ -45,6 +45,7 @@ einmalig als Admin ausführen (phpMyAdmin → Datenbank `lostlaby` → SQL), in 
 | `003_monsters.sql` | Tabelle `monsters`, `events.arg` länger (255) |
 | `004_items.sql` | Tabelle `floor_items`, Monster-Beute (`monsters.container`, `monsters.item`), `events.msg` länger (255) |
 | `005_rooms.sql` | Spalte `levels.meta` (Räume, Auslöser, Händler mit Waren als JSON) |
+| `006_monster_spells.sql` | Spalten `monsters.duration` (Blindheit) und `monsters.fear` (Furcht) |
 
 Neue Installationen brauchen nur `schema.sql`, das ist immer auf dem neuesten Stand.
 
@@ -167,7 +168,12 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Wahrnehmung auch auf die Sicht), Weißer Schutz (Schaden kostet Mana), Gift heilen, Wahre Heilung, Erfrischung,
    Feuerball (3×3), Flammenstoß, Inferno, Meteor (beliebiges Feld), Lebensentzug, Kosmischer Schlag, Austrocknung
    (Wasser wird Land); die passenden Tränke wirken genauso.
-   Noch nicht: die übrigen Zauber der Schulen (Zeit-, Illusions-, Bardenzauber, ...), Zauberweben,
+   Etappe 3: Bannzauber (Tiere, Untote, Geister, Pflanzen, Golems, Wassermonster; Bossmonster und Bann-Resistenz),
+   Schlaf, Blindheit (halbe Trefferchance, kann nicht ausweichen, läuft ab), Furcht (greift nicht an, läuft ab) –
+   auf der Karte als z, × und ! markiert; Totengold, Portal (Wand wird Boden), Feuer bannen, Magischer Apfel,
+   Zukunftsblick (Raum beschreiben), Chaos (zufälliger Zauber des 1. Zirkels), Fallenalarm, Hilfreiche Winde
+   (mehr Schritte), Tausend Klingen (Kritische Treffer), Brecher (Schläge durchdringen Rüstung).
+   Noch nicht: die übrigen Zauber der Schulen (Zeit-, Barden-, Kriegerzauber, ...), Zauberweben,
    Schriftrollen/Freie Magie, Reagenzien, Meta-Magie, Beschwörungen, Verwandlungen, Zauber auf andere Spieler
 9. Fernkampf, Flüsse
 10. Weitere Biome, Weltkarte, Städte, Extended-Inhalte

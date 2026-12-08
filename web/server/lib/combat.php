@@ -104,8 +104,9 @@ final class Combat
     public static function criticalChance(array $c): int
     {
         $crit = max(0, self::weaponSum($c, 'crit')) + $c['dexterity'] + Character::luck($c);
-        if (self::has($c, 'ASSASSINE')) return min(45, $crit * 2);
-        return min(30, $crit);
+        if (self::has($c, 'ASSASSINE')) $crit *= 2;
+        $crit += Magic::enchantment($c, '1000_BLADES') * 4;       // a thousand blades
+        return min(self::has($c, 'ASSASSINE') ? 45 : 30, $crit);
     }
 
     /** PlayerGetDodge (no enchantments yet) */
@@ -142,7 +143,8 @@ final class Combat
 
         [$mini, $maxi] = self::damageRange($c);
         $attack = self::meleeAttack($c);
-        if ($mon['status'] !== Monsters::STATUS_ASLEEP) $attack -= $def['defense'] * 10;
+        // sleeping and blind monsters cannot dodge
+        if ($mon['status'] !== Monsters::STATUS_ASLEEP && $mon['status'] !== Monsters::STATUS_BLIND) $attack -= $def['defense'] * 10;
         if (self::has($c, 'COMBAT_TRAINING')) $attack += ($c['misses'] ?? 0) * 10;
 
         $bonus = function (int $att, int $dam) use (&$attack, &$mini, &$maxi) {
@@ -182,7 +184,8 @@ final class Combat
             $amount = 0;
         } else {
             $amount = $mini + rnd(max(0, $maxi - $mini));
-            $amount = max(0, $amount - rnd($def['armor']));       // DamageMonster: armour soaks 0..armor
+            // DamageMonster: armour soaks 0..armor, unless the breaker spell makes the blow piercing
+            if (!Magic::enchantment($c, 'BREAKER')) $amount = max(0, $amount - rnd($def['armor']));
         }
         $mon['hp'] -= $amount;
         // "at": where the browser shows the damage splash (DisplayDamage)
@@ -273,6 +276,26 @@ final class Combat
         return $out;
     }
 
+    /**
+     * The banish spells (banish_monster): kills the monster outright, if it is of the type and does not
+     * resist (bosses always, else its banish resistance in percent).
+     * @return array same as damageMonster
+     */
+    public static function banish(array &$c, array &$mon, int $depth): array
+    {
+        $def = Monsters::get($mon['kind']);
+        $out = ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false, 'hit' => false];
+        $resist = $def['resist']['banish'] ?? 0;
+        if (Monsters::hasTrait($def, 'BOSSMONSTER') || $resist > 99 || ($resist > 0 && 99 - rnd(99) < $resist)) {
+            $out['events'][] = ['MESSAGE_banish_resisted', self::args(['m' => '@' . $def['hash']]), 'RED'];
+            return $out;
+        }
+        $out['hit'] = true;
+        $mon['hp'] = 0;
+        self::kill($c, $mon, $def, $depth, $out);
+        return $out;
+    }
+
     /** CheckMonsterMagicResist: the monster shrugs the spell off (chance = its magic resistance) */
     public static function resistsMagic(array $mon): bool
     {
@@ -336,13 +359,15 @@ final class Combat
     public static function monsterAttack(array &$c, string $name, array $mon, ?array $at = null): array
     {
         $def = Monsters::get($mon['kind']);
-        if ($mon['status'] === Monsters::STATUS_ASLEEP || !empty($c['dead'])) return [];
+        // sleeping and frightened monsters do not attack
+        if ($mon['status'] === Monsters::STATUS_ASLEEP || ($mon['fear'] ?? 0) > 0 || !empty($c['dead'])) return [];
         $hop = $at && isset($mon['x'], $mon['y']) ? ['hop' => [(int)$mon['x'], (int)$mon['y'], $at[2]]] : [];
 
         if (self::has($c, 'DODGE') && self::chance() < 50) return [['MESSAGE_0178', $hop ? self::args($hop) : null, 'BLUE']];
 
         $attack = 30 + $def['attack'] * 10 - self::dodge($c, true);
         $attack = max(10, min(90, $attack));
+        if ($mon['status'] === Monsters::STATUS_BLIND) $attack = intdiv($attack, 2);   // blind: 5..45 %
 
         if (self::chance() >= $attack) {
             return self::has($c, 'MONSTERKUNDE')

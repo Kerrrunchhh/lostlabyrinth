@@ -155,8 +155,8 @@ final class GameService
         // all monsters of my level; the browser only draws those the player can see
         $monsters = array_map(fn($m) => [
             'id' => (int)$m['id'], 'kind' => $m['kind'], 'x' => (int)$m['x'], 'y' => (int)$m['y'],
-            'hp' => (int)$m['hp'], 'status' => (int)$m['status'],
-        ], q('SELECT id, kind, x, y, hp, status FROM monsters WHERE game_id = ? AND depth = ?', [$game['id'], $me['depth']])->fetchAll());
+            'hp' => (int)$m['hp'], 'status' => (int)$m['status'], 'fear' => (int)$m['fear'],
+        ], q('SELECT id, kind, x, y, hp, status, fear FROM monsters WHERE game_id = ? AND depth = ?', [$game['id'], $me['depth']])->fetchAll());
 
         $items = array_map(fn($r) => ['x' => (int)$r['x'], 'y' => (int)$r['y']] + json_decode($r['item'], true),
             q('SELECT x, y, item FROM floor_items WHERE game_id = ? AND depth = ?', [$game['id'], $me['depth']])->fetchAll());
@@ -524,7 +524,7 @@ final class GameService
     /** PlayerGetMaxSpeed: base speed less the weight encumbrance (no spells, pathfinder bonus or sneaking yet) */
     public static function maxSpeed(array $c): int
     {
-        return max(1, $c['maxSpeed'] - Inventory::encumbrance($c));
+        return max(1, $c['maxSpeed'] + Magic::enchantment($c, 'HELPFUL_WINDS') - Inventory::encumbrance($c));
     }
 
     private static function slot(array $me, int $slot): void
@@ -1013,7 +1013,7 @@ final class GameService
         self::action($token, function (array &$me, Level $level, int $gameId) use ($spell, $x, $y): bool {
             $monsters = [];
             foreach (q('SELECT * FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $me['depth']])->fetchAll() as $m) {
-                foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop'] as $k) $m[$k] = (int)$m[$k];
+                foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop', 'duration', 'fear'] as $k) $m[$k] = (int)($m[$k] ?? 0);
                 $monsters["{$m['x']},{$m['y']}"] = $m;
             }
             $r = Magic::cast($me, $spell, $x === null ? null : [$x, $y], $level, $monsters, Items::effects(self::seed($gameId)));
@@ -1045,7 +1045,8 @@ final class GameService
     private static function monsterHit(array &$me, Level $level, int $gameId, array $mon, array $r): void
     {
         if (!$r['killed']) {
-            q('UPDATE monsters SET hp = ?, status = ? WHERE id = ?', [$mon['hp'], $mon['status'], $mon['id']]);
+            q('UPDATE monsters SET hp = ?, status = ?, duration = ?, fear = ? WHERE id = ?',
+                [$mon['hp'], $mon['status'], $mon['duration'] ?? 0, $mon['fear'] ?? 0, $mon['id']]);
             return;
         }
         q('DELETE FROM monsters WHERE id = ?', [$mon['id']]);
@@ -1099,10 +1100,16 @@ final class GameService
                 [$gameId, $depth, $me['x'] + NEIGHBOUR[$i][0], $me['y'] + NEIGHBOUR[$i][1]])->fetch();
             if (!$mon) continue;
             $mon['status'] = (int)$mon['status'];
+            $mon['fear'] = (int)$mon['fear'];
             foreach (Combat::monsterAttack($me['character'], $me['name'], $mon, [$me['x'], $me['y'], $depth]) as [$msg, $arg, $color]) {
                 self::event($gameId, $me['id'], $msg, $arg, $color);
             }
         }
+
+        // fear and blindness wear off (after_turn.pbi)
+        q('UPDATE monsters SET fear = fear - 1 WHERE game_id = ? AND depth = ? AND fear > 0', [$gameId, $depth]);
+        q('UPDATE monsters SET duration = duration - 1, status = IF(duration = 0, ?, status) WHERE game_id = ? AND depth = ? AND status = ? AND duration > 0',
+            [Monsters::STATUS_NORMAL, $gameId, $depth, Monsters::STATUS_BLIND]);
 
         if (1 + intdiv($depth, 7) < rnd(99) + 1) return;
         $level = self::loadLevel($gameId, $depth);

@@ -80,6 +80,7 @@ final class Traps
         if ($has('VISIONEN')) $find += 30;
         if ($has('GEFAHREN_SPUEREN')) $find += 90;              // #DangerSenseBonus
         $find += ($c['trapLore'] ?? 0) * 2;
+        $find += Magic::enchantment($c, 'TRAP_ALERT') * 10;          // trap alert spell
         if ($has('FALLENKUNDE')) {
             $find += 30;
             $max = 100;

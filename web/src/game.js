@@ -40,7 +40,7 @@ export class Game {
     this.turnPlayer = 0;
     this.turn = 0;
     this.level = null;
-    this.monsters = [];      // monsters on my level: {id, kind, x, y, hp, status}
+    this.monsters = [];      // monsters on my level: {id, kind, x, y, hp, status (2 asleep, 3 blind), fear}
     this.items = [];         // items on the floor of my level: {x, y, id, amount, ...}
     this.shop = null;        // standing at a merchant: {face, wares: [{slot, price, label, id, ...}], sell: [price per backpack slot]}
     this.roomScreens = [];   // rooms I just explored (picture and text to show): {title, text, pic}
@@ -382,7 +382,8 @@ export class Game {
     const m = this.visibleMonsterAt(x, y);
     if (m) {
       const hurt = MONSTERS[m.kind] && m.hp < MONSTERS[m.kind].life ? " (verletzt)" : "";
-      return t(m.kind) + (m.status === 2 ? " (schläft)" : "") + hurt;
+      const state = m.status === 2 ? " (schläft)" : m.status === 3 ? " (blind)" : m.fear > 0 ? " (verängstigt)" : "";
+      return t(m.kind) + state + hurt;
     }
     const item = this.visibleItemAt(x, y);
     if (item) return (item.amount > 1 ? `${item.amount} × ` : "") + itemName(item.id, this.me.known ?? {});

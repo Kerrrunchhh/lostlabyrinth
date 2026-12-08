@@ -605,6 +605,24 @@ check('magic: spell book, arcane bolt kills a monster, moonlight, mana and turn'
     ok($c['enchantments'][0]['spell'] === 'MOONLIGHT' && $c['light'] >= 9, 'light: ' . json_encode($c['enchantments']) . ' ' . $c['light']);
 });
 
+check('fear and blindness wear off turn by turn; the browser sees them', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x IN (0, 1) AND y = 0', [$gameId, $p['depth']]);
+    q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, duration, fear, skilldrop) VALUES (?, ?, 0, 0, ?, 5, 3, 1, 0, 0), (?, ?, 1, 0, ?, 5, 0, 0, 2, 0)',
+        [$gameId, $p['depth'], 'monsters/goblin/', $gameId, $p['depth'], 'monsters/goblin/']);
+    $seen = array_values(array_filter(st($a['token'])['monsters'], fn($m) => $m['y'] === 0 && $m['x'] <= 1));
+    ok(count($seen) === 2 && $seen[0]['status'] + $seen[1]['status'] === 3 && $seen[0]['fear'] + $seen[1]['fear'] === 2, json_encode($seen));
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 99, "$.dead", false) WHERE token = ?', [$a['token']]);
+    GameService::skip($a['token']);
+    $m = q('SELECT x, status, duration, fear FROM monsters WHERE game_id = ? AND depth = ? AND y = 0 AND x <= 1 ORDER BY x', [$gameId, $p['depth']])->fetchAll();
+    ok((int)$m[0]['status'] === 0 && (int)$m[0]['duration'] === 0, 'still blind: ' . json_encode($m[0]));
+    ok((int)$m[1]['fear'] === 1, 'fear: ' . json_encode($m[1]));
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x IN (0, 1) AND y = 0', [$gameId, $p['depth']]);
+});
+
 check('holy places: nexus refills mana, sanctum heals, both vanish; altar ignores the godless; fountain runs dry', function () use (&$a) {
     $s = st($a['token']);
     $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();

@@ -131,10 +131,12 @@ export class Renderer {
         ctx.fillStyle = "#e03030";
         ctx.fillRect(sx + 2, sy + TILE - 4, Math.max(1, Math.round(((TILE - 4) * m.hp) / info.life)), 3);
       }
-      if (m.status === 2) {
-        ctx.fillStyle = "#aaf";
+      // asleep, blind, frightened
+      const mark = m.status === 2 ? ["z", "#aaf"] : m.status === 3 ? ["×", "#bbb"] : m.fear > 0 ? ["!", "#fd4"] : null;
+      if (mark) {
+        ctx.fillStyle = mark[1];
         ctx.font = "bold 11px monospace";
-        ctx.fillText("z", sx + TILE - 8, sy + 9);
+        ctx.fillText(mark[0], sx + TILE - 8, sy + 9);
       }
     }
 
