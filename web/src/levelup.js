@@ -42,7 +42,8 @@ function describe([, , max, , text, showMax, more], c) {
 export function showLevelUp(game) {
   const root = el();
   const c = game.me?.character;
-  if (!c || c.dead || !(c.levelUps > 0)) {
+  // the nameless curse: the improvements wait until it is gone
+  if (!c || c.dead || !(c.levelUps > 0) || (c.curses ?? []).some((k) => k.curse === "NAMENLOS")) {
     root.hidden = true;
     return;
   }

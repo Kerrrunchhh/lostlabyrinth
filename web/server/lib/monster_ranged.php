@@ -236,9 +236,14 @@ final class MonsterRanged
                 break;
 
             case 'CURSE':
-                // curses come with a later stage: only the message for now
-                if ((int)((rnd($sp * 2) + 5) * $factor) > 0) $say('MESSAGE_0029', ['fx' => [$me['x'], $me['y'], $depth, 0]], 'BLUE');
-                else $say('MESSAGE_0187', null, 'BLUE');
+                // a random curse for (spell power * 2) + 5 turns (times the factor of this attack)
+                $turns = (int)((rnd($sp * 2) + 5) * $factor);
+                if ($turns > 0) {
+                    $curse = Curses::add($c, null, $turns);
+                    $say('MESSAGE_0029+: +' . Curses::name($curse), ['fx' => [$me['x'], $me['y'], $depth, 0]], 'BLUE');
+                } else {
+                    $say('MESSAGE_0187', null, 'BLUE');
+                }
                 break;
 
             case 'STEAL':

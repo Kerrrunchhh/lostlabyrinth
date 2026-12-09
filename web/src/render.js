@@ -250,6 +250,20 @@ export class Renderer {
         ctx.textAlign = "left";
       }
     });
+    // curses: their pictures (negative_effect.png, 10 per row) after the enchantments, grey turns left
+    (player.character?.curses ?? []).forEach((k, n) => {
+      const x = VIEW.x + 2 + (ench.length + n) * 20, y = VIEW.y + 2;
+      ctx.fillStyle = "rgba(60,0,0,0.6)";
+      ctx.fillRect(x, y, 18, 18);
+      ctx.drawImage(images.curses, (k.icon % 10) * 34, Math.floor(k.icon / 10) * 34, 32, 32, x + 1, y + 1, 16, 16);
+      ctx.fillStyle = "#bbb";
+      ctx.strokeStyle = "#000";
+      ctx.lineWidth = 2;
+      ctx.textAlign = "right";
+      ctx.strokeText(String(k.duration), x + 18, y + 17);
+      ctx.fillText(String(k.duration), x + 18, y + 17);
+      ctx.textAlign = "left";
+    });
 
     ctx.strokeStyle = "#6b5a3a";
     ctx.lineWidth = 2;

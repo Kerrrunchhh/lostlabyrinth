@@ -14,6 +14,7 @@ require_once __DIR__ . '/character.php';
 require_once __DIR__ . '/monsters.php';
 require_once __DIR__ . '/inventory.php';
 require_once __DIR__ . '/magic.php';
+require_once __DIR__ . '/curses.php';
 
 final class Combat
 {
@@ -49,6 +50,7 @@ final class Combat
     /** PlayerGetMeleeAttack */
     public static function meleeAttack(array $c): int
     {
+        if (Curses::has($c, 'DES_ARES')) return 10;                  // the curse of Ares: 10 %
         // precision and the song of battles add to the attack
         $rating = $c['attack'] + Magic::enchantment($c, 'PRECISION') + Magic::enchantment($c, 'SONG_OF_BATTLES');
         if (self::has($c, 'DUELIST')) $rating += intdiv(Character::dexterity($c), 2);
@@ -323,6 +325,10 @@ final class Combat
         $out['killed'] = true;
         if (Monsters::hasType($def, 'UNDEAD') && self::has($c, 'PALADIN')) self::heal($c, 1, 1);
         $out['events'][] = [$def['hash'] . '+MESSAGE_0627', null, 'BLUE'];
+        if (Monsters::hasTrait($def, 'UNLUCKYKILL')) {             // broke a mirror: the curse of Fortuna
+            Curses::add($c, 'FORTUNA', rnd($def['minlevel']) + $def['minlevel']);
+            $out['events'][] = [Curses::name('FORTUNA'), null, 'GREY'];
+        }
         if ($mon['skilldrop'] >= Monsters::LATE_SPAWN) return;
 
         // lore: chance (5 - lore) % per kill, doubled for fast learners
@@ -359,8 +365,8 @@ final class Combat
 
     private static function heal(array &$c, int $life, int $mana): void
     {
-        $c['life'] = min($c['maxLife'], $c['life'] + $life);
-        $c['mana'] = min($c['maxMana'], $c['mana'] + $mana);
+        $c['life'] = min(Character::maxLife($c), $c['life'] + $life);
+        $c['mana'] = min(Character::maxMana($c), $c['mana'] + $mana);
     }
 
     // ---- monster hits player -----------------------------------------------------------------
@@ -382,8 +388,10 @@ final class Combat
         if ($ranged && Magic::enchantment($c, 'WARD_AGAINST_MISSILES')) return [['MESSAGE_0025', null, 'BLUE']];
         if (self::has($c, 'DODGE') && self::chance() < 50) return [['MESSAGE_0178', $hop ? self::args($hop) : null, 'BLUE']];
 
-        $attack = 30 + $def['attack'] * 10 - self::dodge($c, !$ranged);
+        // the curse of the Morrigu: arrows and stones hit half again as often
+        $attack = 30 + $def['attack'] * ($ranged && Curses::has($c, 'DER_MORRIGU') ? 15 : 10) - self::dodge($c, !$ranged);
         $attack = max(10, min(90, $attack));
+        if (Curses::has($c, 'DER_ATHENE')) $attack = 90;               // the curse of Athene: 90 %
         if ($mon['status'] === Monsters::STATUS_BLIND) $attack = intdiv($attack, 2);   // blind: 5..45 %
 
         if (self::chance() >= $attack) {
@@ -395,17 +403,27 @@ final class Combat
         if (Magic::enchantment($c, 'INVULNERABILITY')) return [['MESSAGE_0431', null, 'BLUE']];   // no physical damage
         $amount = rnd($def['damage']) + 1;
         $amount = Magic::shieldAbsorb($c, $amount);              // DamagePlayer: the shield spell first
-        // DamagePlayer, physical: armour soaks min..max, toughness, at least 1 half of the time
-        [$amin, $amax] = Inventory::armour($c);
-        $amount = max(0, $amount - rnd(max(0, $amax - $amin)) - $amin);
+        // DamagePlayer, physical: armour soaks min..max (not under the curse of Hephaistos), toughness,
+        // double damage under the curse of Achilles, at least 1 half of the time
+        if (!Curses::has($c, 'DES_HEPHAISTOS')) {
+            [$amin, $amax] = Inventory::armour($c);
+            $amount = max(0, $amount - rnd(max(0, $amax - $amin)) - $amin);
+        }
         if (self::has($c, 'TOUGHNESS')) $amount = intdiv($amount * 2, 3);
         if (Magic::enchantment($c, 'SONG_OF_PROTECTION')) $amount = max(0, $amount - 3);
         $amount = Magic::whiteProtection($c, $amount);           // white protection pays damage with mana
+        if (Curses::has($c, 'DES_ACHILLES')) $amount *= 2;
         if (!self::has($c, 'TOUGHNESS') && $amount <= 0 && rnd(1)) $amount = 1;
 
         $c['life'] -= $amount;
         $events = [['MESSAGE_DAMAGE_TAKEN+ (+MESSAGE_DAMAGE_TYPE_PHYSICAL+)',
             self::args(['m' => '@' . $def['hash'], 'p' => $name, 'd' => (string)$amount] + ($at ? ['at' => [...$at, $amount]] : []) + $hop), 'RED']];
+        // paralysing blows (only when they hurt): 20 % + the monster's level, magic resistance protects
+        if ($amount > 0 && Monsters::hasTrait($def, 'PARALYSIS') && self::chance() >= Character::resist($c, 'MAGIC')
+            && 101 - self::chance() <= 20 + $def['minlevel']) {
+            Curses::add($c, 'PARALYSE', rnd($def['damage'] + 1) + 2);
+            $events[] = [Curses::name('PARALYSE'), null, 'RED'];
+        }
         if ($c['life'] < 1) array_push($events, ...self::killPlayer($c));
         return $events;
     }
@@ -447,8 +465,10 @@ final class Combat
         if ($type === 'NORMAL' && Magic::enchantment($c, 'INVULNERABILITY')) return 0;
         if ($type === 'NORMAL' && !$piercing) {
             $amount = Magic::shieldAbsorb($c, $amount);
-            [$amin, $amax] = Inventory::armour($c);
-            $amount = max(0, $amount - rnd(max(0, $amax - $amin)) - $amin);
+            if (!Curses::has($c, 'DES_HEPHAISTOS')) {                 // the curse of Hephaistos: no armour
+                [$amin, $amax] = Inventory::armour($c);
+                $amount = max(0, $amount - rnd(max(0, $amax - $amin)) - $amin);
+            }
         }
         $resist = match ($type) {
             'FIRE', 'COLD', 'POISON', 'LIGHTNING', 'MAGIC' => Character::resist($c, $type),
@@ -460,6 +480,7 @@ final class Combat
         if (Magic::enchantment($c, 'SONG_OF_PROTECTION')) $amount -= 3;     // the song of protection takes 3 off everything
         $amount = max(0, $amount);
         if ($type !== 'TRUE') $amount = Magic::whiteProtection($c, $amount);
+        if (Curses::has($c, 'DES_ACHILLES')) $amount *= 2;            // the curse of Achilles: double damage
         $c['life'] -= $amount;
         return $amount;
     }

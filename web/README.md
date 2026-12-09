@@ -134,7 +134,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    (Fertigkeiten wirken bisher auf Startwerte, Startausrüstung, Sicht und Kampf).
    Levelaufstieg beim ersten Betreten jeder neuen Ebene (nicht nach einer Falltür): eine von 10 Verbesserungen bis
    zum Maximum wählen; Dummheit, Weisheit und Udjat-Auge wirken; Bonus von Pfeilmacher, Söldner, Arkane Schriften,
-   Natürliches Mana und Visionen. Noch nicht: Freie Magie beim Zirkel-Aufstieg, Fluch der Namenlosen
+   Natürliches Mana und Visionen. Noch nicht: Freie Magie beim Zirkel-Aufstieg
 4. ✅ Monster und Nahkampf wie im Original: ein Monster pro 12 Felder (nicht in Eingangsnähe), 10 % schlafend/wachsam,
    Monster bewegen sich nicht, greifen aber nach jedem Zug des Spielers an, wenn sie neben ihm stehen;
    neue Monster tauchen außer Sicht auf (1 + Ebene/7 % pro Zug). Treffer, Kritische, Rüstung, Ausweichen,
@@ -146,7 +146,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Hinterhalte: nach 30 ruhigen Zügen steigt die Chance um 1 % pro Zug, dann taucht ein Hinterhalt-Monster
    neben dem Spieler auf (Gefahren spüren verhindert die Hälfte, das Lied der Einsamkeit hält den Zähler an);
    Monster mit „Verstärkung“ holen zu 60 % ein weiteres ihrer Art, wenn sie einen Schlag überleben.
-   Noch nicht: Flüche, Gegenzauber, Unsichtbarkeit und Schleichen gegen Fernkampf, Gift/Krankheit/Lähmung im
+   Noch nicht: Gegenzauber, Unsichtbarkeit und Schleichen gegen Fernkampf, Gift/Krankheit im
    Nahkampf, Diebstahl im Nahkampf, große Monster (2×2), Flucht, Hinterhalte an Grabsteinen, Kampfstile
 5. ✅ Gegenstände & Inventar: 349 Gegenstände aus `init_items.pbi`, Rucksack (40 Plätze), Startausrüstung je
    Fertigkeit, Waffen und Rüstung wirken im Kampf (Behinderung, Gewicht, Parieren mit Schild), Fackeln/Lampen/Kerzen
@@ -159,7 +159,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
 6. ✅ Fallen wie im Original: ab Ebene 3 eine pro 30 freie Felder, unsichtbar bis entdeckt (Wahrnehmung, Fallenlehre,
    Gefahrenspüren), Ausweichen, Fallenkunde entschärft entdeckte Fallen. Speer-, Axt-, Pfeil- (mit Gift), Netz-, Alarm-
    (Hinterhalt), Manaentzug-, Falltür- und Runenfallen (Feuer, Eis, Giftwolken, Rückversetzung); Spinnennetze halten fest
-   (Fackel brennt sie weg), Eisblöcke, Feuer und Giftwolken schaden. Noch nicht: Flüche der Fluch-Rune
+   (Fackel brennt sie weg), Eisblöcke, Feuer und Giftwolken schaden; die Fluch-Rune verflucht
 7. ✅ Räume und Händler wie im Original: ab Ebene 4 ein bis drei 8×8-Räume aus `pb/maps/rooms` (Fragezeichen, beim
    Hineinlaufen aufgedeckt, mit Bild und Text; Visionen zeigen sie vorher), mit ihren Monstern, Truhen, Fallen,
    Gegenständen und Händlern; Boss-Räume ziehen den Entdecker hinein, der Ausgang öffnet sich, wenn der Boss stirbt.
@@ -171,7 +171,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    eigene Zauber, 3 Ladungen) und ein Sanktum (Leben voll, Akolyth auch Mana und Gift weg, Göttinnen +2 einmal pro
    Spieler, 3 Ladungen), ab Ebene 5 ein heiliger Altar (30 %, Segen des eigenen Gottes), ab Ebene 3 ein Brunnen
    (40 %, Wirkung je nach Wurf und Glück); Kräuter, Crysolite und Schriftrollen liegen herum.
-   Noch nicht: Flüche (Brunnen, Sanktum), Wirkung der Altar-Segen außer Heilung und Gold
+   Noch nicht: Wirkung der Altar-Segen außer Heilung und Gold, Opfer der Gottlosen am Altar
 8. ⏳ Magie wie im Original, Etappe 1: Zauberbuch (Taste Z bzw. Y), Zauber je nach Schule und Zirkel,
    Startchance 50 % (+5 % pro Zauber bis 100 %), Zauberei/Natürliche Magie/Rüstung wirken auf die Chance,
    Patzer (Schaden oder Chance −10 %) und besondere Erfolge (doppelte Wirkung), Manakosten (Alte Magie,
@@ -220,9 +220,22 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    betrügen (schwarzer Edelstein wird Herzstein, der einmal vor dem Tod rettet), Wiedergeburt, Nexus (neuer Nexus mit
    zwei Ladungen), Genozid (eine Monsterart verschwindet von allen Ebenen und taucht nie wieder auf; nicht für
    Einzigartige, Bosse, Untote, Engel, Dämonen, Konstrukte).
+   Etappe 8: Flüche (`init_curses.pbi`, 31 Stück) mit Bild und Restdauer neben den Verzauberungen und im Zauberbuch;
+   Verfluchte leiden doppelt so lange, Günstlinge der Götter halb so lange. Quellen: Fluch-Rune, Brunnen, Fluchzauber
+   der Monster, lähmende Schläge (Lähmung), zerbrochene Spiegel (Fortuna), schlechte Pilze (Schwäche, Lähmung).
+   Wirkungen: Namenlos (keine Verbesserungen, sie warten), Tiamat (1 Schaden pro Zug), Hekate (Zauberkraft 1), Ares
+   (Angriff 10 %), Lähmung (1 Schritt), Artemis (Geschick 1), Achilles (doppelter Schaden), Blindheit, Hephaistos
+   (keine Rüstung), Seth (kein Nexus), Apophis (Gift bleibt), Dagda/Najaden (doppelter Hunger/Durst), Osiris (kein
+   Sanktum), Leprechaun (kein Gold, kein Verkauf), Marduk (doppelt so viele Hinterhalte), Astarte (Truhen leer),
+   Tanis (halbe Zauberdauer), Athene (Monster treffen zu 90 %), Morrigu (Fernkampf der Monster trifft besser), Huhn,
+   Magneto (doppeltes Gewicht), Nosferatu (Händler fliehen), Fortuna (Glück −10), Vexx/Hex (kein Mana/Leben zurück),
+   Schwäche (Stärke 1), Manabrand. Das Sanktum des Akolythen nimmt alle Flüche. Zauber: Fluch brechen, Andere
+   heilen, Gift anderer heilen, Flüche anderer brechen (Ziel: ein Mitspieler in gerader Linie), Wiederbelebung (alle
+   toten Mitspieler, mit halbem Höchstleben).
+   Noch nicht: Hades (es gibt noch keine Knochen), Poseidon (kein Wasser), Gaia (kein Verschleiß), Krankheit.
    Noch nicht: die übrigen Zauber der Schulen (Zeitstopp, Zeit zurückdrehen, Alternative Zeitlinie, Zeitriss,
    Ätherisch, Anker, Zeitraub, ...), Dschinn beschwören, Zauberweben,
-   Schriftrollen/Freie Magie, Meta-Magie, Beschwörungen, Verwandlungen, Zauber auf andere Spieler
+   Schriftrollen/Freie Magie, Meta-Magie, Beschwörungen, Verwandlungen
 9. Fernkampf, Flüsse
 10. Weitere Biome, Weltkarte, Städte, Extended-Inhalte
 11. Konten/Highscores, Sound & Musik

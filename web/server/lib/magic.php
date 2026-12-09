@@ -69,6 +69,12 @@ final class Magic
     /** SacrificeItem: the reagent of this cast, [slot, item, value] (set by cast, used by the effect) */
     private static ?array $sacrifice = null;
 
+    /**
+     * The other players of the game, for the spells on them (heal others, resurrection): id => [id, name, depth,
+     * x, y, character]. Set by the caller before cast(); the spells change the characters in here.
+     */
+    public static array $players = [];
+
     /** Warlock spells that conjure an item for spell duration x power x special turns, equipped at once */
     private const CONJURE = [
         'ELDRITCH_SWORD' => 'ELDRITCH_SWORD', 'ELDRITCH_HAMMER' => 'ELDRITCH_HAMMER', 'ELDRITCH_SPEAR' => 'ELDRITCH_SPEAR',
@@ -105,7 +111,7 @@ final class Magic
         'TRUE_HEALING', 'REFRESH', 'INFERNO', 'BANISH_FIRE', 'MAGIC_APPLE', 'CHAOS',
         'ELDRITCH_SWORD', 'ELDRITCH_HAMMER', 'ELDRITCH_SPEAR', 'ELDRITCH_AXE', 'ELDRITCH_DAGGER', 'ELDRITCH_STAFF',
         'ELDRITCH_HALBERD', 'ELDRITCH_RAPIER', 'ELDRITCH_SHIELD', 'MAGICAL_ARMOR', 'MAGIC_BOW', 'MAGIC_ARROWS', 'REMOVE_TRAPS',
-        'ENERGY_OF_STONES', 'SWORD_TO_PLOUGHSHARE', 'TRANSMIGRATION', 'CHEAT_DEATH'];
+        'ENERGY_OF_STONES', 'SWORD_TO_PLOUGHSHARE', 'TRANSMIGRATION', 'CHEAT_DEATH', 'BREAK_CURSE', 'RESURRECTION'];
 
     /** Spells with a target tile and what may be targeted (monster: a visible monster, free: any tile, no straight line) */
     private const TARGET = ['DESTROY_TRAP' => 'tile', 'VORTEX' => 'tile', 'DESTROY_RUNE' => 'tile', 'FIREBALL' => 'tile',
@@ -116,7 +122,8 @@ final class Magic
         'MENTAL_BOLT' => 'monster', 'BALANCE' => 'monster', 'DIMENSIONAL_SWAP' => 'monster', 'TELEPORT' => 'free',
         'PETRIFY' => 'monster', 'VACUUM' => 'monster', 'ETERNAL_WINTER' => 'monster', 'BLOW_AWAY' => 'monster',
         'DISINTEGRATION' => 'wall', 'DISINTEGRATION_FIELD' => 'wall', 'BREAK_BOWLDER' => 'wall', 'HURRICANE' => 'free',
-        'NEXUS' => 'tile', 'GENOCIDE' => 'monster'];
+        'NEXUS' => 'tile', 'GENOCIDE' => 'monster',
+        'HEAL_OTHERS' => 'player', 'REMOVE_OTHERS_POISON' => 'player', 'BREAK_OTHERS_CURSES' => 'player'];
 
     public static function all(): array
     {
@@ -251,6 +258,7 @@ final class Magic
     {
         if ($itemPower) return abs($itemPower);
         if (self::$forced !== null) return self::$forced;
+        if (Curses::has($c, 'DER_HEKATE')) return 1;                   // the curse of Hekate
         $power = $c['power'] + self::enchantment($c, 'MIGHT') + self::enchantment($c, 'BLESSINGS_OF_THE_STARS');
         $blood = 0;
         $scale = intdiv($c['maxLife'] * 2, 3);
@@ -302,6 +310,7 @@ final class Magic
         $f = 1.0;
         if (self::has($c, 'BESTAENDIGKEIT')) $f *= 2;
         if (self::has($c, 'KURZE_MAGIE')) $f /= 2;
+        if (Curses::has($c, 'DER_TANIS')) $f /= 2;                    // the curse of Tanis
         return $f;
     }
 
@@ -600,7 +609,7 @@ final class Magic
             $c['spellsCast'] = ($c['spellsCast'] ?? 0) + 1;
             if ($s['maxCast'] ?? 0) $c['castCount']["$key:$depth"] = ($c['castCount']["$key:$depth"] ?? 0) + 1;
             if (($s['school'] ?? null) === 'FIRE' || $key === 'STARFIRE' || $key === 'METEOR') {
-                if (self::enchantment($c, 'SOUL_OF_FIRE')) $c['life'] = min($c['maxLife'], $c['life'] + 2);
+                if (self::enchantment($c, 'SOUL_OF_FIRE')) $c['life'] = min(Character::maxLife($c), $c['life'] + 2);
                 if (self::has($c, 'ELEMENTARMAGIE') || self::has($c, 'FEUERMAGIE')) $c['mana'] += rnd(1);   // 1 mana back half of the time
             }
         }
@@ -651,7 +660,7 @@ final class Magic
                 if ($key === 'CURE_POISON') {
                     $c['poison'] = self::hasSchool($c, 'WHITE') ? 0 : max(0, ($c['poison'] ?? 0) - $special * self::power($c, $key) * 2);
                 } elseif ($key === 'TRUE_HEALING') {
-                    $c['life'] = max($c['life'], $c['maxLife']);
+                    $c['life'] = max($c['life'], Character::maxLife($c));
                 } else {
                     Inventory::drink($c, 60);
                 }
@@ -818,13 +827,76 @@ final class Magic
             return $special;
         }
 
+        // ---- break curse: white mages break all of them, the others shorten the first one
+        if ($key === 'BREAK_CURSE') {
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                if (self::hasSchool($c, 'WHITE')) Curses::remove($c);
+                else Curses::reduce($c, $special * self::power($c, $key));
+                $say('#s', $named($fx($me['x'], $me['y'])), 'CYAN');
+            }
+            return $special;
+        }
+
+        // ---- spells on another living player in sight (select_field with #SELECT_PLAYER)
+        if ($key === 'HEAL_OTHERS' || $key === 'REMOVE_OTHERS_POISON' || $key === 'BREAK_OTHERS_CURSES') {
+            [$tx, $ty] = $target;
+            if (!self::inSight($level, $me['x'], $me['y'], $tx, $ty)) {
+                $say('MESSAGE_0233', null, 'BLUE');
+                return -1;
+            }
+            $id = null;
+            foreach (self::$players as $pid => $p) {
+                if ((int)$p['depth'] === $depth && $p['x'] === $tx && $p['y'] === $ty && empty($p['character']['dead'])) $id = $pid;
+            }
+            if ($id === null) {
+                $say('MESSAGE_0246', null, 'BLUE');
+                return -1;
+            }
+            $special = self::castSuccess($c, $key, $say);
+            if (!$special) return 0;
+            $t = &self::$players[$id]['character'];
+            $power = $special * self::power($c, $key);
+            $what = '';
+            if ($key === 'HEAL_OTHERS') {                           // HealPlayer
+                $before = $t['life'];
+                $t['life'] = max($t['life'], min(Character::maxLife($t), $t['life'] + rnd(3) + $power * 2));
+                $what = ': +' . ($t['life'] - $before);
+            } elseif ($key === 'REMOVE_OTHERS_POISON') {
+                $t['poison'] = self::hasSchool($c, 'WHITE') ? 0 : max(0, ($t['poison'] ?? 0) - $power);
+            } elseif (self::hasSchool($c, 'WHITE')) {
+                Curses::remove($t);
+            } else {
+                Curses::reduce($t, $power);
+            }
+            $say('#s → #p#w', $named($fx($tx, $ty) + ['p' => self::$players[$id]['name'], 'w' => $what]), 'GREEN');
+            return $special;
+        }
+
+        // ---- resurrection: every dead character comes back with half the max life (for good) and full life
+        if ($key === 'RESURRECTION') {
+            $special = self::castSuccess($c, $key, $say);
+            if (!$special) return 0;
+            $say('#s', $named($fx($me['x'], $me['y'])), 'CYAN');
+            foreach (self::$players as $pid => $p) {
+                if (empty($p['character']['dead'])) continue;
+                $t = &self::$players[$pid]['character'];
+                $t['dead'] = false;
+                $t['maxLife'] = intdiv($t['maxLife'], 2);
+                $t['life'] = Character::maxLife($t);
+                unset($t);
+                $say('#p+: +MESSAGE_0176', ['p' => $p['name']], 'GREEN');
+            }
+            return $special;
+        }
+
         // ---- healing
         if ($key === 'HEAL' || $key === 'EASE_PAIN') {
             $special = self::castSuccess($c, $key, $say);
             if ($special) {
                 $gain = rnd(3) + $special * self::power($c, $key) * ($key === 'HEAL' ? 2 : 3);
                 $before = $c['life'];
-                if ($c['life'] < $c['maxLife']) $c['life'] = min($c['maxLife'], $c['life'] + $gain);
+                if ($c['life'] < Character::maxLife($c)) $c['life'] = min(Character::maxLife($c), $c['life'] + $gain);
                 $say('#s: +#x', $named($fx($me['x'], $me['y']) + ['x' => (string)($c['life'] - $before)]), 'GREEN');
             }
             return $special;
@@ -1151,7 +1223,7 @@ final class Magic
                     if (!Combat::resistsMagic($mon)) {
                         $damage = min($damage, $mon['hp']);
                         self::hitMonster($me, $monsters, "$tx,$ty", $damage, 'MAGIC', $out);
-                        $c['life'] = min($c['maxLife'], $c['life'] + $damage);
+                        $c['life'] = min(Character::maxLife($c), $c['life'] + $damage);
                     } else {
                         $say('MESSAGE_0735', null, 'BLUE');
                     }

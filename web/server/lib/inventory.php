@@ -12,6 +12,7 @@
 
 require_once __DIR__ . '/items.php';
 require_once __DIR__ . '/character.php';
+require_once __DIR__ . '/curses.php';
 
 final class Inventory
 {
@@ -194,7 +195,9 @@ final class Inventory
     public static function armour(array $c): array
     {
         $min = $max = $enc = 0;
-        foreach ($c['inventory'] ?? [] as $i) {
+        $chicken = class_exists('Curses') && Curses::has($c, 'CHICKEN');     // a chicken: 0..1, no armour worn
+        if ($chicken) $max = 1;
+        foreach ($chicken ? [] : $c['inventory'] ?? [] as $i) {
             if (!$i['equipped'] || !in_array(self::type($i), self::ARMOUR, true)) continue;
             $p = Items::get($i['id']);
             $half = $p['durability'] && $i['durability'] < intdiv($p['durability'], 2);
@@ -213,6 +216,7 @@ final class Inventory
         if (self::has($c, 'PACK_MULE')) return 0;
         $grams = 0;
         foreach ($c['inventory'] ?? [] as $i) $grams += Items::get($i['id'])['weight'] * $i['amount'];
+        if (Curses::has($c, 'MAGNETO')) $grams *= 2;                  // the curse of Magneto
         $level = intdiv(max(0, intdiv($grams, 1000) - 10), 10);
         return max(0, $level - intdiv(Character::strength($c), 2));
     }
@@ -353,15 +357,15 @@ final class Inventory
                 $say('MESSAGE_0039', null, 'GREEN');
                 return;
             case 'TRUE_HEALING':
-                $c['life'] = $c['maxLife'];
+                $c['life'] = Character::maxLife($c);
                 $say('MESSAGE_0039', null, 'GREEN');
                 return;
             case 'MANA':
-                $c['mana'] = min($c['maxMana'], $c['mana'] + rnd(10) + 3);
+                $c['mana'] = min(Character::maxMana($c), $c['mana'] + rnd(10) + 3);
                 $say('MESSAGE_0043', null, 'GREEN');
                 return;
             case 'GREATER_MANA':
-                $c['mana'] = $c['maxMana'];
+                $c['mana'] = Character::maxMana($c);
                 $say('MESSAGE_0043', null, 'GREEN');
                 return;
             case 'MANA_VOID':
@@ -418,6 +422,11 @@ final class Inventory
                 $c['resistMagic']--;
                 $say('MESSAGE_1077+1% +MESSAGE_0703', null, 'RED');
                 return;
+            case 'WEAKNESS':                                        // bad mushrooms: curses for 10 turns
+            case 'PARALYSIS':
+                $curse = Curses::add($c, $spell === 'WEAKNESS' ? 'WEAKNESS' : 'PARALYSE', 10);
+                $say(Curses::name($curse), null, 'RED');
+                return;
             case 'LOSE_POISON_RESIST':
                 $c['resistPoison']--;
                 $say('MESSAGE_1077+1% +MESSAGE_0787', null, 'RED');
@@ -434,7 +443,7 @@ final class Inventory
 
     public static function heal(array &$c, int $amount): void
     {
-        $c['life'] = min($c['maxLife'], $c['life'] + $amount);
+        $c['life'] = min(Character::maxLife($c), $c['life'] + $amount);
     }
 
     /** PlayerAddPoison: reduced by poison resistance, the fraction rounds up by chance */
@@ -479,7 +488,8 @@ final class Inventory
         [$s1, $s2, $s3, $s4, $s5] = Items::$data['starving'];
 
         // thirst (vampires get thirsty slowly)
-        $c['thirstFraction'] = ($c['thirstFraction'] ?? 0) + (self::has($c, 'VAMPIRISM') ? 34 : 100);
+        // (the curse of the Naiads doubles it)
+        $c['thirstFraction'] = ($c['thirstFraction'] ?? 0) + (self::has($c, 'VAMPIRISM') ? 34 : 100) + (Curses::has($c, 'DER_NAIADEN') ? 100 : 0);
         $add = intdiv($c['thirstFraction'], 100);
         $c['thirst'] = ($c['thirst'] ?? 0) + $add;
         $c['thirstFraction'] -= 100 * $add;
@@ -488,7 +498,8 @@ final class Inventory
 
         // hunger
         if (!self::has($c, 'VAMPIRISM')) {
-            $c['hungerFraction'] = ($c['hungerFraction'] ?? 0) + (self::has($c, 'GLUTTONY') ? 200 : 100);
+            $c['hungerFraction'] = ($c['hungerFraction'] ?? 0) + (self::has($c, 'GLUTTONY') ? 200 : 100)
+                + (Curses::has($c, 'DES_DAGDA') ? 100 : 0);                 // the curse of Dagda doubles it
             $add = intdiv($c['hungerFraction'], 100);
             $c['hunger'] = ($c['hunger'] ?? 0) + $add;
             $c['hungerFraction'] -= 100 * $add;
@@ -521,14 +532,17 @@ final class Inventory
         }
         $c['inventory'] = array_values(array_filter($c['inventory'] ?? [], fn($i) => empty($i['gone'])));
 
-        // poison
+        // curses: Tiamat, the mana burn, one turn less for each
+        array_push($events, ...Curses::endTurn($c, $name));
+
+        // poison (lasts forever under the curse of Apophis)
         $poison = $c['poison'] ?? 0;
         if ($poison === 1) {
             $c['poison'] = 0;
             $hurt(1, 'MESSAGE_ROD_Poison', 'MESSAGE_DAMAGE_TYPE_POISON');
         } elseif ($poison > 1) {
             $damage = intdiv($poison, 20) + 1;               // #POISON_DAMAGE_FACTOR
-            $c['poison'] = $poison - $damage;
+            if (!Curses::has($c, 'DES_APOPHIS')) $c['poison'] = $poison - $damage;
             $hurt($damage, 'MESSAGE_ROD_Poison', 'MESSAGE_DAMAGE_TYPE_POISON');
         }
         return $events;

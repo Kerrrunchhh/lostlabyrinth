@@ -654,6 +654,10 @@ main {
   color: #55ffff;
 }
 
+#spells .active .curse {
+  color: #aaaaaa;
+}
+
 #spells .desc {
   flex: 1;
   min-height: 32px;

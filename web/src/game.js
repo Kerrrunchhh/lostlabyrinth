@@ -199,6 +199,7 @@ export class Game {
   /** PlayerGetVision (base case): area = sqrt(light) + 0.8, 24 px per point + 4 px per perception */
   vision() {
     const c = this.me.character;
+    if ((c.curses ?? []).some((k) => k.curse === "BLINDHEIT")) return 20;   // the curse of blindness
     // the song of hope adds to the area (bonus.area)
     let sight = Math.floor((Math.sqrt(c.light) + 0.8 + (c.bonus?.area ?? 0)) * 24 + (c.perception + (c.bonus?.perception ?? 0)) * 4);
     // night vision: just enough to see every tile of the view (attributes.pbi)
@@ -309,7 +310,11 @@ export class Game {
     for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
       for (let i = 1; i <= 5; i++) {
         const x = me.x + dx * i, y = me.y + dy * i;
-        if (this.visibleMonsterAt(x, y)) { if (!best || i < best.i) best = { x, y, i }; break; }
+        // spells on players aim at the nearest living character I can see
+        const found = kind === "player"
+          ? this.othersHere().some((p) => p.x === x && p.y === y && !p.dead && this.isVisible(x, y))
+          : this.visibleMonsterAt(x, y);
+        if (found) { if (!best || i < best.i) best = { x, y, i }; break; }
         if (level.blocksSight(x, y)) break;
       }
     }

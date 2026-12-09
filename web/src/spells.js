@@ -114,13 +114,18 @@ export function showSpells(game, open) {
       ${esc(spellName(e.spell))} (${e.duration < 0 ? "∞" : e.duration}${extra})</span>`;
   }).join("");
 
+  // curses (init_curses.pbi): name and turns left, the description as tooltip
+  const curses = (c.curses ?? []).map((k) => `<span class="ench curse" title="${esc(t(k.hash + "_text"))}">
+      <span class="icon small" style="background:url(../pb/tiles/negative_effect.png) -${(k.icon % 10) * 17}px -${Math.floor(k.icon / 10) * 17}px / 169px auto"></span>
+      ${esc(t(k.hash + "_name"))} (${k.duration})</span>`).join("");
+
   const sel = SPELLS[selected];
   root.innerHTML = `
     <header>
       <h2>${esc(t("MESSAGE_0580"))} <span class="dim">Zirkel ${c.circle} · Zauberkraft ${c.power}</span></h2>
       <div>Mana <b>${c.mana}/${c.maxMana}</b></div>
     </header>
-    ${active ? `<div class="active">${active}</div>` : ""}
+    ${active || curses ? `<div class="active">${active}${curses}</div>` : ""}
     <div class="list"><table>
       <tr class="cols"><td></td><td></td><td class="num">Zirkel</td><td class="num">Mana</td><td class="num">Chance</td></tr>
       ${rows || `<tr><td colspan="5"><i>Du kennst keine Zauber.</i></td></tr>`}

@@ -677,5 +677,162 @@ check('reagents: genocide and nexus', function () use ($goblin) {
     ok($level->stat1[$level->idx(5, 3)] === 2, 'two charges');
 });
 
+check('curses: adding, the cursed suffer twice as long, the favoured half; breaking, shortening, the end of the turn', function () use ($S) {
+    rng_seed(30);
+    $c = mage([])['character'];
+    $luck = Character::luck($c);
+    ok(Curses::add($c, 'FORTUNA', 10) === 'FORTUNA' && Curses::has($c, 'FORTUNA') === 10, 'fortuna');
+    Curses::add($c, 'FORTUNA', 5);
+    ok(Curses::has($c, 'FORTUNA') === 15 && count($c['curses']) === 1, 'the same curse adds up');
+    ok(Character::luck($c) === $luck - 10, 'luck -10');
+    $cursed = mage($S('VERFLUCHT'))['character'];
+    Curses::add($cursed, 'HEX', 10);
+    ok(Curses::has($cursed, 'HEX') === 20, 'cursed: twice as long');
+    $fav = mage($S('FAVOURED_OF_THE_GODS'))['character'];
+    Curses::add($fav, 'HEX', 1);
+    ok(Curses::has($fav, 'HEX') === 1, 'favoured: half, at least 1');
+    for ($i = 0; $i < 40; $i++) ok(isset(Curses::ALL[Curses::add($c, null, 3)]), 'a random curse');
+
+    $c['curses'] = [];
+    Curses::add($c, 'DER_TIAMAT', 1);
+    Curses::add($c, 'MANABURN', 5);
+    [$c['life'], $c['mana'], $c['maxMana'], $c['resistMagic']] = [50, 100, 100, 0];
+    $ev = Curses::endTurn($c, 'Merlin');
+    ok($c['mana'] === 94 && $c['life'] === 50 - 1 - 6 && count($ev) === 2, "tiamat and the mana burn: {$c['life']} {$c['mana']}");
+    ok(!Curses::has($c, 'DER_TIAMAT') && Curses::has($c, 'MANABURN') === 4, 'one turn less');
+    $c['mana'] = 0;
+    Curses::endTurn($c, 'Merlin');
+    ok(!Curses::has($c, 'MANABURN'), 'no mana, no burn');
+
+    Curses::add($c, 'HEX', 10);
+    Curses::add($c, 'VEXX', 10);
+    ok(Curses::reduce($c, 4) && Curses::has($c, 'HEX') === 6, 'the first one shortened');
+    ok(Curses::reduce($c, 6) && !Curses::has($c, 'HEX') && Curses::has($c, 'VEXX'), 'and gone');
+    ok(Curses::remove($c) && $c['curses'] === [] && !Curses::reduce($c, 1), 'all gone');
+});
+
+check('curses: what they do to attributes, combat, magic, hunger and poison', function () {
+    rng_seed(31);
+    $c = mage([])['character'];
+    $c['dexterity'] = $c['strength'] = 5;
+    $vision = Character::vision($c);
+    foreach (['DER_ARTEMIS', 'WEAKNESS', 'BLINDHEIT', 'DES_ARES', 'DER_HEKATE'] as $k) Curses::add($c, $k, 5);
+    ok(Character::dexterity($c) === 1 && Character::strength($c) === 1, 'dexterity and strength 1');
+    ok($vision > 20 && Character::vision($c) === 20, 'blind');
+    ok(Combat::meleeAttack($c) === 10, 'ares');
+    ok(Magic::power($c, 'MOONLIGHT') === 1, 'hekate');
+
+    $c = mage([])['character'];
+    [$c['life'], $c['maxLife'], $c['mana'], $c['maxMana']] = [10, 40, 5, 30];
+    Curses::add($c, 'HEX', 5);
+    Curses::add($c, 'VEXX', 5);
+    Inventory::heal($c, 20);
+    Inventory::castItemSpell($c, 'MANA', 1, fn() => null);
+    ok($c['life'] === 10 && $c['mana'] === 5, 'no healing under hex and vexx');
+    $c['curses'] = [];
+    Inventory::heal($c, 20);
+    ok($c['life'] === 30, 'healing again');
+
+    Curses::add($c, 'DES_ACHILLES', 5);
+    $c['life'] = 30;
+    Combat::damagePlayer($c, 5, 'TRUE');
+    ok($c['life'] === 20, 'achilles: double damage');
+
+    $c = mage([])['character'];
+    Magic::addEnchantment($c, 'MOONLIGHT', 3, 20);
+    $full = $c['enchantments'][0]['duration'];
+    $c['enchantments'] = [];
+    Curses::add($c, 'DER_TANIS', 5);
+    Magic::addEnchantment($c, 'MOONLIGHT', 3, 20);
+    ok($c['enchantments'][0]['duration'] === intdiv($full, 2), 'tanis: half as long');
+
+    $c = mage([])['character'];
+    $c['inventory'] = [Items::spawn(Items::id('PLATTENPANZER1')) + ['equipped' => true]];
+    $c['inventory'][0]['equipped'] = true;
+    ok(Inventory::armour($c)[1] > 1, 'armour');
+    Curses::add($c, 'CHICKEN', 5);
+    ok(Inventory::armour($c) === [0, 1, 0] && Character::maxLife($c) === 1 && Character::dexterity($c) === 1, 'a chicken');
+
+    $c = mage([])['character'];
+    for ($i = 0; $i < 6; $i++) $c['inventory'][] = Items::spawn(Items::id('PLATTENPANZER1'));
+    $enc = Inventory::encumbrance($c);
+    Curses::add($c, 'MAGNETO', 5);
+    ok(Inventory::encumbrance($c) > $enc, "magneto: heavier ($enc)");
+
+    $c = mage([])['character'];
+    [$c['hunger'], $c['thirst'], $c['poison'], $c['life']] = [0, 0, 40, 99];
+    foreach (['DES_DAGDA', 'DER_NAIADEN', 'DES_APOPHIS'] as $k) Curses::add($c, $k, 5);
+    Inventory::endTurn($c, 'Merlin');
+    ok($c['hunger'] === 2 && $c['thirst'] === 2 && $c['poison'] === 40, "dagda, naiads, apophis: {$c['hunger']} {$c['thirst']} {$c['poison']}");
+
+    $c = mage([])['character'];
+    Inventory::castItemSpell($c, 'PARALYSIS', 1, fn() => null);
+    Inventory::castItemSpell($c, 'WEAKNESS', 1, fn() => null);
+    ok(Curses::has($c, 'PARALYSE') === 10 && Curses::has($c, 'WEAKNESS') === 10, 'bad mushrooms');
+});
+
+check('curses: monsters - athene hits, paralysing blows, the unlucky mirror', function () use ($goblin) {
+    rng_seed(32);
+    $c = mage([])['character'];
+    $c['dexterity'] = 20;                               // dodges nearly everything
+    $c['life'] = $c['maxLife'] = 100000;
+    $hits = function () use (&$c, $goblin) { return count(array_filter(array_map(fn() => Combat::monsterAttack($c, 'Merlin', $goblin(5, 6)), range(1, 200)),
+        fn($e) => $e && str_starts_with($e[0][0], 'MESSAGE_DAMAGE_TAKEN'))); };
+    $before = $hits();
+    Curses::add($c, 'DER_ATHENE', 999);
+    $after = $hits();
+    ok($before < 40 && $after > 150, "athene: $before -> $after hits of 200");
+
+    $c = mage([])['character'];
+    $c['life'] = $c['maxLife'] = 100000;
+    $c['resistMagic'] = 0;
+    $shadow = ['kind' => 'monsters/bloodshadow/'] + $goblin(5, 6);
+    for ($i = 0; $i < 100 && !Curses::has($c, 'PARALYSE'); $i++) Combat::monsterAttack($c, 'Merlin', $shadow);
+    ok(Curses::has($c, 'PARALYSE') > 0, 'paralysed by the blood shadow');
+
+    $c = mage([])['character'];
+    $mirror = ['kind' => 'monsters/hauntedmirror/', 'hp' => 1] + $goblin(5, 6);
+    $r = Combat::damageMonster($c, 'Merlin', $mirror, 999, 'TRUE', 1);
+    ok($r['killed'] && Curses::has($c, 'FORTUNA') >= 22, 'a broken mirror brings bad luck');
+});
+
+check('curses: break curse; heal others, cure their poison, break their curses; resurrection', function () {
+    rng_seed(33);
+    $me = master(['WEISSE_MAGIE']);
+    $c = &$me['character'];
+    $level = room();
+    $mons = [];
+    Curses::add($c, 'HEX', 50);
+    Curses::add($c, 'VEXX', 50);
+    castUntil($me, 'BREAK_CURSE', null, $level, $mons, fn($c) => empty($c['curses']));
+
+    $friend = mage([])['character'];
+    [$friend['life'], $friend['maxLife'], $friend['poison']] = [5, 60, 30];
+    Curses::add($friend, 'DES_ARES', 50);
+    Magic::$players = [7 => ['id' => 7, 'name' => 'Morgana', 'depth' => 1, 'x' => 5, 'y' => 8, 'character' => $friend]];
+    $r = Magic::cast($me, 'HEAL_OTHERS', [6, 6], $level, $mons, []);
+    ok(!$r['cast'] && $r['events'][0][0] === 'MESSAGE_0233', 'not in a straight line');
+    $r = Magic::cast($me, 'HEAL_OTHERS', [5, 7], $level, $mons, []);
+    ok(!$r['cast'] && $r['events'][0][0] === 'MESSAGE_0246', 'nobody there');
+    $level->setTile(5, 7, F('WALL'));
+    $r = Magic::cast($me, 'HEAL_OTHERS', [5, 8], $level, $mons, []);
+    ok(!$r['cast'] && $r['events'][0][0] === 'MESSAGE_0233', 'behind a wall');
+    $level->setTile(5, 7, F('EMPTY'));
+    $t = fn() => Magic::$players[7]['character'];
+    castUntil($me, 'HEAL_OTHERS', [5, 8], $level, $mons, fn() => $t()['life'] > 5);
+    castUntil($me, 'REMOVE_OTHERS_POISON', [5, 8], $level, $mons, fn() => $t()['poison'] === 0);
+    castUntil($me, 'BREAK_OTHERS_CURSES', [5, 8], $level, $mons, fn() => empty($t()['curses']));
+    ok($c['life'] > 0, 'the caster');
+
+    Magic::$players[7]['character']['dead'] = true;
+    Magic::$players[7]['character']['life'] = 0;
+    Magic::$players[7]['depth'] = 4;                    // anywhere
+    $r = Magic::cast($me, 'HEAL_OTHERS', [5, 8], $level, $mons, []);
+    ok(!$r['cast'], 'the dead are not healed');
+    castUntil($me, 'RESURRECTION', null, $level, $mons, fn() => empty($t()['dead']));
+    ok($t()['maxLife'] === 30 && $t()['life'] === 30, 'back with half the life');
+    Magic::$players = [];
+});
+
 echo $fail ? "\n$fail FAILED\n" : "\nall passed\n";
 exit($fail ? 1 : 0);

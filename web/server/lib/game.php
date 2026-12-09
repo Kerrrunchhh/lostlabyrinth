@@ -120,13 +120,17 @@ final class GameService
                         'perception' => Character::perception($c) - $c['perception'],
                         'area' => Magic::enchantment($c, 'SONG_OF_HOPE'),
                         'luck' => Character::luck($c) - $c['luck'],
-                        'power' => Magic::enchantment($c, 'MIGHT') + Magic::enchantment($c, 'BLESSINGS_OF_THE_STARS'),
+                        'power' => Curses::has($c, 'DER_HEKATE') ? 1 - $c['power']
+                            : Magic::enchantment($c, 'MIGHT') + Magic::enchantment($c, 'BLESSINGS_OF_THE_STARS'),
                         'resistMagic' => Character::resist($c, 'MAGIC') - $c['resistMagic'],
                         'resistPoison' => Character::resist($c, 'POISON') - $c['resistPoison'],
                         'resistFire' => Character::resist($c, 'FIRE') - $c['resistFire'],
                         'resistCold' => Character::resist($c, 'COLD') - $c['resistCold'],
                         'resistLightning' => Character::resist($c, 'LIGHTNING') - ($c['resistLightning'] ?? 0),
                     ]);
+                    // the curses with their name and picture (negative_effect.png)
+                    $c['curses'] = array_map(fn($k) => $k + ['hash' => Curses::ALL[$k['curse']][0], 'icon' => Curses::ALL[$k['curse']][1]],
+                        $c['curses'] ?? []);
                     $p['character'] = $c;
                     $p['spellbook'] = self::spellbook($c, (int)$me['depth']);
                     $p['combat'] = [
@@ -369,6 +373,7 @@ final class GameService
             $c = &$me['character'];
             if ($c === null || !empty($c['dead'])) throw new GameError('Kein lebender Charakter');
             if (($c['levelUps'] ?? 0) < 1) throw new GameError('Keine Verbesserung offen');
+            if (Curses::has($c, 'NAMENLOS')) throw new GameError('Der namenlose Fluch verhindert jede Verbesserung');
             if ($stat >= 8 && Inventory::has($c, 'NO_MAGIC')) throw new GameError('Ohne Magie nicht möglich');
             [$key, $max, $gain] = self::ADVANCE[$stat];
             $max = is_int($max) ? $max : $c[$max];
@@ -413,8 +418,8 @@ final class GameService
             $give(Items::id('PFEIL'), 15 + (int)($depth * 0.75));
         }
         if (Inventory::has($c, 'SOELDNER')) {
-            $me['gold'] += $depth * 5;
             self::event($gameId, $me['id'], 'MESSAGE_0006+#+MESSAGE_0008', (string)($depth * 5), 'YELLOW');
+            self::giveGold($me, $gameId, $depth * 5);
         }
         if (Inventory::has($c, 'NATURAL_MANA') && $c['levelsExplored'] % 2 === 0) {
             if ($c['maxMana'] < $c['manaLimit']) $c['maxMana']++;
@@ -497,6 +502,10 @@ final class GameService
             $item = $c['inventory'][$slot];
             $p = Items::get($item['id']);
             if ($p['key'] === 'BEUTEL' || ($item['duration'] ?? 0) > 0) throw new GameError('Das kauft der Händler nicht');
+            if (Curses::has($c, 'DES_LEPRECHAUN')) {                 // trader.pbi: no deal under the leprechaun's curse
+                self::event($gameId, $me['id'], 'MESSAGE_0007+' . self::itemLabel($item['id'], true, Items::effects(self::seed($gameId))), null, 'WHITE');
+                return false;
+            }
             $free = array_search(null, $merchant['inventory'], true);
             if ($free === false) throw new GameError('Der Händler hat keinen Platz mehr');
 
@@ -527,13 +536,16 @@ final class GameService
         $i = $level->idx($me['x'], $me['y']);
         $nr = $level->stat1[$i];
         if (!Merchants::isTrader($level->fg[$i]) || !isset($level->merchants[$nr])) throw new GameError('Hier ist kein Händler');
-        if (Inventory::has($me['character'], 'AUSGESTOSSEN')) throw new GameError('Niemand will mit dir reden!');
+        if (Inventory::has($me['character'], 'AUSGESTOSSEN') || Curses::has($me['character'], 'NOSFERATU')) {
+            throw new GameError('Niemand will mit dir reden!');
+        }
         return [$nr, $level->merchants[$nr]];
     }
 
     /** PlayerGetMaxSpeed: base speed with helpful winds and the song of travels, less the weight encumbrance */
     public static function maxSpeed(array $c): int
     {
+        if (Curses::has($c, 'PARALYSE')) return 1;                    // paralysed: one step
         $base = $c['maxSpeed'] * (Magic::enchantment($c, 'WINDMASTER') ? 2 : 1);     // windmaster doubles the base speed
         return max(1, $base + Magic::enchantment($c, 'HELPFUL_WINDS') + Magic::enchantment($c, 'SONG_OF_TRAVELS')
             - Inventory::encumbrance($c));
@@ -556,7 +568,10 @@ final class GameService
             $me = self::player($token);
             if ($me['character'] === null) throw new GameError('Erst einen Charakter erstellen');
             if (!empty($me['character']['dead'])) throw new GameError('Du bist tot');
-            if (($me['character']['levelUps'] ?? 0) > 0) throw new GameError('Erst eine Verbesserung wählen');
+            // the nameless curse: improvements wait until it is gone (gain_experience.pbi)
+            if (($me['character']['levelUps'] ?? 0) > 0 && !Curses::has($me['character'], 'NAMENLOS')) {
+                throw new GameError('Erst eine Verbesserung wählen');
+            }
             $game = q('SELECT * FROM games WHERE id = ? FOR UPDATE', [$me['game_id']])->fetch();
             $gameId = (int)$game['id'];
             Monsters::$extinct = array_fill_keys(json_decode($game['extinct'] ?? '[]', true) ?: [], true);
@@ -767,8 +782,10 @@ final class GameService
         if ($floor && !(Inventory::has($me['character'], 'UNAUFMERKSAM') && Items::get($floor['item']['id'])['type'] === 'MUSHROOM')) {
             $item = $floor['item'];
             if (Items::get($item['id'])['key'] === 'BEUTEL') {
-                $me['gold'] += $item['amount'];
-                self::event($gameId, $me['id'], 'MESSAGE_0006+#+MESSAGE_0008', (string)$item['amount'], 'YELLOW');
+                if (!Curses::has($me['character'], 'DES_LEPRECHAUN')) {
+                    self::event($gameId, $me['id'], 'MESSAGE_0006+#+MESSAGE_0008', (string)$item['amount'], 'YELLOW');
+                }
+                self::giveGold($me, $gameId, $item['amount']);      // under the leprechaun's curse the bag is gone
             } elseif (!self::giveItem($me, $gameId, $item)) {
                 return false;
             }
@@ -778,7 +795,9 @@ final class GameService
 
         // a trader: the browser shows his wares while the player stands here; leaving the shop ends the turn
         if (Merchants::isTrader($level->fg[$i])) {
-            if (Inventory::has($me['character'], 'AUSGESTOSSEN')) self::event($gameId, $me['id'], 'MESSAGE_0327');
+            if (Inventory::has($me['character'], 'AUSGESTOSSEN') || Curses::has($me['character'], 'NOSFERATU')) {
+                self::event($gameId, $me['id'], 'MESSAGE_0327');
+            }
             return true;
         }
 
@@ -856,8 +875,8 @@ final class GameService
         $healer = Combat::has($c, 'GOETTIN_DER_HEILUNG');
         $wise = Combat::has($c, 'GOETTIN_DER_WEISHEIT');
         $acolyte = Combat::has($c, 'AKOLYTH');
-        if ($c['life'] >= $c['maxLife'] && !$acolyte && !$healer && !$wise) return false;
-        if (Combat::has($c, 'GOTTLOS')) {
+        if ($c['life'] >= Character::maxLife($c) && !$acolyte && !$healer && !$wise) return false;
+        if (Combat::has($c, 'GOTTLOS') || Curses::has($c, 'DES_OSIRIS')) {   // godless or under the curse of Osiris
             self::event($gameId, $me['id'], 'MESSAGE_0143');
             return false;
         }
@@ -876,15 +895,16 @@ final class GameService
             }
         }
         $used = false;
-        if ($c['life'] < $c['maxLife'] || $wise) {
+        if ($c['life'] < Character::maxLife($c) || $wise) {
             $used = true;
-            $c['life'] = $c['maxLife'];
+            $c['life'] = Character::maxLife($c);
         }
         if ($acolyte) {
             $used = true;
             $c['enchantments'] = array_values(array_filter($c['enchantments'] ?? [], fn($e) => $e['source'] !== 0));
             $c['poison'] = 0;
-            $c['mana'] = $c['maxMana'];
+            Curses::remove($c);
+            $c['mana'] = Character::maxMana($c);
         }
         if (!$used) return false;
         self::event($gameId, $me['id'], 'TILE_Sanctum_name', self::glow($me, 'HEAL'), 'CYAN');
@@ -900,8 +920,9 @@ final class GameService
     private static function nexus(array &$me, Level $level, int $gameId): bool
     {
         $c = &$me['character'];
-        if ($c['mana'] >= $c['maxMana'] || Combat::has($c, 'DISJUNCT')) return false;
-        $c['mana'] = $c['maxMana'];
+        if ($c['mana'] >= Character::maxMana($c) || Combat::has($c, 'DISJUNCT')) return false;
+        if (Curses::has($c, 'DES_SETH')) return false;                 // the curse of Seth: the nexus does not work
+        $c['mana'] = Character::maxMana($c);
         $c['enchantments'] = array_values(array_filter($c['enchantments'] ?? [], fn($e) => $e['source'] !== 0));
         self::event($gameId, $me['id'], 'TILE_Nexus_name', self::glow($me, 'MANA'), 'CYAN');
         $i = $level->idx($me['x'], $me['y']);
@@ -938,8 +959,8 @@ final class GameService
             'GOTT_DES_KRIEGES' => 'POWER_STRIKE', 'GOTT_DER_GEHEIMNISSE' => 'WITCH_SIGHT',
             'GOTT_DES_REICHTUMS' => 'MIDAS_TOUCH', 'GOTT_DES_TODES' => 'VAMPIRIC_AURA', default => 'LUCK_SPELL',
         };
-        if ($god === 'GOETTIN_DER_HEILUNG') $c['life'] = min($c['maxLife'], $c['life'] + $power);
-        elseif ($god === 'GOTT_DES_REICHTUMS') $me['gold'] += $power * 10;
+        if ($god === 'GOETTIN_DER_HEILUNG') $c['life'] = min(Character::maxLife($c), $c['life'] + $power);
+        elseif ($god === 'GOTT_DES_REICHTUMS') self::giveGold($me, $gameId, $power * 10);
         else Magic::addEnchantment($c, $spell, $power, $power, -1);
         self::event($gameId, $me['id'], 'MESSAGE_0145+ (+' . Magic::spell($spell)['hash'] . '_name+)', self::glow($me, $spell), 'CYAN');
         return false;
@@ -984,7 +1005,7 @@ final class GameService
             Inventory::addPoison($c, (int)$me['depth']);
             $say('MESSAGE_0040', null, 'GREEN');
         } elseif ($roll <= 50) {
-            $say('MESSAGE_0029', null, 'GREY');                 // cursed (curses are not ported yet)
+            $say('MESSAGE_0029+: +' . Curses::name(Curses::add($c, null, (int)$me['depth'])), null, 'GREY');
         } elseif ($roll <= 60) {
             $say('MESSAGE_FOUNTAIN_GOLD', null, 'YELLOW');
             self::findGold($me, $gameId);
@@ -1042,7 +1063,21 @@ final class GameService
                 foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop', 'duration', 'fear'] as $k) $m[$k] = (int)($m[$k] ?? 0);
                 $monsters["{$m['x']},{$m['y']}"] = $m;
             }
+            // the other characters, for the spells on players (heal others, resurrection)
+            Magic::$players = [];
+            foreach (q('SELECT id, name, depth, x, y, character_data FROM players WHERE game_id = ? AND id <> ? AND character_data IS NOT NULL FOR UPDATE',
+                       [$gameId, $me['id']])->fetchAll() as $p) {
+                Magic::$players[(int)$p['id']] = ['id' => (int)$p['id'], 'name' => $p['name'], 'depth' => (int)$p['depth'],
+                    'x' => (int)$p['x'], 'y' => (int)$p['y'], 'character' => json_decode($p['character_data'], true)];
+            }
+            $before = array_map(fn($p) => json_encode($p['character']), Magic::$players);
             $r = Magic::cast($me, $spell, $x === null ? null : [$x, $y], $level, $monsters, Items::effects(self::seed($gameId)), $reagent);
+            foreach (Magic::$players as $id => $p) {
+                if (json_encode($p['character']) !== $before[$id]) {
+                    q('UPDATE players SET character_data = ? WHERE id = ?', [json_encode($p['character']), $id]);
+                }
+            }
+            Magic::$players = [];
             if (isset($r['genocide'])) {                        // GenocideMonster: gone from every level, never spawned again
                 q('DELETE FROM monsters WHERE game_id = ? AND kind = ?', [$gameId, $r['genocide']]);
                 $extinct = array_keys(Monsters::$extinct);
@@ -1110,7 +1145,7 @@ final class GameService
         if ($r['dropGold'] && $level->isEmpty($mon['x'], $mon['y'])) {
             $level->setTile($mon['x'], $mon['y'], $level->bg[$level->idx($mon['x'], $mon['y'])], F('GOLD'));
         }
-        $me['gold'] += $r['gold'];
+        if ($r['gold']) self::giveGold($me, $gameId, $r['gold']);
     }
 
     /** PlayerEndTurn: monsters, then hunger, thirst, poison and light */
@@ -1129,7 +1164,7 @@ final class GameService
         // chrono shield, last of all: the life lost since the end of the previous turn may come back
         $c = &$me['character'];
         if (isset($c['lastLife']) && $c['life'] < $c['lastLife'] && Magic::enchantment($c, 'CHRONOSHIELD') > rnd(99)) {
-            $c['life'] = min($c['lastLife'], $c['maxLife']);
+            $c['life'] = min($c['lastLife'], Character::maxLife($c));
             self::event($gameId, $me['id'], Magic::spell('CHRONOSHIELD')['hash'] . '_name+!', null, 'ORANGE');
         }
         $c['lastLife'] = $c['life'];
@@ -1144,10 +1179,10 @@ final class GameService
     {
         $c = &$me['character'];
         $song = Magic::song($c);
-        if ($song === 'SONG_OF_WEALTH') $me['gold']++;
+        if ($song === 'SONG_OF_WEALTH') self::giveGold($me, $gameId, 1);
         if ($song === 'SONG_OF_LIFE' && !Combat::has($c, 'VAMPIRISM')) {
             $turn = (int)q('SELECT turn FROM games WHERE id = ?', [$gameId])->fetchColumn();
-            if ($turn % 3 === 0) $c['life'] = min($c['maxLife'], $c['life'] + 1);
+            if ($turn % 3 === 0) $c['life'] = min(Character::maxLife($c), $c['life'] + 1);
         }
         if ($song !== 'LULLABY_OF_SLEEP' && $song !== 'HYMN_OF_DEATH') return;
 
@@ -1424,13 +1459,14 @@ final class GameService
                 break;
 
             case F('RUNETRAP_CURSE2'):
-                // sometimes back to an older level; curses come with the magic system
+                // sometimes back to an older level, otherwise a curse
                 if ($depth >= 3 && $chance() > 85) {
                     self::event($gameId, $me['id'], 'MESSAGE_0663');
                     $me['depth'] = max(1, $depth - 1 - rnd(1));
                     $me['arrive'] = 'random';
-                } else {
-                    self::event($gameId, $me['id'], 'MESSAGE_0020', null, 'GREY');
+                } else {                                        // a random curse, 400 turns (more from depth 100 on)
+                    $curse = Curses::add($c, null, 100 * (intdiv(rnd($depth), 100) + 4));
+                    self::event($gameId, $me['id'], 'MESSAGE_0020+: +' . Curses::name($curse), null, 'GREY');
                 }
                 break;
 
@@ -1534,7 +1570,7 @@ final class GameService
     {
         $c = &$me['character'];
         if (Magic::enchantment($c, 'SONG_OF_LONELINESS')) return;
-        $c['ambush'] = ($c['ambush'] ?? 0) + 100;
+        $c['ambush'] = ($c['ambush'] ?? 0) + (Curses::has($c, 'DES_MARDUK') ? 200 : 100);   // Marduk: twice as often
         $chance = $c['ambush'] - 3000;
         if ($chance <= 0 || rnd(10000) >= $chance) return;
         if (Inventory::has($c, 'GEFAHREN_SPUEREN') && rnd(99) < 50) {
@@ -1566,6 +1602,10 @@ final class GameService
     private static function openChest(array &$me, Level $level, int $gameId): void
     {
         $c = $me['character'];
+        if (Curses::has($c, 'DER_ASTARTE')) {                          // the curse of Astarte: nothing to find
+            self::event($gameId, $me['id'], 'MESSAGE_0179', null, 'GREY');
+            return;
+        }
         if (count($c['inventory'] ?? []) >= Inventory::size($c)) {
             self::event($gameId, $me['id'], 'MESSAGE_0428', null, 'RED');
             return;
@@ -1681,9 +1721,20 @@ final class GameService
     /** PlayerFindGold: amount = 1 + chance(0..255) * (50 + luck) / 512 */
     private static function findGold(array &$me, int $gameId): void
     {
+        if (Curses::has($me['character'], 'DES_LEPRECHAUN')) {
+            self::event($gameId, $me['id'], 'MESSAGE_0007', null, 'GREY');
+            return;
+        }
         $amount = 1 + intdiv(rnd(255) * (50 + Character::luck($me['character'])), 512);
         $me['gold'] += $amount;
         self::event($gameId, $me['id'], 'MESSAGE_0006+#+MESSAGE_0008', (string)$amount, 'YELLOW');
+    }
+
+    /** PlayerGiveGold: the curse of the leprechaun takes it away */
+    private static function giveGold(array &$me, int $gameId, int $amount): void
+    {
+        if (Curses::has($me['character'], 'DES_LEPRECHAUN')) self::event($gameId, $me['id'], 'MESSAGE_0007', null, 'GREY');
+        else $me['gold'] += $amount;
     }
 
     /**

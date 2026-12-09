@@ -32,6 +32,7 @@ export async function loadAssets() {
     projectiles: "../pb/tiles/projektile.png",
     items: "../pb/tiles/items.png",
     spells: "../pb/tiles/spells.png",
+    curses: "../pb/tiles/negative_effect.png",
   };
   await Promise.all(
     Object.entries(list).map(async ([name, src]) => (images[name] = await loadImage(src)))
@@ -40,6 +41,7 @@ export async function loadAssets() {
   images.projectiles = keyBlack(images.projectiles);
   images.items = keyBlack(images.items);
   images.spells = keyBlack(images.spells);
+  images.curses = keyBlack(images.curses);
 }
 
 // Monster sprites: loaded on first use from pb/monsters*/<name>/<image>, scaled to 32x32 per tile

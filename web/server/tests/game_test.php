@@ -886,4 +886,59 @@ check('holy places: nexus refills mana, sanctum heals, both vanish; altar ignore
     q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
 });
 
+
+check('curses and spells on players: Alice heals and resurrects Bob; paralysis, the leprechaun and the nameless curse', function () use (&$a, &$b) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $l = serverLevel($s['level']['id']);
+    $known = json_encode(['HEAL_OTHERS' => 100, 'RESURRECTION' => 100]);
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.circle", 15, "$.mana", 500, "$.maxMana", 500, "$.life", 99,
+        "$.maxLife", 99, "$.dead", false, "$.skills", JSON_ARRAY_APPEND(JSON_EXTRACT(character_data, "$.skills"), "$", CAST(? AS UNSIGNED)),
+        "$.spellsKnown", JSON_MERGE_PATCH(JSON_EXTRACT(character_data, "$.spellsKnown"), CAST(? AS JSON))) WHERE token = ?',
+        [Skills::id('WEISSE_MAGIE'), $known, $a['token']]);
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND ABS(x - ?) + ABS(y - ?) <= 12', [$gameId, $p['depth'], $p['x'], $p['y']]);
+    $dir = freeDir($s, $l);
+    [$x, $y] = [$p['x'] + NEIGHBOUR[$dir][0], $p['y'] + NEIGHBOUR[$dir][1]];
+    q('UPDATE players SET depth = ?, x = ?, y = ?, character_data = JSON_SET(character_data, "$.life", 3, "$.maxLife", 40, "$.dead", false) WHERE token = ?',
+        [$p['depth'], $x, $y, $b['token']]);
+    $bob = fn() => json_decode(q('SELECT character_data FROM players WHERE token = ?', [$b['token']])->fetchColumn(), true);
+    $turn = fn() => q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    for ($i = 0; $i < 20 && $bob()['life'] === 3; $i++) {
+        $turn();
+        GameService::cast($a['token'], 'HEAL_OTHERS', $x, $y);
+    }
+    ok($bob()['life'] > 3, 'Bob was not healed');
+
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 0, "$.dead", true) WHERE token = ?', [$b['token']]);
+    for ($i = 0; $i < 20 && !empty($bob()['dead']); $i++) {
+        $turn();
+        q('UPDATE players SET character_data = JSON_SET(character_data, "$.mana", 500, "$.castCount", JSON_OBJECT()) WHERE token = ?', [$a['token']]);
+        GameService::cast($a['token'], 'RESURRECTION', null, null);
+    }
+    ok(empty($bob()['dead']) && $bob()['maxLife'] === 20 && $bob()['life'] === 20, 'Bob is not back: ' . json_encode([$bob()['life'], $bob()['maxLife']]));
+    q('UPDATE players SET depth = 1, x = 2, y = 2 WHERE token = ?', [$b['token']]);
+
+    $curse = fn(string $k) => q('UPDATE players SET character_data = JSON_SET(character_data, "$.curses", JSON_ARRAY(JSON_OBJECT("curse", ?, "duration", 50))) WHERE token = ?',
+        [$k, $a['token']]);
+    $curse('PARALYSE');
+    $me = me(st($a['token']));
+    ok($me['combat']['maxSpeed'] === 1 && $me['character']['curses'][0]['icon'] === 14, 'paralysed: one step, with its picture');
+
+    $curse('DES_LEPRECHAUN');
+    $turn();
+    $gold = me(st($a['token']))['gold'];
+    $l = serverLevel($s['level']['id']);
+    $l->setTile($p['x'], $p['y'], $l->getBg($p['x'], $p['y']), F('GOLD'));
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $s['level']['id']]);
+    GameService::activate($a['token']);
+    ok(me(st($a['token']))['gold'] === $gold, 'the leprechaun let me keep the gold');
+
+    $curse('NAMENLOS');
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.levelUps", 1) WHERE token = ?', [$a['token']]);
+    $turn();
+    GameService::skip($a['token']);                      // no improvement needed first
+    expectError(fn() => GameService::advance($a['token'], 1), 'namenlose');
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.levelUps", 0, "$.curses", JSON_ARRAY()) WHERE token = ?', [$a['token']]);
+});
 exit($fail ? 1 : 0);

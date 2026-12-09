@@ -72,22 +72,45 @@ final class Character
         return class_exists('Magic') ? Magic::enchantment($c, $spell) : 0;
     }
 
-    /** PlayerGetLuck: luck spell and blessings of the stars on top */
-    public static function luck(array $c): int
+    /** PlayerHasCurse (init_curses.pbi): turns left, 0 if not cursed */
+    private static function curse(array $c, string $key): int
     {
-        return $c['luck'] + self::ench($c, 'LUCK_SPELL') + self::ench($c, 'BLESSINGS_OF_THE_STARS');
+        return class_exists('Curses') ? Curses::has($c, $key) : 0;
     }
 
-    /** PlayerGetDexterity: concentration and blessings of the stars on top */
+    /** PlayerGetLuck: luck spell and blessings of the stars on top, the curse of Fortuna takes 10 */
+    public static function luck(array $c): int
+    {
+        return $c['luck'] + self::ench($c, 'LUCK_SPELL') + self::ench($c, 'BLESSINGS_OF_THE_STARS')
+            - (self::curse($c, 'FORTUNA') ? 10 : 0);
+    }
+
+    /** PlayerGetDexterity: concentration and blessings of the stars on top; 1 under the curse of Artemis or as a chicken */
     public static function dexterity(array $c): int
     {
+        if (self::curse($c, 'DER_ARTEMIS') || self::curse($c, 'CHICKEN')) return 1;
         return $c['dexterity'] + self::ench($c, 'CONCENTRATION') + self::ench($c, 'BLESSINGS_OF_THE_STARS');
     }
 
-    /** PlayerGetStrength: earthen strength on top */
+    /** PlayerGetStrength: earthen strength on top; 1 when weakened or a chicken */
     public static function strength(array $c): int
     {
+        if (self::curse($c, 'WEAKNESS') || self::curse($c, 'CHICKEN')) return 1;
         return $c['strength'] + self::ench($c, 'EARTHEN_STRENGTH');
+    }
+
+    /** PlayerGetMaxLife: the curse of Hex keeps the life where it is (no healing), a chicken has 1 */
+    public static function maxLife(array $c): int
+    {
+        if (self::curse($c, 'HEX')) return $c['life'];
+        if (self::curse($c, 'CHICKEN')) return 1;
+        return $c['maxLife'];
+    }
+
+    /** PlayerGetMaxMana: the curse of Vexx keeps the mana where it is (none regained) */
+    public static function maxMana(array $c): int
+    {
+        return self::curse($c, 'VEXX') ? $c['mana'] : $c['maxMana'];
     }
 
     /** PlayerGetPerception: witch sight and blessings of the stars on top */
@@ -116,6 +139,7 @@ final class Character
      */
     public static function vision(array $c): int
     {
+        if (self::curse($c, 'BLINDHEIT')) return 20;
         // light spells add the square of their light (PlayerGetVision)
         $light = Inventory::light($c) + (class_exists('Magic') ? Magic::light($c) ** 2 : 0);
         $hope = class_exists('Magic') ? Magic::enchantment($c, 'SONG_OF_HOPE') : 0;     // the song of hope: +1 area
