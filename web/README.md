@@ -273,7 +273,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    (Untote ringsum vergehen), Midas-Berührung (ein Gegenstand wird zu Gold), Wasser gefrieren, Lava zu Stein,
    Schatz ausgraben (aus der Ferne). Verzauberungen: Wahres Licht (Wände verdecken nichts), Fallen spüren
    (+50 % Fallensuche), Unsichtbarkeit (Monster verlieren dich zu 80 %, eigene Angriffe wie gegen blinde
-   Monster; Angreifen oder Zaubern stört sie einen Zug lang), Wasserwandeln (wirkt erst mit Wasserfeldern),
+   Monster; Angreifen oder Zaubern stört sie einen Zug lang), Wasserwandeln,
    Segen der Sterne (auch auf Stärke und Schritte).
    Rucksack: links der Abenteurer (body.png) mit den angelegten Gegenständen auf ihren Plätzen wie in
    DrawInventoryCharacter, Doppelklick legt ab. Monster, die ein Zauber tötet, verschwinden erst beim Einschlag.
@@ -290,6 +290,17 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Geisterjäger, Jäger und Paladin wie im Nahkampf; unsichtbare Monster verfehlt man zur Hälfte. Schießen macht
    Unsichtbare sichtbar. Fernkampfwerte im Charakterbogen, Bogen- und Munitionswerte im Rucksack.
    Noch nicht: Wurfwaffen, Schüsse ins Dunkle (halbe Chance), Bonus von Gegenständen auf Bogentreffer/-schaden,
-   Pfeilmacher. Danach: Flüsse.
+   Pfeilmacher.
+   Etappe 13 – Flüsse: ab Ebene 10 hat ein Viertel der Labyrinthe statt Räumen einen Fluss, ein Band von einem
+   Drittel der Ebenenbreite quer über die ganze Ebene, auf der vom Ausgang abgewandten Seite (unter Ebene 100 in
+   zwei von drei Fällen aus Lava). Ein Viertel der Monster sind dann Wassermonster; neun von zehn davon und jedes
+   zehnte Flussfeld lauern unsichtbar unter Wasser und tauchen auf, wenn man hineinläuft. Landmonster entstehen nie
+   im Wasser, Wassermonster nur dort; Hinterhalte kommen aus dem Wasser, wenn mehr Wasser als Land frei ist
+   (Flieger überall). Wasser löscht den Durst (nicht bei Vampiren) und füllt Wasserschläuche; wer weder fliegt noch
+   übers Wasser geht, steht halb im Wasser (nur die obere Hälfte der Figur ist zu sehen) und verliert ohne
+   Schwimmen 1 Leben (Fluch des Poseidon: 2) und den Rest des Zuges. Lava verbrennt mit 3 (mit Hauch des Winters 5,
+   sic), Fliegen schützt. Klick-Laufen meidet Lava und, ohne Schwimmen, Wasser.
+   Noch nicht: Skelette im Wasser (Knochen und Knochenlauerer fehlen noch ganz), Wasserschatz-Felder, Treppe
+   zum Stab-Stück (keine Flüsse dort).
 10. Weitere Biome, Weltkarte, Städte, Extended-Inhalte
 11. Konten/Highscores, Sound & Musik

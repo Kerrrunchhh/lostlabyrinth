@@ -156,9 +156,10 @@ final class Level
     {
         $fg = $this->fg;
         $hidden = F('HIDDEN_TREASURE');
+        $lurker = F('WATERMONSTER');
         $secret = [F('SECRET_DOOR'), F('ILLU_WALL_UNDETECTED')];
         foreach ($fg as $i => $f) {
-            if ($f === $hidden) $fg[$i] = 0;
+            if ($f === $hidden || $f === $lurker) $fg[$i] = 0;      // the lurker looks like any water
             elseif ($f && (Fields::prop($f, 'isTrap') & 1) && $this->stat2[$i] > -1) $fg[$i] = 0;   // trap not found yet
             elseif (in_array($f, $secret, true)) $fg[$i] = $this->wallType;
         }

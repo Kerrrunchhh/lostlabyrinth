@@ -1091,4 +1091,66 @@ check('ranged combat: an aimed arrow kills a goblin, uses an arrow and ends the 
     ok(st($a['token'])['turnPlayer'] === $s['me'], 'shooting without arrows ended the turn');
 });
 
+check('rivers: a lurker rises from the water; who cannot swim loses life and the turn, the water quenches thirst', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $levelId = $s['level']['id'];
+    $l = serverLevel($levelId);
+    $dir = freeDir($s, $l);
+    ok($dir > 0, 'no free tile next to Alice');
+    $x = $p['x'] + NEIGHBOUR[$dir][0];
+    $y = $p['y'] + NEIGHBOUR[$dir][1];
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y]);
+    q('DELETE FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y]);
+    $l->setTile($x, $y, F('WATER'), F('WATERMONSTER'), Monsters::number('monsters/giantgoldfish/'), Monsters::STATUS_ASLEEP);
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+    $c = $p['character'];
+    $c['dead'] = false;
+    $c['life'] = $c['maxLife'] = 99;
+    $c['thirst'] = 500;
+    $c['enchantments'] = [];
+    $c['curses'] = [];
+    $c['skills'] = array_values(array_diff($c['skills'], [Skills::id('SCHWIMMEN'), Skills::id('VAMPIRISM')]));
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+
+    ok(serverLevel($levelId)->getFg($x, $y) === F('WATERMONSTER'), 'lurker not stored');
+    ok($s['level']['id'] && !str_contains(base64_decode(st($a['token'])['level']['fg']), chr(F('WATERMONSTER'))), 'the browser sees the lurker');
+    GameService::move($a['token'], $dir);
+    $fish = q('SELECT kind, status FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y])->fetch();
+    ok($fish && $fish['kind'] === 'monsters/giantgoldfish/' && (int)$fish['status'] === Monsters::STATUS_ASLEEP, 'no fish: ' . json_encode($fish));
+    ok(serverLevel($levelId)->getFg($x, $y) === 0, 'lurker tile stays');
+    $s2 = st($a['token']);
+    ok(me($s2)['x'] === $p['x'] && $s2['turnPlayer'] === $s2['me'], 'the rising cost the turn or moved Alice');
+
+    // the fish gone: Alice steps into the water
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y]);
+    GameService::move($a['token'], $dir);
+    $s3 = st($a['token']);
+    $me = me($s3);
+    ok($me['x'] === $x && $me['y'] === $y && $me['inWater'], 'not in the water');
+    // drowning 1; the end of the turn follows (thirst grows by 1 again)
+    $drown = array_filter($s3['events'], fn($e) => str_contains((string)$e['arg'], 'MESSAGE_ROD_Drown'));
+    ok($drown && $me['character']['life'] < 99 && $me['character']['thirst'] <= 1, 'life ' . $me['character']['life'] . ', thirst ' . $me['character']['thirst']);
+    ok($s3['turnPlayer'] !== $s3['me'] || count($s3['players']) === 1, 'drowning did not end the turn');
+
+    // back on land; lava burns
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    $back = [1 => 3, 2 => 4, 3 => 1, 4 => 2][$dir];
+    GameService::move($a['token'], $back);
+    ok(!me(st($a['token']))['inWater'], 'still in the water on land');
+    $l = serverLevel($levelId);
+    $l->setTile($x, $y, F('LAVA'));
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.speed", 5) WHERE token = ?', [$a['token']]);
+    $life = me(st($a['token']))['character']['life'];
+    GameService::move($a['token'], $dir);
+    ok(me(st($a['token']))['character']['life'] < $life, 'lava did not burn');
+    $l = serverLevel($levelId);
+    $l->setTile($x, $y, $l->floorType);
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+});
+
 exit($fail ? 1 : 0);

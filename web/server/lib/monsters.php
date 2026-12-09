@@ -22,6 +22,12 @@ final class Monsters
     public static array $land = [];
     /** @var array[] RandomLandAmbushMonsters: the land monsters with the ambush trait */
     public static array $ambush = [];
+    /** @var array[] RandomWaterMonsters: everything of the water type that may spawn, sorted by minlevel */
+    public static array $water = [];
+    /** @var array[] RandomWaterAmbushMonsters: water ambushers and the flying land ambushers */
+    public static array $waterAmbush = [];
+    /** @var string[] every monster's hash by its number (position in monsters.json): the lurker in the water keeps it in stat1 */
+    public static array $hashes = [];
 
     /** hash => true: kinds wiped out in this game by the genocide spell (Game\ExtinctMonsters) */
     public static array $extinct = [];
@@ -35,11 +41,19 @@ final class Monsters
         // InitializeRandomMonsterTables: everything that may spawn and is not a water monster.
         // Big monsters (MONSTER_SIZE > 1x1) are left out until multi-tile monsters are ported.
         foreach ($list as $m) {
-            if (self::hasTrait($m, 'NO_SPAWN') || self::hasType($m, 'WATER') || $m['size'] !== [1, 1]) continue;
-            self::$land[] = $m;
+            self::$hashes[] = $m['hash'];
+            if (self::hasTrait($m, 'NO_SPAWN') || $m['size'] !== [1, 1]) continue;
+            if (self::hasType($m, 'WATER')) self::$water[] = $m;
+            else self::$land[] = $m;
         }
-        usort(self::$land, fn($a, $b) => $a['minlevel'] <=> $b['minlevel']); // stable
+        $byLevel = fn($a, $b) => $a['minlevel'] <=> $b['minlevel'];
+        usort(self::$land, $byLevel); // stable
+        usort(self::$water, $byLevel);
         self::$ambush = array_values(array_filter(self::$land, fn($m) => self::hasTrait($m, 'AMBUSH')));
+        // flying monsters can ambush players over water too
+        self::$waterAmbush = array_merge(array_filter(self::$water, fn($m) => self::hasTrait($m, 'AMBUSH')),
+            array_filter(self::$ambush, fn($m) => self::hasTrait($m, 'FLYING')));
+        usort(self::$waterAmbush, $byLevel);
     }
 
     public static function get(string $hash): array
@@ -64,14 +78,15 @@ final class Monsters
     }
 
     /**
-     * RandomMonster (GenerateRandomMonster; with $ambush from the ambush monsters): any monster up to this dungeon level; 3/4 of them are taken from those
+     * RandomMonster (GenerateRandomMonster; with $ambush from the ambush monsters, with $water from the water monsters): any monster up to this dungeon level; 3/4 of them are taken from those
      * whose minimum level is above a third of the dungeon level (the weak ones are rarer).
      */
-    public static function random(int $depth, bool $ambush = false): ?array
+    public static function random(int $depth, bool $ambush = false, bool $water = false): ?array
     {
         $valid = [];
         $low = -1;
-        foreach ($ambush ? self::$ambush : self::$land as $m) {
+        $list = $water ? ($ambush ? self::$waterAmbush : self::$water) : ($ambush ? self::$ambush : self::$land);
+        foreach ($list as $m) {
             if ($m['minlevel'] > $depth) break;
             if (isset(self::$extinct[$m['hash']])) continue;     // wiped out by genocide
             if ($low === -1 && $m['minlevel'] > intdiv($depth, 3)) $low = count($valid);
@@ -107,7 +122,7 @@ final class Monsters
         for ($tries = 0; $tries <= 256; $tries++) {
             $x = rnd($level->size);
             $y = rnd($level->size);
-            if (!self::tileIsFree($level, $x, $y, $occupied)) continue;
+            if (!self::tileIsFree($level, $x, $y, $occupied, self::hasType($m, 'WATER'))) continue;
             foreach ($watchers as [$px, $py, $sight]) {
                 if (32 + 32 + $sight > (abs($px - $x) + abs($py - $y)) * 32) continue 2;
             }
@@ -167,13 +182,26 @@ final class Monsters
         return [$container, $item];
     }
 
-    /** TileIsFreeForMonster (land monsters) */
-    public static function tileIsFree(Level $level, int $x, int $y, array $occupied): bool
+    /** TileIsFreeForMonster: water monsters only on water, land monsters never on it */
+    public static function tileIsFree(Level $level, int $x, int $y, array $occupied, bool $water = false): bool
     {
         if ($level->isImpassable($x, $y)) return false;
         $i = $level->idx($x, $y);
+        if ($water !== (bool)Fields::prop($level->bg[$i], 'water')) return false;
         if (Fields::prop($level->bg[$i], 'blockSpawn') || ($level->fg[$i] && Fields::prop($level->fg[$i], 'blockSpawn'))) return false;
         return !isset($occupied[$i]);
+    }
+    /** The monster number of a hash (kept in a lurker's stat1), -1 if unknown */
+    public static function number(string $hash): int
+    {
+        $n = array_search($hash, self::$hashes, true);
+        return $n === false ? -1 : $n;
+    }
+
+    /** The hash of a monster number, null if there is none */
+    public static function byNumber(int $n): ?string
+    {
+        return self::$hashes[$n] ?? null;
     }
 }
 

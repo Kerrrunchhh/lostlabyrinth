@@ -111,6 +111,7 @@ final class GameService
                 $p['life'] = $c['life'];
                 $p['maxLife'] = $c['maxLife'];
                 $p['dead'] = !empty($c['dead']);
+                $p['inWater'] = !empty($c['inWater']);      // drawn half sunk
                 if ($p['id'] === $me['id']) {
                     $c['light'] = Inventory::light($c) + Magic::light($c) ** 2;
                     // what enchantments add to the attributes (sheet, vision)
@@ -296,6 +297,7 @@ final class GameService
             $ends = false;
             if (Traps::isTrap($level->getFg($tx, $ty))) $ends = self::triggerTrap($me, $level, $gameId);
             if ((int)$me['depth'] === $level->depth && self::harmfulTile($me, $level, $gameId)) $ends = true;
+            if ((int)$me['depth'] === $level->depth && $me['x'] === $tx && $me['y'] === $ty && self::enterTile($me, $level, $gameId)) $ends = true;
             return $ends || $me['character']['speed'] < 1;
         });
     }
@@ -419,6 +421,7 @@ final class GameService
     {
         $c = &$me['character'];
         $depth = (int)$me['depth'];
+        $c['inWater'] = false;                              // on the stairs
         if (in_array($depth, $c['explored'] ?? [], true)) return;
         $c['explored'][] = $depth;
         $c['levelsExplored'] = ($c['levelsExplored'] ?? 0) + 1;
@@ -720,6 +723,23 @@ final class GameService
         }
 
         switch ($level->fg[$i]) {
+            case F('WATERMONSTER'):
+                // a monster lurking under the water rises (CheckMovement); the step is lost, the turn goes on
+                $hash = Monsters::byNumber($level->stat1[$i]);
+                $def = $hash ? Monsters::find($hash) : null;
+                $def ??= Monsters::random($level->depth, false, true);
+                $status = $level->stat2[$i];
+                $level->fg[$i] = 0;
+                $level->stat1[$i] = $level->stat2[$i] = 0;
+                if ($def) {
+                    [$container, $item] = Monsters::treasure($def);
+                    self::insertMonster($gameId, (int)$me['depth'], ['kind' => $def['hash'], 'x' => $x, 'y' => $y, 'hp' => $def['life'],
+                        'status' => $status, 'skilldrop' => rnd(999), 'container' => $container, 'item' => $item]);
+                    self::event($gameId, $me['id'], $def['hash'] . '+ taucht aus dem Wasser auf!',
+                        Combat::args(['hop' => [$x, $y, (int)$me['depth']]]), 'RED');
+                }
+                return false;
+
             case F('QUESTIONMARK'):
                 self::exploreRoom($me, $level, $gameId, $x, $y);
                 return false;
@@ -1705,10 +1725,54 @@ final class GameService
         return false;
     }
 
-    /** AmbushPlayer: a monster appears on a free tile next to the player, alert, without loot */
-    private static function ambush(array $me, Level $level, int $gameId, ?array $monster): bool
+    /** Flying (the fly spell, bat or bird shape): over water and lava without touching them */
+    private static function flying(array $c): bool
     {
-        if (!$monster) return false;
+        return Magic::enchantment($c, 'FLY') || Magic::enchantment($c, 'BATSHAPE') || Magic::enchantment($c, 'BIRDSHAPE');
+    }
+
+    /**
+     * Stepping onto lava or water (PlayerCheckSpecialField, on_waterfield). Lava burns 3 (5 with the breath of
+     * winter, sic). Water quenches the thirst (not of vampires) and fills the water skins; who neither flies
+     * nor walks on water is in the water, and without swimming loses 1 life (2 with the curse of Poseidon)
+     * and the rest of the turn.
+     * @return bool turn ends
+     */
+    private static function enterTile(array &$me, Level $level, int $gameId): bool
+    {
+        $c = &$me['character'];
+        $i = $level->idx($me['x'], $me['y']);
+        $type = $level->fg[$i] ?: $level->bg[$i];
+        $ends = false;
+        if ($type === F('LAVA') && !self::flying($c)) {
+            self::hurt($me, $gameId, Magic::enchantment($c, 'BREATH_OF_WINTER') ? 5 : 3, 'FIRE', 'TILE_Lava_name');
+            $ends = true;
+        }
+        if (!Fields::prop($type, 'water')) {
+            $c['inWater'] = false;
+            return $ends;
+        }
+        if (!Combat::has($c, 'VAMPIRISM')) $c['thirst'] = 0;
+        foreach ($c['inventory'] ?? [] as $n => $it) {
+            $p = Items::get($it['id']);
+            if ($p['key'] === 'WASSERSCHLAUCH') $c['inventory'][$n]['status'] = $p['a1'];
+        }
+        $c['inWater'] = !self::flying($c) && !Magic::enchantment($c, 'WALK_ON_WATER');
+        if ($c['inWater'] && !Combat::has($c, 'SCHWIMMEN')) {
+            self::hurt($me, $gameId, Curses::has($c, 'DES_POSEIDON') ? 2 : 1, 'TRUE', 'MESSAGE_ROD_Drown');
+            $ends = true;
+        }
+        return $ends;
+    }
+
+    /**
+     * AmbushPlayer: a monster appears on a free tile next to the player, alert, without loot. Water monsters
+     * only rise from the water, land monsters only on land, fliers anywhere. With $randomDepth a random
+     * ambusher of that level is chosen: from the water ones if more free water than land is around.
+     */
+    private static function ambush(array $me, Level $level, int $gameId, ?array $monster, int $randomDepth = 0): bool
+    {
+        if (!$monster && !$randomDepth) return false;
         $occupied = [];
         foreach (q('SELECT x, y FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $me['depth']])->fetchAll() as $m) {
             $occupied[$level->idx((int)$m['x'], (int)$m['y'])] = true;
@@ -1716,12 +1780,21 @@ final class GameService
         foreach (q('SELECT x, y FROM players WHERE game_id = ? AND depth = ? AND ' . self::ALIVE, [$gameId, $me['depth']])->fetchAll() as $p) {
             $occupied[$level->idx((int)$p['x'], (int)$p['y'])] = true;
         }
-        $free = [];
+        $land = $water = [];
         for ($k = 1; $k <= 4; $k++) {
             $nx = $me['x'] + NEIGHBOUR[$k][0];
             $ny = $me['y'] + NEIGHBOUR[$k][1];
-            if ($level->inBounds($nx, $ny) && Monsters::tileIsFree($level, $nx, $ny, $occupied)) $free[] = [$nx, $ny];
+            if (!$level->inBounds($nx, $ny)) continue;
+            if (Monsters::tileIsFree($level, $nx, $ny, $occupied)) $land[] = [$nx, $ny];
+            if (Monsters::tileIsFree($level, $nx, $ny, $occupied, true)) $water[] = [$nx, $ny];
         }
+        if (!$monster) {
+            if (!$land && !$water) return false;
+            $monster = Monsters::random($randomDepth, true, count($water) > count($land));
+            if (!$monster) return false;
+        }
+        $free = Monsters::hasType($monster, 'WATER') ? $water : $land;
+        if (Monsters::hasTrait($monster, 'FLYING')) $free = array_merge($land, $water);
         if (!$free) return false;
         [$nx, $ny] = $free[rnd(count($free) - 1)];
         self::insertMonster($gameId, (int)$me['depth'], ['kind' => $monster['hash'], 'x' => $nx, 'y' => $ny, 'hp' => $monster['life'],
@@ -1748,7 +1821,7 @@ final class GameService
         }
         $depth = (int)$me['depth'];
         $level = self::loadLevel($gameId, $depth);
-        if (self::ambush($me, $level, $gameId, Monsters::random(max($depth, $c['levelsExplored'] ?? 0), true))) {
+        if (self::ambush($me, $level, $gameId, null, max($depth, $c['levelsExplored'] ?? 0))) {
             self::event($gameId, $me['id'], 'MESSAGE_0004', null, 'RED');
             $c['ambush'] = 0;
         }

@@ -440,6 +440,9 @@ export class Game {
       if (fg === FIELD.DOOR2) return x === tx && y === ty;
       // found traps, fire and poison clouds: only walked onto on purpose
       if (FIELDS[fg]?.isTrap || fg === FIELD.FIRE2 || fg === FIELD.POISONEOUS) return x === tx && y === ty;
+      // lava, and water for those who cannot swim: the same
+      const bg = level.bg[level.idx(x, y)];
+      if (bg === FIELD.LAVA || (FIELDS[bg]?.water && !this.me.character.skills.includes(SKILL_ID.SCHWIMMEN))) return x === tx && y === ty;
       return !level.isImpassable(x, y);
     };
     this.path = aStar(this.me.x, this.me.y, tx, ty, level, routable) ?? [];

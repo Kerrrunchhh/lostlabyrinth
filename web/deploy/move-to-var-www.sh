@@ -26,6 +26,7 @@ fi
 echo "Richte den vHost $HOST ein"
 install -m 644 "$DST/web/deploy/lostlabyrinth.conf" /etc/apache2/sites-available/lostlabyrinth.conf
 a2ensite -q lostlabyrinth
+a2enmod -q headers          # Cache-Control für den Client
 grep -qw "$HOST" /etc/hosts || echo "127.0.0.1  $HOST" >> /etc/hosts
 
 apache2ctl configtest

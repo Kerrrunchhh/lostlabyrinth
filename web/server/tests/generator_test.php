@@ -93,6 +93,55 @@ check('every level has a nexus and a sanctum, herbs and scrolls; altars and foun
     ok(!in_array(F('ALTAR'), $l->fg, true) && !in_array(F('FOUNTAIN_BLUE'), $l->fg, true), 'too early');
 });
 
+check('rivers from level 10: a quarter of the levels, no rooms, water monsters in the water, lurkers under it', function () {
+    $rivers = 0;
+    $lurkers = 0;
+    $swimmers = 0;
+    for ($s = 1; $s <= 120; $s++) {
+        $depth = 10 + $s % 40;
+        $l = generate_labyrinth($depth, $s);
+        $water = count(array_filter($l->bg, fn($b) => $b === F('WATER')));
+        if ($depth < 10) ok($water === 0, "seed $s: water above level 10");
+        if (!$water) continue;
+        $rivers++;
+        ok(!$l->rooms, "seed $s: rooms on a river level");
+        // a band a third of the level wide, from one edge to the other
+        $cols = $rows = [];
+        for ($x = 0; $x <= $l->size; $x++) for ($y = 0; $y <= $l->size; $y++) {
+            if (Fields::prop($l->getBg($x, $y), 'water')) { $cols[$x] = ($cols[$x] ?? 0) + 1; $rows[$y] = ($rows[$y] ?? 0) + 1; }
+        }
+        $width = intdiv($l->size, 3) + 1;
+        ok(count($cols) === $width && max($cols) >= $l->size || count($rows) === $width && max($rows) >= $l->size,
+            "seed $s: not a band: " . count($cols) . ' columns, ' . count($rows) . ' rows');
+        ok(reachable($l, $l->entrance, $l->exit), "seed $s: exit unreachable");
+        foreach ($l->monsters as $m) {
+            $wet = (bool)Fields::prop($l->getBg($m['x'], $m['y']), 'water');
+            ok($wet === Monsters::hasType(Monsters::get($m['kind']), 'WATER'), "seed $s: {$m['kind']} on the wrong ground");
+            if ($wet) $swimmers++;
+        }
+        foreach ($l->fg as $i => $f) {
+            if ($f !== F('WATERMONSTER')) continue;
+            $lurkers++;
+            ok($l->bg[$i] === F('WATER'), "seed $s: lurker not in the water");
+            $hash = Monsters::byNumber($l->stat1[$i]);
+            ok($hash && Monsters::hasType(Monsters::get($hash), 'WATER'), "seed $s: lurker is no water monster: $hash");
+        }
+        ok(!array_filter($l->clientTiles()) || !str_contains(base64_decode($l->clientTiles()['fg']), chr(F('WATERMONSTER'))),
+            "seed $s: the browser sees the lurkers");
+    }
+    ok($rivers > 15 && $rivers < 50, "$rivers rivers in 120 levels");
+    ok($lurkers > 0 && $swimmers > 0, "lurkers $lurkers, water monsters in sight $swimmers");
+});
+
+check('deep down rivers may be of lava', function () {
+    $lava = 0;
+    for ($s = 1; $s <= 30 && !$lava; $s++) {
+        $l = generate_labyrinth(101, $s);
+        $lava = count(array_filter($l->bg, fn($b) => $b === F('LAVA')));
+    }
+    ok($lava > 0, 'no lava river in 30 levels');
+});
+
 $t = microtime(true);
 generate_labyrinth(100, 1);
 printf("info: depth-100 level (109x109) generated in %.0f ms\n", (microtime(true) - $t) * 1000);

@@ -191,7 +191,7 @@ function generate_maze(Level $level): void
 }
 
 /**
- * Simplified GenerateLabyrinth: entrance corner, maze, rooms, stairs, traps, small trader, monsters.
+ * Simplified GenerateLabyrinth: entrance corner, maze, rooms or a river, stairs, traps, small trader, monsters.
  * Size: "The Labyrinth" starts at 10 (laby.pb) and grows by 1 per level (levels.pbi).
  * @param int $gameSeed decides on which of the first nine levels the small traders stand
  */
@@ -218,8 +218,13 @@ function generate_labyrinth(int $depth, int $seed, int $gameSeed = 0): Level
         default => ['x' => $size, 'y' => $size],
     };
 
+    // a river from level 10 on (25 %), of lava below level 100 in two of three cases; no rooms then
+    $river = 0;
+    if ($depth >= 10 && rnd(3) === 0) $river = $depth > 100 && rnd(2) ? 2 : 1;
+
     generate_maze($level);
-    Rooms::place($level);
+    if (!$river) Rooms::place($level);
+    else generate_river($level, $river === 2);
 
     $level->setTile($level->entrance['x'], $level->entrance['y'], $level->floorType, F('STAIRS_UP'));
     $level->setTile($level->exit['x'], $level->exit['y'], $level->floorType, F('STAIRS_DOWN'));
@@ -230,8 +235,40 @@ function generate_labyrinth(int $depth, int $seed, int $gameSeed = 0): Level
         $spot = free_tile($level);
         if ($spot) $level->setTile($spot[0], $spot[1], $level->floorType, $trader['face'], $level->addMerchant($trader));
     }
-    place_monsters($level);
+    place_monsters($level, $river === 1);
     return $level;
+}
+
+/**
+ * GenerateLabyrinth, "Generate the river": a band a third of the level wide across the whole level, vertical
+ * or horizontal, on the side of the level away from the exit; it washes away walls and all. Water has a
+ * lurking water monster under every tenth tile; a lava river is only lava.
+ */
+function generate_river(Level $level, bool $lava): void
+{
+    $size = $level->size;
+    $width = intdiv($size, 3);
+    $exit = $level->exit;
+    $vertical = (bool)rnd(1);
+    $pos = $vertical ? $exit['x'] : $exit['y'];
+    $offset = $pos > intdiv($size, 2)
+        ? rnd(max(0, $pos - $width - 2)) + 1
+        : rnd(max(0, $size - $pos - $width - 3)) + 1 + $pos;
+    for ($i = 0; $i <= $size; $i++) {
+        for ($j = 0; $j <= $width; $j++) {
+            [$x, $y] = $vertical ? [$offset + $j, $i] : [$i, $offset + $j];
+            if (!$level->inBounds($x, $y)) continue;
+            if ($lava) {
+                $level->setTile($x, $y, F('LAVA'));
+            } elseif (rnd(99) < 90) {
+                $level->setTile($x, $y, F('WATER'));
+            } else {
+                $m = Monsters::random($level->depth, false, true);
+                $level->setTile($x, $y, F('WATER'), $m ? F('WATERMONSTER') : 0, $m ? Monsters::number($m['hash']) : 0,
+                    $m ? Monsters::randomStatus($m) : 0);
+            }
+        }
+    }
 }
 
 /**
@@ -295,16 +332,24 @@ function free_tile(Level $level): ?array
 
 /**
  * GenerateLabyrinth, "Place Monsters": one monster per 12 tiles (size^2 / 12, loop 0..count inclusive),
- * none within 4 steps of the entrance.
+ * none within 4 steps of the entrance. On a river level a quarter are water monsters; nine of ten of
+ * them lurk under the water (SpawnRandomMonster with water_lurker) until someone walks into them.
  */
-function place_monsters(Level $level): void
+function place_monsters(Level $level, bool $river = false): void
 {
     $count = intdiv($level->size * $level->size, 12);
     $occupied = [];
     $noSpawn = [[$level->entrance['x'], $level->entrance['y']]];
     for ($i = 0; $i <= $count; $i++) {
-        $m = Monsters::spawnRandom($level, Monsters::random($level->depth), $occupied, [], $noSpawn);
+        $water = $river && rnd(3) === 0;
+        $lurker = $water && rnd(9) > 0;
+        $kind = Monsters::random($level->depth, false, $water);
+        $m = Monsters::spawnRandom($level, $kind, $occupied, [], $noSpawn);
         if (!$m) continue;
+        if ($lurker) {
+            $level->setTile($m['x'], $m['y'], F('WATER'), F('WATERMONSTER'), Monsters::number($m['kind']), $m['status']);
+            continue;
+        }
         $occupied[$level->idx($m['x'], $m['y'])] = true;
         $level->monsters[] = $m;
     }

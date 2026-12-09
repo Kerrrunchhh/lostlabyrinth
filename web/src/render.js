@@ -257,7 +257,16 @@ export class Renderer {
     const { level } = game;
     const { mode, cx, cy } = game.automap;
     const S = 16, cols = WIDTH / S, rows = Math.floor((HEIGHT - 32) / S);
-    const x0 = cx - Math.floor(cols / 2), y0 = cy - Math.floor(rows / 2);
+    // a level that fits stays in the middle; a bigger one scrolls only up to its edges, so the arrow keys
+    // visibly move the map (the figures stay on their tiles)
+    const origin = (c, n) => {
+      const span = level.size + 1;
+      if (span <= n) return -Math.floor((n - span) / 2);
+      return Math.max(0, Math.min(span - n, c - Math.floor(n / 2)));
+    };
+    const x0 = origin(cx, cols), y0 = origin(cy, rows);
+    game.automap.cx = Math.max(Math.floor(cols / 2), Math.min(level.size + 1 - Math.ceil(cols / 2), cx));
+    game.automap.cy = Math.max(Math.floor(rows / 2), Math.min(level.size + 1 - Math.ceil(rows / 2), cy));
     const small = (id, dx, dy) => {
       if (id) ctx.drawImage(images.tiles, (id % 10) * TILE, Math.floor(id / 10) * TILE, TILE, TILE, dx, dy, S, S);
     };
@@ -265,10 +274,7 @@ export class Renderer {
     for (let gx = 0; gx < cols; gx++) {
       for (let gy = 0; gy < rows; gy++) {
         const x = x0 + gx, y = y0 + gy, dx = gx * S, dy = gy * S;
-        if (!level.inBounds(x, y)) {
-          small(level.wallType, dx, dy);
-          continue;
-        }
+        if (!level.inBounds(x, y)) continue;          // outside the level: black
         const i = level.idx(x, y);
         if (mode < 2 && !level.explored[i]) continue;
         let fg = level.fg[i];
@@ -319,11 +325,13 @@ export class Renderer {
   }
 
   /** PlayerSpriteMacro (normal case): column = face*2 + frame, row = appearance */
+  /** A figure; in the water only its upper half, 8 px lower (PlayerSpriteMacro: ysize 16, yoff 8) */
   drawCharacter(p, sx, sy, frame) {
+    const h = p.inWater ? TILE / 2 : TILE;
     this.ctx.drawImage(
       images.characters,
-      p.face * TILE * 2 + frame * TILE, p.appearance * TILE, TILE, TILE,
-      sx, sy, TILE, TILE
+      p.face * TILE * 2 + frame * TILE, p.appearance * TILE, TILE, h,
+      sx, sy + (p.inWater ? 8 : 0), TILE, h
     );
   }
 
