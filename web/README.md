@@ -34,6 +34,15 @@ Browser (reines JS, Canvas 640×480) ──HTTP/JSON──> server/api.php (PHP 
 
 Auf einem Webhoster mit Apache schützt `server/.htaccess` alles außer `api.php`.
 
+### Lokal mit Apache (lostlabyrinth.test)
+
+Das Repo liegt unter `/var/www/lostlabyrinth`, Apache liefert es über den vHost
+[`deploy/lostlabyrinth.conf`](deploy/lostlabyrinth.conf) als <http://lostlabyrinth.test/> aus (mod_php).
+Freigegeben sind nur der Client (`web/`), `web/server/api.php` und Bilder/Texte/Klänge aus `pb/`;
+`config.php`, Server-Code, Tests, Migrationen, `.git` und die PureBasic-Quellen sind gesperrt.
+Einmalig eingerichtet mit `sudo bash web/deploy/move-to-var-www.sh` (verschiebt das Repo, gibt `config.php`
+der Gruppe `www-data` zum Lesen, installiert den vHost, trägt den Namen in `/etc/hosts` ein, lädt Apache neu).
+
 ### Datenbank-Änderungen (Migrationen)
 
 Der Spiel-Benutzer `lostlaby` darf absichtlich keine Tabellen ändern. Neue Dateien in `server/migrations/`
