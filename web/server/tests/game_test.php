@@ -2144,4 +2144,130 @@ check('wands and tools: pickaxe, shovel, fishing rod, wand, cauldron, calligraph
     $tile($floor);
 });
 
+check('mine shafts: down with a rope (used up; the magic rope stays), with climbing, with feather fall', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $levelId = $s['level']['id'];
+    $depth = (int)$p['depth'];
+    $l = serverLevel($levelId);
+    $l->setTile($p['x'], $p['y'], $l->floorType, F('SHAFT'));
+    q('UPDATE levels SET tiles = ?, version = version + 1 WHERE id = ?', [$l->packTiles(), $levelId]);
+    $down = function (array $inventory, array $skills, callable $act) use ($a, $s, $gameId, $p, $depth): array {
+        $c = me(st($a['token']))['character'];
+        $c['dead'] = false;
+        $c['life'] = $c['maxLife'] = 99;
+        $c['mana'] = $c['maxMana'] = 50;
+        $c['speed'] = 5;
+        $c['inventory'] = $inventory;
+        $c['skills'] = array_values(array_unique([...$c['skills'], ...array_map(fn($k) => Skills::id($k), $skills)]));
+        $c['learned']['FEATHERFALL'] = 'SCROLL';
+        $c['levelUps'] = 0;                                  // the level up of the first arrival below
+        q('UPDATE players SET depth = ?, x = ?, y = ?, character_data = ? WHERE token = ?', [$depth, $p['x'], $p['y'], json_encode($c), $a['token']]);
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+        $act();
+        return me(st($a['token']));
+    };
+    $me = $down([Items::spawn(Items::id('SEIL'))], [], fn() => GameService::useItem($a['token'], 0));
+    $ropes = fn(array $me, string $key) => count(array_filter($me['character']['inventory'], fn($i) => $i['id'] === Items::id($key)));
+    ok($me['depth'] === $depth + 1 && $ropes($me, 'SEIL') === 0, 'the rope: ' . $me['depth'] . ' ' . json_encode($me['character']['inventory']));
+    $me = $down([Items::spawn(Items::id('SEIL_MAGISCH'))], [], fn() => GameService::useItem($a['token'], 0));
+    ok($me['depth'] === $depth + 1 && $ropes($me, 'SEIL_MAGISCH') === 1, 'the magic rope');
+    $me = $down([], ['KLETTERN'], fn() => GameService::skill($a['token'], 'KLETTERN', null, null));
+    ok($me['depth'] === $depth + 1, 'climbing');
+    $ok = false;
+    for ($try = 0; $try < 10 && !$ok; $try++) {
+        $me = $down([], [], fn() => GameService::cast($a['token'], 'FEATHERFALL', null, null));
+        $ok = $me['depth'] === $depth + 1;
+    }
+    ok($ok, 'feather fall did not lead down');
+    $c = me(st($a['token']))['character'];
+    $c['skills'] = array_values(array_diff($c['skills'], [Skills::id('KLETTERN')]));
+    q('UPDATE players SET depth = ?, x = ?, y = ?, character_data = ? WHERE token = ?', [$depth, $p['x'], $p['y'], json_encode($c), $a['token']]);
+    $l = serverLevel($levelId);
+    $l->setTile($p['x'], $p['y'], $l->floorType);
+    q('UPDATE levels SET tiles = ?, version = version + 1 WHERE id = ?', [$l->packTiles(), $levelId]);
+});
+
+check('throwing: a dagger thrown at a goblin leaves the backpack and lies there afterwards', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $l = serverLevel($s['level']['id']);
+    $c = $p['character'];
+    $c['dead'] = false;
+    $c['life'] = $c['maxLife'] = 999;
+    $c['levelUps'] = 0;
+    $c['speed'] = 5;
+    $c['inventory'] = [Items::spawn(Items::id('DAGGER')), ['equipped' => true] + Items::spawn(Items::id('LAMPE1'))];
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+    $s = st($a['token']);
+    ok(me($s)['throwable'] === [0], 'throwable: ' . json_encode(me($s)['throwable'] ?? null));
+    $dir = freeDir($s, $l);
+    ok($dir > 0, 'no free tile next to Alice');
+    $x = $p['x'] + NEIGHBOUR[$dir][0];
+    $y = $p['y'] + NEIGHBOUR[$dir][1];
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y]);
+    q('DELETE FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y]);
+    q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, skilldrop) VALUES (?, ?, ?, ?, ?, 9999, 0, 0)',
+        [$gameId, $p['depth'], $x, $y, 'monsters/goblin/']);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    GameService::throwItem($a['token'], 0, $x, $y);
+    $me = me(st($a['token']));
+    ok(count($me['character']['inventory']) === 1, 'the dagger is still in the backpack');
+    $lying = q('SELECT x, y, item FROM floor_items WHERE game_id = ? AND depth = ? AND ABS(x - ?) + ABS(y - ?) <= 1', [$gameId, $p['depth'], $x, $y])->fetchAll();
+    ok((bool)array_filter($lying, fn($r) => json_decode($r['item'], true)['id'] === Items::id('DAGGER')), 'no dagger on the floor');
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y]);
+});
+
+check('score and high scores: points for levels, kills, traps; dying puts the character on the list, a better run replaces it', function () use (&$a) {
+    // ScoreEvent and PlayerGetHighScore
+    $c = ['score' => []];
+    Score::event($c, 'NEW_LEVEL');
+    Score::event($c, 'NEW_LEVEL');
+    for ($i = 0; $i < 30; $i++) Score::event($c, 'MONSTER_KILL');
+    Score::event($c, 'ROOM_EXPLORED');
+    ok($c['score']['level'] == 20 && abs($c['score']['combat'] - 6) < 0.001 && $c['stats']['monstersKilled'] === 30 && $c['stats']['levelsExplored'] === 2, json_encode($c));
+    $b = Score::breakdown($c, 5000, 2);
+    ok($b === ['level' => 20, 'gold' => 20, 'combat' => 6, 'adventure' => 1, 'staff' => 200, 'total' => 247], json_encode($b));
+
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    ok(($p['character']['points']['level'] ?? 0) >= 10, 'no level points: ' . json_encode($p['character']['points'] ?? null));
+    q('DELETE FROM highscores');
+    $die = function (array $score, int $gold) use ($a) {
+        $c = me(st($a['token']))['character'];
+        $c['dead'] = false;
+        $c['life'] = 0;
+        $c['score'] = $score;
+        $c['started'] = '2026-12-01 10:00:00';
+        $c['enchantments'] = [];
+        $c['inventory'] = array_values(array_filter($c['inventory'], fn($i) => Items::get($i['id'])['key'] !== 'HERZ1'));
+        q('UPDATE players SET gold = ?, character_data = ? WHERE token = ?', [$gold, json_encode($c), $a['token']]);
+        $m = new ReflectionMethod(GameService::class, 'player');
+        $me = $m->invoke(null, $a['token'], false, false);
+        $check = new ReflectionMethod(GameService::class, 'checkDeath');
+        $check->invokeArgs(null, [&$me, (int)$me['game_id']]);
+        ok(!empty($me['character']['dead']), 'did not die');
+    };
+    $die(['level' => 30, 'combat' => 12.4, 'adventure' => 3], 1000);
+    $list = GameService::highscores();
+    ok(count($list) === 1 && $list[0]['score'] === 30 + 20 + 12 + 3 && $list[0]['name'] === 'Alice', json_encode($list));
+    // the same run again with fewer points: the entry stays; with more it is replaced
+    $die(['level' => 10], 0);
+    ok(GameService::highscores()[0]['score'] === 65, 'a worse score replaced the entry');
+    $die(['level' => 40, 'combat' => 50], 0);
+    $list = GameService::highscores();
+    ok(count($list) === 1 && $list[0]['score'] === 80, 'not replaced: ' . json_encode($list));
+    $party = $list[0]['party'];
+    ok(GameService::highscores($party)[0]['score'] === 80 && GameService::highscores($party + 1) === [], 'by the number of players');
+
+    // back to life for the tests after this one
+    $c = me(st($a['token']))['character'];
+    $c['dead'] = false;
+    $c['life'] = $c['maxLife'];
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+});
+
 exit($fail ? 1 : 0);

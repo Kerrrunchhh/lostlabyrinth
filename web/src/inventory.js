@@ -95,6 +95,7 @@ export function showInventory(game, open) {
     }
     // scroll lore: learn the spell of the scroll instead (no turn)
     if (me.scrollUse?.[slot]?.learn) buttons.push(`<button data-act="learn" data-slot="${slot}">Lernen</button>`);
+    if (me.throwable?.includes(slot)) buttons.push(`<button data-act="throw" data-slot="${slot}">Werfen</button>`);
     if (equippable(item)) buttons.push(`<button data-act="equip" data-slot="${slot}">${item.equipped ? "Ablegen" : "Anlegen"}</button>`);
     const repair = me.combat?.repair?.[slot];                // crafting: mend it for gold (one turn)
     if (repair != null) buttons.push(`<button data-act="repair" data-slot="${slot}">Reparieren (${repair} Gold)</button>`);
@@ -148,6 +149,9 @@ export function showInventory(game, open) {
         // a scroll whose spell needs a target: close the backpack and aim on the map
         if (game.me.scrollUse?.[slot]?.target) showInventory(game, false);
         await game.readScroll(slot);
+      } else if (b.dataset.act === "throw") {
+        showInventory(game, false);                 // aim at a monster on the map
+        await game.throwItem(slot);
       } else if (b.dataset.act === "use") {
         // a wand or tool that needs a target: close the backpack and aim on the map
         if (game.me.itemUse?.[slot]?.target) showInventory(game, false);

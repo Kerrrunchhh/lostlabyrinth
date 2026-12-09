@@ -17,6 +17,7 @@ require_once __DIR__ . '/monster_ranged.php';
 require_once __DIR__ . '/ranged.php';
 require_once __DIR__ . '/saves.php';
 require_once __DIR__ . '/creatures.php';
+require_once __DIR__ . '/score.php';
 
 final class GameService
 {
@@ -197,6 +198,8 @@ final class GameService
                     $c['light'] = Inventory::light($c) + Magic::light($c) ** 2;
                     $c['shapeSight'] = ($shape = Character::shape($c)) ? Character::SHAPES[$shape]['sight'] : null;   // PlayerGetVision
                     $c['maxLifeNow'] = Character::maxLife($c);
+                    // PlayerGetHighScore, for the character sheet
+                    $c['points'] = Score::breakdown($c, $p['gold'], count(json_decode((string)($game['staff'] ?? ''), true)['found'] ?? []));
                     $c['maxManaNow'] = Character::maxMana($c);
                     // what enchantments add to the attributes (sheet, vision)
                     $c['bonus'] = array_filter([
@@ -231,6 +234,8 @@ final class GameService
                         $p['scrollUse']->{$n} = ['target' => Magic::targetKind($key), 'ready' => Magic::implemented($key),
                             'learn' => Magic::learnScrollSpell($copy, $it) === 'MESSAGE_0483'];
                     }
+                    // what can be thrown (Throwable)
+                    $p['throwable'] = array_keys(array_filter($c['inventory'] ?? [], fn($it) => Ranged::throwable($it)));
                     // wands and tools: what they need (toolUse)
                     $p['itemUse'] = (object)[];
                     $got = null;
@@ -388,6 +393,8 @@ final class GameService
             $character = Character::build($skills, Items::effects(self::seed((int)$game['id'])));
             $character['explored'] = [(int)$me['depth']];
             $character['spellsKnown'] = Magic::initialKnown($character);
+            $character['started'] = date('Y-m-d H:i:s');   // the run, for the high score list
+            Score::event($character, 'NEW_LEVEL');          // the first level counts too
             q('UPDATE players SET appearance = ?, character_data = ?, x = ?, y = ? WHERE id = ?',
                 [$appearance, json_encode($character), $spot['x'], $spot['y'], $me['id']]);
             if (Inventory::light($character) === 0) self::event((int)$game['id'], $me['id'], 'Tipp: Taste I öffnet den Rucksack. Zünde eine Fackel an!', null, 'YELLOW');
@@ -624,6 +631,7 @@ final class GameService
                 $i = $level->idx($tx, $ty);
                 $level->setTile($tx, $ty, $level->floorType, $level->stat1[$i], $level->stat2[$i]);
                 $say('MESSAGE_0248', null, 'YELLOW');
+                self::score($me, 'DIG_TREASURE');
                 if (!Inventory::has($c, 'SCHATZJAEGER')) $wear($slot);
                 return true;
 
@@ -661,14 +669,8 @@ final class GameService
 
             case 'SEIL':
             case 'SEIL_MAGISCH':
-                if (!empty($me['creature'])) return false;
-                if ($level->getFg($me['x'], $me['y']) !== F('SHAFT')) {   // ClimbDown
-                    $say('MESSAGE_1097', null, 'RED');
-                    return false;
-                }
-                $say('MESSAGE_0005', null, 'BLUE');
-                if ($key === 'SEIL') Inventory::removeOne($c, $slot);
-                $me['depth']++;
+                if (!self::climbDown($me, $level, $gameId)) return false;
+                if ($key === 'SEIL') Inventory::removeOne($me['character'], $slot);   // the plain rope stays in the shaft
                 return true;
 
             case 'KESSEL':
@@ -703,6 +705,19 @@ final class GameService
                 return false;
         }
         return null;
+    }
+
+    /** ClimbDown (activate_skills.pbi): on a mine shaft down to the next level, arriving at its entrance */
+    private static function climbDown(array &$me, Level $level, int $gameId): bool
+    {
+        if (!empty($me['creature'])) return false;          // summoned creatures stay with their summoner
+        if ($level->getFg($me['x'], $me['y']) !== F('SHAFT')) {
+            self::event($gameId, $me['id'], 'MESSAGE_1097', null, 'RED');
+            return false;
+        }
+        self::event($gameId, $me['id'], 'MESSAGE_0005', null, 'BLUE');
+        $me['depth']++;
+        return true;
     }
 
     /** Put an item (the whole stack) on the floor where the player stands (DropItem) */
@@ -780,6 +795,7 @@ final class GameService
         if (in_array($depth, $c['explored'] ?? [], true)) return;
         $c['explored'][] = $depth;
         $c['levelsExplored'] = ($c['levelsExplored'] ?? 0) + 1;
+        Score::event($c, 'NEW_LEVEL');
         $c['udjatBen'] = true;
         if ($allowLevelUp) self::levelUp($me, $gameId, true);
 
@@ -1083,6 +1099,7 @@ final class GameService
                 self::event($gameId, $me['id'], 'MESSAGE_1055', null, 'BLUE');
             } elseif (Character::sneaksPast($me['character'], $mon, true)) {
                 self::event($gameId, $me['id'], 'MESSAGE_0001', null, 'BLUE');
+                self::score($me, 'MONSTER_SNEAK');
                 $mon = null;
             } else {
                 $status = [Monsters::STATUS_NORMAL => Monsters::STATUS_ALERT, Monsters::STATUS_ASLEEP => Monsters::STATUS_NORMAL][$mon['status']] ?? $mon['status'];
@@ -1121,6 +1138,7 @@ final class GameService
         if (Traps::isTrap($fg) && $level->stat2[$i] > -1 && $level->stat2[$i] < Traps::findSkill($me['character'], (int)$me['depth'])) {
             $level->stat2[$i] = -1;
             self::event($gameId, $me['id'], 'Du entdeckst eine Falle: +' . Fields::prop($fg, 'hash') . '_name', null, 'YELLOW');
+            self::score($me, 'TRAP_DETECT');
             return false;
         }
 
@@ -1163,7 +1181,10 @@ final class GameService
                     self::event($gameId, $me['id'], 'MESSAGE_0800');
                 } elseif ($level->stat1[$i] === 2 || Inventory::has($me['character'], 'SCHLOESSER_OEFFNEN')) {
                     if ($level->stat1[$i] === 1) self::event($gameId, $me['id'], 'MESSAGE_0524');
-                    else $level->fg[$i] = F('OPEN_DOOR');
+                    else {
+                        $level->fg[$i] = F('OPEN_DOOR');
+                        self::score($me, 'OPEN_DOOR');
+                    }
                 } else {
                     self::event($gameId, $me['id'], 'MESSAGE_0185');
                 }
@@ -1173,6 +1194,7 @@ final class GameService
                 // get_chance(#CHANCE_TREASURE) < PlayerGetFindTreasureSkill (placeholder value)
                 if (rnd(99) + 1 < 20 + Character::perception($me['character']) * 2) {
                     $level->fg[$i] = F('HIDDEN_TREASURE2');
+                    self::score($me, 'FOUND_HIDDEN_TREASURE');
                     return false;
                 }
                 return null;
@@ -1222,6 +1244,7 @@ final class GameService
         }
 
         $out = Rooms::explore($level, $room, (int)$me['depth'] + Character::luck($me['character']));
+        self::score($me, 'ROOM_EXPLORED');
         foreach ($out['monsters'] as $m) {
             $taken = q('SELECT 1 FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $me['depth'], $m['x'], $m['y']])->fetchColumn();
             if (!$taken) self::insertMonster($gameId, (int)$me['depth'], $m);
@@ -1703,6 +1726,32 @@ final class GameService
     }
 
     /**
+     * Throw a dagger, axe, spear, stone or steel ball from the backpack at a monster in a straight line
+     * (inventory.pbi throw). A thrown weapon lands on the monster's tile or the first free one next to it
+     * (neighbour 0..4); without room it is lost.
+     */
+    public static function throwItem(string $token, int $slot, int $x, int $y): void
+    {
+        self::action($token, function (array &$me, Level $level, int $gameId) use ($slot, $x, $y): bool {
+            self::slot($me, $slot);
+            $depth = (int)$me['depth'];
+            return self::castWith($me, $level, $gameId, function (array &$me, array &$monsters, array $effects) use ($slot, $x, $y, $level, $gameId, $depth) {
+                $r = Ranged::throwItem($me, $slot, [$x, $y], $level, $monsters);
+                if (isset($r['thrown'])) {
+                    [$tx, $ty, $item] = $r['thrown'];
+                    foreach (array_slice(NEIGHBOUR, 0, 5) as [$dx, $dy]) {
+                        if (!$level->inBounds($tx + $dx, $ty + $dy) || !self::itemFits($level, $tx + $dx, $ty + $dy)
+                            || self::floorItem($gameId, $depth, $tx + $dx, $ty + $dy)) continue;
+                        self::putItem($gameId, $depth, $tx + $dx, $ty + $dy, $item);
+                        break;
+                    }
+                }
+                return $r;
+            });
+        });
+    }
+
+    /**
      * Read a scroll (UseItem #OBJECT_SCHRIFTROLLE): its spell is cast without mana; the scroll is used up
      * and its kind known when the spell works. Not with "no magic items", not when illiterate.
      */
@@ -1808,6 +1857,13 @@ final class GameService
         $spell = array_search($skill, Magic::SKILL_SPELLS, true);
         if ($spell !== false) {
             self::cast($token, $spell, null, null);
+            return [];
+        }
+        if ($skill === 'KLETTERN') {                        // ClimbDown: down a mine shaft without a rope
+            self::action($token, function (array &$me, Level $level, int $gameId): bool {
+                if (!Combat::has($me['character'], 'KLETTERN')) throw new GameError('Diese Fertigkeit hast du nicht');
+                return self::climbDown($me, $level, $gameId);
+            });
             return [];
         }
         if (!in_array($skill, ['MYSTISCHE_ATTACKE', 'DIPLOMACY', 'PICK_POCKETS'], true)) throw new GameError('Unbekannte Fertigkeit');
@@ -2126,6 +2182,11 @@ final class GameService
             if (!$staff['won']) {
                 $staff['won'] = true;
                 q('UPDATE games SET staff = ? WHERE id = ?', [json_encode($staff), $me['game_id']]);
+                // PlayerWinGame: every living character goes into the high score list
+                foreach (q('SELECT token FROM players WHERE game_id = ? AND owner_id IS NULL AND character_data IS NOT NULL', [$me['game_id']])->fetchAll(PDO::FETCH_COLUMN) as $t) {
+                    $p = self::player($t, false, false);
+                    if (empty($p['character']['dead'])) self::recordHighscore($p, (int)$me['game_id'], true);
+                }
                 self::event($me['game_id'], $me['id'], 'Der Stab des letzten Bundes ist vollständig – das Labyrinth ist bezwungen!', null, 'YELLOW');
                 self::bumpVersion($me['game_id']);
             }
@@ -2356,6 +2417,7 @@ final class GameService
         foreach ($r['items'] ?? [] as [$ix, $iy, $item]) {  // what a broken boulder leaves
             if (!self::floorItem($gameId, $me['depth'], $ix, $iy)) self::putItem($gameId, $me['depth'], $ix, $iy, $item);
         }
+        if (!empty($r['descend'])) $me['depth']++;         // feather fall down a shaft: to the next level's entrance
         if (!empty($r['moved'])) {                         // teleport, dimensional swap: not onto someone else
             $at = self::freeSpot($level, $gameId, $me['id'], $me['x'], $me['y'], (int)$me['depth']);
             [$me['x'], $me['y']] = [$at['x'], $at['y']];
@@ -2387,6 +2449,7 @@ final class GameService
                 [$mon['x'], $mon['y'], $mon['hp'], $mon['status'], $mon['duration'] ?? 0, $mon['fear'] ?? 0, $mon['poison'] ?? 0, $mon['id']]);
             return;
         }
+        self::score($me, 'MONSTER_KILL');
         // the vampiric aura: a kill within (power) steps heals 1 (KillMonster)
         $aura = Magic::enchantment($me['character'], 'VAMPIRIC_AURA');
         if ($aura && abs($mon['x'] - $me['x']) + abs($mon['y'] - $me['y']) <= $aura) {
@@ -2642,8 +2705,76 @@ final class GameService
         if (!empty($me['character']['dead'])) return true;
         if ($me['character']['life'] >= 1) return false;
         foreach (Combat::killPlayer($me['character']) as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
-        if (!empty($me['character']['dead']) && $me['owner_id'] === null) self::killCreatures((int)$me['id']);
+        if (!empty($me['character']['dead']) && $me['owner_id'] === null) {
+            self::killCreatures((int)$me['id']);
+            self::recordHighscore($me, $gameId, false);
+        }
         return !empty($me['character']['dead']);
+    }
+
+    /** ScoreEvent: points for the player; what a creature does scores for its summoner */
+    private static function score(array &$me, string $event): void
+    {
+        if (($me['owner_id'] ?? null) === null) {
+            Score::event($me['character'], $event);
+            return;
+        }
+        $row = q('SELECT character_data FROM players WHERE id = ? FOR UPDATE', [$me['owner_id']])->fetch();
+        if (!$row || $row['character_data'] === null) return;
+        $c = json_decode($row['character_data'], true);
+        Score::event($c, $event);
+        q('UPDATE players SET character_data = ? WHERE id = ?', [json_encode($c), $me['owner_id']]);
+    }
+
+    /** The staff pieces the group found */
+    private static function staffPieces(int $gameId): int
+    {
+        $staff = json_decode((string)q('SELECT staff FROM games WHERE id = ?', [$gameId])->fetchColumn(), true);
+        return count($staff['found'] ?? []);
+    }
+
+    /**
+     * highscore_entry: the character's score goes into the list when it dies or the game is won; a character
+     * already listed only replaces its entry with a better score. Characters without points (never on a level)
+     * stay out.
+     */
+    private static function recordHighscore(array $me, int $gameId, bool $won): void
+    {
+        $c = $me['character'];
+        if (!$c || !empty($c['creature']) || ($me['owner_id'] ?? null) !== null) return;
+        $gold = (int)q('SELECT gold FROM players WHERE id = ?', [$me['id']])->fetchColumn();
+        if (isset($me['gold'])) $gold = (int)$me['gold'];
+        $score = Score::breakdown($c, $gold, self::staffPieces($gameId));
+        if ($score['total'] < 1) return;
+        $run = (string)($c['started'] ?? 'old');
+        $old = q('SELECT id, score FROM highscores WHERE game_id = ? AND player_id = ? AND run = ?', [$gameId, $me['id'], $run])->fetch();
+        if ($old && (int)$old['score'] >= $score['total'] && !$won) return;
+        $party = (int)q('SELECT COUNT(*) FROM players WHERE game_id = ? AND owner_id IS NULL AND character_data IS NOT NULL', [$gameId])->fetchColumn();
+        $data = [
+            'points' => $score, 'stats' => $c['stats'] ?? [], 'skills' => $c['skills'] ?? [],
+            'level' => $c['characterLevel'] ?? 1, 'circle' => $c['circle'] ?? 0,
+            'attributes' => array_intersect_key($c, array_flip(['maxLife', 'maxMana', 'attack', 'dexterity', 'strength', 'maxSpeed',
+                'perception', 'luck', 'power'])),
+        ];
+        $depth = max([(int)$me['depth'], ...array_map('intval', $c['explored'] ?? [])]);
+        if ($old) q('DELETE FROM highscores WHERE id = ?', [$old['id']]);
+        q('INSERT INTO highscores (game_id, player_id, run, name, party, score, depth, gold, appearance, won, data, started_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$gameId, $me['id'], $run, $me['name'], max(1, $party), $score['total'], $depth, $gold, (int)($me['appearance'] ?? 0),
+             $won ? 1 : 0, json_encode($data), $c['started'] ?? null]);
+    }
+
+    /** The high score list (show_highscore): the best entries, all or for one number of players */
+    public static function highscores(?int $party = null): array
+    {
+        $rows = $party
+            ? q('SELECT * FROM highscores WHERE party = ? ORDER BY score DESC, ended_at LIMIT ' . Score::LIST, [$party])->fetchAll()
+            : q('SELECT * FROM highscores ORDER BY score DESC, ended_at LIMIT ' . Score::LIST)->fetchAll();
+        return array_map(fn($r) => [
+            'name' => $r['name'], 'party' => (int)$r['party'], 'score' => (int)$r['score'], 'depth' => (int)$r['depth'],
+            'gold' => (int)$r['gold'], 'appearance' => (int)$r['appearance'], 'won' => (bool)$r['won'],
+            'data' => json_decode((string)$r['data'], true), 'started' => $r['started_at'], 'ended' => $r['ended_at'],
+        ], $rows);
     }
 
     /** KillPlayer: the creatures of a dead player die with him */
@@ -2748,6 +2879,7 @@ final class GameService
             if (Inventory::has($c, 'FALLENKUNDE')) {
                 $level->clearTile($x, $y);
                 self::event($gameId, $me['id'], 'MESSAGE_0953', null, 'BLUE');
+                self::score($me, 'TRAP_DISARMED');
                 return false;
             }
         }
@@ -2760,6 +2892,7 @@ final class GameService
 
         if (($flags & Traps::DODGABLE) && $dodgeDiff < $dodge) {
             self::event($gameId, $me['id'], "MESSAGE_0180+(+$name+)");
+            self::score($me, 'TRAP_DODGED');
             $learn = true;
             if ($flags & Traps::PERSISTS) {                // no training by dodging the same trap again and again
                 $learn = $level->stat2[$i] !== -2;
@@ -2769,6 +2902,7 @@ final class GameService
             return true;
         }
 
+        self::score($me, 'TRAP_TRIGGERED');
         $chance = fn() => rnd(99) + 1;
         switch ($tile) {
             case F('SPEARTRAP2'):
@@ -3058,6 +3192,7 @@ final class GameService
             };
         }
         if (!self::giveItem($me, $gameId, Items::spawn($id))) return;
+        self::score($me, 'LOOT_CHEST');
         if (in_array($level->bg[$i], [F('WATER_CHEST'), F('WATER_GREEN_CHEST')], true)) $level->setTile($me['x'], $me['y'], F('WATER'));
         else $level->clearTile($me['x'], $me['y']);
     }
@@ -3114,6 +3249,7 @@ final class GameService
                         return false;
                     }
                     $level->fg[$i] = F('OPEN_DOOR');
+                    self::score($me, 'UNLOCK_DOOR');
                     break;
                 case F('GREENCHEST1'):
                     if (!$golden && !Inventory::has($me['character'], 'SCHLOESSER_OEFFNEN')) {
@@ -3121,9 +3257,11 @@ final class GameService
                         return false;
                     }
                     $level->fg[$i] = F('GREENCHEST2');
+                    self::score($me, 'UNLOCK_CHEST');
                     break;
                 case F('BLUECHEST1'):
                     $level->fg[$i] = F('BLUECHEST2');
+                    self::score($me, 'UNLOCK_CHEST');
                     break;
                 default:
                     continue 2;

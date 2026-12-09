@@ -296,7 +296,7 @@ final class Inventory
     }
 
     /** The chance in percent that a blow wears the equipment: 25 - luck (at least 5), x 5 against sunderers, x 2 under Gaia */
-    private static function wearChance(array $c, bool $sunder): int
+    public static function wearChance(array $c, bool $sunder): int
     {
         return max(5, 25 - Character::luck($c)) * ($sunder ? 5 : 1) * (Curses::has($c, 'GAIA') ? 2 : 1);
     }

@@ -57,6 +57,7 @@ export function showSheet(game, open) {
         ${row("Geschwindigkeit", c.speed, c.speedLimit)}
         ${row("Zirkel", c.circle)}
         ${row("Gold", game.me.gold)}
+        ${c.points ? row("Punkte", c.points.total) : ""}
       </table>
       <table>
         ${row("Magieresistenz", withBonus(c.resistMagic ?? 0, c.bonus?.resistMagic, "%"))}

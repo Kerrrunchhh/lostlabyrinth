@@ -6,8 +6,8 @@
 // Ported from ranged_combat.pbi (FireRangedWeapon, PlayerCheckRangedAttack, animate_projectile) and
 // attributes.pbi (ranged_basic, ranged_weapon, ranged_ammunition, ranged_final), DamageMonster's
 // enchantments (combat.pbi), SpawnExplosion and SpawnRay (magic.pbi).
-// Not yet ported: throwing weapons (WURFWAFFEN), the item bonuses bogentreffergegenstand /
-// bogenschadengegenstand, the leader skill's bonus, the blind shot at a tile out of sight.
+// Throwing weapons (inventory.pbi throw, itemtest.pbi Throwable) and the blind shot into the dark
+// (PlayerCheckRangedAttack: noVision) since stage 35. Not yet ported: the leader skill's bonus.
 
 require_once __DIR__ . '/rng.php';
 require_once __DIR__ . '/combat.php';
@@ -62,13 +62,17 @@ final class Ranged
      * @return array{weapon: ?int, ammo: ?int, attack: int, min: int, max: int, crit: int, enchant: int, bow: bool, arcane: bool}
      *         weapon/ammo: backpack slots (ammo -1 for the arcane shot); attack in percent (after ranged_final)
      */
-    public static function values(array $c, bool $arcane = false): array
+    /**
+     * ranged_basic: PlayerGetAttack + 4; bow mastery (type 1, shooting) or throwing weapons (type 2, throwing)
+     * +2 attack and damage; critical luck + dexterity (x 2 sharpshooter); dexterity and precise shot add damage.
+     * @return array{0: int, 1: int, 2: int, 3: int} attack, min, max, critical
+     */
+    private static function basic(array $c, bool $throw): array
     {
         $dex = Character::dexterity($c);
-        // ranged_basic: PlayerGetAttack + 4; bow mastery +2 attack and damage
         $attack = 4 + $c['attack'] + Magic::enchantment($c, 'PRECISION') + Magic::enchantment($c, 'SONG_OF_BATTLES');
         $min = $max = 0;
-        if (self::has($c, 'BOGENSCHIESSEN')) { $attack += 2; $min += 2; $max += 2; }
+        if (self::has($c, $throw ? 'WURFWAFFEN' : 'BOGENSCHIESSEN')) { $attack += 2; $min += 2; $max += 2; }
         $crit = Character::luck($c) + $dex;
         if (self::has($c, 'SCHARFSCHUETZE')) $crit *= 2;
         $min += intdiv($dex, 2);                                  // dexterity adds to the damage
@@ -77,6 +81,25 @@ final class Ranged
             $min += intdiv(Character::perception($c), 2);
             $max += Character::perception($c);
         }
+        return [$attack, $min, $max, $crit];
+    }
+
+    /**
+     * ranged_final: percent; accuracy + dexterity/2; armour encumbrance -5 % a point; the curse of Ares
+     * @return array{0: int, 1: int} attack in percent, critical
+     */
+    private static function finish(array $c, int $attack, int $crit): array
+    {
+        $attack *= 10;
+        if (self::has($c, 'ACCURACY')) $attack += intdiv(Character::dexterity($c) * 10, 2);
+        if (!self::has($c, 'KAMPF_IN_RUESTUNG')) $attack = intdiv($attack * (20 - Inventory::armour($c)[2]), 20);
+        if (Curses::has($c, 'DES_ARES') || $attack < 10) $attack = 10;
+        return [$attack, min(self::has($c, 'SCHARFSCHUETZE') ? 45 : 30, $crit)];
+    }
+
+    public static function values(array $c, bool $arcane = false): array
+    {
+        [$attack, $min, $max, $crit] = self::basic($c, false);
 
         // ranged_weapon: attack, damage and critical of the bow
         $weapon = self::weaponSlot($c);
@@ -124,12 +147,7 @@ final class Ranged
         }
         if (Magic::enchantment($c, 'BREAKER')) $enchant |= self::PIERCING;
 
-        // ranged_final: percent; accuracy + dexterity/2; armour encumbrance -5 % a point; the curse of Ares
-        $attack *= 10;
-        if (self::has($c, 'ACCURACY')) $attack += intdiv($dex * 10, 2);
-        if (!self::has($c, 'KAMPF_IN_RUESTUNG')) $attack = intdiv($attack * (20 - Inventory::armour($c)[2]), 20);
-        if (Curses::has($c, 'DES_ARES') || $attack < 10) $attack = 10;
-        $crit = min(self::has($c, 'SCHARFSCHUETZE') ? 45 : 30, $crit);
+        [$attack, $crit] = self::finish($c, $attack, $crit);
 
         return ['weapon' => $weapon, 'ammo' => $ammo, 'attack' => $attack, 'min' => $min, 'max' => $max,
                 'crit' => $crit, 'enchant' => $enchant, 'bow' => $bow, 'arcane' => $arcane];
@@ -184,7 +202,7 @@ final class Ranged
                 $say('', Combat::args(['shot' => [$me['x'], $me['y'], $ex, $ey, $depth, ...self::sprite($v, $ammoKey, $me['face'])]]));
             }
             if (self::monsterAt($monsters, $x, $y)) {
-                self::hit($me, $monsters, "$x,$y", $v, $out);
+                self::hit($me, $monsters, "$x,$y", $v, $out, !self::canSee($c, $x - $me['x'], $y - $me['y']));
             }
             if ($v['enchant'] & self::EXPLODING) {
                 // SpawnExplosion: fire on the 3x3 tiles around, not magical (no resistance roll)
@@ -209,6 +227,124 @@ final class Ranged
         return $out;
     }
 
+    /**
+     * PlayerGetVision: the light radius in pixels (lamps and torches, the light spell squared, the song of hope,
+     * perception; a shape sees as far as its kind; night vision sees the whole view, short sight halves it,
+     * the curse of blindness leaves 20). The same as the browser's vision().
+     */
+    public static function vision(array $c): int
+    {
+        if (Curses::has($c, 'BLINDHEIT')) return 20;
+        $shape = Character::shape($c);
+        $area = $shape ? Character::SHAPES[$shape]['sight'] : sqrt(Inventory::light($c) + Magic::light($c) ** 2) + 0.8;
+        $sight = (int)floor(($area + Magic::enchantment($c, 'SONG_OF_HOPE')) * 24 + Character::perception($c) * 4);
+        if (self::has($c, 'NACHTSICHT')) $sight = (int)floor(32 * sqrt(2 * (7 - 1.5) ** 2)) + 1;
+        if (self::has($c, 'KURZSICHTIG')) $sight = intdiv($sight, 2);
+        return max(20, $sight);
+    }
+
+    /**
+     * Is the tile at (dx, dy) from me lit enough to aim at (the visibility matrix of procs_graphics.pbi >= 2:
+     * the light radius reaches past the tile's far corner minus 16 pixels)? The true light and the aurora light
+     * everything. Walls are not looked at: a target in a straight line is checked for them already.
+     */
+    public static function canSee(array $c, int $dx, int $dy): bool
+    {
+        if (abs($dx) > 6 || abs($dy) > 6) return false;
+        if (Magic::enchantment($c, 'TRUE_LIGHT') || Magic::enchantment($c, 'AURORA')) return true;
+        if ($dx === 0 && $dy === 0) return true;
+        $sight = self::vision($c);
+        $pp = 7 * 32 - 16;                                        // the centre of my tile in the 13x13 view
+        $x = 7 + $dx;
+        $y = 7 + $dy;
+        $fx = max(abs($pp - ($x - 1) * 32), abs($pp - $x * 32));
+        $fy = max(abs($pp - ($y - 1) * 32), abs($pp - $y * 32));
+        return ($sight + 16) ** 2 > $fx * $fx + $fy * $fy;
+    }
+
+    /** Throwable: daggers, axes and spears (not conjured ones), stones and steel balls */
+    public static function throwable(array $item): bool
+    {
+        if (($item['duration'] ?? 0) > 0) return false;
+        $p = Items::get($item['id']);
+        if (in_array($p['key'], ['STEINE', 'STAHLKUGELN'], true)) return true;
+        return $p['type'] === 'WEAPON' && in_array($p['class'] ?? '', ['DAGGER', 'AXE', 'POLEARM'], true);
+    }
+
+    /**
+     * throw (inventory.pbi): throw a dagger, axe or spear, a stone or a steel ball at a monster in a straight line.
+     * ranged_basic with throwing weapons instead of bow mastery, plus attack, damage and critical of the thrown
+     * item (a stone: like ammunition), ranged_final; the item's enchantments count. A stone is used up; a weapon
+     * lands on the monster's tile or next to it ('thrown': [x, y, item], the game service puts it down) and may wear.
+     * Nobody there (MESSAGE_0246) or a wall in between (MESSAGE_0233): nothing happens, the turn goes on.
+     * @return array like fire()
+     */
+    public static function throwItem(array &$me, int $slot, array $target, Level $level, array &$monsters): array
+    {
+        $c = &$me['character'];
+        $depth = (int)$me['depth'];
+        $out = ['events' => [], 'endsTurn' => false, 'hits' => [], 'cast' => false];
+        $say = function (string $msg, $arg = null, string $color = 'WHITE') use (&$out) { $out['events'][] = [$msg, $arg, $color]; };
+        $item = $c['inventory'][$slot] ?? null;
+        if (!$item || !self::throwable($item)) throw new GameError('Das lässt sich nicht werfen');
+        $p = Items::get($item['id']);
+        $stone = $p['type'] === 'AMMUNITION';
+        [$tx, $ty] = $target;
+        if (($tx === $me['x']) === ($ty === $me['y']) || !Magic::inSight($level, $me['x'], $me['y'], $tx, $ty)) {
+            $say('MESSAGE_0233', null, 'RED');
+            return $out;
+        }
+        if (!self::monsterAt($monsters, $tx, $ty)) {
+            $say('MESSAGE_0246', null, 'RED');
+            return $out;
+        }
+        if ($item['amount'] === 1) $c['inventory'][$slot]['equipped'] = false;   // PlayerUnEquipItem
+        $me['face'] = $tx < $me['x'] ? 3 : ($tx > $me['x'] ? 1 : ($ty < $me['y'] ? 0 : 2));
+
+        [$attack, $min, $max, $crit] = self::basic($c, true);
+        if ($stone) {
+            [$attack, $min, $max, $crit] = [$attack + $p['a2'], $min + $p['a3'], $max + $p['a3'], $crit + $p['a4']];
+        } else {
+            [$attack, $min, $max, $crit] = [$attack + $p['a1'], $min + $p['a2'], $max + $p['a2'], $crit + $p['a3']];
+        }
+        [$attack, $crit] = self::finish($c, $attack, $crit);
+        $v = ['attack' => $attack, 'min' => $min, 'max' => $max, 'crit' => $crit, 'enchant' => self::enchantments($item),
+              'bow' => false, 'arcane' => false];
+        if (Magic::enchantment($c, 'BREAKER')) $v['enchant'] |= self::PIERCING;
+
+        // animate_projectile: 7 dagger, 8 axe (both spinning), 9 spear (by direction), 11 stone, 16 steel ball
+        $sprite = match (true) {
+            $stone => self::sprite($v, $p['key'], $me['face']),
+            ($p['class'] ?? '') === 'DAGGER' => ['projectiles', 0, 0, 32, 32],
+            ($p['class'] ?? '') === 'AXE' => ['projectiles', 0, 32, 32, 32],
+            default => ['projectiles', $me['face'] * 32, 64, 32, 32],
+        };
+        $say('', Combat::args(['shot' => [$me['x'], $me['y'], $tx, $ty, $depth, ...$sprite]]));
+        $def = Monsters::get($monsters["$tx,$ty"]['kind']);
+        self::hit($me, $monsters, "$tx,$ty", $v, $out, !self::canSee($c, $tx - $me['x'], $ty - $me['y']));
+
+        $out['endsTurn'] = true;
+        Magic::disruptInvisibility($c);
+        if ($stone) {
+            $c['inventory'][$slot]['amount']--;
+            if ($c['inventory'][$slot]['amount'] < 1) {
+                array_splice($c['inventory'], $slot, 1);
+                $say('MESSAGE_0263');
+            }
+            return $out;
+        }
+        // the weapon flies away: worn like a weapon after a blow (DamagePlayerWeapons), then it lies there
+        $thrown = ['amount' => 1, 'equipped' => false] + $item;
+        $thrown['amount'] = 1;
+        $sunder = Monsters::hasTrait($def, 'SUNDERWEAPON');
+        if (rnd(99) + 1 < Inventory::wearChance($c, $sunder) && $p['durability'] > 0) {
+            $thrown['durability'] = max(0, ($thrown['durability'] ?? $p['durability']) - ($sunder ? 2 + rnd(4) : 1 + rnd(2)));
+        }
+        Inventory::removeOne($c, $slot);
+        $out['thrown'] = [$tx, $ty, $thrown];
+        return $out;
+    }
+
     private static function monsterAt(array $monsters, int $x, int $y): bool
     {
         return isset($monsters["$x,$y"]) && empty($monsters["$x,$y"]['dead']);
@@ -227,7 +363,7 @@ final class Ranged
     }
 
     /** PlayerCheckRangedAttack + DamageMonster with the enchantments of bow and ammunition */
-    private static function hit(array &$me, array &$monsters, string $k, array $v, array &$out): void
+    private static function hit(array &$me, array &$monsters, string $k, array $v, array &$out, bool $dark = false): void
     {
         $c = &$me['character'];
         $mon = &$monsters[$k];
@@ -275,11 +411,13 @@ final class Ranged
             $say('MESSAGE_0736', null, 'RED');
             return;
         }
-        // an invisible monster: half the shots miss, unless one sees it or shoots with accuracy
-        $invisible = Monsters::hasTrait($def, 'INVISIBLE') && !Magic::seesInvisible($c) && !self::has($c, 'ACCURACY') && !$sure;
+        // a monster in the dark (not lit enough to aim, matrix < 2) or an invisible one: half the shots miss,
+        // unless one shoots with accuracy or a soul seeker
+        $dark = $dark && !self::has($c, 'ACCURACY') && !$sure;
+        $invisible = !$dark && Monsters::hasTrait($def, 'INVISIBLE') && !Magic::seesInvisible($c) && !self::has($c, 'ACCURACY') && !$sure;
         $chance = self::chance();
-        if ($invisible && $chance > 50) {
-            $say('MESSAGE_0441', null, 'RED');
+        if (($dark || $invisible) && $chance > 50) {
+            $say($dark ? 'MESSAGE_BLIND_ATTACK' : 'MESSAGE_0441', null, 'RED');
             return;
         }
         if ($sure) $attack = 100;

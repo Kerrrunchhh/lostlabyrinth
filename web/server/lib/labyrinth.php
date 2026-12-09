@@ -233,6 +233,8 @@ function generate_labyrinth(int $depth, int $seed, int $gameSeed = 0, ?string $s
     Traps::place($level);
     place_bones($level, $river === 1);
     place_specials($level);
+    place_shafts($level);
+    place_graves($level);
     if ($trader) {
         $spot = free_tile($level);
         if ($spot) $level->setTile($spot[0], $spot[1], $level->floorType, $trader['face'], $level->addMerchant($trader));
@@ -335,6 +337,55 @@ function place_specials(Level $level): void
         $spot = free_tile($level);
         if ($spot) $level->setTile($spot[0], $spot[1], $level->floorType, F(rnd(1) ? 'FOUNTAIN_BLUE' : 'FOUNTAIN_RED'), rnd(100));
     }
+}
+
+/**
+ * GenerateLabyrinth, "place mine shafts": from level 3 (with the traps) 0..2 shafts, below level 99 0..1. Each
+ * takes the place of the gold nearest to a random point (neighbour(j), up to 10 tiles away); without gold
+ * near it there is none. A shaft leads to the next level like the stairs (rope, climbing, feather fall).
+ */
+function place_shafts(Level $level): void
+{
+    if ($level->depth <= 2) return;
+    static $ring = null;
+    if ($ring === null) {
+        $ring = [];
+        for ($dx = -10; $dx <= 10; $dx++) for ($dy = -10; $dy <= 10; $dy++) $ring[] = [$dx, $dy];
+        usort($ring, fn($a, $b) => ($a[0] ** 2 + $a[1] ** 2) <=> ($b[0] ** 2 + $b[1] ** 2));
+    }
+    $count = $level->depth > 99 ? rnd(1) : rnd(2);
+    for ($i = 1; $i <= $count; $i++) {
+        $px = rnd($level->size);
+        $py = rnd($level->size);
+        foreach ($ring as [$dx, $dy]) {
+            if ($level->inBounds($px + $dx, $py + $dy) && $level->getFg($px + $dx, $py + $dy) === F('GOLD')) {
+                $level->setTile($px + $dx, $py + $dy, $level->floorType, F('SHAFT'));
+                break;
+            }
+        }
+    }
+}
+
+/**
+ * GenerateLabyrinth, "Place unmarked graves": 20 % for one; dug up with a shovel (or Dig Treasure) it holds a
+ * green chest (half the time, a magic treasure; 20 % of these already open), a chest (mundane treasure) or gold.
+ */
+function place_graves(Level $level): void
+{
+    if (rnd(99) >= 20) return;
+    $spot = free_tile($level);
+    if (!$spot) return;
+    if (rnd(99) < 50) {
+        $treasure = Items::magicTreasure($level->depth);
+        $container = rnd(99) < 20 ? F('GREENCHEST2') : F('GREENCHEST1');
+    } elseif (rnd(99) < 50) {
+        $container = F('CHEST');
+        $treasure = Items::mundaneTreasure($level->depth);
+    } else {
+        $container = F('GOLD');
+        $treasure = 0;
+    }
+    $level->setTile($spot[0], $spot[1], $level->floorType, F('UNMARKED_GRAVE'), $container, $treasure);
 }
 
 /**

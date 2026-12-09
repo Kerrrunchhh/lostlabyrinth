@@ -128,7 +128,8 @@ final class Magic
         'ELDRITCH_HALBERD', 'ELDRITCH_RAPIER', 'ELDRITCH_SHIELD', 'MAGICAL_ARMOR', 'MAGIC_BOW', 'MAGIC_ARROWS', 'REMOVE_TRAPS',
         'ENERGY_OF_STONES', 'SWORD_TO_PLOUGHSHARE', 'TRANSMIGRATION', 'CHEAT_DEATH', 'BREAK_CURSE', 'RESURRECTION',
         'DARK_MANA', 'CALM', 'STARSIGHT', 'SENSE_EARTH', 'FIND_NEXUS', 'FIND_SANCTUM', 'VANISH', 'STAR_MONEY', 'RAIN', 'AURORA',
-        'EXORCISM', 'MIDAS_TOUCH', 'CALL_OF_THE_SIREN', 'FIRST_AID', 'LEYLINES', 'BATSHAPE_VAMPIRE', 'REMOVE_RUNES'];
+        'EXORCISM', 'MIDAS_TOUCH', 'CALL_OF_THE_SIREN', 'FIRST_AID', 'LEYLINES', 'BATSHAPE_VAMPIRE', 'REMOVE_RUNES',
+        'FEATHERFALL'];
 
     /** Spells that are skills (ActivateSkill): first aid, contact to the leylines, the vampire's bat */
     public const SKILL_SPELLS = ['FIRST_AID' => 'HEILKUNDE', 'LEYLINES' => 'LEYKONTAKT', 'BATSHAPE_VAMPIRE' => 'VAMPIRISM'];
@@ -1154,6 +1155,16 @@ final class Magic
                 for ($y = max(0, $me['y'] - $r); $y <= min($level->size, $me['y'] + $r); $y++) {
                     if (in_array($level->fg[$level->idx($x, $y)], [F('RUNE1'), F('RUNE2'), F('RUNE3')], true)) $level->clearTile($x, $y);
                 }
+            }
+            return $special;
+        }
+
+        // ---- feather fall: on a mine shaft the caster floats down to the next level (check_spells.pbi)
+        if ($key === 'FEATHERFALL') {
+            $special = self::castSuccess($c, $key, $say);
+            if ($special && $level->getFg($me['x'], $me['y']) === F('SHAFT') && empty($me['creature'])) {
+                $say('MESSAGE_0193', null, 'BLUE');
+                $out['descend'] = true;
             }
             return $special;
         }

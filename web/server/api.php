@@ -93,6 +93,9 @@ try {
         case 'shoot':
             GameService::shoot($token, isset($in['x']) ? $int('x') : null, isset($in['y']) ? $int('y') : null, !empty($in['arcane']));
             reply(['ok' => true]);
+        case 'throw':
+            GameService::throwItem($token, $int('slot'), $int('x'), $int('y'));
+            reply(['ok' => true]);
         case 'read':
             GameService::readScroll($token, $int('slot'), isset($in['x']) ? $int('x') : null, isset($in['y']) ? $int('y') : null,
                 isset($in['reagent']) ? $int('reagent') : null);
@@ -134,6 +137,8 @@ try {
         case 'freemagic':
             GameService::freeMagic($token, (string)($in['spell'] ?? ''));
             reply(['ok' => true]);
+        case 'highscores':
+            reply(['highscores' => GameService::highscores(isset($in['party']) ? $int('party') : null)]);
         case 'games':
             reply(['games' => GameService::myGames((array)($in['tokens'] ?? []))]);
         case 'saves':

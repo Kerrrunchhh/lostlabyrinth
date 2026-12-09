@@ -217,5 +217,71 @@ check('shooting makes the invisible visible', function () {
     ok(!Magic::invisible($me['character']), 'still invisible');
 });
 
+check('throwing: daggers, axes, spears, stones; throwing weapons skill; the weapon lands at the monster', function () use ($S, $msgs) {
+    $level = room();
+    $light = ['equipped' => true] + Items::spawn(Items::id('LAMPE1'));
+    $me = archer([], []);
+    $me['character']['inventory'] = [Items::spawn(Items::id('DAGGER')), Items::spawn(Items::id('STEINE'), 3), Items::spawn(Items::id('LONGSWORD')), $light];
+    ok(Ranged::throwable($me['character']['inventory'][0]) && Ranged::throwable($me['character']['inventory'][1]), 'dagger and stones');
+    ok(!Ranged::throwable($me['character']['inventory'][2]), 'a long sword is not throwable');
+    ok(!Ranged::throwable(['duration' => 5] + Items::spawn(Items::id('DAGGER'))), 'a conjured dagger is not throwable');
+
+    // nobody there, not in a straight line: nothing happens
+    $mons = [];
+    $r = Ranged::throwItem($me, 0, [7, 5], $level, $mons);
+    ok(!$r['endsTurn'] && $msgs($r) === ['MESSAGE_0246'], 'nobody: ' . json_encode($msgs($r)));
+    $mons = ['7,7' => mon('goblin', 7, 7, 500)];
+    ok($msgs(Ranged::throwItem($me, 0, [7, 7], $level, $mons)) === ['MESSAGE_0233'], 'diagonal');
+
+    // the dagger flies, the turn ends, it lands at the goblin
+    $mons = ['7,5' => mon('goblin', 7, 5, 500)];
+    $r = Ranged::throwItem($me, 0, [7, 5], $level, $mons);
+    ok($r['endsTurn'], 'the turn goes on');
+    ok(shots($r)[0] === [5, 5, 7, 5, 1, 'projectiles', 0, 0, 32, 32], 'dagger picture ' . json_encode(shots($r)));
+    ok($r['thrown'][0] === 7 && $r['thrown'][1] === 5 && Items::get($r['thrown'][2]['id'])['key'] === 'DAGGER', 'lands at the goblin');
+    ok(count($me['character']['inventory']) === 3, 'the dagger left the backpack');
+
+    // a stone: one less, the last one gone
+    $mons = ['5,8' => mon('goblin', 5, 8, 500)];
+    $r = Ranged::throwItem($me, 0, [5, 8], $level, $mons);
+    ok(!isset($r['thrown']) && $me['character']['inventory'][0]['amount'] === 2, 'one stone less');
+    ok(shots($r)[0][5] === 'items', 'stone picture');
+
+    // throwing weapons skill: +2 attack and damage, as bow mastery for bows; many hits at a sleeping goblin
+    $hits = ['plain' => 0, 'skill' => 0];
+    foreach (['plain' => [], 'skill' => $S('WURFWAFFEN')] as $k => $skills) {
+        for ($i = 0; $i < 60; $i++) {
+            $me = archer($skills, []);
+            $me['character']['inventory'] = [Items::spawn(Items::id('SPEAR1')), $light];
+            $mons = ['7,5' => ['status' => Monsters::STATUS_ASLEEP] + mon('goblin', 7, 5, 5000)];
+            $r = Ranged::throwItem($me, 0, [7, 5], $level, $mons);
+            if ($mons['7,5']['hp'] < 5000) $hits[$k]++;
+        }
+    }
+    ok($hits['plain'] > 10 && $hits['skill'] > 10, 'spear throws hit: ' . json_encode($hits));
+});
+
+check('into the dark: half the shots at a monster out of the light miss (MESSAGE_BLIND_ATTACK); accuracy does not', function () use ($S, $msgs) {
+    $level = room();
+    $count = function (array $skills, bool $lamp) use ($level, $msgs): int {
+        $blind = 0;
+        for ($i = 0; $i < 80; $i++) {
+            $me = archer($skills, ['BOGEN' => -1, 'PFEIL' => -1]);
+            if ($lamp) $me['character']['inventory'][] = ['equipped' => true] + Items::spawn(Items::id('LAMPE1'));
+            $mons = ['8,5' => mon('goblin', 8, 5, 5000)];
+            $r = Ranged::fire($me, null, $level, $mons);
+            if (in_array('MESSAGE_BLIND_ATTACK', $msgs($r), true)) $blind++;
+        }
+        return $blind;
+    };
+    $c = archer([], [])['character'];
+    ok(!Ranged::canSee($c, 3, 0) && Ranged::canSee($c, 0, 0), 'no light: dark three tiles away');
+    $c['enchantments'] = [['spell' => 'TRUE_LIGHT', 'power' => 1, 'duration' => 9, 'source' => 0]];
+    ok(Ranged::canSee($c, 5, 5), 'the true light shows everything');
+    $dark = $count([], false);
+    ok($dark >= 20 && $dark <= 60, "dark shots missing: $dark of 80");
+    ok($count([], true) === 0, 'with a lamp the goblin three tiles away is lit');
+    ok($count($S('ACCURACY'), false) === 0, 'accuracy shoots into the dark');
+});
 echo $fail ? "\n$fail FAILED\n" : "\nall passed\n";
 exit($fail ? 1 : 0);

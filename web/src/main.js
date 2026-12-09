@@ -17,6 +17,7 @@ import { quickbarSlotAt } from "./render.js";
 import { showSaves, savesOpen, closeSaves, quicksave } from "./saves.js";
 import { showSkills, skillsOpen, skillsKey } from "./skillbar.js";
 import { unlockSound, cycleSound, playMusic, playSound } from "./sound.js";
+import { showHighscores, highscoresOpen, closeHighscores } from "./highscores.js";
 
 const STEP_MS = 110;     // duration of one step animation
 const POLL_MS = 1000;    // how often to ask the server for changes
@@ -68,6 +69,7 @@ function newCharacter(game) {
 /** Lobby form: create a new game or join one by code. Resolves with {code, token}. */
 function lobby(prefillCode) {
   const form = $("lobby");
+  $("lobby-highscores").onclick = () => showHighscores();
   form.hidden = false;
   $("lobby-code").value = prefillCode;
   $("lobby-name").value = localStorage.getItem("lostlaby:name") || "";
@@ -142,6 +144,17 @@ function run(game) {
     await newCharacter(game);
   };
   $("dead-load").onclick = () => showSaves(game);
+  $("dead-highscores").onclick = () => showHighscores(null, game.me.name);
+  $("victory-highscores").onclick = () => showHighscores(null, game.me.name);
+  // the score (PlayerGetHighScore) on the death and the victory screen
+  const scoreLine = () => {
+    const p = game.me.character?.points;
+    return p ? `Punkte: ${p.total} (Ebenen ${p.level}, Gold ${p.gold}, Kampf ${p.combat}, Abenteuer ${p.adventure}, Stab ${p.staff})` : "";
+  };
+  game.onChange(() => {
+    $("dead-score").textContent = scoreLine();
+    $("victory-score").textContent = scoreLine();
+  });
   game.onChange(showDeath);
   showDeath();
   // the staff put together: the game is won (PlayerWinGame)
@@ -232,6 +245,11 @@ function run(game) {
     }
     if (skillsOpen()) {
       skillsKey(game, e.code);
+      e.preventDefault();
+      return;
+    }
+    if (highscoresOpen()) {            // the high score list: any key of these closes it
+      if (["Escape", "Enter", "Space"].includes(e.code)) closeHighscores();
       e.preventDefault();
       return;
     }

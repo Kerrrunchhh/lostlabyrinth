@@ -61,6 +61,7 @@ einmalig als Admin ausführen (phpMyAdmin → Datenbank `lostlaby` → SQL), in 
 | `010_monster_flags.sql` | Spalte `monsters.flags` (schon bestohlene Monster) |
 | `011_creatures.sql` | Spalten `players.owner_id`, `players.creature` (beschworene Kreaturen, Gefährten) |
 | `012_staff.sql` | Spalte `games.staff` (Stab des letzten Bundes: nächstes Teil, gefundene Teile, gewonnen) |
+| `013_highscores.sql` | Tabelle `highscores` (Bestenliste über alle Spiele) |
 
 Neue Installationen brauchen nur `schema.sql`, das ist immer auf dem neuesten Stand.
 
@@ -217,7 +218,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Wegblasen, Desintegration und Desintegrationsfeld (zerstören auch Wände, nicht die Außenmauer), Felsbrocken
    zerschlagen (Steine, Stahlkugeln oder ein Edelstein), Hurrikan (Windschaden im Quadrat).
    (Wasserwandeln, Wasser gefrieren, Regen, Lava zu Stein, Erde spüren und Schatz ausgraben sind inzwischen da.)
-   Noch nicht: Federfall, Stein zu Fleisch; der Hurrikan wirbelt noch nichts durcheinander, Windmeister wirkt nur auf den Zaubernden.
+   (Federfall: Etappe 34.) Noch nicht: Stein zu Fleisch; der Hurrikan wirbelt noch nichts durcheinander, Windmeister wirkt nur auf den Zaubernden.
    Etappe 7: Reagenzien: Zauber mit Opfer fragen im Zauberbuch nach dem Gegenstand (passender Typ, Mindestwert;
    herbeigezauberte Dinge zählen nicht, der Geldbeutel zahlt mit Gold); das Opfer verschwindet nur bei Erfolg.
    Armageddon (Feuer) und Pestilenz (Gift) über die ganze Ebene, Energie der Steine (volles Mana), Schwerter zu
@@ -284,7 +285,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    ein Feld (noch einmal: entfernt, jeder Zauber nur auf einem Feld), im Spiel zaubert die Ziffer oder ein Klick
    darauf; blass = gerade nicht zauberbar (Mana, Grenze pro Ebene). Die Belegung gehört zum Charakter.
    Noch nicht: Fertigkeiten und Gegenstände auf der Leiste, die zehn umschaltbaren Reihen (Umschalt+F1–F10).
-   Noch nicht: Telekinese, Federfall, Stein zu Fleisch, die Kartenkunde-Modi der Karte,
+   Noch nicht: Telekinese, Stein zu Fleisch, die Kartenkunde-Modi der Karte,
    Ebenen wechseln auf der Karte.
 9. ⏳ Fernkampf der Spieler (Etappe 12): Taste F zielt mit Bogen, Armbrust oder Schleuder (Cursor wie beim Zaubern,
    F/Enter/Klick schießt, gerade Linie bis 5 Felder), Taste V den Arkanen Schuss (1 Mana statt Munition, Zaubermacht
@@ -296,8 +297,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    (Zielpfeile treffen immer), Explosion (3×3 Feuer), Eisstrahl; Dämonen-/Drachentöter. Monsterkunde, Kopfgeldjäger,
    Geisterjäger, Jäger und Paladin wie im Nahkampf; unsichtbare Monster verfehlt man zur Hälfte. Schießen macht
    Unsichtbare sichtbar. Fernkampfwerte im Charakterbogen, Bogen- und Munitionswerte im Rucksack.
-   Noch nicht: Wurfwaffen, Schüsse ins Dunkle (halbe Chance), Bonus von Gegenständen auf Bogentreffer/-schaden,
-   Pfeilmacher.
+   (Wurfwaffen und Schüsse ins Dunkle: Etappe 35.)
    Etappe 13 – Flüsse: ab Ebene 10 hat ein Viertel der Labyrinthe statt Räumen einen Fluss, ein Band von einem
    Drittel der Ebenenbreite quer über die ganze Ebene, auf der vom Ausgang abgewandten Seite (unter Ebene 100 in
    zwei von drei Fällen aus Lava). Ein Viertel der Monster sind dann Wassermonster; neun von zehn davon und jedes
@@ -348,7 +348,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    2 × mit Feilschen; es wird für immer Freund), Diebstahl (einmal pro Mensch, der nicht alarmiert ist: Geschick × 8
    + Glück × 6 %, schlafend + 30, blind + 50, höchstens 90 %; Beute nach Stufe und Schatz-Merkmalen; erwischt wird
    er alarmiert). Der Nexus gibt jetzt beim Beenden einer Gestalt das Leben richtig zurück.
-   Noch nicht: Klettern (es gibt noch keine Schächte), Giftkenntnis (im Original abgeschaltet), Trunkener Meister.
+   (Klettern: Etappe 34.) Noch nicht: Giftkenntnis (im Original abgeschaltet), Trunkener Meister.
    Etappe 19 – Kampftechniken (im Fenster K, ohne Zug) mit der Waffe, die sie brauchen (sonst gilt „normal“):
    offensiv (halber Angriff, Schaden + Angriff/5), defensiv (halber Angriff, Ausweichen gegen Schläge + Angriff/2),
    durchschlagender Hammer (halber Angriff, Rüstung zählt nicht), Aufspießen (Stangenwaffe: halber Angriff, doppelte
@@ -449,7 +449,20 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    doppelt, 95 % Fisch, sonst ein alter Stiefel. Der Kessel braut, das Buch der tausend Zauber schreibt einmal pro
    Ebene (Zähler in den Ebenendaten); das Kalligrafie-Set schreibt eine Schriftrolle aus dem Rucksack ab; Klee,
    Prisma, Schlafpulver und Kraftschild wirken ihren Zauber für eine Ladung. Das Seil führt durch einen Schacht
-   hinab (das einfache bleibt dort) – Schächte gibt es im Web noch nicht. Zielen wie beim Zaubern.
+   hinab (das einfache bleibt dort). Zielen wie beim Zaubern.
+   Etappe 34 – Minenschächte und Gräber: ab Ebene 3 bis zu zwei Schächte (unter Ebene 99 höchstens einer), jeder
+   anstelle des Goldes nächst einem Zufallspunkt – ohne Gold in der Nähe keiner, daher seltener als einer pro Ebene.
+   Hinab geht es mit dem Seil, der Fertigkeit Klettern (Fertigkeitenfenster K) oder dem Zauber Federfall; man kommt
+   am Eingang der nächsten Ebene an. Zu 20 % liegt ein unmarkiertes Grab auf der Ebene (grüne Truhe mit magischem
+   Schatz, Truhe oder Gold), das sich mit Schaufel oder „Schatz ausgraben“ öffnen lässt.
+   Etappe 35 – Wurfwaffen und Schüsse ins Dunkle (`throw`, `Throwable`, `PlayerCheckRangedAttack`): Dolche, Äxte
+   und Speere (keine herbeigezauberten) sowie Steine und Stahlkugeln lassen sich im Rucksack werfen – zielen auf ein
+   Monster in gerader Linie. Wie ein Schuss, aber mit Wurfwaffen statt Bogenschießen (+2 Angriff und Schaden) und
+   den Werten und Verzauberungen des geworfenen Gegenstands; ein Stein ist danach verbraucht, eine Waffe nutzt sich
+   vielleicht ab und landet auf dem Feld des Monsters oder daneben (ohne Platz ist sie verloren). Niemand dort oder
+   eine Wand dazwischen: nichts geschieht. Steht das Ziel nicht hell genug im Licht (Sichtstufe unter 2, auf dem
+   Server aus Lichtradius und Wahrnehmung wie im Browser berechnet), geht jeder zweite Schuss oder Wurf als
+   „Ungezielter Angriff in die Dunkelheit“ daneben – außer mit Zielgenauigkeit oder Seelensucher-Pfeilen.
 10. ✅ Speichern und Laden (`save_games.pbi`): Esc öffnet zehn Speicherplätze pro Spiel mit Namen, Ebene, Zug und Datum;
    Umschalt+Q schnellspeichert auf Platz 10. Ein Spielstand ist ein Abbild des ganzen Spiels auf dem Server (alle
    Charaktere, Ebenen, Monster, Gegenstände, Zugfolge); Speichern braucht keinen Zug, Laden setzt das Spiel für alle
@@ -465,4 +478,14 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Stufenaufstieg; Zauber klingen nach ihrer Schule (das Original hat je Zauber einen eigenen Klang). Taste T:
    Musik und Geräusche → nur Geräusche → aus (gespeichert). Ton erst nach der ersten Taste oder dem ersten Klick
    (Autoplay-Regeln der Browser).
-13. Konten/Highscores
+13. ⏳ Konten/Highscores – Etappe 36, Punkte und Bestenliste (`ScoreEvent`, `PlayerGetHighScore`, `highscore.pbi`):
+   10 Punkte je erstmals betretener Ebene (auch die erste), Kampfpunkte für getötete und umschlichene Monster
+   (je 0,2; Kreaturen punkten für ihren Beschwörer), Abenteuerpunkte für entdeckte, ausgelöste, ausgewichene und
+   entschärfte Fallen, gefundene und ausgegrabene Schätze, geöffnete und aufgeschlossene Türen und Truhen,
+   geplünderte Truhen und erkundete Räume (1 Punkt). Punktestand = Ebenenpunkte + Gold/50 + Kampf- + Abenteuerpunkte
+   (diese drei je höchstens so viel wie die Ebenenpunkte) + 100 je gefundenem Stabteil der Gruppe; im
+   Charakterbogen, auf dem Todes- und dem Siegbildschirm. Stirbt ein Charakter oder wird der Stab zusammengesetzt,
+   kommt er auf die Bestenliste (Tabelle `highscores`, Migration 013): ein Eintrag je Charakter und Spiel, ein
+   besserer Stand ersetzt ihn. Die Liste (30 Plätze, alle oder nach Spielerzahl wie im Original) öffnet sich in
+   der Lobby, auf dem Todes- und dem Siegbildschirm. Noch nicht: Punkte für bezauberte Monster und für das
+   Graben mit dem Zauber, Todesursache und letzte Worte, Hochladen auf einen zentralen Server, Konten.

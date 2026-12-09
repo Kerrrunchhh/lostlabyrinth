@@ -32,6 +32,7 @@ const ACTIVE = [
   ["HEILKUNDE", null, "heilt voll, einmal pro Ebene"],
   ["LEYKONTAKT", null, "füllt das Mana, beendet alle Verzauberungen; einmal pro Ebene"],
   ["VAMPIRISM", null, "Fledermausgestalt, viermal pro Ebene"],
+  ["KLETTERN", null, "auf einem Minenschacht hinab zur nächsten Ebene (ohne Seil)"],
   ["MYSTISCHE_ATTACKE", "monster", "bannender Schaden auf ein Monster in gerader Linie, kostet 1 Leben"],
   ["DIPLOMACY", "near", "besticht ein Monster neben dir (Mensch, Drache, Dämon, Engel, Untoter)"],
   ["PICK_POCKETS", "near", "bestiehlt einen Menschen neben dir, der nicht alarmiert ist"],

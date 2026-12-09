@@ -24,7 +24,10 @@
           <div class="or">oder ein Spiel fortsetzen</div>
           <div id="lobby-games"></div>
         </div>
+        <button type="button" id="lobby-highscores" class="link-btn">Bestenliste</button>
       </form>
+
+      <section id="highscores" hidden></section>
 
       <section id="create" hidden>
         <header>
@@ -65,7 +68,9 @@
         <h2>Gewonnen!</h2>
         <p>Der Stab des letzten Bundes ist wieder vollständig. Das Labyrinth ist bezwungen – ihr könnt weiter
           hinabsteigen, so tief ihr wollt.</p>
+        <p id="victory-score"></p>
         <button id="victory-ok" type="button">Weiter</button>
+        <button id="victory-highscores" type="button">Bestenliste</button>
       </section>
 
       <section id="trainer" hidden>
@@ -85,8 +90,10 @@
       <section id="dead" hidden>
         <h2>Du bist tot!</h2>
         <p>Deine Mitspieler können weiterspielen. Du kannst mit einem neuen Charakter auf Ebene 1 neu anfangen.</p>
+        <p id="dead-score"></p>
         <button id="dead-new" type="button">Neuen Charakter erstellen</button>
         <button id="dead-load" type="button">Spielstand laden</button>
+        <button id="dead-highscores" type="button">Bestenliste</button>
       </section>
     </div>
     <p class="help">Bewegen: Pfeiltasten / WASD &middot; Klick: hinlaufen &middot; In ein Monster laufen: angreifen &middot; Leertaste: Feld benutzen (aufheben, Truhe, Treppe, Händler) &middot; I: Rucksack &middot; Z: Zaubern &middot; 1–0: Schnellleiste &middot; F: Schießen &middot; M: Karte &middot; C: Charakterbogen &middot; K: Fertigkeiten &middot; L: Schleichen &middot; T: Ton &middot; X: Zug beenden &middot; Esc: Speichern/Laden &middot; Umschalt+Q: Schnellspeichern</p>

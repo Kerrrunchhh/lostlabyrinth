@@ -169,6 +169,26 @@ check('bones: level + 1 piles, a quarter of them bone lurkers; skeletons in the 
     ok($wet > 0, 'no skeleton in a river');
 });
 
+check('mine shafts from level 3 (0-2, where gold was) and unmarked graves (20 %, with a container)', function () {
+    $shafts = $graves = 0;
+    foreach ([1, 2] as $d) {
+        $l = generate_labyrinth($d, 77 + $d);
+        ok(!in_array(F('SHAFT'), $l->fg, true), "a shaft on level $d");
+    }
+    for ($seed = 1; $seed <= 40; $seed++) {
+        $l = generate_labyrinth(5 + $seed % 20, $seed);
+        $n = count(array_keys($l->fg, F('SHAFT'), true));
+        ok($n <= 2, "$n shafts");
+        $shafts += $n;
+        foreach (array_keys($l->fg, F('UNMARKED_GRAVE'), true) as $i) {
+            $graves++;
+            ok(in_array($l->stat1[$i], [F('GREENCHEST1'), F('GREENCHEST2'), F('CHEST'), F('GOLD')], true), 'a grave without a container');
+        }
+    }
+    ok($shafts >= 5 && $shafts <= 65, "shafts in 40 levels: $shafts");   // only where gold lies near, so fewer than 1 per level
+    ok($graves >= 1 && $graves <= 20, "graves in 40 levels: $graves");
+});
+
 $t = microtime(true);
 generate_labyrinth(100, 1);
 printf("info: depth-100 level (109x109) generated in %.0f ms\n", (microtime(true) - $t) * 1000);

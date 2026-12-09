@@ -403,6 +403,17 @@ export class Game {
     return this.send("use", { slot, ...(x == null ? {} : { x, y }), ...(withSlot == null ? {} : { with: withSlot }) });
   }
 
+  /** Throw a weapon or stone from the backpack (throw): aimed at a monster in a straight line first */
+  throwItem(slot, x = null, y = null) {
+    if (x == null) {
+      this.startAiming(null, "monster");
+      this.aim.throw = slot;
+      return Promise.resolve();
+    }
+    this.path = [];
+    return this.send("throw", { slot, x, y });
+  }
+
   /**
    * Aim a spell (select_field): the cursor starts on the nearest monster I can see in a straight
    * line, up to 5 tiles away (or next to me). Tools start on the tile I face.
@@ -494,6 +505,7 @@ export class Game {
     else if (a?.kind === "shoot" || a?.kind === "arcane") this.shoot(a.x, a.y, a.kind === "arcane");
     else if (a?.scroll != null) this.readScroll(a.scroll, a.x, a.y);
     else if (a?.use != null) this.useItem(a.use, a.x, a.y);
+    else if (a?.throw != null) this.throwItem(a.throw, a.x, a.y);
     else if (a) this.cast(a.spell, a.x, a.y, a.reagent);
   }
 
