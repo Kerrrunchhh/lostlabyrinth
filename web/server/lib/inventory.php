@@ -229,7 +229,31 @@ final class Inventory
         if (!isset($c['inventory'])) return $c['light'] ?? 0;
         $light = 0;
         foreach (self::equipped($c, 'LIGHT') as $i) if ($i['status'] > 0) $light += Items::lightOf($i['id']);
+        // a weapon of light shines too (PlayerEquipItem: light + 3*4)
+        if (self::weaponEnchants($c) & (1 << 6)) $light += 12;
         return $light;
+    }
+
+    /**
+     * PlayerGetWeaponEnchants: the #ENCHANT_* bits of all weapons in hand (the item's own, else its kind's);
+     * fighting unarmed with magic gloves counts as magical
+     */
+    public static function weaponEnchants(array $c): int
+    {
+        $bits = 0;
+        $armed = false;
+        $gloves = false;
+        foreach ($c['inventory'] ?? [] as $i) {
+            if (!$i['equipped']) continue;
+            $p = Items::get($i['id']);
+            if ($p['type'] === 'WEAPON') {
+                $bits |= (int)($i['enchantments'] ?? $p['enchantments'] ?? 0);
+                $armed = true;
+            } elseif ($p['type'] === 'GLOVE' && ($p['magic'] ?? 0)) {
+                $gloves = true;
+            }
+        }
+        return !$armed && $gloves ? $bits | 1 : $bits;
     }
 
     // ---- using items -------------------------------------------------------------------------

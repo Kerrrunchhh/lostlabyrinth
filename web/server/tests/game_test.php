@@ -1650,4 +1650,49 @@ check('crafting: alchemy (brew, mix), thaumaturgy, arcane writings, fletching wi
     expectError(fn() => GameService::craft($a['token'], 'SCHMIEDEKUNST', 0, null, null), 'Fertigkeit');
 });
 
+check('an exploding weapon: the blow sets the tiles around the monster on fire', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $levelId = $s['level']['id'];
+    $l = serverLevel($levelId);
+    $dir = freeDir($s, $l);
+    ok($dir > 0, 'no free tile next to Alice');
+    [$x, $y] = [$p['x'] + NEIGHBOUR[$dir][0], $p['y'] + NEIGHBOUR[$dir][1]];
+    // a second goblin next to the first one (not next to Alice)
+    $second = null;
+    for ($n = 1; $n <= 8 && !$second; $n++) {
+        [$sx, $sy] = [$x + NEIGHBOUR[$n][0], $y + NEIGHBOUR[$n][1]];
+        if (($sx === $p['x'] && $sy === $p['y']) || $sx < 1 || $sy < 1 || $sx >= $l->size || $sy >= $l->size) continue;
+        $second = [$sx, $sy];
+    }
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?',
+        [$gameId, $p['depth'], $p['x'] - 3, $p['x'] + 3, $p['y'] - 3, $p['y'] + 3]);
+    foreach ([[$x, $y], $second] as [$tx, $ty]) {
+        $l->setTile($tx, $ty, $l->floorType);
+        q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status) VALUES (?, ?, ?, ?, ?, 999, ?)',
+            [$gameId, $p['depth'], $tx, $ty, 'monsters/goblin/', Monsters::STATUS_NORMAL]);
+    }
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+    $c = $p['character'];
+    $c['dead'] = false;
+    $c['life'] = $c['maxLife'] = 999;
+    $c['speed'] = 5;
+    $c['curses'] = [];
+    $c['enchantments'] = [];
+    $c['sneaking'] = false;
+    $c['attack'] = 20;
+    $c['strength'] = 15;
+    $c['skills'] = array_values(array_diff($c['skills'], [Skills::id('RUNDSCHLAG')]));
+    $c['inventory'] = [['equipped' => true, 'enchantments' => (1 << 13) | (1 << 10)] + Items::spawn(Items::id('LONGSWORD'))];
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+
+    GameService::move($a['token'], $dir);
+    $hp = q('SELECT hp FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $second[0], $second[1]])->fetchColumn();
+    ok($hp === false || (int)$hp < 999, 'the second goblin was not burnt: ' . var_export($hp, true));
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?',
+        [$gameId, $p['depth'], $p['x'] - 3, $p['x'] + 3, $p['y'] - 3, $p['y'] + 3]);
+});
+
 exit($fail ? 1 : 0);

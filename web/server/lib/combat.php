@@ -179,7 +179,9 @@ final class Combat
         $def = Monsters::get($mon['kind']);
         $out = ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false];
 
-        if (Monsters::hasTrait($def, 'INVULNERABLE') && !self::has($c, 'GEISTERJAEGER')) {
+        // the weapon's enchantments (PlayerGetWeaponEnchants): magic hurts the invulnerable
+        $ench = Inventory::weaponEnchants($c);
+        if (Monsters::hasTrait($def, 'INVULNERABLE') && !($ench & 1) && !self::has($c, 'GEISTERJAEGER')) {
             $out['events'][] = ['MESSAGE_0736', null, 'RED'];
             return $out;
         }
@@ -200,6 +202,8 @@ final class Combat
         $is = fn(string $type) => Monsters::hasType($def, $type);
         $lore = $c['lore'] ?? [];
         if ($is('ANIMAL') && self::has($c, 'HUNTER')) $bonus(30, 3);
+        if ($is('DRAGON') && ($ench & (1 << 4))) $bonus(70, 7);           // dragonslayer
+        if ($is('DEMON') && ($ench & (1 << 3))) $bonus(70, 7);            // demonslayer
         if ($is('RAT') && Character::shape($c) === 'CATSHAPE') $bonus(30, 3);      // a cat hunts rats
         if ($is('HUMAN') && self::has($c, 'KOPFGELDJAEGER')) $bonus(30, 3);
         if ($is('GHOST') && self::has($c, 'GEISTERJAEGER')) $bonus(50, 5);
@@ -220,7 +224,7 @@ final class Combat
         $attack = max(1, min(99, $attack));
         if ($style === 'WHIRLING_BLADE') $attack += intdiv(100 - $attack, 2);   // whirling blades: half the misses
         // true strike always hits (the original rolls 1..100 against 100 and misses on a 100)
-        $sure = Magic::enchantment($c, 'TRUE_STRIKE') > 0;
+        $sure = Magic::enchantment($c, 'TRUE_STRIKE') > 0 || ($ench & (1 << 10));
         if ($sure) $attack = 100;
 
         if (!$sure && self::chance() >= $attack) {
@@ -230,6 +234,9 @@ final class Combat
             return $out;
         }
         $c['misses'] = 0;
+        // explosive and ice ray weapons: up to a third of the minimum damage around / along the line (done by the caller)
+        if ($ench & (1 << 13)) $out['explode'] = intdiv($mini, 3);
+        if ($ench & (1 << 14)) $out['iceray'] = intdiv($mini, 3);
 
         $critical = !Monsters::hasTrait($def, 'RESISTCRITICAL') && self::chance() < self::criticalChance($c);
         $amount = $mini + rnd(max(0, $maxi - $mini));
@@ -241,7 +248,7 @@ final class Combat
         }
         if ($critical) {
             $amount = 0;
-        } elseif (!Magic::enchantment($c, 'BREAKER') && $style !== 'SUNDER_HAMMER') {
+        } elseif (!Magic::enchantment($c, 'BREAKER') && $style !== 'SUNDER_HAMMER' && !($ench & (1 << 5))) {
             // DamageMonster: armour soaks 0..armor, unless the blow is piercing (the breaker spell, sundering)
             $amount = max(0, $amount - rnd($def['armor']));
         }
@@ -257,6 +264,20 @@ final class Combat
             if (self::has($c, 'PALADIN') && $is('UNDEAD')) self::heal($c, 1, 1);  // DamageMonster
             self::kill($c, $mon, $def, $depth, $out);
             return $out;
+        }
+        // poison (+5..25) and the elements: half the damage again as fire, cold, lightning (DamageMonster)
+        if ($ench & (1 << 2)) $mon['poison'] = ($mon['poison'] ?? 0) + rnd(20) + 5;
+        $extra = $amount - intdiv($amount, 2);
+        foreach ([1 << 11 => 'FIRE', 1 << 12 => 'ICE', 1 << 7 => 'LIGHTNING'] as $bit => $type) {
+            if (!($ench & $bit)) continue;
+            $more = self::damageMonster($c, $name, $mon, $extra, $type, $depth);
+            foreach ($more['events'] as $e) $out['events'][] = $e;
+            $out['gold'] += $more['gold'];
+            $out['dropGold'] = $out['dropGold'] || $more['dropGold'];
+            if ($more['killed']) {
+                $out['killed'] = true;
+                return $out;
+            }
         }
         if ($mon['status'] === Monsters::STATUS_NORMAL) $mon['status'] = Monsters::STATUS_ALERT;
         elseif ($mon['status'] === Monsters::STATUS_ASLEEP) $mon['status'] = Monsters::STATUS_NORMAL;

@@ -165,4 +165,51 @@ check('fighting styles: only with the skill and the weapon; attack, damage, crit
     ok(Combat::style($axe) === 'RECKLESS_ATTACK', 'axe style: ' . Combat::style($axe));
 });
 
+check('weapon enchantments in melee: magic, slayers, true strike, poison, the elements; auras and light from the weapon', function () use ($S) {
+    rng_seed(71);
+    $c = Character::build([]);
+    $c['attack'] = 3;
+    $sword = ['equipped' => true] + Items::spawn(Items::id('LONGSWORD'));
+    $c['inventory'] = [$sword];
+    $ghost = ['kind' => 'monsters/phantom/', 'x' => 1, 'y' => 1, 'hp' => 9999, 'status' => Monsters::STATUS_NORMAL, 'skilldrop' => 0];
+    $r = Combat::playerAttack($c, 'Hero', $ghost, 1);
+    ok(in_array('MESSAGE_0736', array_column($r['events'], 0), true), 'a plain sword hurt the invulnerable');
+    $c['inventory'][0]['enchantments'] = 1;                    // magic
+    for ($i = 0, $hurt = false; $i < 30 && !$hurt; $i++) {
+        $g = $ghost;
+        $r = Combat::playerAttack($c, 'Hero', $g, 1);
+        $hurt = $g['hp'] < 9999 || $r['killed'];
+    }
+    ok($hurt, 'a magic sword never hurt the invulnerable');
+
+    // true strike: never misses, even with attack 0
+    $c['attack'] = -20;
+    $c['inventory'][0]['enchantments'] = 1 << 10;
+    for ($i = 0, $miss = 0; $i < 50; $i++) {
+        $g = ['kind' => 'monsters/goblin/', 'x' => 1, 'y' => 1, 'hp' => 9999, 'status' => Monsters::STATUS_NORMAL, 'skilldrop' => 0];
+        $r = Combat::playerAttack($c, 'Hero', $g, 1);
+        $miss += str_starts_with($r['events'][0][0], 'MESSAGE_0016');
+    }
+    ok($miss === 0, "true strike missed $miss times");
+    ok(Magic::enchantment($c, 'TRUE_STRIKE') === 1, 'no true strike enchantment from the weapon');
+
+    // fire and poison: extra fire damage and poison on a hit
+    $c['attack'] = 20;
+    $c['inventory'][0]['enchantments'] = (1 << 11) | (1 << 2);
+    for ($i = 0, $fire = false, $poison = false; $i < 30 && !($fire && $poison); $i++) {
+        $g = ['kind' => 'monsters/goblin/', 'x' => 1, 'y' => 1, 'hp' => 9999, 'status' => Monsters::STATUS_NORMAL, 'skilldrop' => 0];
+        $r = Combat::playerAttack($c, 'Hero', $g, 1);
+        $fire = $fire || str_contains(json_encode($r['events']), 'MESSAGE_DAMAGE_TYPE_FIRE');
+        $poison = $poison || ($g['poison'] ?? 0) >= 5;
+    }
+    ok($fire && $poison, 'fire ' . var_export($fire, true) . ', poison ' . var_export($poison, true));
+
+    // the auras and the light come with the weapon in hand, and go with it
+    $c['inventory'][0]['enchantments'] = (1 << 9) | (1 << 8) | (1 << 6);
+    ok(Magic::enchantment($c, 'FIREAURA') === 2 && Magic::enchantment($c, 'VAMPIRIC_AURA') === 1, 'auras');
+    ok(Inventory::light($c) === 12, 'light ' . Inventory::light($c));
+    $c['inventory'][0]['equipped'] = false;
+    ok(Magic::enchantment($c, 'FIREAURA') === 0 && Inventory::light($c) === 0, 'still there without the weapon');
+});
+
 exit($fail ? 1 : 0);

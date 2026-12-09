@@ -371,7 +371,14 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Zirkel × 15 Gold und sein Mana auf eine Rolle (Zauberwurf; Stufe 1 + Zirkel/2 + 0..Zirkel/3, × Erfolg),
    Schmiedekunst und Pfeilmacher verzaubern eine noch nicht verzauberte Waffe bzw. Munition mit einem Edelstein
    (für Munition: Feueraura → explodierend, Licht → trifft immer, Frostaura → Eisstrahl). Verzauberungen stehen in
-   der Beschreibung des Gegenstands; auf Munition wirken sie schon, auf Nahkampfwaffen noch nicht.
+   der Beschreibung des Gegenstands.
+   Etappe 22 – Verzauberte Nahkampfwaffen (`PlayerGetWeaponEnchants`, `PlayerDoMeleeAttack`, `DamageMonster`): magisch
+   (trifft Unverwundbare; Zauberhandschuhe ohne Waffe auch), Drachen- und Dämonentöter (+70 Angriff, +7 Schaden),
+   trifft immer, durchschlagend (Rüstung zählt nicht), Gift (+5..25), Feuer/Kälte/Blitz (die Hälfte des Schadens noch
+   einmal als Elementschaden), explodierend (Feuer auf den 3×3 Feldern um das Monster, ein Drittel des
+   Mindestschadens), Eisstrahl (bis 5 Felder in Schlagrichtung, nicht diagonal). Solange die Waffe in der Hand ist,
+   wirken Feueraura, Frostaura, Vampiraura und „trifft immer“ wie die Zauber (in der Effektliste mit ∞), eine
+   Lichtwaffe leuchtet wie eine Fackel (+12).
 10. ✅ Speichern und Laden (`save_games.pbi`): Esc öffnet zehn Speicherplätze pro Spiel mit Namen, Ebene, Zug und Datum;
    Umschalt+Q schnellspeichert auf Platz 10. Ein Spielstand ist ein Abbild des ganzen Spiels auf dem Server (alle
    Charaktere, Ebenen, Monster, Gegenstände, Zugfolge); Speichern braucht keinen Zug, Laden setzt das Spiel für alle

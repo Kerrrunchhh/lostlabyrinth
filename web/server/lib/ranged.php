@@ -312,7 +312,7 @@ final class Ranged
     }
 
     /** SpawnRay: frost on every tile from the shooter to where the arrow struck; 2 cold damage to players there */
-    private static function iceRay(array &$me, Level $level, array &$monsters, int $x, int $y, int $dx, int $dy, int $amount, array &$out): void
+    public static function iceRay(array &$me, Level $level, array &$monsters, int $x, int $y, int $dx, int $dy, int $amount, array &$out): void
     {
         $depth = (int)$me['depth'];
         $len = $dx * ($x - $me['x']) + $dy * ($y - $me['y']);

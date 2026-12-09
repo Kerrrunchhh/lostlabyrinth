@@ -212,6 +212,8 @@ final class GameService
                         $c['curses'] ?? []);
                     $p['character'] = $c;
                     $p['spellbook'] = self::spellbook($c, (int)$me['depth']);
+                    $c['enchantments'] = [...($c['enchantments'] ?? []), ...Magic::weaponSpellList($c)];   // the weapon's, for the effect list
+                    $p['character'] = $c;
                     $p['freeMagic'] = Magic::freeMagicNext($c);
                     // reading a scroll: does its spell need a target (aiming like select_field), can it be cast here yet
                     $p['scrollUse'] = (object)[];
@@ -1244,7 +1246,27 @@ final class GameService
             $r = Combat::playerAttack($me['character'], $me['name'], $m, $depth, [$me['x'], $me['y']]);
             foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
             self::monsterHit($me, $level, $gameId, $m, $r);
-            return $r['killed'];
+            if (!isset($r['explode']) && !isset($r['iceray'])) return $r['killed'];
+            // an explosive weapon: fire on the 3x3 tiles around the monster (SpawnExplosion); an ice ray weapon:
+            // frost from the player up to 5 tiles on in a straight line (SpawnRay, not diagonally)
+            [$mx, $my] = [$m['x'], $m['y']];
+            self::castWith($me, $level, $gameId, function (array &$me, array &$monsters) use ($r, $level, $mx, $my, $depth) {
+                $out = ['events' => [], 'hits' => [], 'endsTurn' => true];
+                if (isset($r['explode'])) {
+                    $out['events'][] = ['', Combat::args(['area' => [$mx, $my, $depth, Magic::spell('FIREBALL')['icon'] ?? 0, 1]]), 'WHITE'];
+                    for ($ox = -1; $ox <= 1; $ox++) for ($oy = -1; $oy <= 1; $oy++) {
+                        Magic::damageTile($me, $level, $monsters, $mx + $ox, $my + $oy, $r['explode'], 'FIRE', false, $out);
+                    }
+                }
+                [$dx, $dy] = [$mx - $me['x'], $my - $me['y']];
+                if (isset($r['iceray']) && ($dx === 0 || $dy === 0)) {
+                    for ($i = 1; $i <= 5 && !$level->isImpassable($me['x'] + $i * $dx, $me['y'] + $i * $dy); $i++);
+                    $i--;
+                    if ($i > 0) Ranged::iceRay($me, $level, $monsters, $me['x'] + $i * $dx, $me['y'] + $i * $dy, $dx, $dy, $r['iceray'], $out);
+                }
+                return $out;
+            });
+            return $r['killed'] || !q('SELECT 1 FROM monsters WHERE id = ?', [$m['id']])->fetchColumn();
         };
 
         // the whirlwind attack and the sweeping style hit every monster around, the diagonals too

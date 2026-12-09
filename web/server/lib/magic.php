@@ -376,7 +376,27 @@ final class Magic
     public static function enchantment(array $c, string $key): int
     {
         foreach ($c['enchantments'] ?? [] as $e) if ($e['spell'] === $key) return max(1, $e['power']);
+        // the weapon in hand gives its enchantment for as long as it is held (PlayerEquipItem: new_active_spell)
+        if (isset(self::WEAPON_SPELLS[$key]) && (Inventory::weaponEnchants($c) & self::WEAPON_SPELLS[$key][0])) {
+            return self::WEAPON_SPELLS[$key][1];
+        }
         return 0;
+    }
+
+    /** Spell => [#ENCHANT_* bit of the weapon, power]: fire aura, frost aura, vampiric aura, true strike */
+    public const WEAPON_SPELLS = ['FIREAURA' => [1 << 9, 2], 'BREATH_OF_WINTER' => [1 << 1, 2], 'VAMPIRIC_AURA' => [1 << 8, 1],
+        'TRUE_STRIKE' => [1 << 10, 1]];
+
+    /** The weapon's enchantments as endless entries, for the effect list (not stored) */
+    public static function weaponSpellList(array $c): array
+    {
+        $out = [];
+        foreach (self::WEAPON_SPELLS as $key => [$bit, $power]) {
+            if (!(Inventory::weaponEnchants($c) & $bit)) continue;
+            foreach ($c['enchantments'] ?? [] as $e) if ($e['spell'] === $key) continue 2;
+            $out[] = ['spell' => $key, 'power' => $power, 'duration' => self::ENDLESS, 'source' => -2];
+        }
+        return $out;
     }
 
     /** Sees invisible monsters: see invisible, the dance of ghosts or sensing monsters */
