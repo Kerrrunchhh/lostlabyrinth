@@ -763,6 +763,16 @@ final class GameService
         // walking into a monster attacks it (CheckMovement)
         $mon = q('SELECT * FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ? FOR UPDATE',
             [$gameId, $me['depth'], $x, $y])->fetch();
+        if ($mon && (int)$mon['status'] === Monsters::STATUS_FRIEND) {
+            // a charmed monster: walk past it (CheckMovement, "Du läufst vorbei!"); here it takes the player's
+            // tile, as long as it can stand there (water monsters only in water, the others never)
+            $here = $level->idx($me['x'], $me['y']);
+            $water = Monsters::hasType(Monsters::get($mon['kind']), 'WATER');
+            if ($water !== (bool)Fields::prop($level->bg[$here], 'water')) return false;
+            q('UPDATE monsters SET x = ?, y = ? WHERE id = ?', [$me['x'], $me['y'], $mon['id']]);
+            self::event($gameId, $me['id'], 'MESSAGE_0457', null, 'YELLOW');
+            return null;
+        }
         if ($mon) return self::attackMonster($me, $level, $gameId, $mon);
 
         // other players block the way
@@ -1481,7 +1491,7 @@ final class GameService
             if (Monsters::hasTrait($def, 'DEAF')) continue;
             $at = ['fx' => [$m['x'], $m['y'], $depth, Magic::spell($song)['icon'] ?? 0]];
             if ($song === 'LULLABY_OF_SLEEP') {
-                if (Monsters::hasTrait($def, 'SLEEPIMMUNE') || $m['status'] === Monsters::STATUS_ASLEEP || rnd(99) >= 50) continue;
+                if (Monsters::hasTrait($def, 'SLEEPIMMUNE') || in_array($m['status'], [Monsters::STATUS_ASLEEP, Monsters::STATUS_FRIEND], true) || rnd(99) >= 50) continue;
                 $m['status'] = Monsters::STATUS_ASLEEP;
                 self::event($gameId, $me['id'], '#m+: +#s', Combat::args(['m' => '@' . $def['hash'], 's' => '@' . Magic::spell($song)['hash'] . '_name'] + $at), 'CYAN');
                 self::monsterHit($me, $level, $gameId, $m, ['killed' => false]);
@@ -1531,7 +1541,8 @@ final class GameService
             // auras of fire and frost strike back at whoever attacks in melee
             foreach (['FIREAURA' => 'FIRE', 'BREATH_OF_WINTER' => 'ICE'] as $aura => $type) {
                 $power = Magic::enchantment($me['character'], $aura);
-                if (!$power || !empty($monsters[$k]['dead']) || $monsters[$k]['status'] === Monsters::STATUS_ASLEEP || ($monsters[$k]['fear'] ?? 0) > 0) continue;
+                if (!$power || !empty($monsters[$k]['dead']) || in_array($monsters[$k]['status'], [Monsters::STATUS_ASLEEP, Monsters::STATUS_FRIEND], true)
+                    || ($monsters[$k]['fear'] ?? 0) > 0) continue;
                 $r = Combat::damageMonster($me['character'], $me['name'], $monsters[$k], $power, $type, $depth);
                 foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
                 if ($r['killed']) {
@@ -1560,6 +1571,23 @@ final class GameService
             if (!isset($monsters[$k]) || !empty($monsters[$k]['dead'])) continue;
             foreach (MonsterRanged::attack($me, $k, $level, $monsters, $label) as [$msg, $arg, $color]) {
                 self::event($gameId, $me['id'], $msg, $arg, $color);
+            }
+        }
+        // charmed monsters attack a neighbour that is not charmed (after_turn.pbi, CharmedMonsterDoAttack)
+        foreach (array_keys($monsters) as $k) {
+            if (!empty($me['character']['dead'])) break;
+            $friend = $monsters[$k];
+            if (!empty($friend['dead']) || $friend['status'] !== Monsters::STATUS_FRIEND) continue;
+            for ($n = 1; $n <= 4; $n++) {
+                $t = ($friend['x'] + NEIGHBOUR[$n][0]) . ',' . ($friend['y'] + NEIGHBOUR[$n][1]);
+                if (!isset($monsters[$t]) || !empty($monsters[$t]['dead']) || $monsters[$t]['status'] === Monsters::STATUS_FRIEND) continue;
+                [$events, $killed] = Combat::charmedAttack($friend, $monsters[$t], $depth);
+                foreach ($events as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
+                if ($killed) self::event($gameId, $me['id'], Monsters::get($monsters[$t]['kind'])['hash'] . '+MESSAGE_0627', null, 'BLUE');
+                self::monsterHit($me, $level, $gameId, $monsters[$t], ['killed' => $killed, 'gold' => 0, 'dropGold' => false]);
+                if ($killed) $monsters[$t]['dead'] = true;
+                else $before[$t] = $monsters[$t];             // stored already
+                break;
             }
         }
         if (!empty($me['teleported'])) {                     // teleported to the entrance
@@ -1595,10 +1623,10 @@ final class GameService
         }
         if ($level->packTiles() !== $levelBefore) self::saveLevel($level);
 
-        // fear and blindness wear off (after_turn.pbi)
+        // fear, blindness and charms wear off (after_turn.pbi; a charm without duration lasts for ever)
         q('UPDATE monsters SET fear = fear - 1 WHERE game_id = ? AND depth = ? AND fear > 0', [$gameId, $depth]);
-        q('UPDATE monsters SET duration = duration - 1, status = IF(duration = 0, ?, status) WHERE game_id = ? AND depth = ? AND status = ? AND duration > 0',
-            [Monsters::STATUS_NORMAL, $gameId, $depth, Monsters::STATUS_BLIND]);
+        q('UPDATE monsters SET duration = duration - 1, status = IF(duration = 0, ?, status) WHERE game_id = ? AND depth = ? AND status IN (?, ?) AND duration > 0',
+            [Monsters::STATUS_NORMAL, $gameId, $depth, Monsters::STATUS_BLIND, Monsters::STATUS_FRIEND]);
 
         if (1 + intdiv($depth, 7) < rnd(99) + 1) return;
         $occupied = [];
@@ -1780,8 +1808,8 @@ final class GameService
                 // an ambush next to the player, and every monster nearby is alert
                 self::event($gameId, $me['id'], "MESSAGE_ACTIVATE_TRAP+(+$name+)", Combat::args(['field' => [$x, $y, $depth, F('ALARM_TRAP')]]), 'RED');
                 self::ambush($me, $level, $gameId, Monsters::random((int)($depth * 1.1)));
-                q('UPDATE monsters SET status = ? WHERE game_id = ? AND depth = ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?',
-                    [Monsters::STATUS_ALERT, $gameId, $depth, $x - 5, $x + 5, $y - 5, $y + 5]);
+                q('UPDATE monsters SET status = ? WHERE game_id = ? AND depth = ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? AND status <> ?',
+                    [Monsters::STATUS_ALERT, $gameId, $depth, $x - 5, $x + 5, $y - 5, $y + 5, Monsters::STATUS_FRIEND]);
                 break;
 
             case F('RUNETRAP_CURSE2'):

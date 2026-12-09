@@ -147,8 +147,8 @@ export class Renderer {
         ctx.fillStyle = "#e03030";
         ctx.fillRect(sx + 2, sy + TILE - 4, Math.max(1, Math.round(((TILE - 4) * m.hp) / info.life)), 3);
       }
-      // asleep, blind, frightened
-      const mark = m.status === 2 ? ["z", "#aaf"] : m.status === 3 ? ["×", "#bbb"] : m.fear > 0 ? ["!", "#fd4"] : null;
+      // asleep, blind, charmed (a friend), frightened
+      const mark = m.status === 2 ? ["z", "#aaf"] : m.status === 3 ? ["×", "#bbb"] : m.status === 4 ? ["♥", "#5f5"] : m.fear > 0 ? ["!", "#fd4"] : null;
       if (mark) {
         ctx.fillStyle = mark[1];
         ctx.font = "bold 11px monospace";
@@ -294,7 +294,7 @@ export class Renderer {
         if (fg === FIELD.HIDDEN_TREASURE) fg = 0;
         if (fg === FIELD.SECRET_DOOR || fg === FIELD.ILLU_WALL_UNDETECTED) fg = level.wallType;
         if (mode > 3 && !FIELDS[bg]?.blockWalk) {
-          if (mode === 4 || (mode === 5 && fg !== FIELD.NEXUS) || (mode === 6 && fg !== FIELD.SANKTUM)) fg = 0;
+          if (mode === 4 || (mode === 5 && fg !== FIELD.NEXUS) || (mode === 6 && fg !== FIELD.SANKTUM) || (mode === 7 && !FIELDS[fg]?.levelLink)) fg = 0;
         }
         small(bg, dx, dy);
         small(fg, dx, dy);

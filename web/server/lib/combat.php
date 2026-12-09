@@ -381,11 +381,33 @@ final class Combat
      *                    with it the attacking monster hops (every attack, hit or not)
      * @return array events; $c['life'] and $c['dead'] are updated
      */
+    /**
+     * CharmedMonsterDoAttack: a charmed monster hits a neighbour that is not charmed.
+     * Chance attack - defence (10..90 %), damage 1..strength minus 0..armour; poisonous monsters poison.
+     * @return array [events, killed]; $target['hp'] and ['poison'] are updated
+     */
+    public static function charmedAttack(array $mon, array &$target, int $depth): array
+    {
+        $def = Monsters::get($mon['kind']);
+        $tdef = Monsters::get($target['kind']);
+        $hop = ['hop' => [(int)$mon['x'], (int)$mon['y'], $depth]];
+        $chance = max(10, min(90, $def['attack'] - $tdef['defense']));
+        if (self::chance() >= $chance) return [[['MESSAGE_0291', self::args($hop), 'BLUE']], false];
+        $amount = max(0, rnd($def['damage']) + 1 - rnd($tdef['armor']));
+        if ($amount > 0 && Monsters::hasTrait($def, 'POISON') && self::chance() > $tdef['resist']['poison']) {
+            $target['poison'] = ($target['poison'] ?? 0) + rnd($def['damage'] + 1) + 2;
+        }
+        $target['hp'] -= $amount;
+        $events = [['MESSAGE_DAMAGE_TAKEN', self::args(['m' => '@' . $def['hash'], 'p' => '@' . $tdef['hash'], 'd' => (string)$amount,
+            'at' => [(int)$target['x'], (int)$target['y'], $depth, $amount]] + $hop), 'GREEN']];
+        return [$events, $target['hp'] < 1];
+    }
+
     public static function monsterAttack(array &$c, string $name, array $mon, ?array $at = null, bool $ranged = false): array
     {
         $def = Monsters::get($mon['kind']);
-        // sleeping and frightened monsters do not attack
-        if ($mon['status'] === Monsters::STATUS_ASLEEP || ($mon['fear'] ?? 0) > 0 || !empty($c['dead'])) return [];
+        // sleeping, frightened and charmed monsters do not attack
+        if ($mon['status'] === Monsters::STATUS_ASLEEP || $mon['status'] === Monsters::STATUS_FRIEND || ($mon['fear'] ?? 0) > 0 || !empty($c['dead'])) return [];
         $hop = $at && isset($mon['x'], $mon['y']) && !$ranged ? ['hop' => [(int)$mon['x'], (int)$mon['y'], $at[2]]] : [];
 
         // arrows and stones: the ward against missiles stops them

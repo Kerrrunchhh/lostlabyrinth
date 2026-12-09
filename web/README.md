@@ -214,9 +214,8 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Fallen entfernen (im großen Umkreis), Versteinern, Vakuum, Ewiger Winter (töten ein Monster, Eisblock bleibt),
    Wegblasen, Desintegration und Desintegrationsfeld (zerstören auch Wände, nicht die Außenmauer), Felsbrocken
    zerschlagen (Steine, Stahlkugeln oder ein Edelstein), Hurrikan (Windschaden im Quadrat).
-   Noch nicht: Wasser-/Lavazauber (Wasserwandeln, Wasser gefrieren, Regen, Lava zu
-   Stein – es gibt noch kein Wasser), Federfall, Erde spüren, Schatz ausgraben, Stein zu Fleisch, Ruf der Sirene;
-   der Hurrikan wirbelt noch nichts durcheinander, Windmeister wirkt nur auf den Zaubernden.
+   (Wasserwandeln, Wasser gefrieren, Regen, Lava zu Stein, Erde spüren und Schatz ausgraben sind inzwischen da.)
+   Noch nicht: Federfall, Stein zu Fleisch; der Hurrikan wirbelt noch nichts durcheinander, Windmeister wirkt nur auf den Zaubernden.
    Etappe 7: Reagenzien: Zauber mit Opfer fragen im Zauberbuch nach dem Gegenstand (passender Typ, Mindestwert;
    herbeigezauberte Dinge zählen nicht, der Geldbeutel zahlt mit Gold); das Opfer verschwindet nur bei Erfolg.
    Armageddon (Feuer) und Pestilenz (Gift) über die ganze Ebene, Energie der Steine (volles Mana), Schwerter zu
@@ -313,6 +312,15 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Knochen auf (ohne Beute). Auf Fluss-Ebenen liegt jedes dritte Skelett im Wasser. In Räumen sind ein Viertel der
    Knochen Lauerer, Wasserfelder haben auf jedem zwölften ein Wassermonster (neun von zehn lauern); Truhen und Gold
    im Wasser lassen sich öffnen bzw. aufheben. Dunkles Mana und Gold des Toten wirken auf Skelette im Wasser.
+   Etappe 15 – Verbündete Monster: Monster können Freunde werden (grünes ♥): Bezaubern (für immer, nicht wer immun ist
+   oder widersteht), Ruf der Sirene (alle im Umkreis 12 + 8 × Kraft, ebenso viele Züge lang; nicht die Tauben),
+   Mit Tieren sprechen (ein ruhiges Tier wird Freund und zeigt auf der Karte die Treppen, ein alarmiertes will nicht
+   reden). Freunde greifen nicht an, schießen und zaubern nicht; läuft man in sie hinein, geht man vorbei
+   (Abweichung: der Freund nimmt dafür das eigene Feld ein, Wassermonster nur im Wasser). Am Zugende greift jeder
+   Freund ein benachbartes feindliches Monster an (Angriff − Abwehr, 10–90 %; Schaden 1..Stärke − 0..Rüstung, giftige
+   Monster vergiften); getötete Monster lassen ihre Beute fallen. Alarmfallen und das Schlaflied lassen Freunde in Ruhe.
+   Noch nicht: Beschwörungen (eigenes Begleiter-System des Originals), Gestaltwandel (Wölfe, Fledermäuse und Katzen
+   werden Freunde), Bestechen, Wille der Peitsche.
 10. ✅ Speichern und Laden (`save_games.pbi`): Esc öffnet zehn Speicherplätze pro Spiel mit Namen, Ebene, Zug und Datum;
    Umschalt+Q schnellspeichert auf Platz 10. Ein Spielstand ist ein Abbild des ganzen Spiels auf dem Server (alle
    Charaktere, Ebenen, Monster, Gegenstände, Zugfolge); Speichern braucht keinen Zug, Laden setzt das Spiel für alle

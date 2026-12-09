@@ -1242,7 +1242,7 @@ check('save games: a slot keeps the whole game, loading puts it back for everyon
     $c = $before['character'];
     $c['dead'] = true;
     $c['life'] = 0;
-    q('UPDATE players SET gold = gold + 500, x = x + 1, character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+    q('UPDATE players SET gold = gold + 500, x = IF(x > 1, x - 1, x + 1), character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
     q('DELETE FROM monsters WHERE game_id = ?', [$gameId]);
     q('INSERT INTO floor_items (game_id, depth, x, y, item) VALUES (?, 77, 1, 1, ?)', [$gameId, '{"id":1,"amount":1}']);
     $oldLevel = (int)q('SELECT id FROM levels WHERE game_id = ? AND depth = ?', [$gameId, $before['depth']])->fetchColumn();
@@ -1265,6 +1265,85 @@ check('save games: a slot keeps the whole game, loading puts it back for everyon
     $code = q('SELECT code FROM games WHERE id = ?', [$gameId])->fetchColumn();
     $games = GameService::myGames([$code => $a['token'], 'ZZZZZZ' => str_repeat('0', 32), $code . 'X' => 'bad']);
     ok(count($games) === 1 && $games[0]['code'] === $code && $games[0]['saves'] === 1, 'my games: ' . json_encode($games));
+});
+
+check('friends: walked past (they take my tile), they fight the others, a charm with a duration wears off', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $levelId = $s['level']['id'];
+    $l = serverLevel($levelId);
+    $dir = freeDir($s, $l);
+    ok($dir > 0, 'no free tile next to Alice');
+    $x = $p['x'] + NEIGHBOUR[$dir][0];
+    $y = $p['y'] + NEIGHBOUR[$dir][1];
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?',
+        [$gameId, $p['depth'], $p['x'] - 4, $p['x'] + 4, $p['y'] - 4, $p['y'] + 4]);
+    foreach ([[$p['x'], $p['y']], [$x, $y]] as [$tx, $ty]) $l->setTile($tx, $ty, $l->floorType);
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+    q('DELETE FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y]);
+    $c = $p['character'];
+    $c['dead'] = false;
+    $c['life'] = $c['maxLife'] = 99;
+    $c['speed'] = 5;
+    $c['curses'] = [];
+    $c['enchantments'] = [];
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, duration) VALUES (?, ?, ?, ?, ?, 99, ?, 0)',
+        [$gameId, $p['depth'], $x, $y, 'monsters/goblin/', Monsters::STATUS_FRIEND]);
+
+    GameService::move($a['token'], $dir);
+    $s2 = st($a['token']);
+    ok(me($s2)['x'] === $x && me($s2)['y'] === $y, 'Alice did not walk past');
+    $friend = q('SELECT * FROM monsters WHERE game_id = ? AND depth = ? AND kind = ? AND status = ?',
+        [$gameId, $p['depth'], 'monsters/goblin/', Monsters::STATUS_FRIEND])->fetch();
+    ok($friend && (int)$friend['x'] === $p['x'] && (int)$friend['y'] === $p['y'], 'the friend did not take her tile');
+    ok(in_array('MESSAGE_0457', array_column($s2['events'], 'msg'), true), 'no message');
+    ok(me($s2)['life'] === 99, 'the friend hurt Alice');
+
+    // an enemy next to the friend (not next to Alice): the friend hits it now and then; a friend for
+    // two turns turns back
+    $enemy = null;
+    for ($n = 1; $n <= 4 && !$enemy; $n++) {
+        $ex = $p['x'] + NEIGHBOUR[$n][0];
+        $ey = $p['y'] + NEIGHBOUR[$n][1];
+        if (($ex === $x && $ey === $y) || abs($ex - $x) + abs($ey - $y) === 1 || $l->isImpassable($ex, $ey)) continue;
+        $enemy = [$ex, $ey];
+    }
+    if ($enemy) {
+        q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status) VALUES (?, ?, ?, ?, ?, 999, ?)',
+            [$gameId, $p['depth'], $enemy[0], $enemy[1], 'monsters-extended/pig/', Monsters::STATUS_ASLEEP]);
+    }
+    $far = [$x + NEIGHBOUR[$dir][0], $y + NEIGHBOUR[$dir][1]];
+    $l = serverLevel($levelId);
+    $l->setTile($far[0], $far[1], $l->floorType);
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $far[0], $far[1]]);
+    q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, duration) VALUES (?, ?, ?, ?, ?, 99, ?, 2)',
+        [$gameId, $p['depth'], $far[0], $far[1], 'monsters-extended/goat/', Monsters::STATUS_FRIEND]);
+    $hp = 999;
+    for ($turn = 0; $turn < 80; $turn++) {
+        $c = me(st($a['token']))['character'];
+        $c['life'] = 99;
+        $c['hunger'] = $c['thirst'] = 0;
+        q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+        GameService::skip($a['token']);
+        if ($turn === 2) {
+            $goat = q('SELECT status FROM monsters WHERE game_id = ? AND depth = ? AND kind = ? AND x = ? AND y = ?',
+                [$gameId, $p['depth'], 'monsters-extended/goat/', $far[0], $far[1]])->fetchColumn();
+            ok($goat !== false && (int)$goat === Monsters::STATUS_NORMAL, 'the goat is still a friend: ' . var_export($goat, true));
+            q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $far[0], $far[1]]);
+        }
+        if (!$enemy) continue;
+        $hp = (int)q('SELECT hp FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $enemy[0], $enemy[1]])->fetchColumn();
+        if ($hp < 999 && $turn > 2) break;
+    }
+    ok(!$enemy || $hp < 999, 'the friend never hit the pig');
+    ok((int)q('SELECT status FROM monsters WHERE id = ?', [$friend['id']])->fetchColumn() === Monsters::STATUS_FRIEND, 'the charm wore off');
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?',
+        [$gameId, $p['depth'], $p['x'] - 4, $p['x'] + 4, $p['y'] - 4, $p['y'] + 4]);
 });
 
 exit($fail ? 1 : 0);

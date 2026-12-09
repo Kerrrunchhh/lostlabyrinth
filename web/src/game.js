@@ -12,6 +12,9 @@ import { SKILL_ID } from "./skills.js";
 import { MONSTERS } from "./data/monsters.js";
 import { itemName } from "./items.js";
 
+/** Monsters::STATUS_FRIEND: charmed, walked past instead of attacked */
+export const MONSTER_FRIEND = 4;
+
 export const COLOR = {
   WHITE: "#ffffff", YELLOW: "#ffff55", GREY: "#aaaaaa", BLUE: "#7fb2ff", RED: "#ff5555", GREEN: "#66ff66",
   PURPLE: "#d080ff", CYAN: "#55ffff", ORANGE: "#ffa040",
@@ -368,7 +371,7 @@ export class Game {
         // spells on players aim at the nearest living character I can see
         const found = kind === "player"
           ? this.othersHere().some((p) => p.x === x && p.y === y && !p.dead && this.isVisible(x, y))
-          : this.visibleMonsterAt(x, y);
+          : this.visibleMonsterAt(x, y)?.status !== MONSTER_FRIEND && this.visibleMonsterAt(x, y);
         if (found) { if (!best || i < best.i) best = { x, y, i }; break; }
         if (level.blocksSight(x, y)) break;
       }
@@ -446,7 +449,8 @@ export class Game {
     this.pathSeen = new Set(this.monsters.filter((m) => this.isVisible(m.x, m.y)).map((m) => m.id));
     const routable = (x, y) => {
       if (!level.explored[level.idx(x, y)]) return false;
-      if (this.visibleMonsterAt(x, y)) return x === tx && y === ty;
+      const mon = this.visibleMonsterAt(x, y);
+      if (mon && mon.status !== MONSTER_FRIEND) return x === tx && y === ty;   // friends: walked past
       const fg = level.fg[level.idx(x, y)];
       if (fg === FIELD.DOOR2) return x === tx && y === ty;
       // found traps, fire and poison clouds: only walked onto on purpose
@@ -464,8 +468,8 @@ export class Game {
     if (!this.path.length) return false;
     // stop walking when a new monster comes into sight (or steps into the way)
     const target = this.path.at(-1);
-    const surprise = this.monsters.some((m) => this.isVisible(m.x, m.y) && !this.pathSeen?.has(m.id));
-    const blocked = this.path.slice(0, -1).some((p) => this.visibleMonsterAt(p.x, p.y));
+    const surprise = this.monsters.some((m) => this.isVisible(m.x, m.y) && !this.pathSeen?.has(m.id) && m.status !== MONSTER_FRIEND);
+    const blocked = this.path.slice(0, -1).some((p) => this.visibleMonsterAt(p.x, p.y) && this.visibleMonsterAt(p.x, p.y).status !== MONSTER_FRIEND);
     if (surprise || blocked || (this.me.character?.dead)) { this.path = []; return false; }
     if (!target) return false;
     const next = this.path.shift();
@@ -479,7 +483,7 @@ export class Game {
     const m = this.visibleMonsterAt(x, y);
     if (m) {
       const hurt = MONSTERS[m.kind] && m.hp < MONSTERS[m.kind].life ? " (verletzt)" : "";
-      const state = m.status === 2 ? " (schläft)" : m.status === 3 ? " (blind)" : m.fear > 0 ? " (verängstigt)" : "";
+      const state = m.status === 2 ? " (schläft)" : m.status === 3 ? " (blind)" : m.status === 4 ? " (Freund)" : m.fear > 0 ? " (verängstigt)" : "";
       return t(m.kind) + state + hurt;
     }
     const item = this.visibleItemAt(x, y);

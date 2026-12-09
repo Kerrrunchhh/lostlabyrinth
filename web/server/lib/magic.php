@@ -126,7 +126,7 @@ final class Magic
         'ELDRITCH_HALBERD', 'ELDRITCH_RAPIER', 'ELDRITCH_SHIELD', 'MAGICAL_ARMOR', 'MAGIC_BOW', 'MAGIC_ARROWS', 'REMOVE_TRAPS',
         'ENERGY_OF_STONES', 'SWORD_TO_PLOUGHSHARE', 'TRANSMIGRATION', 'CHEAT_DEATH', 'BREAK_CURSE', 'RESURRECTION',
         'DARK_MANA', 'CALM', 'STARSIGHT', 'SENSE_EARTH', 'FIND_NEXUS', 'FIND_SANCTUM', 'VANISH', 'STAR_MONEY', 'RAIN', 'AURORA',
-        'EXORCISM', 'MIDAS_TOUCH'];
+        'EXORCISM', 'MIDAS_TOUCH', 'CALL_OF_THE_SIREN'];
 
     /** Spells with a target tile and what may be targeted (monster: a visible monster, free: any tile, no straight line) */
     private const TARGET = ['DESTROY_TRAP' => 'tile', 'VORTEX' => 'tile', 'DESTROY_RUNE' => 'tile', 'FIREBALL' => 'tile',
@@ -141,7 +141,7 @@ final class Magic
         'HEAL_OTHERS' => 'player', 'REMOVE_OTHERS_POISON' => 'player', 'BREAK_OTHERS_CURSES' => 'player',
         'WORD_OF_DEATH' => 'monster', 'WITHER' => 'monster', 'CLOUD_OF_DEATH' => 'tile', 'NEUTRALIZE_POISON' => 'tile',
         'POISON_BOLT' => 'monster', 'STEAL_WATER' => 'monster', 'OPEN' => 'wall',
-        'FREEZE_WATER' => 'tile', 'LAVA_TO_ROCK' => 'tile', 'DIG_TREASURE' => 'tile'];
+        'FREEZE_WATER' => 'tile', 'LAVA_TO_ROCK' => 'tile', 'DIG_TREASURE' => 'tile', 'CHARM' => 'monster', 'TALK_TO_ANIMALS' => 'monster'];
 
     public static function all(): array
     {
@@ -1006,6 +1006,25 @@ final class Magic
             return $special;
         }
 
+        // ---- the call of the siren: monsters around the caster become friends for a while (not the deaf,
+        //      nor who is immune to charms or resists)
+        if ($key === 'CALL_OF_THE_SIREN') {
+            $special = self::castSuccess($c, $key, $say);
+            if (!$special) return 0;
+            $count = 12 + $special * self::power($c, $key) * 8;
+            $say('#s', $named(['area' => [$me['x'], $me['y'], $depth, $s['icon'] ?? 0, 3]]), 'CYAN');
+            foreach (self::circle($count) as [$dx, $dy]) {
+                $k = ($me['x'] + $dx) . ',' . ($me['y'] + $dy);
+                if (!isset($monsters[$k]) || !empty($monsters[$k]['dead'])) continue;
+                $def = Monsters::get($monsters[$k]['kind']);
+                if (Monsters::hasTrait($def, 'CHARMIMMUNE') || Monsters::hasTrait($def, 'DEAF') || self::resisted($monsters[$k], $say)) continue;
+                $monsters[$k]['status'] = Monsters::STATUS_FRIEND;
+                $monsters[$k]['duration'] = count(self::circle($count));     // NeighbourRoundUp(12 + power) turns, sic
+                $out['hits'][] = [$k, ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false, 'hit' => true]];
+            }
+            return $special;
+        }
+
         // ---- break curse: white mages break all of them, the others shorten the first one
         if ($key === 'BREAK_CURSE') {
             $special = self::castSuccess($c, $key, $say);
@@ -1318,6 +1337,43 @@ final class Magic
                 $say('#s', $named(['bolt' => [$me['x'], $me['y'], $tx, $ty, $depth, $s['icon'] ?? 0]]), 'CYAN');
                 self::damageTile($me, $level, $monsters, $tx, $ty, self::boltDamage($c, $key, $special), $type, true, $out);
             }
+            return $special;
+        }
+
+        // ---- charm: the monster becomes a friend for ever (not who is immune or resists)
+        // ---- talk to animals: a calm animal may become a friend and show the way out (not the alert ones)
+        if ($key === 'CHARM' || $key === 'TALK_TO_ANIMALS') {
+            if (!$visible) {
+                $say('MESSAGE_0600', null, 'BLUE');
+                return -1;
+            }
+            $special = self::castSuccess($c, $key, $say);
+            if (!$special) return 0;
+            $k = "$tx,$ty";
+            $m = &$monsters[$k];
+            $def = Monsters::get($m['kind']);
+            if ($key === 'TALK_TO_ANIMALS' && !Monsters::hasType($def, 'ANIMAL')) {
+                $say('MESSAGE_0189', null, 'BLUE');
+                return $special;
+            }
+            if (self::resisted($m, $say)) return $special;
+            if ($key === 'CHARM') {
+                if (Monsters::hasTrait($def, 'CHARMIMMUNE')) {
+                    $say('MESSAGE_0200', null, 'BLUE');
+                    return $special;
+                }
+                $m['status'] = Monsters::STATUS_FRIEND;
+                $m['duration'] = 0;
+                $say('#s', $named($fx($tx, $ty)), 'CYAN');
+            } elseif ($m['status'] !== Monsters::STATUS_ALERT && rnd(99) + 1 + 3 * $special * self::power($c, $key) > 45 + $depth) {
+                $m['status'] = Monsters::STATUS_FRIEND;
+                $m['duration'] = 0;
+                $say('MESSAGE_0603', $fx($tx, $ty) + ['map' => 7], 'BLUE');
+            } else {
+                $m['status'] = Monsters::STATUS_ALERT;
+                $say('MESSAGE_0599', null, 'BLUE');
+            }
+            $out['hits'][] = [$k, ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false, 'hit' => true]];
             return $special;
         }
 

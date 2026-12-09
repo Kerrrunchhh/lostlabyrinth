@@ -12,6 +12,7 @@ final class Monsters
     public const STATUS_ALERT = 1;
     public const STATUS_ASLEEP = 2;
     public const STATUS_BLIND = 3;      // for 'duration' turns: attacks at half chance, cannot dodge
+    public const STATUS_FRIEND = 4;     // #MONSTERSTATUS_FREUND: charmed, attacks its neighbours instead; 'duration' turns, 0 = for ever
 
     /** skilldrop of monsters spawned later in the game: no loot, no lore (KillMonster) */
     public const LATE_SPAWN = 1000;

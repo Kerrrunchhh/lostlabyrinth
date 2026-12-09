@@ -1107,5 +1107,48 @@ check('dark mana and dead man\'s gold on a skeleton in the water: the water stay
     ok($level->getBg(5, 3) === F('WATER_GOLD'), 'dead man\'s gold: ' . $level->getBg(5, 3));
 });
 
+require_once __DIR__ . '/../lib/monster_ranged.php';
+check('charm, the call of the siren, talk to animals: monsters become friends; friends fight the others', function () use ($goblin) {
+    rng_seed(21);
+    $me = master(['ILLUSIONSMAGIE', 'WASSERMAGIE', 'DRUIDENMAGIE']);
+    $level = room();
+    $mons = ['8,5' => $goblin(8, 5), '5,8' => ['kind' => 'monsters-extended/pig/'] + $goblin(5, 8)];
+    castUntil($me, 'CHARM', [8, 5], $level, $mons, fn($c, $m) => $m['8,5']['status'] === Monsters::STATUS_FRIEND);
+    ok($mons['8,5']['duration'] === 0, 'a charm lasts for ever');
+    $c = $me['character'];
+    ok(Combat::monsterAttack($c, 'Merlin', $mons['8,5']) === [], 'a friend attacks');
+    ok(!MonsterRanged::canAct($mons['8,5']), 'a friend shoots');
+
+    // talk to animals: not on a goblin; the pig becomes a friend and shows the way out, or is alert
+    $mons['5,2'] = $goblin(5, 2);
+    for ($i = 0, $msgs = []; $i < 30 && !in_array('MESSAGE_0189', $msgs, true); $i++) {
+        $msgs = array_column(Magic::cast($me, 'TALK_TO_ANIMALS', [5, 2], $level, $mons, [])['events'], 0);
+    }
+    ok(in_array('MESSAGE_0189', $msgs, true) && $mons['5,2']['status'] === Monsters::STATUS_NORMAL, 'talked to a goblin');
+    $r = castUntil($me, 'TALK_TO_ANIMALS', [5, 8], $level, $mons, fn($c, $m) => $m['5,8']['status'] !== Monsters::STATUS_NORMAL);
+    $msgs = array_column($r['events'], 0);
+    ok($mons['5,8']['status'] === Monsters::STATUS_FRIEND ? in_array('MESSAGE_0603', $msgs, true) : in_array('MESSAGE_0599', $msgs, true),
+        'talk: ' . json_encode($msgs));
+
+    // the siren: all around, for a while
+    $mons = ['6,5' => $goblin(6, 5), '5,4' => $goblin(5, 4)];
+    castUntil($me, 'CALL_OF_THE_SIREN', null, $level, $mons, fn($c, $m) => $m['6,5']['status'] === Monsters::STATUS_FRIEND
+        && $m['5,4']['status'] === Monsters::STATUS_FRIEND);
+    ok($mons['6,5']['duration'] >= 12, 'siren duration ' . $mons['6,5']['duration']);
+
+    // a friend hits a neighbour: 10..90 %, the goblin (attack 2, defence 1) at 10 %
+    $hits = 0;
+    for ($i = 0; $i < 400; $i++) {
+        $t = $goblin(7, 5, 1000);
+        [$ev, $killed] = Combat::charmedAttack($mons['6,5'], $t, 1);
+        if ($t['hp'] < 1000 || $ev[0][0] === 'MESSAGE_DAMAGE_TAKEN') $hits++;
+        ok(!$killed, 'killed with 1000 hp');
+    }
+    ok($hits > 15 && $hits < 70, "hits $hits of 400");
+    $t = $goblin(7, 5, 1);
+    for ($i = 0; $i < 200 && $t['hp'] >= 1; $i++) [, $killed] = Combat::charmedAttack($mons['6,5'], $t, 1);
+    ok($killed, 'never killed');
+});
+
 echo $fail ? "\n$fail FAILED\n" : "\nall passed\n";
 exit($fail ? 1 : 0);

@@ -31,10 +31,10 @@ final class MonsterRanged
 
     private const HALF_MATRIX_SIZE = 7;
 
-    /** Neither asleep, blind nor afraid: the monster may attack */
+    /** Neither asleep, blind, charmed nor afraid: the monster may attack */
     public static function canAct(array $mon): bool
     {
-        return $mon['status'] !== Monsters::STATUS_ASLEEP && $mon['status'] !== Monsters::STATUS_BLIND && ($mon['fear'] ?? 0) <= 0;
+        return !in_array($mon['status'], [Monsters::STATUS_ASLEEP, Monsters::STATUS_BLIND, Monsters::STATUS_FRIEND], true) && ($mon['fear'] ?? 0) <= 0;
     }
 
     /** DoAllMonsterAttacks: a spellcaster next to the player casts instead of hitting half of the time */
