@@ -15,6 +15,7 @@ require_once __DIR__ . '/merchants.php';
 require_once __DIR__ . '/magic.php';
 require_once __DIR__ . '/monster_ranged.php';
 require_once __DIR__ . '/ranged.php';
+require_once __DIR__ . '/saves.php';
 
 final class GameService
 {
@@ -76,6 +77,75 @@ final class GameService
         $playerId = (int)db()->lastInsertId();
         if ($seat === 0) q('UPDATE games SET turn_player = ? WHERE id = ?', [$playerId, $gameId]);
         return $token;
+    }
+
+    /**
+     * The lobby's "continue": the games this browser has tokens for (code => token), newest first.
+     * Unknown tokens are left out.
+     */
+    public static function myGames(array $tokens): array
+    {
+        $out = [];
+        foreach (array_slice($tokens, 0, 50, true) as $code => $token) {
+            if (!is_string($token) || !preg_match('/^[0-9a-f]{32}$/', $token)) continue;
+            $p = q('SELECT p.game_id, p.name, p.depth, p.character_data, g.code, g.turn,
+                           (SELECT MAX(last_seen) FROM players WHERE game_id = g.id) AS seen,
+                           (SELECT COUNT(*) FROM players WHERE game_id = g.id) AS players
+                    FROM players p JOIN games g ON g.id = p.game_id WHERE p.token = ?', [$token])->fetch();
+            if (!$p || $p['code'] !== strtoupper((string)$code)) continue;
+            $c = $p['character_data'] === null ? null : json_decode($p['character_data'], true);
+            $out[] = ['code' => $p['code'], 'name' => $p['name'], 'depth' => (int)$p['depth'], 'turn' => (int)$p['turn'],
+                'players' => (int)$p['players'], 'seen' => $p['seen'], 'life' => $c === null ? null : [$c['life'], $c['maxLife']],
+                'dead' => $c !== null && !empty($c['dead']), 'saves' => (int)q('SELECT COUNT(*) FROM saves WHERE game_id = ?', [$p['game_id']])->fetchColumn()];
+        }
+        usort($out, fn($a, $b) => strcmp($b['seen'], $a['seen']));
+        return $out;
+    }
+
+    // ---- save games (save_games.pbi) --------------------------------------------------------
+
+    public static function saves(string $token): array
+    {
+        $me = self::player($token);
+        return ['slots' => Saves::SLOTS, 'saves' => Saves::list($me['game_id'])];
+    }
+
+    /** SaveToSlot: any player, at any time (no turn needed); the whole game goes into the slot. */
+    public static function saveGame(string $token, int $slot, string $name): void
+    {
+        if ($slot < 1 || $slot > Saves::SLOTS) throw new GameError('Ungültiger Speicherplatz');
+        $name = mb_substr(trim(preg_replace('/[\x00-\x1f+#]/u', '', $name)), 0, 40);
+        db()->beginTransaction();
+        try {
+            $me = self::player($token);
+            q('SELECT id FROM games WHERE id = ? FOR UPDATE', [$me['game_id']]);     // wait for a running action
+            if ($name === '') $name = date('d.m.Y H:i');
+            Saves::write($me['game_id'], $slot, $name, $me['id'], $me['depth']);
+            self::event($me['game_id'], $me['id'], 'MESSAGE_0298+ »' . $name . '«', null, 'WHITE');
+            self::bumpVersion($me['game_id']);
+            db()->commit();
+        } catch (Throwable $e) {
+            db()->rollBack();
+            throw $e;
+        }
+    }
+
+    /** LoadGame: puts the whole game back for everyone, the dead live again (as they were then). */
+    public static function loadGame(string $token, int $slot): void
+    {
+        if ($slot < 1 || $slot > Saves::SLOTS) throw new GameError('Ungültiger Speicherplatz');
+        db()->beginTransaction();
+        try {
+            $me = self::player($token);
+            q('SELECT id FROM games WHERE id = ? FOR UPDATE', [$me['game_id']]);
+            $name = Saves::restore($me['game_id'], $slot);
+            self::event($me['game_id'], $me['id'], 'MESSAGE_0299+ »' . $name . '« (' . $me['name'] . ')', null, 'YELLOW');
+            self::bumpVersion($me['game_id']);
+            db()->commit();
+        } catch (Throwable $e) {
+            db()->rollBack();
+            throw $e;
+        }
     }
 
     // ---- state for polling clients --------------------------------------------------------
@@ -170,7 +240,7 @@ final class GameService
         }
         unset($p);
 
-        $row = q('SELECT id, version FROM levels WHERE game_id = ? AND depth = ?', [$game['id'], $me['depth']])->fetch();
+        $row = q('SELECT id, version FROM levels WHERE game_id = ? AND depth = ?', [$game['id'], $me['depth']])->fetch() ?: ['id' => 0, 'version' => -1];
         $levelOut = null;
         if ((int)$row['id'] !== $levelId || (int)$row['version'] !== $levelVersion) {
             $level = self::loadLevel((int)$game['id'], (int)$me['depth']);

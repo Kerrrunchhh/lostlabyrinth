@@ -57,6 +57,7 @@ einmalig als Admin ausführen (phpMyAdmin → Datenbank `lostlaby` → SQL), in 
 | `006_monster_spells.sql` | Spalten `monsters.duration` (Blindheit) und `monsters.fear` (Furcht) |
 | `007_extinct.sql` | Spalte `games.extinct` (durch Genozid ausgerottete Monster) |
 | `008_monster_poison.sql` | Spalte `monsters.poison` (vergiftete Monster, Giftpfeil) |
+| `009_saves.sql` | Tabelle `saves` (Spielstände: zehn Speicherplätze pro Spiel) |
 
 Neue Installationen brauchen nur `schema.sql`, das ist immer auf dem neuesten Stand.
 
@@ -312,5 +313,11 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Knochen auf (ohne Beute). Auf Fluss-Ebenen liegt jedes dritte Skelett im Wasser. In Räumen sind ein Viertel der
    Knochen Lauerer, Wasserfelder haben auf jedem zwölften ein Wassermonster (neun von zehn lauern); Truhen und Gold
    im Wasser lassen sich öffnen bzw. aufheben. Dunkles Mana und Gold des Toten wirken auf Skelette im Wasser.
-10. Weitere Biome, Weltkarte, Städte, Extended-Inhalte
-11. Konten/Highscores, Sound & Musik
+10. ✅ Speichern und Laden (`save_games.pbi`): Esc öffnet zehn Speicherplätze pro Spiel mit Namen, Ebene, Zug und Datum;
+   Umschalt+Q schnellspeichert auf Platz 10. Ein Spielstand ist ein Abbild des ganzen Spiels auf dem Server (alle
+   Charaktere, Ebenen, Monster, Gegenstände, Zugfolge); Speichern braucht keinen Zug, Laden setzt das Spiel für alle
+   Mitspieler zurück (wer später beigetreten ist, behält seinen Charakter). Der Todesbildschirm bietet ebenfalls
+   „Spielstand laden“. Die Lobby listet alle Spiele, für die der Browser einen Schlüssel hat, zum Fortsetzen.
+   Abweichung: kein Permadeath-Modus (das Spiel speichert ohnehin jeden Zug in der Datenbank).
+11. Weitere Biome, Weltkarte, Städte, Extended-Inhalte
+12. Konten/Highscores, Sound & Musik

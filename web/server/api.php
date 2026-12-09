@@ -17,6 +17,10 @@
 //   advance  {stat: 1..10}                             -> {ok}   (level up: attack, dexterity, ... circle; no turn needed)
 //   cast     {spell: key, x?, y?, reagent?}            -> {ok}   (x, y: target tile of bolts and other aimed spells;
 //                                                                 reagent: backpack slot of the item to sacrifice)
+//   games    {tokens: {code: token}}                   -> {games: [...]}   (lobby: games to continue)
+//   saves    {}                                        -> {slots, saves: [...]}
+//   save     {slot: 1..10, name}                       -> {ok}   (no turn needed)
+//   load     {slot}                                    -> {ok}   (the whole game, for all players)
 
 declare(strict_types=1);
 
@@ -91,6 +95,16 @@ try {
             reply(['ok' => true]);
         case 'freemagic':
             GameService::freeMagic($token, (string)($in['spell'] ?? ''));
+            reply(['ok' => true]);
+        case 'games':
+            reply(['games' => GameService::myGames((array)($in['tokens'] ?? []))]);
+        case 'saves':
+            reply(GameService::saves($token));
+        case 'save':
+            GameService::saveGame($token, $int('slot'), (string)($in['name'] ?? ''));
+            reply(['ok' => true]);
+        case 'load':
+            GameService::loadGame($token, $int('slot'));
             reply(['ok' => true]);
         case 'sell':
             GameService::sell($token, $int('slot'));

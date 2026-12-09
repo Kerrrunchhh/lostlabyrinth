@@ -14,6 +14,7 @@ import { SKILL_ID } from "./skills.js";
 import { showLevelUp, levelUpOpen, levelUpKey } from "./levelup.js";
 import { showSpells, spellsOpen, spellsKey, useQuickbar, quickbarKey, quickbar, spellName, quickbarBlocked } from "./spells.js";
 import { quickbarSlotAt } from "./render.js";
+import { showSaves, savesOpen, closeSaves, quicksave } from "./saves.js";
 
 const STEP_MS = 110;     // duration of one step animation
 const POLL_MS = 1000;    // how often to ask the server for changes
@@ -43,7 +44,8 @@ async function start() {
   const game = new Game(session.code, session.token);
   await game.poll();
 
-  if (!game.me.hasCharacter || game.me.dead) await newCharacter(game);
+  // dead: the death screen offers a new character or a save game
+  if (!game.me.hasCharacter) await newCharacter(game);
   run(game);
 }
 
@@ -66,6 +68,7 @@ function lobby(prefillCode) {
   $("lobby-name").focus();
 
   return new Promise((resolve) => {
+    continueList(form, resolve);
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const name = $("lobby-name").value.trim();
@@ -85,6 +88,37 @@ function lobby(prefillCode) {
   });
 }
 
+/** The games this browser has a token for: continue one of them (the "Laden" of the main menu) */
+async function continueList(form, resolve) {
+  const mine = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key.startsWith("lostlaby:token:")) mine[key.slice(15)] = localStorage.getItem(key);
+  }
+  if (!Object.keys(mine).length) return;
+  let games;
+  try {
+    ({ games } = await api("games", { tokens: mine }));
+  } catch {
+    return;
+  }
+  const list = $("lobby-games");
+  list.replaceChildren(...games.map((g) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    const sub = document.createElement("small");
+    sub.textContent = [g.dead ? "tot" : g.life ? `Leben ${g.life[0]}/${g.life[1]}` : "ohne Charakter", `Ebene ${g.depth}`,
+      g.players > 1 ? `${g.players} Spieler` : null, g.saves ? `${g.saves} Spielstände` : null].filter(Boolean).join(" · ");
+    b.append(`${g.code} – ${g.name}`, sub);
+    b.onclick = () => {
+      form.hidden = true;
+      resolve({ code: g.code, token: mine[g.code] });
+    };
+    return b;
+  }));
+  $("lobby-continue").hidden = !games.length;
+}
+
 function run(game) {
   const canvas = $("screen");
   const renderer = new Renderer(canvas);
@@ -101,6 +135,7 @@ function run(game) {
     dead.hidden = true;
     await newCharacter(game);
   };
+  $("dead-load").onclick = () => showSaves(game);
   game.onChange(showDeath);
   showDeath();
   game.onChange(() => { if (inventoryOpen()) showInventory(game); });
@@ -144,6 +179,10 @@ function run(game) {
 
   window.addEventListener("keydown", (e) => {
     if (!$("create").hidden) return; // typing into the creation screen
+    if (savesOpen()) {                 // typing a name; Esc closes
+      if (e.code === "Escape") { closeSaves(); e.preventDefault(); }
+      return;
+    }
     if (levelUpOpen() && room.hidden) {
       levelUpKey(game, e.code);
       e.preventDefault();
@@ -204,6 +243,10 @@ function run(game) {
       showInventory(game, false);
       showSheet(game, false);
       showSpells(game, true);
+    } else if (e.code === "KeyQ" && e.shiftKey) {        // quicksave (MESSAGE_KEY_QUICKSAVE)
+      quicksave(game);
+    } else if (e.code === "Escape" && $("sheet").hidden && !inventoryOpen()) {
+      showSaves(game);
     } else if (e.code === "KeyC" || (e.code === "Escape" && !$("sheet").hidden)) {
       showInventory(game, false);
       showSheet(game, $("sheet").hidden);
@@ -214,7 +257,7 @@ function run(game) {
   });
   // one step per key press, on release: no double steps from key repeat
   window.addEventListener("keyup", (e) => {
-    if (!$("create").hidden || !KEYS[e.code] || shopOpen() || !room.hidden || levelUpOpen() || spellsOpen() || game.aim || game.automap) return;
+    if (!$("create").hidden || savesOpen() || !KEYS[e.code] || shopOpen() || !room.hidden || levelUpOpen() || spellsOpen() || game.aim || game.automap) return;
     e.preventDefault();
     game.path = [];
     if (!game.busy) game.move(KEYS[e.code]);

@@ -1227,4 +1227,44 @@ check('quick bar: a spell on a slot, on one slot only, the same again empties it
     ok(st($a['token'])['turnPlayer'] === $s['turnPlayer'], 'the turn changed');
 });
 
+check('save games: a slot keeps the whole game, loading puts it back for everyone, the dead live again', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $before = me($s);
+    $monsters = (int)q('SELECT COUNT(*) FROM monsters WHERE game_id = ?', [$gameId])->fetchColumn();
+    GameService::saveGame($a['token'], 2, 'Vor dem Drachen+#');
+    $list = GameService::saves($a['token']);
+    ok($list['slots'] === 10 && count($list['saves']) === 1 && $list['saves'][0]['name'] === 'Vor dem Drachen', 'list: ' . json_encode($list));
+    ok($list['saves'][0]['valid'] && $list['saves'][0]['depth'] === $before['depth'], 'entry');
+    ok(st($a['token'])['turnPlayer'] === $s['turnPlayer'], 'saving changed the turn');
+
+    // things change: Alice dies somewhere else with more gold, the monsters are gone, a deeper level exists
+    $c = $before['character'];
+    $c['dead'] = true;
+    $c['life'] = 0;
+    q('UPDATE players SET gold = gold + 500, x = x + 1, character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+    q('DELETE FROM monsters WHERE game_id = ?', [$gameId]);
+    q('INSERT INTO floor_items (game_id, depth, x, y, item) VALUES (?, 77, 1, 1, ?)', [$gameId, '{"id":1,"amount":1}']);
+    $oldLevel = (int)q('SELECT id FROM levels WHERE game_id = ? AND depth = ?', [$gameId, $before['depth']])->fetchColumn();
+    ok(me(st($a['token']))['dead'], 'not dead');
+
+    GameService::loadGame($a['token'], 2);
+    $s2 = st($a['token']);
+    $after = me($s2);
+    ok(!$after['dead'] && $after['gold'] === $before['gold'] && $after['x'] === $before['x'] && $after['y'] === $before['y'], 'not restored: ' . json_encode([$after['gold'], $after['x']]));
+    ok((int)q('SELECT COUNT(*) FROM monsters WHERE game_id = ?', [$gameId])->fetchColumn() === $monsters, 'monsters not back');
+    ok(!q('SELECT 1 FROM floor_items WHERE game_id = ? AND depth = 77', [$gameId])->fetchColumn(), 'later item still there');
+    ok($s2['level'] !== null && $s2['level']['id'] !== $oldLevel, 'the level is not sent again');
+    ok(str_starts_with(end($s2['events'])['msg'], 'MESSAGE_0299'), 'no message: ' . end($s2['events'])['msg']);
+
+    expectError(fn() => GameService::loadGame($a['token'], 3), 'Leer');
+    expectError(fn() => GameService::saveGame($a['token'], 11, 'x'), 'Speicherplatz');
+    q('UPDATE saves SET format = 0 WHERE game_id = ? AND slot = 2', [$gameId]);
+    expectError(fn() => GameService::loadGame($a['token'], 2), 'älteren');
+
+    $code = q('SELECT code FROM games WHERE id = ?', [$gameId])->fetchColumn();
+    $games = GameService::myGames([$code => $a['token'], 'ZZZZZZ' => str_repeat('0', 32), $code . 'X' => 'bad']);
+    ok(count($games) === 1 && $games[0]['code'] === $code && $games[0]['saves'] === 1, 'my games: ' . json_encode($games));
+});
+
 exit($fail ? 1 : 0);

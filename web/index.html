@@ -20,6 +20,10 @@
         <label>Spiel-Code <input id="lobby-code" maxlength="6" autocomplete="off"></label>
         <button type="submit" value="join">Beitreten</button>
         <p id="lobby-error" class="error"></p>
+        <div id="lobby-continue" hidden>
+          <div class="or">oder ein Spiel fortsetzen</div>
+          <div id="lobby-games"></div>
+        </div>
       </form>
 
       <section id="create" hidden>
@@ -53,6 +57,8 @@
 
       <section id="spells" hidden></section>
 
+      <section id="saves" hidden></section>
+
       <section id="room" hidden>
         <img id="room-pic" alt="">
         <h2 id="room-title"></h2>
@@ -64,9 +70,10 @@
         <h2>Du bist tot!</h2>
         <p>Deine Mitspieler können weiterspielen. Du kannst mit einem neuen Charakter auf Ebene 1 neu anfangen.</p>
         <button id="dead-new" type="button">Neuen Charakter erstellen</button>
+        <button id="dead-load" type="button">Spielstand laden</button>
       </section>
     </div>
-    <p class="help">Bewegen: Pfeiltasten / WASD &middot; Klick: hinlaufen &middot; In ein Monster laufen: angreifen &middot; Leertaste: Feld benutzen (aufheben, Truhe, Treppe, Händler) &middot; I: Rucksack &middot; Z: Zaubern &middot; 1–0: Schnellleiste &middot; F: Schießen &middot; M: Karte &middot; C: Charakterbogen &middot; X: Zug beenden</p>
+    <p class="help">Bewegen: Pfeiltasten / WASD &middot; Klick: hinlaufen &middot; In ein Monster laufen: angreifen &middot; Leertaste: Feld benutzen (aufheben, Truhe, Treppe, Händler) &middot; I: Rucksack &middot; Z: Zaubern &middot; 1–0: Schnellleiste &middot; F: Schießen &middot; M: Karte &middot; C: Charakterbogen &middot; X: Zug beenden &middot; Esc: Speichern/Laden &middot; Umschalt+Q: Schnellspeichern</p>
     <p id="share" class="help" hidden>Mitspieler einladen: <span id="share-link"></span></p>
   </main>
   <script type="module" src="src/main.js"></script>
