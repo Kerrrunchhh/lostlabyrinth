@@ -2270,4 +2270,117 @@ check('score and high scores: points for levels, kills, traps; dying puts the ch
     q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
 });
 
+check('secret doors: found after a step next to them (perception x 10 - depth), not by the unobservant; points', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $levelId = $s['level']['id'];
+    $l = serverLevel($levelId);
+    $dir = freeDir($s, $l);
+    ok($dir > 0, 'no free tile next to Alice');
+    $tx = $p['x'] + NEIGHBOUR[$dir][0];
+    $ty = $p['y'] + NEIGHBOUR[$dir][1];
+    $door = null;
+    for ($k = 1; $k <= 4 && !$door; $k++) {
+        [$dx, $dy] = [$tx + NEIGHBOUR[$k][0], $ty + NEIGHBOUR[$k][1]];
+        if (($dx !== $p['x'] || $dy !== $p['y']) && $l->inBounds($dx, $dy)) $door = [$dx, $dy];
+    }
+    $try = function (array $skills) use ($a, $s, $gameId, $p, $levelId, $door) {
+        $l = serverLevel($levelId);
+        $l->setTile($door[0], $door[1], $l->floorType, F('SECRET_DOOR'), 0);
+        q('UPDATE levels SET tiles = ?, version = version + 1 WHERE id = ?', [$l->packTiles(), $levelId]);
+        $c = me(st($a['token']))['character'];
+        $c['dead'] = false;
+        $c['life'] = max(1, $c['life']);
+        $c['speed'] = 5;
+        $c['perception'] = 9;
+        $c['score'] = ['level' => 10];
+        $c['skills'] = array_values(array_diff($c['skills'], [Skills::id('UNAUFMERKSAM')]));
+        foreach ($skills as $k) $c['skills'][] = Skills::id($k);
+        q('UPDATE players SET x = ?, y = ?, character_data = ? WHERE token = ?', [$p['x'], $p['y'], json_encode($c), $a['token']]);
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+        GameService::move($a['token'], freeDir(st($a['token']), $l));
+        return serverLevel($levelId)->getFg($door[0], $door[1]);
+    };
+    ok(me(st($a['token']))['combat']['findDoor'] >= 0, 'no find chance in the state');
+    ok($try([]) === F('DOOR1'), 'the secret door was not found');
+    ok((me(st($a['token']))['character']['score']['adventure'] ?? 0) > 0, 'no points for the door');
+    ok($try(['UNAUFMERKSAM']) === F('SECRET_DOOR'), 'the unobservant found it');
+    $l = serverLevel($levelId);
+    $l->setTile($door[0], $door[1], $l->floorType);
+    q('UPDATE levels SET tiles = ?, version = version + 1 WHERE id = ?', [$l->packTiles(), $levelId]);
+    $c = me(st($a['token']))['character'];
+    $c['skills'] = array_values(array_diff($c['skills'], [Skills::id('UNAUFMERKSAM')]));
+    q('UPDATE players SET x = ?, y = ?, character_data = ? WHERE token = ?', [$p['x'], $p['y'], json_encode($c), $a['token']]);
+});
+
+check('monster traits: an exploding lizard burns who stands around it when it dies; blobs multiply', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $levelId = $s['level']['id'];
+    $l = serverLevel($levelId);
+    $dir = freeDir($s, $l);
+    ok($dir > 0, 'no free tile next to Alice');
+    [$x, $y] = [$p['x'] + NEIGHBOUR[$dir][0], $p['y'] + NEIGHBOUR[$dir][1]];
+    $second = null;                                   // next to the lizard, not next to Alice
+    for ($n = 1; $n <= 8 && !$second; $n++) {
+        [$sx, $sy] = [$x + NEIGHBOUR[$n][0], $y + NEIGHBOUR[$n][1]];
+        if (abs($sx - $p['x']) + abs($sy - $p['y']) < 2 || !$l->inBounds($sx, $sy)) continue;
+        $second = [$sx, $sy];
+    }
+    $clear = fn() => q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?',
+        [$gameId, $p['depth'], $p['x'] - 4, $p['x'] + 4, $p['y'] - 4, $p['y'] + 4]);
+    $clear();
+    foreach ([[$x, $y, 'monsters/magmalizard/', 1], [$second[0], $second[1], 'monsters/goblin/', 999]] as [$tx, $ty, $kind, $hp]) {
+        $l->setTile($tx, $ty, $l->floorType);
+        q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [$gameId, $p['depth'], $tx, $ty, $kind, $hp, Monsters::STATUS_NORMAL]);
+    }
+    q('UPDATE levels SET tiles = ?, version = version + 1 WHERE id = ?', [$l->packTiles(), $levelId]);
+    $c = $p['character'];
+    $c['dead'] = false;
+    $c['life'] = $c['maxLife'] = 999;
+    $c['speed'] = 5;
+    $c['curses'] = [];
+    $c['enchantments'] = [];
+    $c['sneaking'] = false;
+    $c['attack'] = 30;
+    $c['resistFire'] = 0;
+    $c['skills'] = array_values(array_diff($c['skills'], [Skills::id('RUNDSCHLAG'), Skills::id('TOUGHNESS')]));
+    $c['inventory'] = [['equipped' => true] + Items::spawn(Items::id('LONGSWORD'))];
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+    $seen = (int)q('SELECT MAX(id) FROM events WHERE game_id = ?', [$gameId])->fetchColumn();
+    for ($i = 0; $i < 40 && q('SELECT 1 FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y])->fetchColumn(); $i++) {
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+        q('UPDATE players SET x = ?, y = ? WHERE token = ?', [$p['x'], $p['y'], $a['token']]);
+        GameService::move($a['token'], $dir);
+    }
+    $msgs = q('SELECT msg FROM events WHERE game_id = ? AND id > ?', [$gameId, $seen])->fetchAll(PDO::FETCH_COLUMN);
+    ok(in_array('MESSAGE_ROD_Explosion', $msgs, true), 'no explosion: ' . json_encode(array_slice($msgs, -6)));
+    ok(count(array_filter($msgs, fn($m) => str_starts_with($m, 'MESSAGE_DAMAGE_SUFFERED'))) >= 1, 'Alice was not burnt');
+    $hp = q('SELECT hp FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $second[0], $second[1]])->fetchColumn();
+    ok($hp === false || (int)$hp < 999, 'the goblin was not burnt');
+    $clear();
+
+    // a blob next to Alice splits sooner or later, onto a free neighbour, without loot
+    $l = serverLevel($levelId);
+    q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, fear) VALUES (?, ?, ?, ?, ?, 20, 0, 0)', [$gameId, $p['depth'], $x, $y, 'monsters/blob/']);
+    $dup = new ReflectionMethod(GameService::class, 'duplicate');
+    $count = fn() => (int)q('SELECT COUNT(*) FROM monsters WHERE game_id = ? AND depth = ? AND kind = ?', [$gameId, $p['depth'], 'monsters/blob/'])->fetchColumn();
+    $start = $count();
+    $me = ['x' => $p['x'], 'y' => $p['y']];
+    for ($i = 0; $i < 300 && $count() === $start; $i++) $dup->invoke(null, $gameId, (int)$p['depth'], $l, $me);
+    ok($count() === $start + 1, 'no clone');
+    $clone = q('SELECT * FROM monsters WHERE game_id = ? AND depth = ? AND kind = ? ORDER BY id DESC LIMIT 1', [$gameId, $p['depth'], 'monsters/blob/'])->fetch();
+    ok(abs($clone['x'] - $x) + abs($clone['y'] - $y) === 1 && (int)$clone['skilldrop'] === Monsters::LATE_SPAWN, json_encode($clone));
+    ok(!((int)$clone['x'] === $p['x'] && (int)$clone['y'] === $p['y']), 'on Alice');
+    // afraid: no clones
+    q('UPDATE monsters SET fear = 5 WHERE game_id = ? AND kind = ?', [$gameId, 'monsters/blob/']);
+    $n = $count();
+    for ($i = 0; $i < 200; $i++) $dup->invoke(null, $gameId, (int)$p['depth'], $l, $me);
+    ok($count() === $n, 'a frightened blob split');
+    q('DELETE FROM monsters WHERE game_id = ? AND kind = ?', [$gameId, 'monsters/blob/']);
+});
+
 exit($fail ? 1 : 0);

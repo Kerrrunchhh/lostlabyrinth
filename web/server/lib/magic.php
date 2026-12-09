@@ -1864,6 +1864,7 @@ final class Magic
             }
             $say('#s', $named($fx($tx, $ty)), 'CYAN');
             $r = Combat::slay($c, $monsters[$k], $depth);
+            if ($key !== 'VACUUM') $r['noExplode'] = true;      // KillMonster(*Monster, #True): stone and ice do not explode
             foreach ($r['events'] as $e) $out['events'][] = $e;
             $monsters[$k]['dead'] = true;
             $out['hits'][] = [$k, $r];

@@ -307,4 +307,53 @@ check('disease: contagious monsters pass it on, it weakens, hurts now and then, 
     ok($me['character']['disease'] === 0, 'not cured');
 });
 
+check('leaders and thieves: a leader of their kind makes monsters hit harder; thieves steal with half of their blows in melee', function () {
+    require_once __DIR__ . '/../lib/monster_ranged.php';
+    rng_seed(38);
+    ok(Monsters::leaders([['kind' => 'monsters/kingrat/'], ['kind' => 'monsters/goblin/']]) === ['RAT' => true, 'ANIMAL' => true], 'king rat');
+    ok(Monsters::leaders([['kind' => 'monsters/kingrat/', 'dead' => true]]) === [], 'a dead leader');
+    $c = Character::build([]);
+    $c['inventory'] = [];
+    $most = function (array $leaders) use ($c): int {
+        Combat::$leaders = $leaders;
+        $max = 0;
+        for ($i = 0; $i < 400; $i++) {
+            $c['life'] = 999;
+            Combat::monsterAttack($c, 'Hero', ['kind' => 'monsters/goblin/', 'status' => 1, 'hp' => 2]);
+            $max = max($max, 999 - $c['life']);
+        }
+        Combat::$leaders = [];
+        return $max;
+    };
+    $dmg = Monsters::get('monsters/goblin/')['damage'];
+    ok($most([]) === $dmg + 1, 'without a leader');
+    ok($most(['GOBLINOID' => true]) === $dmg + 3, 'with a goblin leader');
+    ok($most(['RAT' => true]) === $dmg + 1, 'a rat leader for goblins');
+
+    // thieves: the steal callback instead of damage, about half of the hits; never from afar
+    $steals = 0;
+    $hurt = 0;
+    $steal = function (array &$c) use (&$steals) { $steals++; return [['MESSAGE_0037', null, 'BLUE']]; };
+    $thief = ['kind' => 'monsters/thief/', 'status' => 1, 'hp' => 5, 'x' => 1, 'y' => 1];
+    for ($i = 0; $i < 300; $i++) {
+        $c['life'] = 999;
+        Combat::monsterAttack($c, 'Hero', $thief, [1, 2, 1], false, $steal);
+        if ($c['life'] < 999) $hurt++;
+    }
+    ok($steals > 30 && $hurt > 30, "steals $steals, hurt $hurt");
+    $steals = 0;
+    for ($i = 0; $i < 100; $i++) Combat::monsterAttack($c, 'Hero', $thief, [1, 2, 1], true, $steal);
+    ok($steals === 0, 'stolen with a shot');
+    $steals = 0;
+    for ($i = 0; $i < 100; $i++) Combat::monsterAttack($c, 'Hero', ['kind' => 'monsters/goblin/', 'status' => 1, 'hp' => 2], null, false, $steal);
+    ok($steals === 0, 'a goblin stole');
+
+    // StealFromPlayer: something from the backpack, never what is worn
+    $c['inventory'] = [['equipped' => true] + Items::spawn(Items::id('LONGSWORD')), ['equipped' => false] + Items::spawn(Items::id('LONGSWORD'))];
+    $stealer = MonsterRanged::stealer(fn($item) => 'Schwert');
+    for ($i = 0; $i < 100 && count($c['inventory']) === 2; $i++) $events = $stealer($c);
+    ok(count($c['inventory']) === 1 && $c['inventory'][0]['equipped'], 'not stolen: ' . json_encode($c['inventory']));
+    ok($events[0][0] === 'MESSAGE_0871+#' && $events[0][1] === 'Schwert', json_encode($events));
+});
+
 exit($fail ? 1 : 0);

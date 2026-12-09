@@ -250,6 +250,7 @@ final class GameService
                     $p['combat'] = [
                         'attack' => Combat::meleeAttack($c), 'damage' => Combat::damageRange($c),
                         'crit' => Combat::criticalChance($c), 'dodge' => Combat::dodge($c, true),
+                        'findDoor' => self::findDoorSkill($c, (int)$me['depth']), 'findTrap' => Traps::findSkill($c, (int)$me['depth']),
                         'armour' => array_slice(Inventory::armour($c), 0, 2), 'encumbrance' => Inventory::encumbrance($c),
                         'weight' => array_sum(array_map(fn($i) => Items::get($i['id'])['weight'] * $i['amount'], $c['inventory'] ?? [])),
                         'backpack' => Inventory::size($c),
@@ -428,6 +429,7 @@ final class GameService
             if (Traps::isTrap($level->getFg($tx, $ty))) $ends = self::triggerTrap($me, $level, $gameId);
             if ((int)$me['depth'] === $level->depth && self::harmfulTile($me, $level, $gameId)) $ends = true;
             if ((int)$me['depth'] === $level->depth && $me['x'] === $tx && $me['y'] === $ty && self::enterTile($me, $level, $gameId)) $ends = true;
+            if ((int)$me['depth'] === $level->depth) self::searchSecretDoors($me, $level, $gameId);
             return $ends || $me['character']['speed'] < 1;
         });
     }
@@ -2475,6 +2477,38 @@ final class GameService
             $level->setTile($mon['x'], $mon['y'], $level->bg[$level->idx($mon['x'], $mon['y'])], F('GOLD'));
         }
         if ($r['gold']) self::giveGold($me, $gameId, $r['gold']);
+        $def = Monsters::get($mon['kind']);
+        if (Monsters::hasTrait($def, 'EXPLODES') && empty($r['noExplode'])) self::explode($me, $level, $gameId, (int)$mon['x'], (int)$mon['y'], $def['damage']);
+    }
+
+    /**
+     * KillMonster -> SpawnExplosion(#Null, x, y, strength): an exploding monster burns the 3x3 tiles around where it
+     * died; every player in there takes the monster's strength as fire damage, every monster too (which may
+     * explode in turn), and what fire destroys burns.
+     */
+    private static function explode(array &$me, Level $level, int $gameId, int $mx, int $my, int $amount): void
+    {
+        $depth = (int)$me['depth'];
+        $source = 'MESSAGE_ROD_Explosion';
+        self::event($gameId, $me['id'], $source, Combat::args(['area' => [$mx, $my, $depth, Magic::spell('FIREBALL')['icon'] ?? 0, 1]]), 'RED');
+        foreach (q('SELECT * FROM players WHERE game_id = ? AND depth = ? AND id <> ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? AND character_data IS NOT NULL AND '
+                   . self::ALIVE . ' FOR UPDATE', [$gameId, $depth, $me['id'], $mx - 1, $mx + 1, $my - 1, $my + 1])->fetchAll() as $p) {
+            foreach (['id', 'x', 'y', 'depth'] as $k) $p[$k] = (int)$p[$k];
+            $p['owner_id'] = $p['owner_id'] === null ? null : (int)$p['owner_id'];
+            $p['character'] = json_decode($p['character_data'], true);
+            self::hurt($p, $gameId, $amount, 'FIRE', $source);
+            self::checkDeath($p, $gameId);
+            q('UPDATE players SET character_data = ? WHERE id = ?', [json_encode($p['character']), $p['id']]);
+        }
+        $hitMe = abs($me['x'] - $mx) <= 1 && abs($me['y'] - $my) <= 1;
+        if ($hitMe) self::hurt($me, $gameId, $amount, 'FIRE', $source);
+        self::castWith($me, $level, $gameId, function (array &$me, array &$monsters) use ($level, $mx, $my, $amount) {
+            $out = ['events' => [], 'hits' => [], 'endsTurn' => true];
+            for ($ox = -1; $ox <= 1; $ox++) for ($oy = -1; $oy <= 1; $oy++) {
+                Magic::damageTile($me, $level, $monsters, $mx + $ox, $my + $oy, $amount, 'FIRE', false, $out);
+            }
+            return $out;
+        });
     }
 
     /** PlayerEndTurn: monsters, then hunger, thirst, poison and light */
@@ -2558,6 +2592,13 @@ final class GameService
         $before = [];
         foreach ($monsters as $k => $m) if ($k === "{$m['x']},{$m['y']}") $before[$k] = $m;   // copies, without the giants' parts
 
+        $effects = null;
+        $label = function (array $item) use (&$effects, $gameId, $me) {
+            $effects ??= Items::effects(self::seed($gameId));
+            return self::itemLabel($item, Inventory::identified($me['character'], $item), $effects);
+        };
+        Combat::$leaders = Monsters::leaders($monsters);
+
         // melee: the monsters next to the player hit, spellcasters cast instead half of the time
         $queue = [];
         $acted = [];                                         // BigMonsterList: a giant strikes once
@@ -2575,7 +2616,7 @@ final class GameService
                 continue;
             }
             $lifeBefore = $me['character']['life'];
-            foreach (Combat::monsterAttack($me['character'], $me['name'], $monsters[$k], [$me['x'], $me['y'], $depth]) as [$msg, $arg, $color]) {
+            foreach (Combat::monsterAttack($me['character'], $me['name'], $monsters[$k], [$me['x'], $me['y'], $depth], false, MonsterRanged::stealer($label)) as [$msg, $arg, $color]) {
                 self::event($gameId, $me['id'], $msg, $arg, $color);
             }
             $bond = $lifeBefore - $me['character']['life'];       // the life bond: the damage taken hurts the monster too
@@ -2602,11 +2643,7 @@ final class GameService
         }
 
         // ranged: shots, breath, gazes, spells and charges (MonsterDoRangedAttack)
-        $effects = null;
-        $label = function (array $item) use (&$effects, $gameId, $me) {
-            $effects ??= Items::effects(self::seed($gameId));
-            return self::itemLabel($item, Inventory::identified($me['character'], $item), $effects);
-        };
+        Combat::$leaders = Monsters::leaders($monsters);     // one may have died
         foreach ([...$queue, ...MonsterRanged::attackers($me, $level, $monsters)] as $k) {
             if (!empty($me['character']['dead'])) break;
             if (!isset($monsters[$k]) || !empty($monsters[$k]['dead'])) continue;
@@ -2674,6 +2711,8 @@ final class GameService
         q('UPDATE monsters SET duration = duration - 1, status = IF(duration = 0, ?, status) WHERE game_id = ? AND depth = ? AND status IN (?, ?) AND duration > 0',
             [Monsters::STATUS_NORMAL, $gameId, $depth, Monsters::STATUS_BLIND, Monsters::STATUS_FRIEND]);
 
+        self::duplicate($gameId, $depth, $level, $me);
+
         if (1 + intdiv($depth, 7) < rnd(99) + 1) return;
         $occupied = [];
         $watchers = [];
@@ -2689,6 +2728,38 @@ final class GameService
         }
         $m = Monsters::spawnRandom($level, Monsters::random($depth), $occupied, $watchers, [], false);
         if ($m) self::insertMonster($gameId, $depth, $m);
+    }
+
+    /**
+     * after_turn.pbi: a multiplying monster (VERMEHREND) that is not afraid splits with 5 % every turn, onto the
+     * first free tile of its four neighbours (a water monster onto water); the clone has full life and no loot.
+     */
+    private static function duplicate(int $gameId, int $depth, Level $level, array $me): void
+    {
+        $rows = q('SELECT x, y, kind, fear FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $depth])->fetchAll();
+        $occupied = null;
+        foreach ($rows as $m) {
+            $def = Monsters::find($m['kind']);
+            if (!$def || !Monsters::hasTrait($def, 'DUPLICATE') || (int)$m['fear'] > 0 || rnd(99) >= 5) continue;
+            if (isset(Monsters::$extinct[$def['hash']])) continue;
+            if ($occupied === null) {
+                $occupied = [];
+                foreach (q('SELECT x, y FROM players WHERE game_id = ? AND depth = ? AND ' . self::ALIVE, [$gameId, $depth])->fetchAll() as $p) {
+                    $occupied[$level->idx((int)$p['x'], (int)$p['y'])] = true;
+                }
+                $occupied[$level->idx($me['x'], $me['y'])] = true;
+                foreach ($rows as $o) foreach (Monsters::cells($o) as [$cx, $cy]) if ($level->inBounds($cx, $cy)) $occupied[$level->idx($cx, $cy)] = true;
+            }
+            for ($k = 1; $k <= 4; $k++) {
+                $x = (int)$m['x'] + NEIGHBOUR[$k][0];
+                $y = (int)$m['y'] + NEIGHBOUR[$k][1];
+                if (!$level->inBounds($x, $y) || !Monsters::tileIsFree($level, $x, $y, $occupied, Monsters::hasType($def, 'WATER'))) continue;
+                self::insertMonster($gameId, $depth, ['kind' => $def['hash'], 'x' => $x, 'y' => $y, 'hp' => $def['life'],
+                    'status' => Monsters::STATUS_NORMAL, 'skilldrop' => Monsters::LATE_SPAWN]);
+                $occupied[$level->idx($x, $y)] = true;
+                break;
+            }
+        }
     }
 
     private static function insertMonster(int $gameId, int $depth, array $m): void
@@ -2710,6 +2781,63 @@ final class GameService
             self::recordHighscore($me, $gameId, false);
         }
         return !empty($me['character']['dead']);
+    }
+
+    /**
+     * PlayerGetFindDoorSkill: perception x 10 - depth (PlayerGetSearchSkill), +30 with earth sense (which also lifts
+     * the limit from 90 to 100 %), nothing for the unobservant
+     */
+    public static function findDoorSkill(array $c, int $depth): int
+    {
+        if (Inventory::has($c, 'UNAUFMERKSAM')) return 0;
+        $find = Character::perception($c) * 10 - $depth;
+        $max = 90;
+        if (Inventory::has($c, 'ERDE_SPUEREN')) {
+            $find += 30;
+            $max = 100;
+        }
+        return max(0, min($max, $find));
+    }
+
+    /**
+     * sonderfeld, "Look for secret doors": after every step the four tiles around; a secret door whose difficulty
+     * (stat1, 0..99) is below the find skill becomes an open door frame, an illusionary wall a visible one.
+     * The god of secrets (for a creature: its summoner's) gives +1 maximum life with (101 - depth) % up to the
+     * limit, and 1 in 100 a magic, 1 in 100 an uncommon treasure of depth + 20 on the door.
+     */
+    private static function searchSecretDoors(array &$me, Level $level, int $gameId): void
+    {
+        $depth = (int)$me['depth'];
+        $detect = self::findDoorSkill($me['character'], $depth);
+        for ($k = 1; $k <= 4; $k++) {
+            $x = $me['x'] + NEIGHBOUR[$k][0];
+            $y = $me['y'] + NEIGHBOUR[$k][1];
+            if (!$level->inBounds($x, $y)) continue;
+            $i = $level->idx($x, $y);
+            $tile = $level->fg[$i];
+            if (($tile !== F('SECRET_DOOR') && $tile !== F('ILLU_WALL_UNDETECTED')) || $level->stat1[$i] >= $detect) continue;
+            $level->setTile($x, $y, $level->floorType, $tile === F('ILLU_WALL_UNDETECTED') ? F('ILLU_WALL_DETECTED') : F('DOOR1'));
+            self::event($gameId, $me['id'], $tile === F('SECRET_DOOR') ? 'Du entdeckst eine Geheimtür!' : 'Du durchschaust eine Illusion: +TILE_Wall_Illusion_name',
+                Combat::args(['fx' => [$x, $y, $depth, 0]]), 'YELLOW');
+
+            // the god of secrets: the summoner's when a creature found it
+            $owner = ($me['owner_id'] ?? null) === null ? null : (int)$me['owner_id'];
+            $sc = $owner === null ? $me['character'] : json_decode((string)q('SELECT character_data FROM players WHERE id = ? FOR UPDATE', [$owner])->fetchColumn(), true);
+            if ($sc && Inventory::has($sc, 'GOTT_DER_GEHEIMNISSE')) {
+                if ($sc['maxLife'] < $sc['lifeLimit'] && rnd(99) + 1 < 101 - $depth) {
+                    $sc['maxLife']++;
+                    self::event($gameId, $owner ?? $me['id'], 'MESSAGE_0325', null, 'YELLOW');
+                }
+                $roll = rnd(99) + 1;
+                if (($roll === 1 || $roll === 2) && !self::floorItem($gameId, $depth, $x, $y)) {
+                    $id = $roll === 1 ? Items::magicTreasure($depth + 20) : Items::uncommonTreasure($depth + 20);
+                    self::putItem($gameId, $depth, $x, $y, Items::spawn($id));
+                }
+                if ($owner === null) $me['character'] = $sc;
+                else q('UPDATE players SET character_data = ? WHERE id = ?', [json_encode($sc), $owner]);
+            }
+            self::score($me, 'FOUND_SECRET_DOOR');
+        }
     }
 
     /** ScoreEvent: points for the player; what a creature does scores for its summoner */

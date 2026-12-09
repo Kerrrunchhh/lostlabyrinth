@@ -73,6 +73,8 @@ export function showSheet(game, open) {
         ${cb ? row("Schaden", `${cb.damage[0]}-${cb.damage[1]}`) : ""}
         ${cb ? row("Kritisch", cb.crit + "%") : ""}
         ${cb ? row("Ausweichen", cb.dodge + "%") : ""}
+        ${cb?.findTrap != null ? row("Fallen finden", cb.findTrap + "%") : ""}
+        ${cb?.findDoor != null ? row(esc(t("MESSAGE_0915").replace(/:\s*$/, "")), cb.findDoor + "%") : ""}
         ${cb?.style && cb.style !== "NORMAL" ? row("Kampftechnik", esc(styleName(cb.style))) : ""}
         ${cb ? row("Schleichen", cb.sneak + "%" + (c.sneaking ? " (an)" : "")) : ""}
         ${rg?.bow ? row("Fernkampf", rg.ready ? `${rg.attack}%, ${rg.damage[0]}-${rg.damage[1]}, Krit ${rg.crit}%` : "keine Munition") : ""}

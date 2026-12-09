@@ -8,6 +8,7 @@ import { HALF, MATRIX_SIZE } from "./los.js";
 import { itemIcon, needs } from "./items.js";
 import { ITEMDATA } from "./data/items.js";
 import { t } from "./i18n.js";
+import { SKILL_ID } from "./skills.js";
 import { HOP_MS, BOLT_MS, SPELL_FX_MS, monsterSeen } from "./game.js";
 import { spellIcon, SPELLS, quickbar, quickbarBlocked, QUICKBAR } from "./spells.js";
 
@@ -93,14 +94,26 @@ export class Renderer {
     ctx.rect(VIEW.x, VIEW.y, VIEW.size, VIEW.size);
     ctx.clip();
 
+    // sense earth (procs_graphics.pbi): every wall of the view is seen, in the dark and behind other walls;
+    // a secret door looks like the wall it hides in
+    const earth = game.me?.character?.skills?.includes(SKILL_ID.ERDE_SPUEREN);
     for (let mx = 1; mx <= MATRIX_SIZE; mx++) {
       for (let my = 1; my <= MATRIX_SIZE; my++) {
         const vis = visibility.get(mx, my);
-        if (!vis) continue;
         const wx = player.x - HALF + mx;
         const wy = player.y - HALF + my;
         const sx = VIEW.x + (mx - 2) * TILE + offX;
         const sy = VIEW.y + (my - 2) * TILE + offY;
+        if (earth && level.inBounds(wx, wy)) {
+          const i = level.idx(wx, wy);
+          // (a secret door arrives as the wall it hides in, in the foreground)
+          const wall = FIELDS[level.bg[i]]?.blockWalk ? level.bg[i] : level.fg[i] === level.wallType ? level.wallType : 0;
+          if (wall) {
+            this.drawTile(wall, sx, sy);
+            continue;
+          }
+        }
+        if (!vis) continue;
 
         if (level.inBounds(wx, wy)) {
           const i = level.idx(wx, wy);

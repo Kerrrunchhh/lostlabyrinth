@@ -478,9 +478,20 @@ final class Combat
         return [$events, $target['hp'] < 1];
     }
 
-    public static function monsterAttack(array &$c, string $name, array $mon, ?array $at = null, bool $ranged = false): array
+    /**
+     * Level\MonsterLeaders: type => true for every type (and subtype) of a leader alive on the level; set by the
+     * game for the monsters' turn. Their followers hit 20 % more often and 2 harder (MonsterDoAttack).
+     */
+    public static array $leaders = [];
+
+    /**
+     * @param ?callable $steal fn(array &$c): events, StealFromPlayer; a thief takes something instead of hurting
+     *                         with half of its blows in melee (DIEBSTAHL)
+     */
+    public static function monsterAttack(array &$c, string $name, array $mon, ?array $at = null, bool $ranged = false, ?callable $steal = null): array
     {
         $def = Monsters::get($mon['kind']);
+        $led = isset(self::$leaders[$def['type']]) || ($def['subtype'] !== null && isset(self::$leaders[$def['subtype']]));
         // sleeping, frightened and charmed monsters do not attack
         if ($mon['status'] === Monsters::STATUS_ASLEEP || $mon['status'] === Monsters::STATUS_FRIEND || ($mon['fear'] ?? 0) > 0 || !empty($c['dead'])) return [];
         $hop = $at && isset($mon['x'], $mon['y']) && !$ranged ? ['hop' => [(int)$mon['x'], (int)$mon['y'], $at[2]]] : [];
@@ -496,6 +507,7 @@ final class Combat
 
         // the curse of the Morrigu: arrows and stones hit half again as often
         $attack = 30 + $def['attack'] * ($ranged && Curses::has($c, 'DER_MORRIGU') ? 15 : 10) - self::dodge($c, !$ranged);
+        if ($led) $attack += 20;                                       // a leader on the level
         if (!$ranged && self::style($c) === 'RECKLESS_ATTACK') $attack *= 2;   // reckless: hit twice as often
         $attack = max(10, min(90, $attack));
         if (Curses::has($c, 'DER_ATHENE')) $attack = 90;               // the curse of Athene: 90 %
@@ -507,8 +519,12 @@ final class Combat
                 : [['MESSAGE_0291', $hop ? self::args($hop) : null, 'BLUE']];
         }
 
+        // a thief steals with half of its blows in melee, instead of hurting
+        if (!$ranged && $steal && Monsters::hasTrait($def, 'THIEVERY') && rnd(1)) {
+            return [...($hop ? [['', self::args($hop), 'WHITE']] : []), ...$steal($c)];
+        }
         if (Magic::enchantment($c, 'INVULNERABILITY')) return [['MESSAGE_0431', null, 'BLUE']];   // no physical damage
-        $amount = rnd($def['damage']) + 1;
+        $amount = rnd($def['damage']) + 1 + ($led ? 2 : 0);
         $amount = Magic::shieldAbsorb($c, $amount);              // DamagePlayer: the shield spell first
         // DamagePlayer, physical: armour soaks min..max (not under the curse of Hephaistos), toughness,
         // double damage under the curse of Achilles, at least 1 half of the time

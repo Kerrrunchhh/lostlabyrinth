@@ -463,6 +463,23 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    eine Wand dazwischen: nichts geschieht. Steht das Ziel nicht hell genug im Licht (Sichtstufe unter 2, auf dem
    Server aus Lichtradius und Wahrnehmung wie im Browser berechnet), geht jeder zweite Schuss oder Wurf als
    „Ungezielter Angriff in die Dunkelheit“ daneben – außer mit Zielgenauigkeit oder Seelensucher-Pfeilen.
+   Etappe 37 – Geheimtüren (`sonderfeld`, `PlayerGetFindDoorSkill`): nach jedem Schritt werden die vier Nachbarfelder
+   abgesucht; eine Geheimtür, deren Schwierigkeit (0–99) unter Wahrnehmung × 10 − Ebene liegt (Erde spüren +30 und
+   bis 100 % statt 90 %, Unaufmerksame nie), wird zum offenen Türrahmen, eine Illusionswand sichtbar. Gott der
+   Geheimnisse: (101 − Ebene) % Chance auf +1 maximales Leben, je 1 % ein magischer oder ungewöhnlicher Schatz
+   (Ebene + 20) auf der Tür. Abenteuerpunkte. Erde spüren zeigt alle Mauern der Sicht, auch im Dunkeln und hinter
+   Wänden. Charakterbogen: Chancen, Fallen und Geheimtüren zu finden.
+   Etappe 38 – Monster-Eigenschaften (`KillMonster`, `SpawnExplosion`, `MonsterDoAttack`, `StealFromPlayer`,
+   after_turn.pbi): Explodierende Monster (Feuerdämon, Magmaechse, Phönix …) verbrennen beim Tod die 3×3 Felder um
+   sich mit ihrer Stärke als Feuerschaden – Spieler, Kreaturen und Monster darin, Kettenexplosionen inklusive; nicht
+   nach Versteinern oder Ewigem Winter. Vermehrende Monster (Schleime, Mykoniden, Riesenameisen, Pestratten) teilen
+   sich zu 5 % pro Zug auf ein freies Nachbarfeld, solange sie keine Angst haben; der Klon hat volles Leben und keine
+   Beute. Lebt ein Anführer auf der Ebene (Rattenkönig, Cherub, Dämonenprinz), treffen Monster seines Typs oder
+   Untertyps um 20 % öfter und 2 Punkte härter. Diebe stehlen im Nahkampf (auch beim Ansturm) bei jedem zweiten Treffer
+   statt Schaden zu machen: Wahrnehmung × 3 % (Kopfgeldjäger +50, höchstens 90 %) verhindert es, sonst verschwindet
+   ein nicht getragener Gegenstand (aus dem Wasserschlauch nur ein, zwei Schlucke). Abweichung: Anführer von Spinnen,
+   Goblinoiden und Untoten rufen im Original Gefolge herbei – die Monsterdaten enthalten keine solchen Anführer, daher
+   fehlt das.
 10. ✅ Speichern und Laden (`save_games.pbi`): Esc öffnet zehn Speicherplätze pro Spiel mit Namen, Ebene, Zug und Datum;
    Umschalt+Q schnellspeichert auf Platz 10. Ein Spielstand ist ein Abbild des ganzen Spiels auf dem Server (alle
    Charaktere, Ebenen, Monster, Gegenstände, Zugfolge); Speichern braucht keinen Zug, Laden setzt das Spiel für alle

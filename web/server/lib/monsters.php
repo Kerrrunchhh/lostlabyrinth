@@ -77,6 +77,23 @@ final class Monsters
         return in_array($trait, $m['traits'], true);
     }
 
+    /**
+     * Level\MonsterLeaders (SpawnMonster counts them, KillMonster takes them off): the types and subtypes
+     * of the leaders among these monster rows, type => true
+     */
+    public static function leaders(iterable $rows): array
+    {
+        $types = [];
+        foreach ($rows as $row) {
+            if (!empty($row['dead'])) continue;
+            $m = self::find($row['kind']);
+            if (!$m || !self::hasTrait($m, 'LEADER')) continue;
+            $types[$m['type']] = true;
+            if ($m['subtype'] !== null) $types[$m['subtype']] = true;
+        }
+        return $types;
+    }
+
     /** MonsterHasType: main type or subtype */
     public static function hasType(array $m, string $type): bool
     {

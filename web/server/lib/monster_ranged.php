@@ -124,7 +124,7 @@ final class MonsterRanged
                 $mon['x'] = $x;
                 $mon['y'] = $y;
                 $monsters["$x,$y"] = $mon;
-                foreach (Combat::monsterAttack($c, $me['name'], $mon, [$me['x'], $me['y'], $depth]) as $e) $events[] = $e;
+                foreach (Combat::monsterAttack($c, $me['name'], $mon, [$me['x'], $me['y'], $depth], false, self::stealer($label)) as $e) $events[] = $e;
                 break;
 
             case 'ARCHERY':
@@ -343,6 +343,18 @@ final class MonsterRanged
                 }
                 break;
         }
+    }
+
+    /** StealFromPlayer for Combat::monsterAttack: fn(array &$c) returning the events */
+    public static function stealer(callable $label): callable
+    {
+        return function (array &$c) use ($label): array {
+            $events = [];
+            self::steal($c, $label, function (string $msg, $arg = null, string $color = 'WHITE') use (&$events) {
+                $events[] = [$msg, $arg, $color];
+            });
+            return $events;
+        };
     }
 
     /** StealFromPlayer: perception (and bounty hunting) may stop it; a waterskin only loses a sip or two */
