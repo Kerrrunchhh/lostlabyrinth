@@ -379,10 +379,33 @@ export class Game {
     return a && (a.x === this.me.x) !== (a.y === this.me.y);
   }
 
+  /**
+   * Shoot with the bow (FireRangedWeapon with select_field): aim first like a spell; the arcane shot
+   * (key V) needs the skill. Without bow or ammunition only the message, as in the original.
+   */
+  startShooting(arcane = false) {
+    const r = this.me?.ranged;
+    if (arcane && !r?.arcane) return;
+    if (!r?.ready && !(arcane && r?.bow)) {
+      this.message(t("MESSAGE_0014"), COLOR.RED);
+      return;
+    }
+    this.startAiming(null, arcane ? "arcane" : "shoot");
+  }
+
+  /** Shoot at (x, y), or in the facing direction without a target */
+  shoot(x = null, y = null, arcane = false) {
+    this.path = [];
+    const args = x == null ? {} : { x, y };
+    if (arcane) args.arcane = 1;
+    return this.send("shoot", args);
+  }
+
   fireAim() {
     const a = this.aim;
     this.aim = null;
-    if (a?.scroll != null) this.readScroll(a.scroll, a.x, a.y);
+    if (a?.kind === "shoot" || a?.kind === "arcane") this.shoot(a.x, a.y, a.kind === "arcane");
+    else if (a?.scroll != null) this.readScroll(a.scroll, a.x, a.y);
     else if (a) this.cast(a.spell, a.x, a.y, a.reagent);
   }
 

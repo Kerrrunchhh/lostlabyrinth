@@ -175,7 +175,7 @@ function run(game) {
     if (game.aim) {
       const d = KEYS[e.code];
       if (d) game.moveAim(...[[0, -1], [1, 0], [0, 1], [-1, 0]][d - 1]);
-      else if (ACTIVATE_KEYS.has(e.code)) game.fireAim();
+      else if (ACTIVATE_KEYS.has(e.code) || (e.code === "KeyF" && game.aim.kind === "shoot") || (e.code === "KeyV" && game.aim.kind === "arcane")) game.fireAim();
       else if (e.code === "Escape") game.aim = null;
       e.preventDefault();
       return;
@@ -187,6 +187,10 @@ function run(game) {
       e.preventDefault();
     } else if (e.code === "KeyX") {
       game.skip();
+    } else if (e.code === "KeyF" || e.code === "KeyV") {   // shoot with the bow, the arcane shot
+      showInventory(game, false);
+      showSheet(game, false);
+      game.startShooting(e.code === "KeyV");
     } else if (e.code === "KeyM") {
       showInventory(game, false);
       showSheet(game, false);

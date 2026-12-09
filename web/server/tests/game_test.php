@@ -1043,4 +1043,52 @@ check('scrolls: read for their spell, learned with scroll lore', function () use
     ok($s2['turnPlayer'] === $s2['me'], 'learning ended the turn');
 });
 
+check('ranged combat: an aimed arrow kills a goblin, uses an arrow and ends the turn', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $l = serverLevel($s['level']['id']);
+    $c = $p['character'];
+    $c['dead'] = false;
+    $c['life'] = $c['maxLife'] = 999;
+    $c['curses'] = [];
+    $c['enchantments'] = [];
+    $c['inventory'] = [];
+    foreach (['BOGEN', 'PFEIL4'] as $key) {                // aiming arrows never miss
+        $item = Items::spawn(Items::id($key));
+        $item['equipped'] = true;
+        $c['inventory'][] = $item;
+    }
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+    $s = st($a['token']);
+    ok(me($s)['ranged']['ready'] === true, 'ranged: ' . json_encode(me($s)['ranged'] ?? null));
+
+    $dir = freeDir($s, $l);
+    ok($dir > 0, 'no free tile next to Alice');
+    $x = $p['x'] + NEIGHBOUR[$dir][0];
+    $y = $p['y'] + NEIGHBOUR[$dir][1];
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y]);
+    q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, skilldrop) VALUES (?, ?, ?, ?, ?, 1, 0, 0)',
+        [$gameId, $p['depth'], $x, $y, 'monsters/goblin/']);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    $last = (int)(end($s['events'])['id'] ?? 0);
+    GameService::shoot($a['token'], $x, $y);
+    ok(!q('SELECT 1 FROM monsters WHERE game_id = ? AND x = ? AND y = ? AND depth = ?', [$gameId, $x, $y, $p['depth']])->fetchColumn(), 'goblin alive');
+    $after = GameService::state($a['token'], 0, 0, -1, $last);
+    $args = implode(' ', array_map(fn($e) => (string)$e['arg'], $after['events']));
+    ok(str_contains($args, '"shot"'), 'no arrow flies: ' . $args);
+    $me = me($after);
+    ok($me['character']['inventory'][1]['amount'] === 9, 'arrows: ' . $me['character']['inventory'][1]['amount']);
+    ok($me['face'] === [1 => 0, 2 => 1, 3 => 2, 4 => 3][$dir], 'not turned to the target');
+    ok($after['turnPlayer'] !== $after['me'] || count($after['players']) === 1, 'shooting did not end the turn');
+
+    // without arrows: only the message, the turn stays
+    $c = $me['character'];
+    array_pop($c['inventory']);
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    GameService::shoot($a['token'], null, null);
+    ok(st($a['token'])['turnPlayer'] === $s['me'], 'shooting without arrows ended the turn');
+});
+
 exit($fail ? 1 : 0);

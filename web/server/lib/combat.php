@@ -7,7 +7,7 @@
 // MonsterDropTreasure, MonsterDoAttack, DamagePlayer) and attributes.pbi (PlayerGetMeleeAttack,
 // PlayerGetMinDamage, PlayerGetMaxDamage, PlayerGetCriticalChance, PlayerGetDodge).
 // Not yet ported: special item bonuses, durability loss, most enchantments, fight styles,
-// poison/disease/paralysis, stealing, big monsters, ranged attacks.
+// poison/disease/paralysis, stealing, big monsters. Ranged attacks: ranged.php.
 
 require_once __DIR__ . '/rng.php';
 require_once __DIR__ . '/character.php';
@@ -219,10 +219,12 @@ final class Combat
      * DamageMonster for spells (and later other non-melee damage): flying and wind-proof monsters,
      * invulnerability, resistance by damage type (rounded), armour only against physical damage.
      * @param string $type NORMAL, FIRE, ICE, LIGHTNING, POISON, MAGIC, BANISH, TRUE, AIR, FLY, GROUND, WATER
-     * @param bool $magic  the damage is magical (ENCHANT_MAGIC): hurts invulnerable monsters
+     * @param bool $magic     the damage is magical (ENCHANT_MAGIC): hurts invulnerable monsters
+     * @param bool $piercing  ENCHANT_PIERCING: physical damage ignores the armour
      * @return array same as playerAttack; 'hit' = the monster was damaged at all
      */
-    public static function damageMonster(array &$c, string $name, array &$mon, int $amount, string $type, int $depth, bool $magic = true): array
+    public static function damageMonster(array &$c, string $name, array &$mon, int $amount, string $type, int $depth, bool $magic = true,
+                                         bool $piercing = false): array
     {
         $def = Monsters::get($mon['kind']);
         $out = ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false, 'hit' => false];
@@ -264,7 +266,7 @@ final class Combat
                 elseif ($type === 'BANISH') $out['events'][] = ['MESSAGE_banish_resisted', self::args(['m' => '@' . $def['hash']]), 'RED'];
             }
             $amount = intdiv($amount * (100 - $resist) + 50, 100);
-            if ($type === 'NORMAL') $amount = max(0, $amount - rnd($def['armor']));
+            if ($type === 'NORMAL' && !$piercing) $amount = max(0, $amount - rnd($def['armor']));
         } else {
             $typeKey = 'MESSAGE_DAMAGE_TYPE_TRUE';
         }

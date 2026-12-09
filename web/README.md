@@ -77,6 +77,7 @@ php web/server/tests/items_test.php                                      # Gegen
 php web/server/tests/rooms_test.php                                      # Räume, Händler, Preise, ohne Datenbank
 php web/server/tests/monster_ranged_test.php                             # Fernkampf und Zauber der Monster, ohne Datenbank
 php web/server/tests/magic_test.php                                      # Zauber: Chance, Kosten, Licht, Schild, Heilung, Blitze, Flächen, Schutz, Feuerball, ..., ohne Datenbank
+php web/server/tests/ranged_test.php                                     # Fernkampf der Spieler: Bogen, Schleuder, Munition, Zen-Bogen, Arkaner Schuss, ohne Datenbank
 LOSTLABY_CONFIG=/pfad/test-config.php php web/server/tests/game_test.php # Spielablauf, braucht eine TEST-Datenbank
 ```
 Browser: <http://127.0.0.1:8765/web/tests/test.html> (Sichtlinie, Sprachdateien, Fertigkeiten-Regeln).
@@ -85,7 +86,7 @@ Browser: <http://127.0.0.1:8765/web/tests/test.html> (Sichtlinie, Sprachdateien,
 
 | Datei | Original | Inhalt |
 |---|---|---|
-| `server/api.php` | – | JSON-API: create, join, state, move, activate, equip, use, drop |
+| `server/api.php` | – | JSON-API: create, join, state, move, activate, equip, use, drop, buy, sell, advance, cast, read, learn, freemagic, shoot |
 | `server/lib/game.php` | `movement.pbi`, `special_field.pbi` | Zugreihenfolge, Bewegung, Türen, Gold, Truhen, Treppen, Aufheben/Hinlegen, Schlüssel, Monster-Beute |
 | `server/lib/labyrinth.php` | `levelgeneration/labyrinth.pbi` | Maze-Generator, Türen, Gangende-Features |
 | `server/lib/level.php` | `structures.pbi` (World), `tiles.pbi` | Leveldaten, Packen als BLOB, gefilterte Client-Sicht |
@@ -97,6 +98,7 @@ Browser: <http://127.0.0.1:8765/web/tests/test.html> (Sichtlinie, Sprachdateien,
 | `server/lib/monsters.php` | `load_monsters.pbi`, `monster_random.pbi`, `levels.pbi` | Monsterprofile, Zufallsmonster nach Ebene, Spawnen |
 | `server/lib/combat.php` | `combat.pbi`, `attributes.pbi` | Nahkampf in beide Richtungen mit Waffen und Rüstung, Tod, Monsterkunde, Gold-Beute, Zauberschaden an Monstern (Resistenzen) |
 | `server/lib/monster_ranged.php` | `ranged_combat.pbi` (MonsterDoRangedAttack), `combat.pbi` (DoAllMonsterAttacks) | Fernkampf, Atem, Blicke, Ansturm und Zauber der Monster |
+| `server/lib/ranged.php` | `ranged_combat.pbi` (FireRangedWeapon, PlayerCheckRangedAttack), `attributes.pbi` (ranged_*) | Fernkampf der Spieler: Bogen/Armbrust/Schleuder mit Munition, Zen-Bogenschießen, Arkaner Schuss, verzauberte Pfeile |
 | `server/lib/magic.php` | `magic.pbi`, `check_spells.pbi`, `attributes.pbi`, `after_turn.pbi` | Zaubern: Schulen, Zirkel, Erfolgschance mit Training, Patzer, Kosten, Zauberkraft, Grenzen pro Ebene, Dauer-Zauber, Zielen in gerader Linie |
 | `server/schema.sql` | – | Tabellen `games`, `players`, `levels`, `events`, `monsters`, `floor_items` |
 | `src/charcreate.js`, `src/skills.js` | `skills.pbi`, `playing_piece.pbi` | Charaktererstellung: Spielfigur, Vorlagen, Fertigkeiten |
@@ -277,6 +279,17 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    DrawInventoryCharacter, Doppelklick legt ab. Monster, die ein Zauber tötet, verschwinden erst beim Einschlag.
    Noch nicht: Telekinese, Federfall, Stein zu Fleisch, Krankheit heilen, die Kartenkunde-Modi der Karte,
    Ebenen wechseln auf der Karte.
-9. Fernkampf, Flüsse
+9. ⏳ Fernkampf der Spieler (Etappe 12): Taste F zielt mit Bogen, Armbrust oder Schleuder (Cursor wie beim Zaubern,
+   F/Enter/Klick schießt, gerade Linie bis 5 Felder), Taste V den Arkanen Schuss (1 Mana statt Munition, Zaubermacht
+   auf Angriff und Schaden). Werte wie ranged_basic/ranged_weapon/ranged_ammunition/ranged_final: Angriff, Geschick,
+   Bogenschießen, Scharfschütze, Präziser Schuss, Zielgenauigkeit, Rüstungsbehinderung, Fluch des Ares. Steine und
+   Stahlkugeln nur mit der Schleuder, Pfeile nur mit Bögen; jeder Schuss kostet eine Munition (MESSAGE_0263, wenn sie
+   ausgeht). Zen-Bogenschießen schießt ein zweites Mal, solange das Monster steht. Verzauberungen von Bogen und
+   Munition: magisch (trifft Unverwundbare), Gift, Durchschlag, Feuer/Kälte/Blitz (halber Zusatzschaden), wahrer Schlag
+   (Zielpfeile treffen immer), Explosion (3×3 Feuer), Eisstrahl; Dämonen-/Drachentöter. Monsterkunde, Kopfgeldjäger,
+   Geisterjäger, Jäger und Paladin wie im Nahkampf; unsichtbare Monster verfehlt man zur Hälfte. Schießen macht
+   Unsichtbare sichtbar. Fernkampfwerte im Charakterbogen, Bogen- und Munitionswerte im Rucksack.
+   Noch nicht: Wurfwaffen, Schüsse ins Dunkle (halbe Chance), Bonus von Gegenständen auf Bogentreffer/-schaden,
+   Pfeilmacher. Danach: Flüsse.
 10. Weitere Biome, Weltkarte, Städte, Extended-Inhalte
 11. Konten/Highscores, Sound & Musik

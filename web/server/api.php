@@ -76,6 +76,9 @@ try {
             GameService::cast($token, (string)($in['spell'] ?? ''), isset($in['x']) ? $int('x') : null, isset($in['y']) ? $int('y') : null,
                 isset($in['reagent']) ? $int('reagent') : null);
             reply(['ok' => true]);
+        case 'shoot':
+            GameService::shoot($token, isset($in['x']) ? $int('x') : null, isset($in['y']) ? $int('y') : null, !empty($in['arcane']));
+            reply(['ok' => true]);
         case 'read':
             GameService::readScroll($token, $int('slot'), isset($in['x']) ? $int('x') : null, isset($in['y']) ? $int('y') : null,
                 isset($in['reagent']) ? $int('reagent') : null);

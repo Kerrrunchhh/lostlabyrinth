@@ -624,7 +624,7 @@ final class Magic
      * nothing between may block the sight and the target itself must not be impassable (unless $wall:
      * LOS_IMPASSABLE_TILE).
      */
-    private static function inSight(Level $level, int $x, int $y, int $tx, int $ty, bool $wall = false): bool
+    public static function inSight(Level $level, int $x, int $y, int $tx, int $ty, bool $wall = false): bool
     {
         if ($x !== $tx && $y !== $ty) return false;
         if (abs($tx - $x) > 5 || abs($ty - $y) > 5 || ($tx === $x && $ty === $y)) return false;
@@ -1755,7 +1755,7 @@ final class Magic
      * DamageTile: hurts the monster on the tile (unless it resists the magic) and burns, freezes
      * or blows away what the damage destroys.
      */
-    private static function damageTile(array &$me, Level $level, array &$monsters, int $x, int $y, int $amount, string $type, bool $magic, array &$out): void
+    public static function damageTile(array &$me, Level $level, array &$monsters, int $x, int $y, int $amount, string $type, bool $magic, array &$out): void
     {
         if (!$level->inBounds($x, $y)) return;
         if ($type === 'ANY') $type = ['FIRE', 'ICE', 'LIGHTNING', 'MAGIC', 'POISON'][rnd(4)];

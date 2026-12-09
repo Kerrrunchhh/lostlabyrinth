@@ -14,6 +14,7 @@ require_once __DIR__ . '/rooms.php';
 require_once __DIR__ . '/merchants.php';
 require_once __DIR__ . '/magic.php';
 require_once __DIR__ . '/monster_ranged.php';
+require_once __DIR__ . '/ranged.php';
 
 final class GameService
 {
@@ -151,6 +152,11 @@ final class GameService
                         'backpack' => Inventory::size($c),
                         'maxSpeed' => self::maxSpeed($c),
                     ];
+                    // the bow (ranged_final): can I shoot, how well; the arcane shot if the skill is known
+                    $rv = Ranged::values($c);
+                    $p['ranged'] = ['ready' => $rv['weapon'] !== null && $rv['ammo'] !== null, 'bow' => $rv['weapon'] !== null,
+                        'attack' => $rv['attack'], 'damage' => [$rv['min'], $rv['max']], 'crit' => $rv['crit'],
+                        'arcane' => Combat::has($c, 'ARCANE_SHOT')];
                     // identified potions and mushrooms: what they do
                     $effects = Items::effects((int)$game['seed']);
                     $p['known'] = (object)array_combine($c['known'] ?? [], array_map(
@@ -1080,6 +1086,17 @@ final class GameService
     {
         self::action($token, fn(array &$me, Level $level, int $gameId): bool => self::castWith($me, $level, $gameId,
             fn(array &$me, array &$monsters, array $effects) => Magic::cast($me, $spell, $x === null ? null : [$x, $y], $level, $monsters, $effects, $reagent)));
+    }
+
+    /**
+     * Shoot with the equipped bow or sling (FireRangedWeapon): at the tile (x, y) in a straight line, or
+     * without a target in the facing direction; $arcane: the arcane shot (1 mana instead of an arrow).
+     * Without bow or fitting ammunition nothing happens and the turn goes on.
+     */
+    public static function shoot(string $token, ?int $x, ?int $y, bool $arcane = false): void
+    {
+        self::action($token, fn(array &$me, Level $level, int $gameId): bool => self::castWith($me, $level, $gameId,
+            fn(array &$me, array &$monsters, array $effects) => Ranged::fire($me, $x === null ? null : [$x, $y], $level, $monsters, $arcane)));
     }
 
     /**

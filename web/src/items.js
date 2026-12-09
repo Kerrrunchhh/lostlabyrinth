@@ -55,7 +55,8 @@ export function itemDetails(item) {
   const parts = [];
   if (p.type === "WEAPON") parts.push(`Angriff ${p.a1 >= 0 ? "+" : ""}${p.a1}, Schaden ${p.a2}, Krit ${p.a3}%${p.a4 === 2 ? ", zweihändig" : ""}`);
   if (["ARMOR", "SHIELD", "HELMET", "GLOVE", "BOOTS", "MASK"].includes(p.type)) parts.push(`Rüstung ${p.a2}-${p.a3}${p.a1 ? `, Behinderung ${p.a1}` : ""}`);
-  if (p.type === "BOW") parts.push(`Fernkampf (noch nicht möglich)`);
+  if (p.type === "BOW") parts.push(`Fernkampf: Angriff +${p.a1}, Schaden ${p.a2}, Krit ${p.a3}% (Taste F)`);
+  if (p.type === "AMMUNITION") parts.push(`${p.key === "STEINE" || p.key === "STAHLKUGELN" ? "für die Schleuder" : "für Bögen"}: Angriff +${p.a2}, Schaden +${p.a3}, Krit +${p.a4}%`);
   if (p.type === "LIGHT") parts.push(`brennt noch ${item.status} Runden`);
   if (p.type === "SCROLL" && item.status > 0) parts.push(`Zauberstufe ${Math.max(1, (item.power ?? 0) & 255)}`);
   if (p.key === "WASSERSCHLAUCH") parts.push(`${item.status} Schlucke`);

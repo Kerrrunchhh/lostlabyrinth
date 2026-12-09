@@ -22,6 +22,7 @@ export function showSheet(game, open) {
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 
   const cb = game.me.combat;
+  const rg = game.me.ranged;
   // monster lore (raised by kills): names as in the original's messages
   const LORE_NAMES = { GOBLINOID: "MESSAGE_0618", SPIDER: "MESSAGE_0619", UNDEAD: "MESSAGE_0620", ANIMAL: "MESSAGE_0621", PLANT: "MESSAGE_0628", DEMON: null };
   const lore = Object.entries(c.lore ?? {})
@@ -70,6 +71,7 @@ export function showSheet(game, open) {
         ${cb ? row("Schaden", `${cb.damage[0]}-${cb.damage[1]}`) : ""}
         ${cb ? row("Kritisch", cb.crit + "%") : ""}
         ${cb ? row("Ausweichen", cb.dodge + "%") : ""}
+        ${rg?.bow ? row("Fernkampf", rg.ready ? `${rg.attack}%, ${rg.damage[0]}-${rg.damage[1]}, Krit ${rg.crit}%` : "keine Munition") : ""}
         ${lore}
       </table>
     </div>
