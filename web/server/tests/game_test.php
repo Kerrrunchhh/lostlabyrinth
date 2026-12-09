@@ -941,4 +941,50 @@ check('curses and spells on players: Alice heals and resurrects Bob; paralysis, 
     expectError(fn() => GameService::advance($a['token'], 1), 'namenlose');
     q('UPDATE players SET character_data = JSON_SET(character_data, "$.levelUps", 0, "$.curses", JSON_ARRAY()) WHERE token = ?', [$a['token']]);
 });
+
+check('witchcraft: a poisoned goblin loses life every turn and dies of it; the life bond hurts who hits me', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $l = serverLevel($s['level']['id']);
+    $known = json_encode(['POISON_BOLT' => 100, 'LIFEBOND' => 100]);
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.circle", 15, "$.mana", 500, "$.maxMana", 500, "$.life", 999,
+        "$.maxLife", 999, "$.dead", false, "$.curses", JSON_ARRAY(), "$.skills", JSON_ARRAY_APPEND(JSON_EXTRACT(character_data, "$.skills"), "$", CAST(? AS UNSIGNED)),
+        "$.spellsKnown", JSON_MERGE_PATCH(JSON_EXTRACT(character_data, "$.spellsKnown"), CAST(? AS JSON))) WHERE token = ?',
+        [Skills::id('HEXEREI'), $known, $a['token']]);
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND ABS(x - ?) + ABS(y - ?) <= 12', [$gameId, $p['depth'], $p['x'], $p['y']]);
+    $dir = freeDir($s, $l);
+    [$x, $y] = [$p['x'] + NEIGHBOUR[$dir][0], $p['y'] + NEIGHBOUR[$dir][1]];
+    q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, skilldrop) VALUES (?, ?, ?, ?, ?, 30, 2, 0)',
+        [$gameId, $p['depth'], $x, $y, 'monsters/goblin/']);
+    $mon = fn() => q('SELECT hp, poison FROM monsters WHERE game_id = ? AND x = ? AND y = ? AND depth = ?', [$gameId, $x, $y, $p['depth']])->fetch();
+    $turn = fn() => q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    for ($i = 0; $i < 20 && !(int)($mon()['poison'] ?? 0); $i++) {
+        $turn();
+        GameService::cast($a['token'], 'POISON_BOLT', $x, $y);
+    }
+    ok((int)$mon()['hp'] < 30, 'the poison did not hurt at the end of the turn: ' . json_encode($mon()));
+    q('UPDATE monsters SET hp = 3, poison = GREATEST(poison, 10) WHERE game_id = ? AND x = ? AND y = ?', [$gameId, $x, $y]);
+    for ($i = 0; $i < 40 && $mon(); $i++) {
+        $turn();
+        q('UPDATE monsters SET status = 2 WHERE game_id = ? AND x = ? AND y = ?', [$gameId, $x, $y]);
+        GameService::skip($a['token']);
+    }
+    ok(!$mon(), 'the goblin did not die of poison');
+
+    for ($i = 0; $i < 20 && !str_contains(json_encode(me(st($a['token']))['character']['enchantments']), 'LIFEBOND'); $i++) {
+        $turn();
+        GameService::cast($a['token'], 'LIFEBOND', null, null);
+    }
+    q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, skilldrop) VALUES (?, ?, ?, ?, ?, 999, 1, 0)',
+        [$gameId, $p['depth'], $x, $y, 'monsters/goblin/']);
+    for ($i = 0; $i < 30 && (int)$mon()['hp'] === 999; $i++) {
+        $turn();
+        q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 999) WHERE token = ?', [$a['token']]);
+        GameService::skip($a['token']);
+    }
+    ok((int)$mon()['hp'] < 999, 'the life bond did not strike back');
+    q('DELETE FROM monsters WHERE game_id = ? AND x = ? AND y = ? AND depth = ?', [$gameId, $x, $y, $p['depth']]);
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 99, "$.maxLife", 99, "$.enchantments", JSON_ARRAY()) WHERE token = ?', [$a['token']]);
+});
 exit($fail ? 1 : 0);

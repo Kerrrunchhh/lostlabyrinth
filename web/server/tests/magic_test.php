@@ -834,5 +834,107 @@ check('curses: break curse; heal others, cure their poison, break their curses; 
     Magic::$players = [];
 });
 
+check('black magic: wither, word of death, cloud of death, dark mana, vampiric aura', function () use ($goblin) {
+    rng_seed(40);
+    $me = master(['SCHWARZE_MAGIE']);
+    $c = &$me['character'];
+    $level = room();
+    $mons = ['8,5' => $goblin(8, 5, 40)];
+    castUntil($me, 'WITHER', [8, 5], $level, $mons, fn($c, $m) => $m['8,5']['hp'] < 40);
+    ok($mons['8,5']['hp'] === 20, 'half the life: ' . $mons['8,5']['hp']);
+    $mons['8,5']['hp'] = 1;
+    castUntil($me, 'WITHER', [8, 5], $level, $mons, fn($c, $m) => !empty($m['8,5']['dead']));
+
+    $mons = ['5,8' => ['kind' => 'monsters/grapplevines/'] + $goblin(5, 8)];
+    $r = castUntil($me, 'WORD_OF_DEATH', [5, 8], $level, $mons, fn() => true);
+    ok(empty($mons['5,8']['dead']), 'no word of death for plants');
+    $mons = ['5,8' => $goblin(5, 8, 500)];
+    castUntil($me, 'WORD_OF_DEATH', [5, 8], $level, $mons, fn($c, $m) => !empty($m['5,8']['dead']));
+
+    $mons = ['8,5' => $goblin(8, 5, 2), '9,6' => $goblin(9, 6, 2), '10,5' => $goblin(10, 5, 2), '9,5' => $goblin(9, 5, 9999)];
+    castUntil($me, 'CLOUD_OF_DEATH', [9, 5], $level, $mons, fn($c, $m) => !empty($m['8,5']['dead']) && !empty($m['9,6']['dead']));
+    ok(empty($mons['9,5']['dead']), 'too much life to die');
+
+    $r = Magic::cast($me, 'DARK_MANA', null, $level, $mons, []);
+    ok(!$r['cast'] && $r['events'][0][0] === 'MESSAGE_0182', 'no bones here');
+    $level->setTile(5, 5, F('EMPTY'), F('SKELETON'));
+    $c['mana'] = 10;
+    castUntil($me, 'DARK_MANA', null, $level, $mons, fn($c) => $c['mana'] > 10);
+    ok($level->fg[$level->idx(5, 5)] === 0, 'the bones are gone');
+
+    $c['enchantments'] = [];
+    castUntil($me, 'VAMPIRIC_AURA', null, $level, $mons, fn($c) => Magic::enchantment($c, 'VAMPIRIC_AURA') > 1);
+});
+
+check('druid magic: neutralize poison, calm, regeneration', function () use ($goblin) {
+    rng_seed(41);
+    $me = master(['DRUIDENMAGIE']);
+    $c = &$me['character'];
+    $level = room();
+    foreach ([[8, 5], [9, 5], [8, 6], [9, 6]] as [$x, $y]) $level->setTile($x, $y, F('EMPTY'), F('POISONEOUS'), 3);
+    $mons = [];
+    castUntil($me, 'NEUTRALIZE_POISON', [8, 5], $level, $mons, fn() => $level->fg[$level->idx(9, 6)] === 0);
+    ok($level->fg[$level->idx(8, 5)] === 0 && $level->bg[$level->idx(8, 5)] === F('EMPTY'), 'the clouds are gone');
+
+    $mons = ['8,5' => ['status' => Monsters::STATUS_ALERT] + $goblin(8, 5), '6,6' => ['status' => Monsters::STATUS_ALERT] + $goblin(6, 6)];
+    $r = castUntil($me, 'CALM', null, $level, $mons, fn($c, $m) => $m['8,5']['status'] === Monsters::STATUS_NORMAL && $m['6,6']['status'] === Monsters::STATUS_NORMAL);
+    ok(count($r['hits']) >= 1, 'stored');
+
+    castUntil($me, 'REGENERATION', null, $level, $mons, fn($c) => Magic::enchantment($c, 'REGENERATION') > 0);
+    [$c['life'], $c['maxLife'], $c['hunger'], $c['thirst'], $c['poison']] = [10, 50, 0, 0, 0];
+    Inventory::endTurn($c, 'Merlin');
+    ok($c['life'] === 11, 'regenerated 1');
+    $vamp = mage([Skills::id('VAMPIRISM'), Skills::id('DRUIDENMAGIE')]);
+    $vamp['character']['circle'] = 15;
+    $vamp['character']['mana'] = 100;
+    $vamp['character']['spellsKnown']['REGENERATION'] = 100;
+    $r = Magic::cast($vamp, 'REGENERATION', null, $level, $mons, []);
+    ok(!$r['cast'] && $r['events'][0][0] === 'MESSAGE_0127', 'not for vampires');
+});
+
+check('witchcraft: shock, poison bolt, open, steal water, life bond, self hypnosis', function () use ($goblin) {
+    rng_seed(42);
+    $me = master(['HEXEREI']);
+    $c = &$me['character'];
+    $level = room();
+    $mons = [];
+    [$attack, [$min, $max]] = [Combat::meleeAttack($c), Combat::damageRange($c)];
+    castUntil($me, 'SHOCK', null, $level, $mons, fn($c) => Magic::enchantment($c, 'SHOCK') > 0);
+    $p = Magic::enchantment($c, 'SHOCK');
+    ok(Combat::meleeAttack($c) === $attack + 10 * $p && Combat::damageRange($c) === [$min + $p, $max + $p], 'shock');
+
+    $mons = ['8,5' => $goblin(8, 5)];
+    castUntil($me, 'POISON_BOLT', [8, 5], $level, $mons, fn($c, $m) => ($m['8,5']['poison'] ?? 0) > 0);
+    ok($mons['8,5']['poison'] >= 5, 'poisoned');
+
+    $level->setTile(5, 7, F('EMPTY'), F('DOOR2'), 0);
+    $level->setTile(7, 5, F('EMPTY'), F('BLUECHEST1'));
+    $level->setTile(5, 3, F('EMPTY'), F('PORTCULIS2'));
+    $r = Magic::cast($me, 'OPEN', [3, 5], $level, $mons, []);
+    ok(!$r['cast'] && $r['events'][0][0] === 'MESSAGE_1049', 'nothing to open');
+    castUntil($me, 'OPEN', [5, 7], $level, $mons, fn() => $level->stat1[$level->idx(5, 7)] === 2);
+    castUntil($me, 'OPEN', [7, 5], $level, $mons, fn() => $level->fg[$level->idx(7, 5)] === F('BLUECHEST2'));
+    castUntil($me, 'OPEN', [5, 3], $level, $mons, fn() => $level->fg[$level->idx(5, 3)] === F('PORTCULIS1'));
+    $level->setTile(5, 7, F('EMPTY'), F('DOOR2'), 1);
+    $r = castUntil($me, 'OPEN', [5, 7], $level, $mons, fn() => true);
+    ok($level->stat1[$level->idx(5, 7)] === 1, 'a reinforced door stays locked');
+    $level->clearTile(5, 7);
+
+    $mons = ['5,7' => $goblin(5, 7)];
+    $r = castUntil($me, 'STEAL_WATER', [5, 7], $level, $mons, fn() => true);
+    ok($mons['5,7']['hp'] === 50, 'goblins have no water');
+    $mons = ['5,7' => ['kind' => 'monsters/grapplevines/'] + $goblin(5, 7, 500)];
+    $c['thirst'] = 500;
+    castUntil($me, 'STEAL_WATER', [5, 7], $level, $mons, fn($c) => $c['thirst'] < 500);
+    ok($mons['5,7']['hp'] < 500, 'the plant lost water');
+
+    castUntil($me, 'LIFEBOND', null, $level, $mons, fn($c) => Magic::enchantment($c, 'LIFEBOND') > 0);
+    castUntil($me, 'SELF_HYPNOSIS', null, $level, $mons, fn($c) => Magic::enchantment($c, 'SELF_HYPNOSIS') > 0);
+    [$c['hunger'], $c['thirst'], $c['hungerFraction'], $c['thirstFraction'], $c['poison']] = [0, 0, 0, 0, 0];
+    Inventory::endTurn($c, 'Merlin');
+    Inventory::endTurn($c, 'Merlin');
+    ok($c['hunger'] === 1 && $c['thirst'] === 1, "half the hunger and thirst: {$c['hunger']} {$c['thirst']}");
+});
+
 echo $fail ? "\n$fail FAILED\n" : "\nall passed\n";
 exit($fail ? 1 : 0);

@@ -57,7 +57,7 @@ final class Combat
         if (self::has($c, 'BATTLELUST')) $rating += intdiv(Character::strength($c), 2);
         $attack = 40 + $rating * 10 + self::weaponSum($c, 'attack') * 10;
         if (!self::has($c, 'KAMPF_IN_RUESTUNG')) $attack = intdiv($attack * (50 - Inventory::armour($c)[2]), 50);
-        return $attack;
+        return $attack + Magic::enchantment($c, 'SHOCK') * 10;        // the shock spell: + 10 per point
     }
 
     /** PlayerGetMinDamage / PlayerGetMaxDamage */
@@ -100,7 +100,7 @@ final class Combat
             $max *= $factor;
         }
         // power strike and the song of battles add to both
-        $strike = Magic::enchantment($c, 'POWER_STRIKE') + Magic::enchantment($c, 'SONG_OF_BATTLES');
+        $strike = Magic::enchantment($c, 'POWER_STRIKE') + Magic::enchantment($c, 'SONG_OF_BATTLES') + Magic::enchantment($c, 'SHOCK');
         return [$min + $strike, $max + $strike];
     }
 

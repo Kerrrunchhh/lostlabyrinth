@@ -56,6 +56,7 @@ einmalig als Admin ausführen (phpMyAdmin → Datenbank `lostlaby` → SQL), in 
 | `005_rooms.sql` | Spalte `levels.meta` (Räume, Auslöser, Händler mit Waren als JSON) |
 | `006_monster_spells.sql` | Spalten `monsters.duration` (Blindheit) und `monsters.fear` (Furcht) |
 | `007_extinct.sql` | Spalte `games.extinct` (durch Genozid ausgerottete Monster) |
+| `008_monster_poison.sql` | Spalte `monsters.poison` (vergiftete Monster, Giftpfeil) |
 
 Neue Installationen brauchen nur `schema.sql`, das ist immer auf dem neuesten Stand.
 
@@ -233,6 +234,15 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    heilen, Gift anderer heilen, Flüche anderer brechen (Ziel: ein Mitspieler in gerader Linie), Wiederbelebung (alle
    toten Mitspieler, mit halbem Höchstleben).
    Noch nicht: Hades (es gibt noch keine Knochen), Poseidon (kein Wasser), Gaia (kein Verschleiß), Krankheit.
+   Etappe 9: Schwarze Magie: Verdorren (halbes Leben, bei 1 tot), Wort des Todes (bannt Menschen), Todeswolke (tötet
+   im 3×3-Feld, was weniger als 3 × Zauberkraft Leben hat), Dunkles Mana (Knochen unter dem Zaubernden werden Mana),
+   Vampirische Aura (ein Sieg in der Nähe heilt 1). Druidenmagie: Gift neutralisieren (Giftwolken um das Ziel
+   verschwinden), Beruhigen (wachsame Monster ringsum werden ruhig), Regeneration (1 Leben pro Zug, nicht für
+   Vampire). Hexerei: Schock (+10 Angriff, +1 Schaden je Punkt), Giftpfeil (vergiftete Monster verlieren jeden Zug
+   1 + Gift/10 Leben, der Sieg zählt für den Zaubernden), Öffnen (verschlossene Türen außer verstärkten, blaue Truhen,
+   Fallgitter), Wasser stehlen (Pflanzen verlieren Leben, man trinkt das Doppelte), Lebensbund (wer im Nahkampf trifft,
+   erleidet denselben Schaden), Selbsthypnose (halber Hunger und Durst).
+   Noch nicht: Monsterauge (Monsterkunde-Anzeige), Beschwörungen der Schule (Skelett, Mumie, Todesritter, Dämon, ...).
    Noch nicht: die übrigen Zauber der Schulen (Zeitstopp, Zeit zurückdrehen, Alternative Zeitlinie, Zeitriss,
    Ätherisch, Anker, Zeitraub, ...), Dschinn beschwören, Zauberweben,
    Schriftrollen/Freie Magie, Meta-Magie, Beschwörungen, Verwandlungen

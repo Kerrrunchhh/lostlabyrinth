@@ -489,7 +489,9 @@ final class Inventory
 
         // thirst (vampires get thirsty slowly)
         // (the curse of the Naiads doubles it)
-        $c['thirstFraction'] = ($c['thirstFraction'] ?? 0) + (self::has($c, 'VAMPIRISM') ? 34 : 100) + (Curses::has($c, 'DER_NAIADEN') ? 100 : 0);
+        $hypnosis = class_exists('Magic') && Magic::enchantment($c, 'SELF_HYPNOSIS') ? 50 : 0;   // self hypnosis halves both
+        $c['thirstFraction'] = ($c['thirstFraction'] ?? 0) + (self::has($c, 'VAMPIRISM') ? 34 : 100 - $hypnosis)
+            + (Curses::has($c, 'DER_NAIADEN') ? 100 : 0);
         $add = intdiv($c['thirstFraction'], 100);
         $c['thirst'] = ($c['thirst'] ?? 0) + $add;
         $c['thirstFraction'] -= 100 * $add;
@@ -498,7 +500,7 @@ final class Inventory
 
         // hunger
         if (!self::has($c, 'VAMPIRISM')) {
-            $c['hungerFraction'] = ($c['hungerFraction'] ?? 0) + (self::has($c, 'GLUTTONY') ? 200 : 100)
+            $c['hungerFraction'] = ($c['hungerFraction'] ?? 0) + (self::has($c, 'GLUTTONY') ? 200 : 100) - $hypnosis
                 + (Curses::has($c, 'DES_DAGDA') ? 100 : 0);                 // the curse of Dagda doubles it
             $add = intdiv($c['hungerFraction'], 100);
             $c['hunger'] = ($c['hunger'] ?? 0) + $add;
@@ -544,6 +546,11 @@ final class Inventory
             $damage = intdiv($poison, 20) + 1;               // #POISON_DAMAGE_FACTOR
             if (!Curses::has($c, 'DES_APOPHIS')) $c['poison'] = $poison - $damage;
             $hurt($damage, 'MESSAGE_ROD_Poison', 'MESSAGE_DAMAGE_TYPE_POISON');
+        }
+
+        // the regeneration spell heals 1 (not the undead)
+        if (class_exists('Magic') && Magic::enchantment($c, 'REGENERATION') && !self::has($c, 'VAMPIRISM') && $c['life'] > 0) {
+            self::heal($c, 1);
         }
         return $events;
     }

@@ -64,7 +64,7 @@ final class Magic
      * no teleporting, always hit, no physical damage, haste (more dodging, a second blow)
      */
     private const FLAG = ['BREAKER', 'TELEPORT_SHIELD', 'TRUE_STRIKE', 'INVULNERABILITY', 'HASTE', 'SOUL_OF_FIRE', 'WINDMASTER',
-        'REINCARNATION'];
+        'REINCARNATION', 'REGENERATION', 'LIFEBOND', 'SELF_HYPNOSIS'];
 
     /** SacrificeItem: the reagent of this cast, [slot, item, value] (set by cast, used by the effect) */
     private static ?array $sacrifice = null;
@@ -94,6 +94,7 @@ final class Magic
         'BANISH_ANIMALS' => ['ANIMAL', 'MESSAGE_0189'], 'BANISH_UNDEAD' => ['UNDEAD', 'MESSAGE_0190'],
         'BANISH_GHOSTS' => ['GHOST', 'MESSAGE_0602'], 'DESTROY_PLANT' => ['PLANT', 'MESSAGE_0601'],
         'DESTROY_GOLEM' => ['CONSTRUCT', 'MESSAGE_1049'], 'BANISH_WATERMONSTER' => ['WATER', 'MESSAGE_1049'],
+        'WORD_OF_DEATH' => ['HUMAN', 'MESSAGE_0887'],
     ];
 
     /**
@@ -111,7 +112,8 @@ final class Magic
         'TRUE_HEALING', 'REFRESH', 'INFERNO', 'BANISH_FIRE', 'MAGIC_APPLE', 'CHAOS',
         'ELDRITCH_SWORD', 'ELDRITCH_HAMMER', 'ELDRITCH_SPEAR', 'ELDRITCH_AXE', 'ELDRITCH_DAGGER', 'ELDRITCH_STAFF',
         'ELDRITCH_HALBERD', 'ELDRITCH_RAPIER', 'ELDRITCH_SHIELD', 'MAGICAL_ARMOR', 'MAGIC_BOW', 'MAGIC_ARROWS', 'REMOVE_TRAPS',
-        'ENERGY_OF_STONES', 'SWORD_TO_PLOUGHSHARE', 'TRANSMIGRATION', 'CHEAT_DEATH', 'BREAK_CURSE', 'RESURRECTION'];
+        'ENERGY_OF_STONES', 'SWORD_TO_PLOUGHSHARE', 'TRANSMIGRATION', 'CHEAT_DEATH', 'BREAK_CURSE', 'RESURRECTION',
+        'DARK_MANA', 'CALM'];
 
     /** Spells with a target tile and what may be targeted (monster: a visible monster, free: any tile, no straight line) */
     private const TARGET = ['DESTROY_TRAP' => 'tile', 'VORTEX' => 'tile', 'DESTROY_RUNE' => 'tile', 'FIREBALL' => 'tile',
@@ -123,7 +125,9 @@ final class Magic
         'PETRIFY' => 'monster', 'VACUUM' => 'monster', 'ETERNAL_WINTER' => 'monster', 'BLOW_AWAY' => 'monster',
         'DISINTEGRATION' => 'wall', 'DISINTEGRATION_FIELD' => 'wall', 'BREAK_BOWLDER' => 'wall', 'HURRICANE' => 'free',
         'NEXUS' => 'tile', 'GENOCIDE' => 'monster',
-        'HEAL_OTHERS' => 'player', 'REMOVE_OTHERS_POISON' => 'player', 'BREAK_OTHERS_CURSES' => 'player'];
+        'HEAL_OTHERS' => 'player', 'REMOVE_OTHERS_POISON' => 'player', 'BREAK_OTHERS_CURSES' => 'player',
+        'WORD_OF_DEATH' => 'monster', 'WITHER' => 'monster', 'CLOUD_OF_DEATH' => 'tile', 'NEUTRALIZE_POISON' => 'tile',
+        'POISON_BOLT' => 'monster', 'STEAL_WATER' => 'monster', 'OPEN' => 'wall'];
 
     public static function all(): array
     {
@@ -381,7 +385,7 @@ final class Magic
     private static function isEnchantment(string $key): bool
     {
         return isset(self::LIGHT[$key]) || in_array($key, [...self::PROTECTION, ...self::BOOST, ...self::PLAIN, ...self::FLAG, 'SHIELD',
-            'WHITE_PROTECTION', 'TRAP_ALERT', 'HELPFUL_WINDS', 'PRECISION', 'CHRONOSHIELD', 'STONESKIN'], true)
+            'WHITE_PROTECTION', 'TRAP_ALERT', 'HELPFUL_WINDS', 'PRECISION', 'CHRONOSHIELD', 'STONESKIN', 'SHOCK', 'VAMPIRIC_AURA'], true)
             || isset(self::AURA[$key]);
     }
 
@@ -412,6 +416,12 @@ final class Magic
             self::addEnchantment($c, $key, 2 + intdiv($p, 2), $duration * $p, $source);
         } elseif (in_array($key, self::FLAG, true)) {
             self::addEnchantment($c, $key, 1, $duration * $special * $power, $source);
+        } elseif ($key === 'SHOCK') {                       // + 10 attack and + 1 damage per point
+            $p = $special * $power;
+            self::addEnchantment($c, $key, $p, $duration * $p, $source);
+        } elseif ($key === 'VAMPIRIC_AURA') {               // a kill within (power) steps heals 1
+            $p = $special * $power;
+            self::addEnchantment($c, $key, $p + 1, $duration * $p, $source);
         } elseif ($key === 'PRECISION') {                   // + attack
             $p = $special * $power;
             self::addEnchantment($c, $key, 5 + intdiv($p, 2), $duration * $p, $source);
@@ -644,6 +654,10 @@ final class Magic
         }
 
         // ---- enchantments on the caster: light, protection, strength, shield, ...
+        if ($key === 'REGENERATION' && self::has($c, 'VAMPIRISM')) {
+            $say('MESSAGE_0127', null, 'RED');                  // only works on the living
+            return -1;
+        }
         if (self::isEnchantment($key)) {
             $special = self::castSuccess($c, $key, $say);
             if ($special) {
@@ -823,6 +837,39 @@ final class Magic
                     }
                     break;
                 }
+            }
+            return $special;
+        }
+
+        // ---- dark mana: the bones under the caster turn into mana (up to the maximum plus the cost of the spell)
+        if ($key === 'DARK_MANA') {
+            $i = $level->idx($me['x'], $me['y']);
+            if ($level->bg[$i] !== F('WATER_SKELETON') && !Fields::prop($level->fg[$i], 'hasBones')) {
+                $say('MESSAGE_0182', null, 'BLUE');
+                return -1;
+            }
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                if ($level->bg[$i] === F('WATER_SKELETON')) $level->setTile($me['x'], $me['y'], F('WATER'));
+                else $level->clearTile($me['x'], $me['y']);
+                $cost = $s['cost'];
+                $c['mana'] = min(Character::maxMana($c) + $cost, $c['mana'] + $cost + $special * (1 + intdiv(self::power($c, $key), 11)));
+                $say('#s', $named($fx($me['x'], $me['y'])), 'CYAN');
+            }
+            return $special;
+        }
+
+        // ---- calm: alert monsters around the caster calm down (unless they resist)
+        if ($key === 'CALM') {
+            $special = self::castSuccess($c, $key, $say);
+            if (!$special) return 0;
+            $say('#s', $named(['area' => [$me['x'], $me['y'], $depth, $s['icon'] ?? 0, 3]]), 'CYAN');
+            foreach (self::circle(12 + $special * self::power($c, $key) * 12) as [$dx, $dy]) {
+                $k = ($me['x'] + $dx) . ',' . ($me['y'] + $dy);
+                if (!isset($monsters[$k]) || !empty($monsters[$k]['dead']) || $monsters[$k]['status'] !== Monsters::STATUS_ALERT) continue;
+                if (Combat::resistsMagic($monsters[$k])) continue;
+                $monsters[$k]['status'] = Monsters::STATUS_NORMAL;
+                $out['hits'][] = [$k, ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false, 'hit' => true]];
             }
             return $special;
         }
@@ -1013,6 +1060,26 @@ final class Magic
                 $say('MESSAGE_0233', null, 'BLUE');
                 return -1;
             }
+            if ($key === 'OPEN') {                              // locked doors, blue chests, portcullis
+                $i = $level->idx($tx, $ty);
+                $fg = $level->fg[$i];
+                if ($fg !== F('DOOR2') && $fg !== F('BLUECHEST1') && $fg !== F('PORTCULIS2')) {
+                    $say('MESSAGE_1049', null, 'BLUE');
+                    return -1;
+                }
+                $special = self::castSuccess($c, $key, $say);
+                if (!$special) return 0;
+                $say('#s', $named($fx($tx, $ty)), 'CYAN');
+                if ($fg === F('DOOR2')) {
+                    if ($level->stat1[$i] === 1) $say('MESSAGE_0524', null, 'BLUE');     // reinforced
+                    else $level->stat1[$i] = 2;                                         // unlocked
+                } elseif ($fg === F('BLUECHEST1')) {
+                    $level->fg[$i] = F('BLUECHEST2');
+                } else {
+                    $level->fg[$i] = F('PORTCULIS1');
+                }
+                return $special;
+            }
             if ($key === 'BREAK_BOWLDER') {
                 if ($level->fg[$level->idx($tx, $ty)] !== F('ROCK')) {
                     $say('MESSAGE_1049', null, 'BLUE');
@@ -1175,6 +1242,86 @@ final class Magic
                 if ($level->bg[$i] === F('WATER_SKELETON')) $level->setTile($tx, $ty, F('WATER_GOLD'));
                 else $level->setTile($tx, $ty, $level->floorType, F('GOLD'));
                 $say('#s', $named($fx($tx, $ty)), 'CYAN');
+            }
+            return $special;
+        }
+
+        // ---- wither (half the life, a monster with 1 left dies), poison bolt, steal water (plants only)
+        if ($key === 'WITHER' || $key === 'POISON_BOLT' || $key === 'STEAL_WATER') {
+            if (!$visible) {
+                $say('MESSAGE_0600', null, 'BLUE');
+                return -1;
+            }
+            $special = self::castSuccess($c, $key, $say);
+            if (!$special) return 0;
+            $k = "$tx,$ty";
+            $def = Monsters::get($mon['kind']);
+            if ($key === 'STEAL_WATER' && !Monsters::hasType($def, 'PLANT')) {
+                $say('MESSAGE_0601', null, 'BLUE');
+                return $special;
+            }
+            $say('#s', $named($key === 'POISON_BOLT' ? ['bolt' => [$me['x'], $me['y'], $tx, $ty, $depth, $s['icon'] ?? 0]] : $fx($tx, $ty)), 'CYAN');
+            if (self::resisted($monsters[$k], $say)) return $special;
+            $m = &$monsters[$k];
+            if ($key === 'WITHER') {
+                if (intdiv($m['hp'], 2) > 0) {
+                    $m['hp'] = intdiv($m['hp'], 2);
+                    $out['hits'][] = [$k, ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false, 'hit' => true]];
+                } else {
+                    $r = Combat::slay($c, $m, $depth);
+                    foreach ($r['events'] as $e) $out['events'][] = $e;
+                    $m['dead'] = true;
+                    $out['hits'][] = [$k, $r];
+                }
+            } elseif ($key === 'POISON_BOLT') {                   // MonsterAddPoison
+                $amount = $special * self::power($c, $key) * $s['duration'] + 5;
+                $resist = $def['resist']['poison'];
+                if ($resist >= 100) {
+                    $say('MESSAGE_0456', null, 'GREEN');
+                } else {
+                    $exact = $amount * (100 - $resist);         // in hundredths: the fraction makes one more in so many percent
+                    $m['poison'] = ($m['poison'] ?? 0) + intdiv($exact, 100) + (rnd(99) < $exact % 100 ? 1 : 0);
+                    $out['hits'][] = [$k, ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false, 'hit' => true]];
+                }
+            } else {                                            // steal water: true damage, twice as much to drink
+                $damage = rnd($special * self::power($c, $key) + 1) + 1;
+                $hp = $m['hp'];
+                unset($m);
+                self::hitMonster($me, $monsters, $k, $damage, 'TRUE', $out);
+                if (!empty($monsters[$k]['dead']) || $monsters[$k]['hp'] !== $hp) Inventory::drink($c, $damage * 2);
+            }
+            return $special;
+        }
+
+        // ---- cloud of death: monsters on the target and the 8 tiles around with less than 3 x power life die
+        if ($key === 'CLOUD_OF_DEATH') {
+            $special = self::castSuccess($c, $key, $say);
+            if (!$special) return 0;
+            $limit = $special * self::power($c, $key) * 3;
+            $say('#s', $named(['area' => [$tx, $ty, $depth, $s['icon'] ?? 0, 1]]), 'CYAN');
+            for ($ox = -1; $ox <= 1; $ox++) for ($oy = -1; $oy <= 1; $oy++) {
+                $k = ($tx + $ox) . ',' . ($ty + $oy);
+                if (!isset($monsters[$k]) || !empty($monsters[$k]['dead']) || Combat::resistsMagic($monsters[$k])) continue;
+                if ($monsters[$k]['hp'] >= $limit) continue;
+                $r = Combat::slay($c, $monsters[$k], $depth);
+                foreach ($r['events'] as $e) $out['events'][] = $e;
+                $monsters[$k]['dead'] = true;
+                $out['hits'][] = [$k, $r];
+            }
+            return $special;
+        }
+
+        // ---- neutralize poison: poison clouds around the target are gone (5 + 2 x power of them)
+        if ($key === 'NEUTRALIZE_POISON') {
+            $special = self::castSuccess($c, $key, $say);
+            if (!$special) return 0;
+            $count = 5 + self::power($c, $key) * $special * 2;
+            $say('#s', $named(['area' => [$tx, $ty, $depth, $s['icon'] ?? 0, 2]]), 'CYAN');
+            foreach (self::circle(12 * $count) as [$dx, $dy]) {
+                [$x, $y] = [$tx + $dx, $ty + $dy];
+                if (!$level->inBounds($x, $y) || $level->fg[$level->idx($x, $y)] !== F('POISONEOUS')) continue;
+                $level->setTile($x, $y, $level->bg[$level->idx($x, $y)]);
+                if (--$count === 0) break;
             }
             return $special;
         }

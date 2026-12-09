@@ -1060,7 +1060,7 @@ final class GameService
         self::action($token, function (array &$me, Level $level, int $gameId) use ($spell, $x, $y, $reagent): bool {
             $monsters = [];
             foreach (q('SELECT * FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $me['depth']])->fetchAll() as $m) {
-                foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop', 'duration', 'fear'] as $k) $m[$k] = (int)($m[$k] ?? 0);
+                foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop', 'duration', 'fear', 'poison'] as $k) $m[$k] = (int)($m[$k] ?? 0);
                 $monsters["{$m['x']},{$m['y']}"] = $m;
             }
             // the other characters, for the spells on players (heal others, resurrection)
@@ -1122,9 +1122,14 @@ final class GameService
     private static function monsterHit(array &$me, Level $level, int $gameId, array $mon, array $r): void
     {
         if (!$r['killed']) {
-            q('UPDATE monsters SET x = ?, y = ?, hp = ?, status = ?, duration = ?, fear = ? WHERE id = ?',
-                [$mon['x'], $mon['y'], $mon['hp'], $mon['status'], $mon['duration'] ?? 0, $mon['fear'] ?? 0, $mon['id']]);
+            q('UPDATE monsters SET x = ?, y = ?, hp = ?, status = ?, duration = ?, fear = ?, poison = ? WHERE id = ?',
+                [$mon['x'], $mon['y'], $mon['hp'], $mon['status'], $mon['duration'] ?? 0, $mon['fear'] ?? 0, $mon['poison'] ?? 0, $mon['id']]);
             return;
+        }
+        // the vampiric aura: a kill within (power) steps heals 1 (KillMonster)
+        $aura = Magic::enchantment($me['character'], 'VAMPIRIC_AURA');
+        if ($aura && abs($mon['x'] - $me['x']) + abs($mon['y'] - $me['y']) <= $aura) {
+            $me['character']['life'] = min(Character::maxLife($me['character']), $me['character']['life'] + 1);
         }
         q('DELETE FROM monsters WHERE id = ?', [$mon['id']]);
         if (Rooms::resolve($level, Rooms::SIGNAL_MONSTER_DIES, $mon['x'], $mon['y'])) {
@@ -1192,7 +1197,7 @@ final class GameService
         $rows = q('SELECT * FROM monsters WHERE game_id = ? AND depth = ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? ORDER BY y, x',
             [$gameId, $depth, $me['x'] - 6, $me['x'] + 6, $me['y'] - 6, $me['y'] + 6])->fetchAll();
         foreach ($rows as $m) {
-            foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop', 'duration', 'fear'] as $k) $m[$k] = (int)$m[$k];
+            foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop', 'duration', 'fear', 'poison'] as $k) $m[$k] = (int)($m[$k] ?? 0);
             $def = Monsters::get($m['kind']);
             if (Monsters::hasTrait($def, 'DEAF')) continue;
             $at = ['fx' => [$m['x'], $m['y'], $depth, Magic::spell($song)['icon'] ?? 0]];
@@ -1225,7 +1230,7 @@ final class GameService
         $levelBefore = $level->packTiles();
         $monsters = [];
         foreach (q('SELECT * FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $depth])->fetchAll() as $m) {
-            foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop', 'duration', 'fear'] as $k) $m[$k] = (int)$m[$k];
+            foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop', 'duration', 'fear', 'poison'] as $k) $m[$k] = (int)($m[$k] ?? 0);
             $monsters["{$m['x']},{$m['y']}"] = $m;
         }
         $before = $monsters;
@@ -1239,14 +1244,24 @@ final class GameService
                 $queue[] = $k;
                 continue;
             }
+            $lifeBefore = $me['character']['life'];
             foreach (Combat::monsterAttack($me['character'], $me['name'], $monsters[$k], [$me['x'], $me['y'], $depth]) as [$msg, $arg, $color]) {
                 self::event($gameId, $me['id'], $msg, $arg, $color);
             }
+            $bond = $lifeBefore - $me['character']['life'];       // the life bond: the damage taken hurts the monster too
             // auras of fire and frost strike back at whoever attacks in melee
             foreach (['FIREAURA' => 'FIRE', 'BREATH_OF_WINTER' => 'ICE'] as $aura => $type) {
                 $power = Magic::enchantment($me['character'], $aura);
                 if (!$power || !empty($monsters[$k]['dead']) || $monsters[$k]['status'] === Monsters::STATUS_ASLEEP || ($monsters[$k]['fear'] ?? 0) > 0) continue;
                 $r = Combat::damageMonster($me['character'], $me['name'], $monsters[$k], $power, $type, $depth);
+                foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
+                if ($r['killed']) {
+                    self::monsterHit($me, $level, $gameId, $monsters[$k], $r);
+                    $monsters[$k]['dead'] = true;
+                }
+            }
+            if ($bond > 0 && empty($monsters[$k]['dead']) && Magic::enchantment($me['character'], 'LIFEBOND')) {
+                $r = Combat::damageMonster($me['character'], $me['name'], $monsters[$k], $bond, 'TRUE', $depth);
                 foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
                 if ($r['killed']) {
                     self::monsterHit($me, $level, $gameId, $monsters[$k], $r);
@@ -1289,6 +1304,15 @@ final class GameService
             } elseif (!$old || $old['id'] !== $m['id'] || $old['hp'] !== $m['hp'] || $old['status'] !== $m['status']) {
                 q('UPDATE monsters SET x = ?, y = ?, hp = ?, status = ? WHERE id = ?', [$m['x'], $m['y'], $m['hp'], $m['status'], $m['id']]);
             }
+        }
+        // poisoned monsters lose 1 + poison / 10 life (true damage; the player gets the kill) and as much poison
+        foreach (q('SELECT * FROM monsters WHERE game_id = ? AND depth = ? AND poison > 0', [$gameId, $depth])->fetchAll() as $m) {
+            foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop', 'duration', 'fear', 'poison'] as $k) $m[$k] = (int)$m[$k];
+            $dose = 1 + intdiv($m['poison'], 10);
+            $r = Combat::damageMonster($me['character'], $me['name'], $m, $dose, 'TRUE', $depth);
+            foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
+            if (!$r['killed']) $m['poison'] = max(0, $m['poison'] - $dose);
+            self::monsterHit($me, $level, $gameId, $m, $r);
         }
         if ($level->packTiles() !== $levelBefore) self::saveLevel($level);
 
