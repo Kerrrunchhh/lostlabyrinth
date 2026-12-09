@@ -83,6 +83,7 @@ final class Combat
         $attack = 40 + $rating * 10 + self::weaponSum($c, 'attack') * 10;
         if (!self::has($c, 'KAMPF_IN_RUESTUNG')) $attack = intdiv($attack * (50 - Inventory::armour($c)[2]), 50);
         $attack += Magic::enchantment($c, 'SHOCK') * 10;              // the shock spell: + 10 per point
+        $attack += ($c['enhance'] ?? 0) * 10;                          // a creature enchanted by its owner (get_enchant_creature)
         // fighting styles: offensive, defensive, impale and sunder halve it, swift blade and sweeping take 20
         $style = self::style($c);
         if (in_array($style, ['OFFENSIVE', 'DEFENSIVE', 'IMPALE_SPEAR', 'SUNDER_HAMMER'], true)) $attack = intdiv($attack, 2);
@@ -131,7 +132,7 @@ final class Combat
         }
         // power strike and the song of battles add to both
         $strike = Magic::enchantment($c, 'POWER_STRIKE') + Magic::enchantment($c, 'SONG_OF_BATTLES') + Magic::enchantment($c, 'SHOCK');
-        $worn = Inventory::bonus($c, 'damage');                    // the green ring (damagegegenstand)
+        $worn = Inventory::bonus($c, 'damage') + ($c['enhance'] ?? 0);   // the green ring; an enchanted creature
         [$min, $max] = [$min + $strike + $worn, $max + $strike + $worn];
         // a creature hits at least as hard as it is made to (creature_schaden_min/max)
         if (isset($c['creatureDamage'])) [$min, $max] = [max($min, $c['creatureDamage'][0]), max($max, $c['creatureDamage'][1])];

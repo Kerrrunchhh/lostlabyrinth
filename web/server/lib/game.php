@@ -270,6 +270,7 @@ final class GameService
             $levelOut = [
                 'id' => $level->id, 'version' => $level->version, 'depth' => $level->depth, 'size' => $level->size,
                 'floorType' => $level->floorType, 'wallType' => $level->wallType,
+                'music' => $level->music ?? Level::pickMusic($level->depth, ($level->id * 37) % ($level->depth * 10 + 1)),
             ] + $level->clientTiles();
         }
 
@@ -304,7 +305,12 @@ final class GameService
             }
             // standing on a teacher: what he teaches, its price, the current value, whether he trained me already
             $which = $here->fg[$i] - F('TRAINER1') + 1;
-            if ($which >= 1 && $which <= 10 && $here->stat1[$i] !== -1) {
+            if ($which >= 1 && $which <= 10 && $here->stat1[$i] === -1) {          // a companion to hire (gefaehrte)
+                [$key, $price] = Creatures::COMPANIONS[$which];
+                $trainer = ['which' => $which, 'hire' => Creatures::get($key)['hash'] . '_name',
+                    'cost' => Combat::has($me['character'], 'FEILSCHEN') ? (int)($price * 0.75) : $price,
+                    'refused' => Combat::has($me['character'], 'AUSGESTOSSEN') || Curses::has($me['character'], 'NOSFERATU')];
+            } elseif ($which >= 1 && $which <= 10) {
                 $c = $me['character'];
                 $trainer = ['which' => $which, 'cost' => self::trainerCost($c, $which), 'value' => $c[self::TRAINER[$which][0]] ?? 0,
                     'done' => (bool)($here->stat2[$i] & (1 << $me['seat'])),
@@ -673,8 +679,9 @@ final class GameService
     {
         if (Curses::has($c, 'PARALYSE')) return 1;                    // paralysed: one step
         $shape = Character::shape($c);                                  // a shape has its own steps
+        $enhanced = max(0, ($c['enhance'] ?? 0) - 1);                    // an enchanted creature: + level - 1 steps
         $base = ($shape ? Character::SHAPES[$shape]['speed'] : $c['maxSpeed']) * (Magic::enchantment($c, 'WINDMASTER') ? 2 : 1);     // windmaster doubles the base speed
-        $speed = $base + Inventory::bonus($c, 'speed') + Magic::enchantment($c, 'HELPFUL_WINDS') + Magic::enchantment($c, 'SONG_OF_TRAVELS')
+        $speed = $base + $enhanced + Inventory::bonus($c, 'speed') + Magic::enchantment($c, 'HELPFUL_WINDS') + Magic::enchantment($c, 'SONG_OF_TRAVELS')
             + Magic::enchantment($c, 'BLESSINGS_OF_THE_STARS');
         if (!empty($c['sneaking'])) $speed -= intdiv($speed, 3);       // sneaking: a third fewer steps
         return max(1, $speed - Inventory::encumbrance($c));
@@ -1840,6 +1847,37 @@ final class GameService
     }
 
     /**
+     * Hire the companion one stands on (gefaehrte): he becomes the player's creature (replacing one he had) next
+     * to him, the tile is empty afterwards. Not for outcasts nor under the curse of Nosferatu. One turn.
+     */
+    public static function hire(string $token): void
+    {
+        self::action($token, function (array &$me, Level $level, int $gameId): bool {
+            if ($me['owner_id'] !== null) throw new GameError('Eine Kreatur heuert niemanden an');
+            $c = $me['character'];
+            $i = $level->idx($me['x'], $me['y']);
+            $which = $level->fg[$i] - F('TRAINER1') + 1;
+            if ($which < 1 || $which > 10 || $level->stat1[$i] !== -1) throw new GameError('Hier ist kein Gefährte');
+            if (Combat::has($c, 'AUSGESTOSSEN') || Curses::has($c, 'NOSFERATU')) {
+                self::event($gameId, $me['id'], 'MESSAGE_0327', null, 'GREY');
+                return true;
+            }
+            [$key, $price] = Creatures::COMPANIONS[$which];
+            if (Combat::has($c, 'FEILSCHEN')) $price = (int)($price * 0.75);
+            if ($me['gold'] < $price) {
+                self::event($gameId, $me['id'], 'MESSAGE_0215', null, 'YELLOW');
+                return false;
+            }
+            $me['gold'] -= $price;
+            $level->clearTile($me['x'], $me['y']);
+            $spot = self::freeSpot($level, $gameId, 0, min($level->size - 1, $me['x'] + 1), min($level->size - 1, $me['y'] + 1), (int)$me['depth']);
+            self::summonCreature($me, $gameId, $key, $spot['x'], $spot['y'], 0);
+            self::event($gameId, $me['id'], 'MESSAGE_0280', null, 'WHITE');
+            return true;
+        });
+    }
+
+    /**
      * Be trained by the teacher one stands on (lehrer): pay and one point more (two for fast learners), once per
      * teacher and player; not for outcasts nor under the curse of Nosferatu. One turn.
      */
@@ -2307,7 +2345,7 @@ final class GameService
         $owner = $me['owner_id'] ?? $me['id'];
         $ownerRow = $me['owner_id'] === null ? $me : self::playerById($owner);
         $c = Creatures::character($key, $power, $ownerRow['character']);
-        $appearance = Creatures::isCompanion($key) ? Creatures::graphic($key) : 0;
+        $appearance = Creatures::isCompanion($key) ? Creatures::graphic($key) : ($key === 'DOPPELGANGER' ? (int)$ownerRow['appearance'] : 0);
         $existing = q('SELECT id FROM players WHERE owner_id = ? FOR UPDATE', [$owner])->fetchColumn();
         if ($existing) {
             q('UPDATE players SET creature = ?, depth = ?, x = ?, y = ?, face = 2, appearance = ?, character_data = ? WHERE id = ?',
@@ -2863,6 +2901,8 @@ final class GameService
                  $level->entrance['x'], $level->entrance['y'], $level->exit['x'], $level->exit['y'], $level->packTiles(), $level->packMeta()]
             );
             $level->id = (int)db()->lastInsertId();
+            $level->music = Level::pickMusic($depth, random_int(0, $depth * 10));   // after the seeded generation
+            q('UPDATE levels SET meta = ? WHERE id = ?', [$level->packMeta(), $level->id]);
             foreach ($level->monsters as $m) self::insertMonster($gameId, $depth, $m);
             foreach ($level->items as $it) self::putItem($gameId, $depth, $it['x'], $it['y'], $it['item']);
             return $level;
@@ -2896,6 +2936,12 @@ final class GameService
             if ($turn) $row = q('SELECT * FROM players WHERE id = ?' . ($lock ? ' FOR UPDATE' : ''), [$turn])->fetch();
         }
         $row['owner_id'] = $row['owner_id'] === null ? null : (int)$row['owner_id'];
+        if ($row['owner_id'] !== null && $row['character_data'] !== null) {   // the owner's enchant creature spell
+            $owner = json_decode((string)q('SELECT character_data FROM players WHERE id = ?', [$row['owner_id']])->fetchColumn(), true) ?? [];
+            $cd = json_decode($row['character_data'], true);
+            $cd['enhance'] = Creatures::enhancement($owner);
+            $row['character_data'] = json_encode($cd);
+        }
         foreach (['id', 'game_id', 'seat', 'depth', 'x', 'y', 'face', 'gold', 'appearance'] as $k) $row[$k] = (int)$row[$k];
         $row['character'] = $row['character_data'] === null ? null : json_decode($row['character_data'], true);
         if ($row['character'] !== null && !isset($row['character']['inventory'])) {

@@ -91,7 +91,8 @@ final class Magic
     ];
 
     /** Enchantments whose bonus is the spell power itself (perception, melee damage, see invisible, critical hits) */
-    private const PLAIN = ['WITCH_SIGHT', 'POWER_STRIKE', 'VIEW_INVISIBLE', '1000_BLADES', 'WARD_AGAINST_MISSILES', 'PROTECTION_PETRIFY', 'FLY'];
+    private const PLAIN = ['WITCH_SIGHT', 'POWER_STRIKE', 'VIEW_INVISIBLE', '1000_BLADES', 'WARD_AGAINST_MISSILES', 'PROTECTION_PETRIFY', 'FLY',
+        'ENHANCE_CREATURE_1', 'ENHANCE_CREATURE_2', 'ENHANCE_CREATURE_3', 'ENHANCE_CREATURE_4'];
 
     /** Auras: 1 + power / 4 damage of their element to every monster that strikes the caster in melee */
     private const AURA = ['FIREAURA' => 'FIRE', 'BREATH_OF_WINTER' => 'ICE'];
@@ -127,7 +128,7 @@ final class Magic
         'ELDRITCH_HALBERD', 'ELDRITCH_RAPIER', 'ELDRITCH_SHIELD', 'MAGICAL_ARMOR', 'MAGIC_BOW', 'MAGIC_ARROWS', 'REMOVE_TRAPS',
         'ENERGY_OF_STONES', 'SWORD_TO_PLOUGHSHARE', 'TRANSMIGRATION', 'CHEAT_DEATH', 'BREAK_CURSE', 'RESURRECTION',
         'DARK_MANA', 'CALM', 'STARSIGHT', 'SENSE_EARTH', 'FIND_NEXUS', 'FIND_SANCTUM', 'VANISH', 'STAR_MONEY', 'RAIN', 'AURORA',
-        'EXORCISM', 'MIDAS_TOUCH', 'CALL_OF_THE_SIREN', 'FIRST_AID', 'LEYLINES', 'BATSHAPE_VAMPIRE'];
+        'EXORCISM', 'MIDAS_TOUCH', 'CALL_OF_THE_SIREN', 'FIRST_AID', 'LEYLINES', 'BATSHAPE_VAMPIRE', 'REMOVE_RUNES'];
 
     /** Spells that are skills (ActivateSkill): first aid, contact to the leylines, the vampire's bat */
     public const SKILL_SPELLS = ['FIRST_AID' => 'HEILKUNDE', 'LEYLINES' => 'LEYKONTAKT', 'BATSHAPE_VAMPIRE' => 'VAMPIRISM'];
@@ -143,6 +144,7 @@ final class Magic
         'DISINTEGRATION' => 'wall', 'DISINTEGRATION_FIELD' => 'wall', 'BREAK_BOWLDER' => 'wall', 'HURRICANE' => 'free',
         'NEXUS' => 'tile', 'GENOCIDE' => 'monster',
         'HEAL_OTHERS' => 'player', 'REMOVE_OTHERS_POISON' => 'player', 'BREAK_OTHERS_CURSES' => 'player',
+        'HEAL_CREATURE' => 'player', 'CURE_CREATURE_POISON' => 'player', 'DOPPELGANGER' => 'tile',
         'WORD_OF_DEATH' => 'monster', 'WITHER' => 'monster', 'CLOUD_OF_DEATH' => 'tile', 'NEUTRALIZE_POISON' => 'tile',
         'POISON_BOLT' => 'monster', 'STEAL_WATER' => 'monster', 'OPEN' => 'wall',
         'FREEZE_WATER' => 'tile', 'LAVA_TO_ROCK' => 'tile', 'DIG_TREASURE' => 'tile', 'CHARM' => 'monster', 'TALK_TO_ANIMALS' => 'monster',
@@ -449,6 +451,7 @@ final class Magic
             }
             $other = self::all()[$e['spell']] ?? [];
             if (($s['light'] ?? 0) && ($other['light'] ?? 0)) continue;
+            if (str_starts_with($key ?? '', 'ENHANCE_CREATURE_') && str_starts_with($e['spell'], 'ENHANCE_CREATURE_')) continue;   // one at a time
             if (($s['shapechanging'] ?? 0) && ($other['shapechanging'] ?? 0)) {
                 $c['enchantments'] = $list;
                 self::shapeLife($c, $e['spell'], false);           // DeleteEnchantment: back to the own life first
@@ -1139,6 +1142,20 @@ final class Magic
         }
 
         // ---- break curse: white mages break all of them, the others shorten the first one
+        // ---- remove runes: every rune in the square of 2 x success x power x weaving around the caster
+        if ($key === 'REMOVE_RUNES') {
+            $special = self::castSuccess($c, $key, $say);
+            if (!$special) return 0;
+            $r = $special * self::power($c, $key) * 2 * self::weaving($c);
+            $say('#s', $named(['area' => [$me['x'], $me['y'], $depth, $s['icon'] ?? 0, 3]]), 'CYAN');
+            for ($x = max(0, $me['x'] - $r); $x <= min($level->size, $me['x'] + $r); $x++) {
+                for ($y = max(0, $me['y'] - $r); $y <= min($level->size, $me['y'] + $r); $y++) {
+                    if (in_array($level->fg[$level->idx($x, $y)], [F('RUNE1'), F('RUNE2'), F('RUNE3')], true)) $level->clearTile($x, $y);
+                }
+            }
+            return $special;
+        }
+
         if ($key === 'BREAK_CURSE') {
             $special = self::castSuccess($c, $key, $say);
             if ($special) {
@@ -1150,15 +1167,17 @@ final class Magic
         }
 
         // ---- spells on another living player in sight (select_field with #SELECT_PLAYER)
-        if ($key === 'HEAL_OTHERS' || $key === 'REMOVE_OTHERS_POISON' || $key === 'BREAK_OTHERS_CURSES') {
+        if (in_array($key, ['HEAL_OTHERS', 'REMOVE_OTHERS_POISON', 'BREAK_OTHERS_CURSES', 'HEAL_CREATURE', 'CURE_CREATURE_POISON'], true)) {
             [$tx, $ty] = $target;
+            $onlyCreatures = $key === 'HEAL_CREATURE' || $key === 'CURE_CREATURE_POISON';   // #SELECT_CREATURE
             if (!self::inSight($level, $me['x'], $me['y'], $tx, $ty)) {
                 $say('MESSAGE_0233', null, 'BLUE');
                 return -1;
             }
             $id = null;
             foreach (self::$players as $pid => $p) {
-                if ((int)$p['depth'] === $depth && $p['x'] === $tx && $p['y'] === $ty && empty($p['character']['dead'])) $id = $pid;
+                if ((int)$p['depth'] === $depth && $p['x'] === $tx && $p['y'] === $ty && empty($p['character']['dead'])
+                    && (!$onlyCreatures || !empty($p['character']['creature']))) $id = $pid;
             }
             if ($id === null) {
                 $say('MESSAGE_0246', null, 'BLUE');
@@ -1169,10 +1188,12 @@ final class Magic
             $t = &self::$players[$id]['character'];
             $power = $special * self::power($c, $key);
             $what = '';
-            if ($key === 'HEAL_OTHERS') {                           // HealPlayer
+            if ($key === 'HEAL_OTHERS' || $key === 'HEAL_CREATURE') {   // HealPlayer
                 $before = $t['life'];
                 $t['life'] = max($t['life'], min(Character::maxLife($t), $t['life'] + rnd(3) + $power * 2 * self::weaving($c)));
                 $what = ': +' . ($t['life'] - $before);
+            } elseif ($key === 'CURE_CREATURE_POISON') {
+                $t['poison'] = 0;
             } elseif ($key === 'REMOVE_OTHERS_POISON') {
                 $t['poison'] = self::hasSchool($c, 'WHITE') ? 0 : max(0, ($t['poison'] ?? 0) - $power);
             } elseif (self::hasSchool($c, 'WHITE')) {

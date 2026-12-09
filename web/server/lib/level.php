@@ -107,7 +107,8 @@ final class Level
     /** Rooms, triggers and merchants as stored in levels.meta */
     public function packMeta(): string
     {
-        return json_encode(['rooms' => $this->rooms, 'triggers' => $this->triggers, 'merchants' => (object)$this->merchants]);
+        return json_encode(['rooms' => $this->rooms, 'triggers' => $this->triggers, 'merchants' => (object)$this->merchants,
+            'music' => $this->music]);
     }
 
     public function unpackMeta(?string $json): void
@@ -115,6 +116,7 @@ final class Level
         $m = $json ? json_decode($json, true) : [];
         $this->rooms = $m['rooms'] ?? [];
         $this->triggers = $m['triggers'] ?? [];
+        $this->music = $m['music'] ?? null;
         $this->merchants = [];
         foreach ($m['merchants'] ?? [] as $nr => $merchant) $this->merchants[(int)$nr] = $merchant;
     }
@@ -152,6 +154,18 @@ final class Level
      * What a client may see: hidden things are masked (DrawTile hides them too),
      * so they cannot be found by reading the network traffic.
      */
+    /**
+     * The labyrinth's music (GenerateLabyrinth: Min(130, Random(depth x 10)): ballada up to 30, greatness up to
+     * 70, last sun up to 110, else creature). Levels from before music get one by their depth.
+     */
+    public ?string $music = null;
+
+    public static function pickMusic(int $depth, int $roll): string
+    {
+        $n = min(130, $roll);
+        return $n <= 30 ? 'ballada' : ($n <= 70 ? 'greatness' : ($n <= 110 ? 'lastsun' : 'creature'));
+    }
+
     public function clientTiles(): array
     {
         $fg = $this->fg;

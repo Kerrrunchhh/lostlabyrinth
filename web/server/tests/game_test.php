@@ -1886,4 +1886,48 @@ check('creatures: a skeleton from bones takes the turn after its summoner, is st
     q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
 });
 
+check('companions: hired from a teacher tile for gold; the doppelganger copies its owner; enchant creature', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $levelId = $s['level']['id'];
+    $l = serverLevel($levelId);
+    $l->setTile($p['x'], $p['y'], $l->floorType, F('TRAINER2'), -1, 0);
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+    q('DELETE FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $p['x'], $p['y']]);
+    $c = me(st($a['token']))['character'];
+    $c['dead'] = false;
+    $c['life'] = $c['maxLife'] = 40;
+    $c['curses'] = [];
+    $c['skills'] = array_values(array_diff($c['skills'], [Skills::id('FEILSCHEN'), Skills::id('AUSGESTOSSEN')]));
+    $c['enchantments'] = [['spell' => 'ENHANCE_CREATURE_3', 'power' => 3, 'duration' => 50, 'source' => 0]];
+    q('UPDATE players SET x = ?, y = ?, gold = 1000, character_data = ? WHERE token = ?', [$p['x'], $p['y'], json_encode($c), $a['token']]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    $offer = st($a['token'])['trainer'];
+    ok($offer && $offer['hire'] === 'CREATURE_Mercenary_name' && $offer['cost'] === 20, 'offer: ' . json_encode($offer));
+    GameService::hire($a['token']);
+    $row = q('SELECT * FROM players WHERE owner_id = ?', [$s['me']])->fetch();
+    ok($row && $row['creature'] === 'COMPANION2' && (int)$row['appearance'] === 15, 'no companion: ' . json_encode($row));
+    ok((int)q('SELECT gold FROM players WHERE id = ?', [$s['me']])->fetchColumn() === 980, 'not paid');
+    ok(serverLevel($levelId)->getFg($p['x'], $p['y']) === 0, 'tile not cleared');
+    ok(!((int)$row['x'] === $p['x'] && (int)$row['y'] === $p['y']), 'on Alice\'s tile');
+
+    // his turn: the owner's enchant creature 3 adds 3 to attack and damage, 2 steps
+    $s2 = st($a['token']);
+    ok($s2['me'] === (int)$row['id'], 'not his turn');
+    $cc = me($s2)['character'];
+    ok(($cc['enhance'] ?? 0) === 3, 'enhance: ' . json_encode($cc['enhance'] ?? null));
+
+    // the doppelganger: Alice's looks and life
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    $me = (new ReflectionMethod(GameService::class, 'player'))->invoke(null, $a['token'], false, false);
+    (new ReflectionMethod(GameService::class, 'summonCreature'))->invoke(null, $me, $gameId, 'DOPPELGANGER', (int)$row['x'], (int)$row['y'], 5);
+    $row = q('SELECT * FROM players WHERE owner_id = ?', [$s['me']])->fetch();
+    $dc = json_decode($row['character_data'], true);
+    ok($row['creature'] === 'DOPPELGANGER' && (int)$row['appearance'] === $p['appearance'] && $dc['maxLife'] === 40, 'doppelganger: ' . json_encode([$row['appearance'], $dc['maxLife']]));
+    ok(Character::shapeRow($dc) === null, 'drawn as a monster');
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    (new ReflectionMethod(GameService::class, 'killCreatures'))->invoke(null, $s['me']);
+});
+
 exit($fail ? 1 : 0);

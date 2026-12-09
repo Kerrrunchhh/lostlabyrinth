@@ -16,6 +16,7 @@ import { showSpells, spellsOpen, spellsKey, useQuickbar, quickbarKey, quickbar, 
 import { quickbarSlotAt } from "./render.js";
 import { showSaves, savesOpen, closeSaves, quicksave } from "./saves.js";
 import { showSkills, skillsOpen, skillsKey } from "./skillbar.js";
+import { unlockSound, cycleSound, playMusic, playSound } from "./sound.js";
 
 const STEP_MS = 110;     // duration of one step animation
 const POLL_MS = 1000;    // how often to ask the server for changes
@@ -32,6 +33,10 @@ const $ = (id) => document.getElementById(id);
 
 async function start() {
   const params = new URLSearchParams(location.search);
+  // sound needs a first key or click (browser autoplay); the menu has its own music (#MUSIC_ARCHONS)
+  window.addEventListener("pointerdown", unlockSound);
+  window.addEventListener("keydown", unlockSound);
+  playMusic("archonsoflight");
   await Promise.all([loadAssets(), loadLanguage(params.get("lang") || "german")]);
 
   const code = (params.get("game") || "").toUpperCase();
@@ -152,13 +157,16 @@ function run(game) {
   $("trainer-no").onclick = closeTrainer;
   $("trainer-yes").onclick = () => {
     closeTrainer();
-    game.send("train");
+    game.send(game.trainer?.hire ? "hire" : "train");
   };
+  // a teacher's offer, or a companion to hire (gefaehrte)
   const showTrainer = () => {
     const tr = game.trainer;
-    $("trainer-title").textContent = t(`TRAINER_${tr.which}`);
+    $("trainer-title").textContent = tr.hire ? `${t(tr.hire)}` : t(`TRAINER_${tr.which}`);
     $("trainer-text").textContent = tr.refused ? t("MESSAGE_0327") : tr.done ? t("MESSAGE_0232")
+      : tr.hire ? `Er begleitet dich für ${tr.cost} Gold (er ersetzt eine Kreatur, die du hast) · Du hast ${game.me.gold} Gold`
       : `${t("MESSAGE_0213")}${tr.cost} Gold · ${t("MESSAGE_0216")} ${tr.value} · Du hast ${game.me.gold} Gold`;
+    $("trainer-yes").textContent = tr.hire ? "Anheuern" : "Trainieren";
     $("trainer-yes").disabled = tr.refused || tr.done || game.me.gold < tr.cost;
     trainer.hidden = false;
   };
@@ -197,7 +205,13 @@ function run(game) {
     if (Math.abs(dx) + Math.abs(dy) === 1) anim = { dx, dy, start: performance.now(), t: 0 };
   });
 
+  // the level-up sound (lvlup.ogg) when a new improvement is waiting
+  game.onChange((before) => {
+    if (before && before.id === game.me.id && (game.me.character?.levelUps ?? 0) > before.levelUps) playSound("lvlup.ogg");
+  });
+
   window.addEventListener("keydown", (e) => {
+    unlockSound();
     if (!$("create").hidden) return; // typing into the creation screen
     if (!trainer.hidden) {
       if (e.code === "Escape") closeTrainer();
@@ -274,6 +288,8 @@ function run(game) {
       showInventory(game, false);
       showSheet(game, false);
       showSpells(game, true);
+    } else if (e.code === "KeyT") {                         // sound: all -> sounds only -> off
+      game.message(cycleSound(), "#aaaaaa");
     } else if (e.code === "KeyK") {                         // the skills (DoSkillSelectionScreen)
       showInventory(game, false);
       showSheet(game, false);

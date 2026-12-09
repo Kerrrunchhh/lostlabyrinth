@@ -117,7 +117,7 @@ final class Character
         $shape = self::shape($c);
         if ($shape) return self::SHAPES[$shape]['row'];
         // a summoned creature: its picture in monsteranim.png (companions look like people)
-        if (!empty($c['creature']) && class_exists('Creatures') && !Creatures::isCompanion($c['creature'])) return Creatures::graphic($c['creature']);
+        if (!empty($c['creature']) && class_exists('Creatures') && !Creatures::looksHuman($c['creature'])) return Creatures::graphic($c['creature']);
         return null;
     }
 

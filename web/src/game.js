@@ -11,6 +11,7 @@ import { api } from "./net.js";
 import { SKILL_ID } from "./skills.js";
 import { MONSTERS } from "./data/monsters.js";
 import { itemName } from "./items.js";
+import { eventSound, playMusic, playSound } from "./sound.js";
 
 /** Monsters::STATUS_FRIEND: charmed, walked past instead of attacked */
 export const MONSTER_FRIEND = 4;
@@ -87,7 +88,7 @@ export class Game {
     }, this.token);
     if (s.unchanged) return;
 
-    const before = this.me ? { x: this.me.x, y: this.me.y, depth: this.me.depth } : null;
+    const before = this.me ? { x: this.me.x, y: this.me.y, depth: this.me.depth, id: this.me.id, levelUps: this.me.character?.levelUps ?? 0 } : null;
     this.loading = !this.me; // first state: old events are history, no splashes
     this.version = s.version;
     this.turn = s.turn;
@@ -126,6 +127,7 @@ export class Game {
     const saved = localStorage.getItem(level.exploredKey);
     if (saved) level.explored.set(b64ToBytes(saved).subarray(0, level.explored.length));
     this.level = level;
+    playMusic(data.music ?? "ballada");                                // LabyPlayMusic(*NextLevel\Music)
     this.path = [];
   }
 
@@ -143,6 +145,7 @@ export class Game {
     // values starting with "@" are language keys themselves (monster names, damage types)
     const named = e.arg?.startsWith("{") ? JSON.parse(e.arg) : null;
     let text = e.msg.split("+").map((k) => (k === "#" ? e.arg ?? "" : t(k))).join("");
+    if (this.version && !this.loading) eventSound(e.msg, named);      // LabyPlaySound for new events only
     if (named) {
       for (const [k, v] of Object.entries(named)) {
         if (typeof v !== "string") continue;

@@ -15,7 +15,13 @@ final class Creatures
         'FIREELEMENTAL' => ['FIREELEMENTAL', 'NEXUS'], 'WATERELEMENTAL' => ['WATERELEMENTAL', 'NEXUS'],
         'SUMMON_DEMON' => ['DEMON', 'NEXUS'], 'SUMMON_ANGEL' => ['ANGEL', 'SANKTUM'], 'SUMMON_DRAGON' => ['DRAGON', 'FREE_TILE'],
         'SUMMON_ELDER_FAY' => ['ELDER_FAY', 'NEXUS'], 'SUMMON_DJINNI' => ['DJINNI', 'FREE_TILE'],
+        'DOPPELGANGER' => ['DOPPELGANGER', 'NEXUS'],
     ];
+
+    /** gefaehrte: the companion each teacher tile offers and his price */
+    public const COMPANIONS = [1 => ['COMPANION1', 200], 2 => ['COMPANION2', 20], 3 => ['COMPANION3', 200], 4 => ['COMPANION4', 300],
+        5 => ['COMPANION5', 300], 6 => ['COMPANION6', 40], 7 => ['COMPANION7', 45], 8 => ['COMPANION8', 400], 9 => ['COMPANION9', 400],
+        10 => ['COMPANION10', 80]];
 
     private static function data(): array
     {
@@ -64,6 +70,12 @@ final class Creatures
             'hunger' => 0, 'thirst' => 0, 'poison' => 0, 'curses' => [], 'levelUps' => 0,
             'explored' => $owner['explored'] ?? [1],
         ]);
+        if ($key === 'DOPPELGANGER') {                     // the summoner's own life and body, no spell power bonus
+            foreach (['dexterity', 'strength', 'perception', 'luck'] as $stat) $c[$stat] = $owner[$stat];
+            [$c['maxLife'], $c['life']] = [$owner['maxLife'], $owner['maxLife']];
+            [$c['maxSpeed'], $c['speed']] = [$owner['maxSpeed'], $owner['maxSpeed']];
+            $c['lifeLimit'] = max($c['lifeLimit'], $owner['maxLife']);
+        }
         foreach (['strength', 'dexterity', 'perception', 'luck', 'power'] as $stat) {
             $c[$stat . 'Limit'] = max($c[$stat . 'Limit'] ?? 0, $c[$stat]);
         }
@@ -88,5 +100,20 @@ final class Creatures
     public static function isCompanion(string $key): bool
     {
         return (bool)self::get($key)['companion'];
+    }
+
+    /** Drawn like a person (characters.png): companions and the doppelganger */
+    public static function looksHuman(string $key): bool
+    {
+        return self::isCompanion($key) || $key === 'DOPPELGANGER';
+    }
+
+    /** get_enchant_creature: the level of the owner's enchant creature spell (1..4), 0 if none */
+    public static function enhancement(array $owner): int
+    {
+        foreach ($owner['enchantments'] ?? [] as $e) {
+            if (preg_match('/^ENHANCE_CREATURE_(\d)$/', $e['spell'], $m)) return (int)$m[1];
+        }
+        return 0;
     }
 }

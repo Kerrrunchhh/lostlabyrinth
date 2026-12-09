@@ -1300,5 +1300,21 @@ check('spell weaving: + (level - 1) mana for weavable spells, durations and dama
     ok($c['spellweaving'] === 1, 'not reset');
 });
 
+check('summoning school: heal creature (creatures only), remove runes around', function () {
+    rng_seed(91);
+    $me = master(['BESCHWOERER']);
+    $me['character']['circle'] = 15;
+    $level = room();
+    $mons = [];
+    Magic::$players = [7 => ['id' => 7, 'name' => 'Bob', 'depth' => 1, 'x' => 7, 'y' => 5, 'character' => ['life' => 5, 'maxLife' => 50, 'skills' => []]],
+        8 => ['id' => 8, 'name' => 'Skelett', 'depth' => 1, 'x' => 5, 'y' => 7, 'character' => ['life' => 5, 'maxLife' => 50, 'skills' => [], 'creature' => 'SKELETON']]];
+    $r = Magic::cast($me, 'HEAL_CREATURE', [7, 5], $level, $mons, []);
+    ok(in_array('MESSAGE_0246', array_column($r['events'], 0), true) && Magic::$players[7]['character']['life'] === 5, 'healed a person');
+    castUntil($me, 'HEAL_CREATURE', [5, 7], $level, $mons, fn() => Magic::$players[8]['character']['life'] > 5);
+    $level->setTile(6, 7, F('EMPTY'), F('RUNE2'));
+    castUntil($me, 'REMOVE_RUNES', null, $level, $mons, fn() => $level->getFg(6, 7) === 0);
+    Magic::$players = [];
+});
+
 echo $fail ? "\n$fail FAILED\n" : "\nall passed\n";
 exit($fail ? 1 : 0);

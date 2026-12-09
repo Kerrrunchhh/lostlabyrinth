@@ -415,7 +415,12 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Beschwörer vererben übertragbare Fertigkeiten. Eine Kreatur pro Spieler (eine neue ersetzt sie), kein Hunger
    und Durst, eigenes Licht, Schaden mindestens ihr eigener; sie nimmt keine Treppen, folgt aber ihrem Beschwörer
    auf neue Ebenen, stirbt mit ihm und kann sich im Fenster K selbst entlassen. Spielstände sichern sie mit.
-   Noch nicht: Gefährten anheuern, Doppelgänger, Kreatur-Verstärkungen (Zauber der Beschwörer-Schule).
+   Etappe 28 – Gefährten (`gefaehrte`): Lehrer-Felder mit Gefährten bieten auf der Leertaste einen Söldner an (20–400
+   Gold, mit Feilschen ein Viertel billiger); er wird die Kreatur des Spielers, erscheint daneben, das Feld wird leer.
+   Der Doppelgänger (Illusionsmagie, auf einem Nexus) sieht aus wie sein Beschwörer und hat dessen Leben, Geschick,
+   Stärke, Schritte, Wahrnehmung und Glück. Zauber der Beschwörer-Schule: Kreatur verstärken 1–4 (immer nur einer;
+   die eigene Kreatur bekommt die Stufe auf Angriff und Schaden, Stufe − 1 auf die Schritte), Kreatur heilen und
+   Kreatur entgiften (nur auf Kreaturen), Runen entfernen (im Quadrat 2 × Erfolg × Kraft × Weben).
 10. ✅ Speichern und Laden (`save_games.pbi`): Esc öffnet zehn Speicherplätze pro Spiel mit Namen, Ebene, Zug und Datum;
    Umschalt+Q schnellspeichert auf Platz 10. Ein Spielstand ist ein Abbild des ganzen Spiels auf dem Server (alle
    Charaktere, Ebenen, Monster, Gegenstände, Zugfolge); Speichern braucht keinen Zug, Laden setzt das Spiel für alle
@@ -423,4 +428,12 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    „Spielstand laden“. Die Lobby listet alle Spiele, für die der Browser einen Schlüssel hat, zum Fortsetzen.
    Abweichung: kein Permadeath-Modus (das Spiel speichert ohnehin jeden Zug in der Datenbank).
 11. Weitere Biome, Weltkarte, Städte, Extended-Inhalte
-12. Konten/Highscores, Sound & Musik
+12. ⏳ Sound & Musik (Etappe 29): Musik pro Ebene wie im Original (zufällig nach Tiefe: Ballada, Greatness, Last Sun,
+   Creature; im Menü Archons of Light) – die Tracker-Module aus `pb/music` sind mit `tools/convert_music.sh`
+   (ffmpeg mit libopenmpt) nach `web/music/*.ogg` umgewandelt, denn Browser spielen keine Module. Geräusche aus
+   `pb/sounds` zu den Meldungen: Treffer (zufälliger Schlag wie `Random(12)+1`), Fehlschlag, Ausweichen, Tod, Gold,
+   Fund, Kauf, Trinken, Falle, Hinterhalt, Patzer, Reparatur, zerbrochene Ausrüstung, Training, Ertrinken, Schuss,
+   Stufenaufstieg; Zauber klingen nach ihrer Schule (das Original hat je Zauber einen eigenen Klang). Taste T:
+   Musik und Geräusche → nur Geräusche → aus (gespeichert). Ton erst nach der ersten Taste oder dem ersten Klick
+   (Autoplay-Regeln der Browser).
+13. Konten/Highscores
