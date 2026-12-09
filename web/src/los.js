@@ -133,9 +133,10 @@ function losMatrix(level, plX, plY) {
  * Builds the visibility matrix: 0 = dark, 1 = barely visible,
  * 2 = visible enough for targeting, 3 = fully visible.
  * @param sight light radius in pixels (PlayerGetVision)
+ * @param trueLight the true light spell: nothing blocks the sight
  * @returns {{get(x,y):number}} indexed 1..13
  */
-export function computeVisibility(level, plX, plY, sight, alwaysVisible = false) {
+export function computeVisibility(level, plX, plY, sight, alwaysVisible = false, trueLight = false) {
   const m = new Uint8Array(N * N);
   const at = (x, y) => x * N + y;
 
@@ -163,6 +164,8 @@ export function computeVisibility(level, plX, plY, sight, alwaysVisible = false)
   }
   m[at(HALF, HALF)] = Math.max(m[at(HALF, HALF)], 2);
 
+  // true light (and the aurora): walls do not block the sight (los_matrix returns early)
+  if (trueLight) return { get: (x, y) => (x < 1 || y < 1 || x > MATRIX_SIZE || y > MATRIX_SIZE ? 0 : m[at(x, y)]) };
   const m2 = losMatrix(level, plX, plY);
   for (let x = 1; x <= MATRIX_SIZE; x++)
     for (let y = 1; y <= MATRIX_SIZE; y++)

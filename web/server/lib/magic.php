@@ -64,7 +64,13 @@ final class Magic
      * no teleporting, always hit, no physical damage, haste (more dodging, a second blow)
      */
     private const FLAG = ['BREAKER', 'TELEPORT_SHIELD', 'TRUE_STRIKE', 'INVULNERABILITY', 'HASTE', 'SOUL_OF_FIRE', 'WINDMASTER',
-        'REINCARNATION', 'REGENERATION', 'LIFEBOND', 'SELF_HYPNOSIS'];
+        'REINCARNATION', 'REGENERATION', 'LIFEBOND', 'SELF_HYPNOSIS', 'TRUE_LIGHT', 'SENSE_TRAPS', 'INVISIBILITY'];
+
+    /**
+     * Spells that show the automap of the level (DisplayAutomap mode): 3 star sight (everything, with
+     * monsters and items), 4 sense earth (the walls), 5 find nexus, 6 find sanctum (the walls and that tile)
+     */
+    private const MAP = ['STARSIGHT' => 3, 'SENSE_EARTH' => 4, 'FIND_NEXUS' => 5, 'FIND_SANCTUM' => 6];
 
     /** SacrificeItem: the reagent of this cast, [slot, item, value] (set by cast, used by the effect) */
     private static ?array $sacrifice = null;
@@ -119,7 +125,8 @@ final class Magic
         'ELDRITCH_SWORD', 'ELDRITCH_HAMMER', 'ELDRITCH_SPEAR', 'ELDRITCH_AXE', 'ELDRITCH_DAGGER', 'ELDRITCH_STAFF',
         'ELDRITCH_HALBERD', 'ELDRITCH_RAPIER', 'ELDRITCH_SHIELD', 'MAGICAL_ARMOR', 'MAGIC_BOW', 'MAGIC_ARROWS', 'REMOVE_TRAPS',
         'ENERGY_OF_STONES', 'SWORD_TO_PLOUGHSHARE', 'TRANSMIGRATION', 'CHEAT_DEATH', 'BREAK_CURSE', 'RESURRECTION',
-        'DARK_MANA', 'CALM'];
+        'DARK_MANA', 'CALM', 'STARSIGHT', 'SENSE_EARTH', 'FIND_NEXUS', 'FIND_SANCTUM', 'VANISH', 'STAR_MONEY', 'RAIN', 'AURORA',
+        'EXORCISM', 'MIDAS_TOUCH'];
 
     /** Spells with a target tile and what may be targeted (monster: a visible monster, free: any tile, no straight line) */
     private const TARGET = ['DESTROY_TRAP' => 'tile', 'VORTEX' => 'tile', 'DESTROY_RUNE' => 'tile', 'FIREBALL' => 'tile',
@@ -133,7 +140,8 @@ final class Magic
         'NEXUS' => 'tile', 'GENOCIDE' => 'monster',
         'HEAL_OTHERS' => 'player', 'REMOVE_OTHERS_POISON' => 'player', 'BREAK_OTHERS_CURSES' => 'player',
         'WORD_OF_DEATH' => 'monster', 'WITHER' => 'monster', 'CLOUD_OF_DEATH' => 'tile', 'NEUTRALIZE_POISON' => 'tile',
-        'POISON_BOLT' => 'monster', 'STEAL_WATER' => 'monster', 'OPEN' => 'wall'];
+        'POISON_BOLT' => 'monster', 'STEAL_WATER' => 'monster', 'OPEN' => 'wall',
+        'FREEZE_WATER' => 'tile', 'LAVA_TO_ROCK' => 'tile', 'DIG_TREASURE' => 'tile'];
 
     public static function all(): array
     {
@@ -170,6 +178,7 @@ final class Magic
     /** The reagent a spell needs: [item type or null for any, minimum value], or null */
     public static function reagent(string $key): ?array
     {
+        if ($key === 'MIDAS_TOUCH') return [null, 0];      // vergolden: any item of the backpack turns into gold
         $r = self::spell($key)['reagent'] ?? null;
         if ($r === null) return null;
         return [$r === 'PB_Any' ? null : $r, self::spell($key)['minValue'] ?? 0];
@@ -189,6 +198,7 @@ final class Magic
         $itemType = $p['type'] === 'BOW' ? 'WEAPON' : $p['type'];
         if ($type !== null && $itemType !== $type) return $type === 'WEAPON' ? 'MESSAGE_0955' : 'MESSAGE_0605';
         if (($item['duration'] ?? 0) > 0) return 'MESSAGE_1049';
+        if ($key === 'MIDAS_TOUCH') return $p['key'] === 'BEUTEL' ? 'MESSAGE_1049' : null;   // can't midas the purse
         if ($p['key'] === 'BEUTEL' && $type === null && $me['gold'] >= $min) return null;
         $known = in_array($item['id'], $c['known'] ?? [], true) || $p['type'] !== 'POTION';
         if (Merchants::value($item, $known, $effects) < $min) return 'MESSAGE_0596';
@@ -409,11 +419,25 @@ final class Magic
         $c['enchantments'] = $list;
     }
 
+    /** Invisible, and not disrupted this turn (PlayerHasEnchantment(#SPELL_INVISIBILITY) = 1) */
+    public static function invisible(array $c): bool
+    {
+        foreach ($c['enchantments'] ?? [] as $e) if ($e['spell'] === 'INVISIBILITY') return $e['power'] === 1;
+        return false;
+    }
+
+    /** Disrupt_Invisibility: attacking or casting makes one visible until the end of the next turn */
+    public static function disruptInvisibility(array &$c): void
+    {
+        foreach ($c['enchantments'] ?? [] as $n => $e) if ($e['spell'] === 'INVISIBILITY') $c['enchantments'][$n]['power'] = 2;
+    }
+
     /** ReduceDuration, at the end of every turn */
     public static function tick(array &$c): void
     {
         $list = [];
         foreach ($c['enchantments'] ?? [] as $e) {
+            if ($e['spell'] === 'INVISIBILITY' && $e['power'] > 1) $e['power']--;     // re-stabilize invisibility
             if ($e['duration'] > 1) $e['duration']--;
             elseif ($e['duration'] !== self::ENDLESS) continue;
             $list[] = $e;
@@ -451,7 +475,8 @@ final class Magic
     private static function isEnchantment(string $key): bool
     {
         return isset(self::LIGHT[$key]) || in_array($key, [...self::PROTECTION, ...self::BOOST, ...self::PLAIN, ...self::FLAG, 'SHIELD',
-            'WHITE_PROTECTION', 'TRAP_ALERT', 'HELPFUL_WINDS', 'PRECISION', 'CHRONOSHIELD', 'STONESKIN', 'SHOCK', 'VAMPIRIC_AURA'], true)
+            'WHITE_PROTECTION', 'TRAP_ALERT', 'HELPFUL_WINDS', 'PRECISION', 'CHRONOSHIELD', 'STONESKIN', 'SHOCK', 'VAMPIRIC_AURA',
+            'WALK_ON_WATER', 'BLESSINGS_OF_THE_STARS'], true)
             || isset(self::AURA[$key]);
     }
 
@@ -495,6 +520,9 @@ final class Magic
             self::addEnchantment($c, $key, 1 + intdiv($power, 4), $duration * $special * $power, $source);
         } elseif ($key === 'STONESKIN') {                   // + armour (min: half of it), lasting regardless of success
             self::addEnchantment($c, $key, 1 + intdiv($special * $power, 2) + 1, $duration * $power, $source);
+        } elseif ($key === 'BLESSINGS_OF_THE_STARS') {      // + 1 per 5 points to luck, power, dexterity, speed, strength, perception
+            $p = $special * $power;
+            self::addEnchantment($c, $key, 1 + intdiv($p, 5), $duration * $p, $source);
         } elseif ($key === 'CHRONOSHIELD') {                // chance in percent to undo the damage of a turn
             self::addEnchantment($c, $key, 20 + $power + 1 + $special * 10, $special * $duration * $power, $source);
         } else {
@@ -696,6 +724,7 @@ final class Magic
         $special = self::effect($me, $key, $target, $level, $monsters, $effects, $say, $out);
         $out['special'] = $special;
         if ($special < 0) return $out;                     // aborted: no target
+        if ($key !== 'INVISIBILITY') self::disruptInvisibility($c);   // invisibility shall not start disrupted
         if ($special > 0 && self::$sacrifice) {             // the reagent is gone (the money bag pays with gold)
             [$slot, $item] = self::$sacrifice;
             if (Items::get($item['id'])['key'] === 'BEUTEL') {
@@ -746,6 +775,9 @@ final class Magic
             $say('#s', $named($fx($me['x'], $me['y'])), 'CYAN');
             return 1;
         }
+
+        $more = self::exploration($me, $key, $target, $level, $monsters, $say, $out, $named, $fx);
+        if ($more !== null) return $more;
 
         // ---- enchantments on the caster: light, protection, strength, shield, ...
         if ($key === 'REGENERATION' && self::has($c, 'VAMPIRISM')) {
@@ -1740,18 +1772,220 @@ final class Magic
     }
 
     /**
+     * Spells of sight and of the level itself: the automap spells, vanish, star money, rain, aurora,
+     * exorcism, midas touch; with a target: freeze water, lava to rock, dig treasure.
+     * @return ?int null if the spell is none of them, else as effect()
+     */
+    private static function exploration(array &$me, string $key, ?array $target, Level $level, array &$monsters, callable $say,
+                                        array &$out, callable $named, callable $fx): ?int
+    {
+        $c = &$me['character'];
+        $s = self::spell($key);
+        $depth = (int)$me['depth'];
+
+        // DisplayAutomap: the browser shows the map in that mode; star sight explores the whole level
+        if (isset(self::MAP[$key])) {
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) $say('#s', $named($fx($me['x'], $me['y']) + ['map' => self::MAP[$key]]), 'CYAN');
+            return $special;
+        }
+
+        // vanish: to a random free tile of the level
+        if ($key === 'VANISH') {
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                do {
+                    $x = rnd($level->size - 3) + 2;
+                    $y = rnd($level->size - 3) + 2;
+                } while ($level->isImpassable($x, $y));
+                $say('#s', $named($fx($me['x'], $me['y'])), 'CYAN');
+                [$me['x'], $me['y']] = [$x, $y];
+                $out['moved'] = true;
+            }
+            return $special;
+        }
+
+        // star money: gold falls on (1 + power / 2 + 1) x special free tiles around the caster
+        if ($key === 'STAR_MONEY') {
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                $say('#s', $named($fx($me['x'], $me['y'])), 'YELLOW');
+                $power = $special * (1 + intdiv(self::power($c, $key), 2) + 1);
+                $gain = 4;
+                for ($i = 1; $i <= $power; $i++) {
+                    $found = null;
+                    for ($count = 1; $count <= 1000; $count++) {
+                        [$dx, $dy] = self::neighbour(rnd($power * $gain));
+                        $x = $me['x'] + $dx;
+                        $y = $me['y'] + $dy;
+                        if (!$level->inBounds($x, $y)) $gain++;   // too close to the border: a wider circle
+                        elseif ($level->isEmpty($x, $y)) { $found = [$x, $y]; break; }
+                    }
+                    if (!$found) break;
+                    if ($level->getBg(...$found) !== F('LAVA')) $level->setTile($found[0], $found[1], $level->getBg(...$found), F('GOLD'));
+                }
+            }
+            return $special;
+        }
+
+        // rain: every fire of the level goes out, trickles to drink from appear (power x 5 x special)
+        if ($key === 'RAIN') {
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                $say('#s', $named($fx($me['x'], $me['y'])), 'CYAN');
+                $fires = [F('FIRE1'), F('FIRE2'), F('CAMPFIRE')];
+                for ($i = 0, $n = count($level->fg); $i < $n; $i++) {
+                    if (in_array($level->fg[$i], $fires, true)) $level->fg[$i] = 0;
+                }
+                $count = $special * self::power($c, $key) * 5;
+                for ($i = 0; $i < $count; $i++) {
+                    for ($try = 1; $try <= 1000; $try++) {
+                        $x = rnd($level->size - 3) + 2;
+                        $y = rnd($level->size - 3) + 2;
+                        if ($level->isEmpty($x, $y)) break;
+                    }
+                    $bg = $level->getBg($x, $y);
+                    if ($try <= 1000 && !Fields::prop($bg, 'water') && $bg !== F('LAVA') && $bg !== F('LAVA_FLOOR')) {
+                        $level->setTile($x, $y, $bg, F('TRICKLE'));
+                    }
+                }
+            }
+            return $special;
+        }
+
+        // aurora: the monsters around go blind (not those resisting magic, immune to blindness, plants)
+        if ($key === 'AURORA') {
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                $say('#s', $named(['area' => [$me['x'], $me['y'], $depth, $s['icon'] ?? 0, 7]]), 'CYAN');
+                $duration = (int)($special * $s['duration'] * self::durationFactor($c));
+                foreach ($monsters as $k => &$m) {
+                    if (abs($m['x'] - $me['x']) > 7 || abs($m['y'] - $me['y']) > 7) continue;
+                    $def = Monsters::get($m['kind']);
+                    if (Combat::resistsMagic($m) || Monsters::hasTrait($def, 'BLINDIMMUNE') || Monsters::hasType($def, 'PLANT')) continue;
+                    $m['status'] = Monsters::STATUS_BLIND;
+                    $m['duration'] = $duration;
+                    $out['hits'][] = [$k, ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false, 'hit' => true]];
+                }
+                unset($m);
+            }
+            return $special;
+        }
+
+        // exorcism: every undead among the 20 + special x power x 8 nearest tiles is destroyed
+        if ($key === 'EXORCISM') {
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                $say('#s', $named(['area' => [$me['x'], $me['y'], $depth, $s['icon'] ?? 0, 3]]), 'CYAN');
+                foreach (self::circle(20 + $special * self::power($c, $key) * 8) as [$dx, $dy]) {
+                    $k = ($me['x'] + $dx) . ',' . ($me['y'] + $dy);
+                    if (!isset($monsters[$k]) || !Monsters::hasType(Monsters::get($monsters[$k]['kind']), 'UNDEAD')) continue;
+                    $r = Combat::slay($c, $monsters[$k], $depth);
+                    foreach ($r['events'] as $e) $out['events'][] = $e;
+                    $monsters[$k]['dead'] = true;
+                    $out['hits'][] = [$k, $r];
+                }
+            }
+            return $special;
+        }
+
+        // midas touch (vergolden): the sacrificed item turns into gold (PlayerFindGold)
+        if ($key === 'MIDAS_TOUCH') {
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                if (Curses::has($c, 'DES_LEPRECHAUN')) {
+                    $say('MESSAGE_0007', null, 'GREY');
+                } else {
+                    $amount = 1 + intdiv(rnd(255) * (50 + Character::luck($c)), 512);
+                    $me['gold'] += $amount;
+                    $say('#s: +MESSAGE_0006+#x+MESSAGE_0008', $named($fx($me['x'], $me['y']) + ['x' => (string)$amount]), 'YELLOW');
+                }
+            }
+            return $special;
+        }
+
+        if (!in_array($key, ['FREEZE_WATER', 'LAVA_TO_ROCK', 'DIG_TREASURE'], true)) return null;
+        if (!$target) throw new GameError('Ziel fehlt');
+        [$tx, $ty] = [(int)$target[0], (int)$target[1]];
+        if (!self::inSight($level, $me['x'], $me['y'], $tx, $ty)) {
+            $say('MESSAGE_0233', null, 'BLUE');
+            return -1;
+        }
+
+        // freeze water: the water there and around it (power x 4 x special tiles) turns into ice to walk on
+        if ($key === 'FREEZE_WATER') {
+            if (!in_array($level->getBg($tx, $ty), [F('WATER'), F('WATERMONSTER')], true)) {
+                $say('MESSAGE_0952', null, 'BLUE');
+                return -1;
+            }
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                $say('#s', $named($fx($tx, $ty)), 'CYAN');
+                foreach (self::circle(self::power($c, $key) * 4 * $special) as [$dx, $dy]) {
+                    if ($level->inBounds($tx + $dx, $ty + $dy) && $level->getBg($tx + $dx, $ty + $dy) === F('WATER')) {
+                        $level->setTile($tx + $dx, $ty + $dy, F('FROZEN_WATER'), $level->getFg($tx + $dx, $ty + $dy));
+                    }
+                }
+            }
+            return $special;
+        }
+
+        // lava to rock: the lava there and around it ((power x 2 + 4) x special tiles) cools down
+        if ($key === 'LAVA_TO_ROCK') {
+            if ($level->getBg($tx, $ty) !== F('LAVA')) {
+                $say('MESSAGE_1049', null, 'RED');
+                return -1;
+            }
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                $say('#s', $named($fx($tx, $ty)), 'CYAN');
+                foreach (self::circle((self::power($c, $key) * 2 + 4) * $special) as [$dx, $dy]) {
+                    if ($level->inBounds($tx + $dx, $ty + $dy) && $level->getBg($tx + $dx, $ty + $dy) === F('LAVA')) {
+                        $level->setTile($tx + $dx, $ty + $dy, F('CAVE2_EMPTY'), $level->getFg($tx + $dx, $ty + $dy));
+                    }
+                }
+            }
+            return $special;
+        }
+
+        // dig treasure: a found hidden treasure (or an unmarked grave) is dug up from afar (Dig_Treasure)
+        $fg = $level->getFg($tx, $ty);
+        if ($fg !== F('HIDDEN_TREASURE2') && $fg !== F('UNMARKED_GRAVE')) {
+            $say('MESSAGE_1049', null, 'RED');
+            return -1;
+        }
+        $special = self::castSuccess($c, $key, $say);
+        if ($special) {
+            $i = $level->idx($tx, $ty);
+            $level->setTile($tx, $ty, $level->floorType, $level->stat1[$i], $level->stat2[$i]);
+            $say('#s: +MESSAGE_0248', $named($fx($tx, $ty)), 'YELLOW');
+        }
+        return $special;
+    }
+
+    /** neighbour(j): the j-th nearest tile offset (0 = the centre) */
+    private static function neighbour(int $j): array
+    {
+        self::circle(0);
+        return self::$ring[min($j, count(self::$ring) - 1)];
+    }
+
+    /**
      * neighbour() + NeighbourRoundUp: the $count nearest tiles (the caster's own first),
      * rounded up so that a ring of equal distance is never cut.
      * @return array [dx, dy] offsets
      */
+    private static ?array $ring = null;
+
     private static function circle(int $count): array
     {
-        static $list = null;
-        if ($list === null) {
+        if (self::$ring === null) {
             $list = [];
             for ($dx = -10; $dx <= 10; $dx++) for ($dy = -10; $dy <= 10; $dy++) $list[] = [$dx, $dy];
             usort($list, fn($a, $b) => ($a[0] ** 2 + $a[1] ** 2) <=> ($b[0] ** 2 + $b[1] ** 2));
+            self::$ring = $list;
         }
+        $list = self::$ring;
         $n = min($count, count($list) - 1);
         $r2 = $list[$n][0] ** 2 + $list[$n][1] ** 2;
         return array_values(array_filter($list, fn($o) => $o[0] ** 2 + $o[1] ** 2 <= $r2));

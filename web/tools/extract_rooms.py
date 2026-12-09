@@ -68,6 +68,16 @@ def read_dat(path, size):
     return tiles, triggers, specials
 
 
+def picture(d, p):
+    """The room's picture; the forge and the lake have one in their folder that map.txt does not name
+    (the original never shows it): then the only picture of the folder"""
+    name = p.get("picture", "")
+    if name:
+        return name
+    found = sorted(f.name for f in d.iterdir() if f.suffix.lower() in (".jpg", ".png"))
+    return found[0] if len(found) == 1 else ""
+
+
 def main():
     rooms = {}
     for d in sorted((PB / "maps" / "rooms").iterdir()):
@@ -87,7 +97,7 @@ def main():
             "minlevel": int(p.get("minlevel", 1)),
             "standardTile": int(p.get("standard_tile", 0)),
             "staffPiece": int(p.get("staff_piece", 0)),
-            "picture": p.get("picture", ""),
+            "picture": picture(d, p),
             "sound": p.get("sound", ""),
             "color": int(p.get("message_color", 1)),
             "tiles": tiles,

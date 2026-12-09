@@ -1004,5 +1004,92 @@ check('free magic: a spell of every circle, chosen from any school but the bard 
     ok($threw, 'a spell of the wrong circle');
 });
 
+check('sight and level spells: the automap, vanish, star money, rain, aurora, exorcism, midas touch', function () use ($goblin) {
+    rng_seed(11);
+    $me = master([]);
+    $c = &$me['character'];
+    $c['learned'] = array_fill_keys(array_keys(Magic::all()), 'FREE');     // every spell at hand
+    $level = room();
+    $mons = [];
+    foreach (['STARSIGHT' => 3, 'SENSE_EARTH' => 4, 'FIND_NEXUS' => 5, 'FIND_SANCTUM' => 6] as $key => $mode) {
+        $r = castUntil($me, $key, null, $level, $mons, fn() => true);
+        $maps = array_filter(array_map(fn($e) => json_decode($e[1] ?? '', true)['map'] ?? null, $r['events']));
+        ok($r['special'] < 1 || in_array($mode, $maps, true), "$key: no map $mode");
+    }
+
+    $r = castUntil($me, 'VANISH', null, $level, $mons, fn() => true);
+    ok($r['special'] < 1 || (!empty($r['moved']) && !$level->isImpassable($me['x'], $me['y'])), 'vanish');
+    [$me['x'], $me['y']] = [5, 5];
+
+    castUntil($me, 'STAR_MONEY', null, $level, $mons, fn() => in_array(F('GOLD'), $level->fg, true));
+    $gold = count(array_filter($level->fg, fn($f) => $f === F('GOLD')));
+    ok($gold >= 2, "star money: $gold piles");
+
+    $level->setTile(3, 3, F('EMPTY'), F('FIRE2'));
+    castUntil($me, 'RAIN', null, $level, $mons, fn() => $level->getFg(3, 3) !== F('FIRE2'));
+    ok(in_array(F('TRICKLE'), $level->fg, true), 'no trickles after the rain');
+
+    $mons = ['7,5' => $goblin(7, 5), '6,6' => ['kind' => 'monsters/skeleton/', 'x' => 6, 'y' => 6, 'hp' => 50, 'status' => 1, 'skilldrop' => 0, 'id' => 2]];
+    castUntil($me, 'AURORA', null, $level, $mons, fn($c, $m) => $m['7,5']['status'] === Monsters::STATUS_BLIND || $m['6,6']['status'] === Monsters::STATUS_BLIND);
+    $r = castUntil($me, 'EXORCISM', null, $level, $mons, fn($c, $m) => !empty($m['6,6']['dead']));
+    ok(empty($mons['7,5']['dead']), 'exorcism killed a goblin');
+
+    $c['inventory'] = [];
+    Inventory::add($c, Items::spawn(Items::id('LONGSWORD')));
+    $gold = $me['gold'] = 0;
+    castUntil($me, 'MIDAS_TOUCH', null, $level, $mons, fn($c) => !$c['inventory'], 0);
+    ok($me['gold'] > 0, 'midas touch gave no gold');
+});
+
+check('freeze water, lava to rock, dig treasure; true light, sense traps, blessings of the stars', function () {
+    rng_seed(5);
+    $me = master([]);
+    $c = &$me['character'];
+    $c['learned'] = array_fill_keys(array_keys(Magic::all()), 'FREE');
+    $level = room();
+    $mons = [];
+    for ($x = 7; $x <= 9; $x++) for ($y = 4; $y <= 6; $y++) $level->setTile($x, $y, F('WATER'));
+    $r = Magic::cast($me, 'FREEZE_WATER', [5, 8], $level, $mons, []);
+    ok(!$r['cast'] && $r['events'][0][0] === 'MESSAGE_0952', 'no water there');
+    castUntil($me, 'FREEZE_WATER', [8, 5], $level, $mons, fn() => $level->getBg(8, 5) === F('FROZEN_WATER'));
+    ok($level->getBg(7, 5) === F('FROZEN_WATER'), 'only one tile froze');
+
+    $level->setTile(5, 8, F('LAVA'));
+    castUntil($me, 'LAVA_TO_ROCK', [5, 8], $level, $mons, fn() => $level->getBg(5, 8) === F('CAVE2_EMPTY'));
+
+    $level->setTile(3, 5, F('EMPTY'), F('HIDDEN_TREASURE2'), F('CHEST'), 0);
+    castUntil($me, 'DIG_TREASURE', [3, 5], $level, $mons, fn() => $level->getFg(3, 5) === F('CHEST'));
+
+    castUntil($me, 'TRUE_LIGHT', null, $level, $mons, fn($c) => Magic::enchantment($c, 'TRUE_LIGHT') > 0);
+    $find = Traps::findSkill($c, 1);
+    castUntil($me, 'SENSE_TRAPS', null, $level, $mons, fn($c) => Magic::enchantment($c, 'SENSE_TRAPS') > 0);
+    ok(Traps::findSkill($c, 1) > $find || $find >= 90, 'sense traps did not help');
+    $str = Character::strength($c);
+    castUntil($me, 'BLESSINGS_OF_THE_STARS', null, $level, $mons, fn($c) => Magic::enchantment($c, 'BLESSINGS_OF_THE_STARS') > 0);
+    ok(Character::strength($c) === $str + Magic::enchantment($c, 'BLESSINGS_OF_THE_STARS'), 'blessings: strength');
+});
+
+check('invisibility: monsters mostly miss, attacking or casting disrupts it for a turn', function () use ($goblin) {
+    rng_seed(8);
+    $me = master([]);
+    $c = &$me['character'];
+    $c['learned'] = array_fill_keys(array_keys(Magic::all()), 'FREE');
+    $level = room();
+    $mons = [];
+    castUntil($me, 'INVISIBILITY', null, $level, $mons, fn($c) => Magic::invisible($c));
+    $c['life'] = $c['maxLife'] = 9999;
+    $missed = 0;
+    for ($i = 0; $i < 100; $i++) {
+        $e = Combat::monsterAttack($c, 'Merlin', $goblin(6, 5));
+        if (($e[0][0] ?? '') === 'MESSAGE_0444') $missed++;
+    }
+    ok($missed > 60 && $missed < 95, "invisible: $missed of 100 attacks lost the target");
+    $m = $goblin(6, 5);
+    Combat::playerAttack($c, 'Merlin', $m, 1);
+    ok(!Magic::invisible($c), 'attacking did not disrupt the invisibility');
+    Magic::tick($c);
+    ok(Magic::invisible($c), 'invisible again after a turn');
+});
+
 echo $fail ? "\n$fail FAILED\n" : "\nall passed\n";
 exit($fail ? 1 : 0);

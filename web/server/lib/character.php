@@ -96,7 +96,7 @@ final class Character
     public static function strength(array $c): int
     {
         if (self::curse($c, 'WEAKNESS') || self::curse($c, 'CHICKEN')) return 1;
-        return $c['strength'] + self::ench($c, 'EARTHEN_STRENGTH');
+        return $c['strength'] + self::ench($c, 'EARTHEN_STRENGTH') + self::ench($c, 'BLESSINGS_OF_THE_STARS');
     }
 
     /** PlayerGetMaxLife: the curse of Hex keeps the life where it is (no healing), a chicken has 1 */

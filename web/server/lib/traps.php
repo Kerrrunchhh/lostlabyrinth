@@ -75,7 +75,9 @@ final class Traps
     public static function findSkill(array $c, int $depth): int
     {
         $has = fn(string $s) => Inventory::has($c, $s);
-        $find = Character::perception($c) * 10 - $depth + 20;
+        $find = Character::perception($c) * 10 - $depth;
+        if (Magic::enchantment($c, 'SENSE_TRAPS')) $find = intdiv($find * 3, 2);   // trap sense: + 50 % of the search skill
+        $find += 20;
         $max = 90;
         if ($has('VISIONEN')) $find += 30;
         if ($has('GEFAHREN_SPUEREN')) $find += 90;              // #DangerSenseBonus

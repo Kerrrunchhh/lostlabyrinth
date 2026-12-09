@@ -59,6 +59,10 @@ export class Renderer {
     const { ctx } = this;
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    if (game.automap) {
+      this.drawAutomap(game);
+      return;
+    }
 
     this.drawMap(game, anim);
     this.drawSidebar(game);
@@ -241,6 +245,77 @@ export class Renderer {
     ctx.strokeStyle = "#6b5a3a";
     ctx.lineWidth = 2;
     ctx.strokeRect(VIEW.x - 1, VIEW.y - 1, VIEW.size + 2, VIEW.size + 2);
+  }
+
+  /**
+   * DisplayAutomap: the level in 16 pixel tiles. Mode 0 the explored tiles; the spells show all of it:
+   * 3 star sight (with monsters and items), 4 sense earth (only the walls), 5 find nexus and 6 find sanctum
+   * (the walls and that place). Players and level links (red frame) are marked.
+   */
+  drawAutomap(game) {
+    const { ctx } = this;
+    const { level } = game;
+    const { mode, cx, cy } = game.automap;
+    const S = 16, cols = WIDTH / S, rows = Math.floor((HEIGHT - 32) / S);
+    const x0 = cx - Math.floor(cols / 2), y0 = cy - Math.floor(rows / 2);
+    const small = (id, dx, dy) => {
+      if (id) ctx.drawImage(images.tiles, (id % 10) * TILE, Math.floor(id / 10) * TILE, TILE, TILE, dx, dy, S, S);
+    };
+    const now = performance.now();
+    for (let gx = 0; gx < cols; gx++) {
+      for (let gy = 0; gy < rows; gy++) {
+        const x = x0 + gx, y = y0 + gy, dx = gx * S, dy = gy * S;
+        if (!level.inBounds(x, y)) {
+          small(level.wallType, dx, dy);
+          continue;
+        }
+        const i = level.idx(x, y);
+        if (mode < 2 && !level.explored[i]) continue;
+        let fg = level.fg[i];
+        const bg = level.bg[i];
+        if (fg === FIELD.HIDDEN_TREASURE) fg = 0;
+        if (fg === FIELD.SECRET_DOOR || fg === FIELD.ILLU_WALL_UNDETECTED) fg = level.wallType;
+        if (mode > 3 && !FIELDS[bg]?.blockWalk) {
+          if (mode === 4 || (mode === 5 && fg !== FIELD.NEXUS) || (mode === 6 && fg !== FIELD.SANKTUM)) fg = 0;
+        }
+        small(bg, dx, dy);
+        small(fg, dx, dy);
+        if (FIELDS[fg]?.levelLink) small(FIELD.RED_FRAME, dx, dy);
+      }
+    }
+    const inView = (x, y) => x >= x0 && y >= y0 && x < x0 + cols && y < y0 + rows;
+    if (mode === 3) {                  // star sight shows the monsters and the items too
+      for (const it of game.items) {
+        if (!inView(it.x, it.y)) continue;
+        const icon = itemIcon(it.id);
+        ctx.drawImage(images.items, icon.x, icon.y, TILE, TILE, (it.x - x0) * S, (it.y - y0) * S, S, S);
+      }
+      for (const m of game.monsters ?? []) {
+        const info = MONSTERS[m.kind];
+        const sprite = info && monsterSprite(info);
+        if (sprite && inView(m.x, m.y)) ctx.drawImage(sprite, 0, 0, TILE, TILE, (m.x - x0) * S, (m.y - y0) * S, S, S);
+      }
+    }
+    for (const p of [...game.othersHere().filter((o) => !o.dead), game.player]) {
+      if (!inView(p.x, p.y)) continue;
+      ctx.drawImage(images.characters, p.face * TILE * 2, p.appearance * TILE, TILE, TILE, (p.x - x0) * S, (p.y - y0) * S, S, S);
+      if (p === game.player && Math.floor(now / 400) % 2) {
+        ctx.strokeStyle = "#ffff55";
+        ctx.lineWidth = 1;
+        ctx.strokeRect((p.x - x0) * S + 0.5, (p.y - y0) * S + 0.5, S - 1, S - 1);
+      }
+    }
+    const title = { 3: "SPELL_Starsight_name", 4: "SPELL_Sense_Earth_name", 5: "SPELL_Find_Nexus_name", 6: "SPELL_Find_Sanctum_name" }[mode];
+    ctx.fillStyle = "#0a0805";
+    ctx.fillRect(0, rows * S, WIDTH, HEIGHT - rows * S);
+    ctx.font = "13px sans-serif";
+    ctx.fillStyle = "#e8d8a8";
+    ctx.textAlign = "left";
+    ctx.fillText(`Ebene ${game.me.depth}${title ? " · " + t(title) : ""}`, 8, rows * S + 20);
+    ctx.fillStyle = "#888";
+    ctx.textAlign = "right";
+    ctx.fillText("Pfeiltasten verschieben · Enter: zu mir · M, Esc oder Klick schließt", WIDTH - 8, rows * S + 20);
+    ctx.textAlign = "left";
   }
 
   /** PlayerSpriteMacro (normal case): column = face*2 + frame, row = appearance */

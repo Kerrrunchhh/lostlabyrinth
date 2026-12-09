@@ -50,6 +50,7 @@ export class Game {
     this.spellFx = [];       // spell pictures on the map: {kind: tile|bolt|area, x, y, fromX, fromY, icon, start}
     this.fxFree = 0;         // damage splashes wait until the bolt has arrived
     this.aim = null;         // aiming a spell (select_field): {spell, kind, x, y}
+    this.automap = null;     // the automap shown instead of the game (DisplayAutomap): {mode, cx, cy}
     this.monstersShown = []; // monsters as drawn until a flying spell strikes (monstersUntil)
     this.monstersUntil = 0;
     this.path = [];          // queued click-to-move steps
@@ -173,6 +174,14 @@ export class Game {
         this.spellFx.push({ kind: "bolt", fromX, fromY, x, y, pic: { sheet, sx, sy, w, h }, start: begin });
         this.fxFree = begin + BOLT_MS;
       }
+      // the automap spells: star sight explores the whole level, then the map opens in the spell's mode
+      if (named.map != null && fresh && e.player === this.me?.id) {
+        if (named.map === 3 && this.level) {
+          this.level.explored.fill(1);
+          this.saveExplored();
+        }
+        this.openAutomap(named.map);
+      }
       // a trap that went off shows itself on the player's tile for a moment (DrawTile + EndScreenDelay)
       if (named.field && fresh && named.field[2] === this.me?.depth) {
         this.spellFx.push({ kind: "field", x: named.field[0], y: named.field[1], tile: named.field[3], start: now });
@@ -218,7 +227,8 @@ export class Game {
   updateVisibility() {
     const { level, me } = this;
     if (!level || !me || !me.hasCharacter) return;
-    this.visibility = computeVisibility(level, me.x, me.y, this.vision(), level.outdoor);
+    const trueLight = (me.character?.enchantments ?? []).some((e) => e.spell === "TRUE_LIGHT" || e.spell === "AURORA");
+    this.visibility = computeVisibility(level, me.x, me.y, this.vision(), level.outdoor, trueLight);
     let changed = false;
     for (let mx = 1; mx <= 13; mx++)
       for (let my = 1; my <= 13; my++) {
@@ -305,6 +315,19 @@ export class Game {
     const args = x == null ? { spell } : { spell, x, y };
     if (reagent != null) args.reagent = reagent;
     return this.send("cast", args);
+  }
+
+  /** Show the automap (key M) centred on me; mode 0 = what I explored, else a spell's mode */
+  openAutomap(mode = 0) {
+    if (!this.level || !this.me) return;
+    this.automap = { mode, cx: this.me.x, cy: this.me.y };
+  }
+
+  /** Scroll the automap, not farther than the level's edge */
+  moveAutomap(dx, dy) {
+    const a = this.automap;
+    a.cx = Math.max(0, Math.min(this.level.size, a.cx + dx * 4));
+    a.cy = Math.max(0, Math.min(this.level.size, a.cy + dy * 4));
   }
 
   /** Read a scroll from the backpack: its spell, aimed first if it needs a target */

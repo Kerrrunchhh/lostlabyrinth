@@ -148,8 +148,10 @@ final class Combat
 
         [$mini, $maxi] = self::damageRange($c);
         $attack = self::meleeAttack($c);
-        // sleeping and blind monsters cannot dodge
-        if ($mon['status'] !== Monsters::STATUS_ASLEEP && $mon['status'] !== Monsters::STATUS_BLIND) $attack -= $def['defense'] * 10;
+        // sleeping and blind monsters cannot dodge; to one that cannot see the invisible attacker it is the same as blind
+        $blind = $mon['status'] === Monsters::STATUS_BLIND || (Magic::invisible($c) && !Monsters::hasTrait($def, 'SEE_INVISIBLE'));
+        if ($mon['status'] !== Monsters::STATUS_ASLEEP && !$blind) $attack -= $def['defense'] * 10;
+        Magic::disruptInvisibility($c);                               // attacking makes one visible
         if (self::has($c, 'COMBAT_TRAINING')) $attack += ($c['misses'] ?? 0) * 10;
 
         $bonus = function (int $att, int $dam) use (&$attack, &$mini, &$maxi) {
@@ -386,6 +388,8 @@ final class Combat
 
         // arrows and stones: the ward against missiles stops them
         if ($ranged && Magic::enchantment($c, 'WARD_AGAINST_MISSILES')) return [['MESSAGE_0025', null, 'BLUE']];
+        // invisible: most of the time the monster does not find its target
+        if (Magic::invisible($c) && !Monsters::hasTrait($def, 'SEE_INVISIBLE') && self::chance() <= 80) return [['MESSAGE_0444', null, 'BLUE']];
         if (self::has($c, 'DODGE') && self::chance() < 50) return [['MESSAGE_0178', $hop ? self::args($hop) : null, 'BLUE']];
 
         // the curse of the Morrigu: arrows and stones hit half again as often

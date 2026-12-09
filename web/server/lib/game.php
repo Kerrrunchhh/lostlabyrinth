@@ -560,6 +560,7 @@ final class GameService
         if (Curses::has($c, 'PARALYSE')) return 1;                    // paralysed: one step
         $base = $c['maxSpeed'] * (Magic::enchantment($c, 'WINDMASTER') ? 2 : 1);     // windmaster doubles the base speed
         return max(1, $base + Magic::enchantment($c, 'HELPFUL_WINDS') + Magic::enchantment($c, 'SONG_OF_TRAVELS')
+            + Magic::enchantment($c, 'BLESSINGS_OF_THE_STARS')
             - Inventory::encumbrance($c));
     }
 
@@ -817,6 +818,14 @@ final class GameService
             case F('GOLD'):
                 $level->clearTile($me['x'], $me['y']);
                 self::findGold($me, $gameId);
+                return true;
+
+            case F('TRICKLE'):
+                // a trickle of rain water: a drink (not for vampires)
+                if (Inventory::has($me['character'], 'VAMPIRISM')) return null;
+                self::event($gameId, $me['id'], 'MESSAGE_0700', null, 'YELLOW');
+                Inventory::drink($me['character'], 10);
+                $level->clearTile($me['x'], $me['y']);
                 return true;
 
             case F('HIDDEN_TREASURE2'):

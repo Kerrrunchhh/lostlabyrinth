@@ -162,6 +162,15 @@ function run(game) {
       e.preventDefault();
       return;
     }
+    // the automap: arrows scroll, Enter centres on me, M or Esc closes
+    if (game.automap) {
+      const d = KEYS[e.code];
+      if (d) game.moveAutomap(...[[0, -1], [1, 0], [0, 1], [-1, 0]][d - 1]);
+      else if (e.code === "Enter" || e.code === "NumpadEnter") game.openAutomap(game.automap.mode);
+      else if (e.code === "KeyM" || e.code === "Escape" || e.code === "Space") game.automap = null;
+      e.preventDefault();
+      return;
+    }
     // aiming a spell: arrows move the cursor, Enter/Space casts, Esc aborts
     if (game.aim) {
       const d = KEYS[e.code];
@@ -178,6 +187,10 @@ function run(game) {
       e.preventDefault();
     } else if (e.code === "KeyX") {
       game.skip();
+    } else if (e.code === "KeyM") {
+      showInventory(game, false);
+      showSheet(game, false);
+      game.openAutomap(0);
     } else if (e.code === "KeyZ" || e.code === "KeyY") {
       showInventory(game, false);
       showSheet(game, false);
@@ -192,7 +205,7 @@ function run(game) {
   });
   // one step per key press, on release: no double steps from key repeat
   window.addEventListener("keyup", (e) => {
-    if (!$("create").hidden || !KEYS[e.code] || shopOpen() || !room.hidden || levelUpOpen() || spellsOpen() || game.aim) return;
+    if (!$("create").hidden || !KEYS[e.code] || shopOpen() || !room.hidden || levelUpOpen() || spellsOpen() || game.aim || game.automap) return;
     e.preventDefault();
     game.path = [];
     if (!game.busy) game.move(KEYS[e.code]);
@@ -203,6 +216,10 @@ function run(game) {
     return { x: ((e.clientX - r.left) * canvas.width) / r.width, y: ((e.clientY - r.top) * canvas.height) / r.height };
   };
   canvas.addEventListener("click", (e) => {
+    if (game.automap) {                  // a click closes the automap
+      game.automap = null;
+      return;
+    }
     const p = toCanvas(e);
     const tile = renderer.screenToTile(game, p.x, p.y);
     if (!tile) return;

@@ -260,6 +260,20 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Schriftrollenkunde: „Lernen“ (kein Zug) lehrt den Zauber einer Rolle bis zum eigenen Zirkel, ein Zauber je
    Zirkel. Freie Magie: bei der Erschaffung je Zirkel und bei jedem Zirkel-Aufstieg einen Zauber des Zirkels
    aus jeder Schule außer Bardenliedern wählen. So gelernte Zauber trainieren mit +1 statt +5 je Wirkung.
+   Raumbilder füllen das Fenster; Schmiede und Teich zeigen ihr Bild aus dem Raumordner (im Original nie gezeigt,
+   da map.txt es nicht nennt).
+   Etappe 11 – Übersichtskarte und Erkundungszauber: Taste M zeigt die erkundete Ebene in halber Kachelgröße
+   (Pfeiltasten verschieben, Enter zentriert, M/Esc/Klick schließt; Spieler, Ebenenübergänge rot umrahmt).
+   Sternensicht erkundet die ganze Ebene und zeigt Monster und Gegenstände, Erde spüren zeigt die Wände,
+   Nexus/Sanktum finden zusätzlich deren Ort. Verschwinden (zufälliges freies Feld), Sternengeld (Gold ringsum),
+   Regen (alle Feuer erlöschen, Rinnsale zum Trinken), Polarlicht (Monster im Umkreis erblinden), Exorzismus
+   (Untote ringsum vergehen), Midas-Berührung (ein Gegenstand wird zu Gold), Wasser gefrieren, Lava zu Stein,
+   Schatz ausgraben (aus der Ferne). Verzauberungen: Wahres Licht (Wände verdecken nichts), Fallen spüren
+   (+50 % Fallensuche), Unsichtbarkeit (Monster verlieren dich zu 80 %, eigene Angriffe wie gegen blinde
+   Monster; Angreifen oder Zaubern stört sie einen Zug lang), Wasserwandeln (wirkt erst mit Wasserfeldern),
+   Segen der Sterne (auch auf Stärke und Schritte).
+   Noch nicht: Telekinese, Federfall, Stein zu Fleisch, Krankheit heilen, die Kartenkunde-Modi der Karte,
+   Ebenen wechseln auf der Karte.
 9. Fernkampf, Flüsse
 10. Weitere Biome, Weltkarte, Städte, Extended-Inhalte
 11. Konten/Highscores, Sound & Musik

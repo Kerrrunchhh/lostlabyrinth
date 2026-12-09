@@ -513,7 +513,7 @@ main {
 /* explored room (DisplayEventScreen) */
 #room {
   position: absolute;
-  inset: 40px 60px;
+  inset: 10px 40px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -527,8 +527,11 @@ main {
 }
 
 #room img {
-  max-width: 100%;
-  max-height: 240px;
+  /* the picture takes all the room the title, text and button leave */
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  object-fit: contain;
 }
 
 #room h2 {
@@ -539,7 +542,6 @@ main {
 
 #room p {
   margin: 0;
-  flex: 1;
 }
 
 /* level up (DoLevelUpScreen) */
