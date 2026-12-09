@@ -1346,4 +1346,106 @@ check('friends: walked past (they take my tile), they fight the others, a charm 
         [$gameId, $p['depth'], $p['x'] - 4, $p['x'] + 4, $p['y'] - 4, $p['y'] + 4]);
 });
 
+check('shapes: a wolf meets a dark wolf and they become friends; the shape is sent to every browser', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $levelId = $s['level']['id'];
+    $l = serverLevel($levelId);
+    $dir = freeDir($s, $l);
+    ok($dir > 0, 'no free tile next to Alice');
+    $x = $p['x'] + NEIGHBOUR[$dir][0];
+    $y = $p['y'] + NEIGHBOUR[$dir][1];
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?',
+        [$gameId, $p['depth'], $p['x'] - 2, $p['x'] + 2, $p['y'] - 2, $p['y'] + 2]);
+    foreach ([[$p['x'], $p['y']], [$x, $y]] as [$tx, $ty]) $l->setTile($tx, $ty, $l->floorType);
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+    $c = $p['character'];
+    $c['dead'] = false;
+    $c['life'] = $c['maxLife'] = 30;
+    $c['speed'] = 5;
+    $c['curses'] = [];
+    $c['enchantments'] = [['spell' => 'WOLFSHAPE', 'power' => 1, 'duration' => 20, 'source' => 0]];
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status) VALUES (?, ?, ?, ?, ?, 20, ?)',
+        [$gameId, $p['depth'], $x, $y, 'monsters/darkwolf/', Monsters::STATUS_ALERT]);
+    ok(me(st($a['token']))['shape'] === 2, 'not drawn as a wolf');
+
+    GameService::move($a['token'], $dir);
+    $s2 = st($a['token']);
+    ok(me($s2)['x'] === $x && me($s2)['y'] === $y, 'Alice did not walk past the wolf');
+    $wolf = q('SELECT * FROM monsters WHERE game_id = ? AND depth = ? AND kind = ?', [$gameId, $p['depth'], 'monsters/darkwolf/'])->fetch();
+    ok($wolf && (int)$wolf['status'] === Monsters::STATUS_FRIEND && (int)$wolf['duration'] === 0, 'the wolf is no friend');
+    ok((int)$wolf['x'] === $p['x'] && (int)$wolf['y'] === $p['y'], 'the wolf did not take her tile');
+    q('DELETE FROM monsters WHERE id = ?', [$wolf['id']]);
+    $c = me($s2)['character'];
+    $c['enchantments'] = [];
+    unset($c['shapeSight'], $c['maxLifeNow']);
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+});
+
+check('sneaking: on and off without a turn; past a sleeping goblin onto its tile; noticed by a strong one', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $levelId = $s['level']['id'];
+    $l = serverLevel($levelId);
+    $dir = freeDir($s, $l);
+    ok($dir > 0, 'no free tile next to Alice');
+    $x = $p['x'] + NEIGHBOUR[$dir][0];
+    $y = $p['y'] + NEIGHBOUR[$dir][1];
+    $setup = function (string $kind, int $status) use ($a, $s, $gameId, $p, $levelId, $x, $y) {
+        q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?',
+            [$gameId, $p['depth'], $p['x'] - 2, $p['x'] + 2, $p['y'] - 2, $p['y'] + 2]);
+        $l = serverLevel($levelId);
+        foreach ([[$p['x'], $p['y']], [$x, $y]] as [$tx, $ty]) $l->setTile($tx, $ty, $l->floorType);
+        q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+        q('DELETE FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y]);
+        $c = me(st($a['token']))['character'];
+        $c['dead'] = false;
+        $c['life'] = $c['maxLife'] = 30;
+        $c['speed'] = 5;
+        $c['curses'] = [];
+        $c['enchantments'] = [];
+        $c['dexterity'] = 6;
+        $c['skills'] = array_values(array_unique([...$c['skills'], Skills::id('SCHLEICHEN')]));
+        foreach ($c['inventory'] as &$i) if (in_array(Items::get($i['id'])['type'], ['HELMET', 'GLOVE', 'BOOTS', 'ARMOR', 'SHIELD', 'MASK'], true)) $i['equipped'] = false;
+        unset($i);
+        q('UPDATE players SET x = ?, y = ?, character_data = ? WHERE token = ?', [$p['x'], $p['y'], json_encode($c), $a['token']]);
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+        q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status) VALUES (?, ?, ?, ?, ?, 99, ?)',
+            [$gameId, $p['depth'], $x, $y, $kind, $status]);
+    };
+
+    $setup('monsters/goblin/', Monsters::STATUS_ASLEEP);
+    $turn = st($a['token'])['turnPlayer'];
+    GameService::sneak($a['token']);
+    $s2 = st($a['token']);
+    ok(!empty(me($s2)['character']['sneaking']) && $s2['turnPlayer'] === $turn, 'not sneaking, or the turn passed');
+    ok(me($s2)['combat']['sneak'] >= 85, 'sneak ' . me($s2)['combat']['sneak']);
+    GameService::move($a['token'], $dir);
+    $s2 = st($a['token']);
+    ok(me($s2)['x'] === $x && me($s2)['y'] === $y, 'Alice did not sneak onto the goblin\'s tile');
+    ok(in_array('MESSAGE_0001', array_column($s2['events'], 'msg'), true), 'no message');
+    $gob = q('SELECT status, hp FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y])->fetch();
+    ok($gob && (int)$gob['status'] === Monsters::STATUS_ASLEEP && (int)$gob['hp'] === 99, 'the goblin woke or was hurt');
+
+    // a level 200 toad notices her: it becomes alert, the turn is over, she stays where she is
+    $setup('monsters/toad/', Monsters::STATUS_NORMAL);
+    $c = me(st($a['token']))['character'];
+    $c['sneaking'] = true;
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+    GameService::move($a['token'], $dir);
+    $s2 = st($a['token']);
+    ok(me($s2)['x'] === $p['x'] && me($s2)['y'] === $p['y'], 'Alice moved');
+    ok(in_array('MESSAGE_0002', array_column($s2['events'], 'msg'), true), 'not noticed');
+    ok((int)q('SELECT status FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y])->fetchColumn()
+        === Monsters::STATUS_ALERT, 'the toad is not alert');
+
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y]);
+    GameService::sneak($a['token']);
+    ok(empty(me(st($a['token']))['character']['sneaking']), 'still sneaking');
+});
+
 exit($fail ? 1 : 0);

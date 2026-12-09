@@ -162,6 +162,7 @@ final class Combat
         $is = fn(string $type) => Monsters::hasType($def, $type);
         $lore = $c['lore'] ?? [];
         if ($is('ANIMAL') && self::has($c, 'HUNTER')) $bonus(30, 3);
+        if ($is('RAT') && Character::shape($c) === 'CATSHAPE') $bonus(30, 3);      // a cat hunts rats
         if ($is('HUMAN') && self::has($c, 'KOPFGELDJAEGER')) $bonus(30, 3);
         if ($is('GHOST') && self::has($c, 'GEISTERJAEGER')) $bonus(50, 5);
         if ($is('GOBLINOID')) $bonus(($lore['GOBLINOID'] ?? 0) * 20, ($lore['GOBLINOID'] ?? 0) * 2);

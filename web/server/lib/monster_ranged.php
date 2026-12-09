@@ -79,6 +79,8 @@ final class MonsterRanged
         $mx = $mon['x'];
         $my = $mon['y'];
         if (abs($me['x'] - $mx) + abs($me['y'] - $my) > $def['range']) return [];
+        // sneaking: a monster that is not alert may not notice the player (MonsterDoRangedAttack)
+        if (Character::sneaksPast($me['character'], $mon)) return [['MESSAGE_0701', null, 'BLUE']];
 
         $options = [];
         foreach ($def['traits'] as $t) if (isset(self::TRAITS[$t])) $options[] = self::TRAITS[$t];

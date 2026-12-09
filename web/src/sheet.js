@@ -71,6 +71,7 @@ export function showSheet(game, open) {
         ${cb ? row("Schaden", `${cb.damage[0]}-${cb.damage[1]}`) : ""}
         ${cb ? row("Kritisch", cb.crit + "%") : ""}
         ${cb ? row("Ausweichen", cb.dodge + "%") : ""}
+        ${cb ? row("Schleichen", cb.sneak + "%" + (c.sneaking ? " (an)" : "")) : ""}
         ${rg?.bow ? row("Fernkampf", rg.ready ? `${rg.attack}%, ${rg.damage[0]}-${rg.damage[1]}, Krit ${rg.crit}%` : "keine Munition") : ""}
         ${lore}
       </table>

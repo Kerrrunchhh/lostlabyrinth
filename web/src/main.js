@@ -243,6 +243,8 @@ function run(game) {
       showInventory(game, false);
       showSheet(game, false);
       showSpells(game, true);
+    } else if (e.code === "KeyL") {                         // sneaking on / off (S in the original)
+      game.sendAnytime("sneak");
     } else if (e.code === "KeyQ" && e.shiftKey) {        // quicksave (MESSAGE_KEY_QUICKSAVE)
       quicksave(game);
     } else if (e.code === "Escape" && $("sheet").hidden && !inventoryOpen()) {

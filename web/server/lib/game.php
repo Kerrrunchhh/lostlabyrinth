@@ -185,8 +185,12 @@ final class GameService
                 $p['maxLife'] = $c['maxLife'];
                 $p['dead'] = !empty($c['dead']);
                 $p['inWater'] = !empty($c['inWater']);      // drawn half sunk
+                $p['shape'] = Character::shapeRow($c);       // drawn as a chicken, bat, wolf, ... (PlayerSpriteMacro)
+                $p['maxLife'] = Character::maxLife($c);
                 if ($p['id'] === $me['id']) {
                     $c['light'] = Inventory::light($c) + Magic::light($c) ** 2;
+                    $c['shapeSight'] = ($shape = Character::shape($c)) ? Character::SHAPES[$shape]['sight'] : null;   // PlayerGetVision
+                    $c['maxLifeNow'] = Character::maxLife($c);
                     // what enchantments add to the attributes (sheet, vision)
                     $c['bonus'] = array_filter([
                         'strength' => Character::strength($c) - $c['strength'],
@@ -225,6 +229,7 @@ final class GameService
                         'weight' => array_sum(array_map(fn($i) => Items::get($i['id'])['weight'] * $i['amount'], $c['inventory'] ?? [])),
                         'backpack' => Inventory::size($c),
                         'maxSpeed' => self::maxSpeed($c),
+                        'sneak' => Character::sneakSkill($c),
                     ];
                     // the bow (ranged_final): can I shoot, how well; the arcane shot if the skill is known
                     $rv = Ranged::values($c);
@@ -640,10 +645,12 @@ final class GameService
     public static function maxSpeed(array $c): int
     {
         if (Curses::has($c, 'PARALYSE')) return 1;                    // paralysed: one step
-        $base = $c['maxSpeed'] * (Magic::enchantment($c, 'WINDMASTER') ? 2 : 1);     // windmaster doubles the base speed
-        return max(1, $base + Magic::enchantment($c, 'HELPFUL_WINDS') + Magic::enchantment($c, 'SONG_OF_TRAVELS')
-            + Magic::enchantment($c, 'BLESSINGS_OF_THE_STARS')
-            - Inventory::encumbrance($c));
+        $shape = Character::shape($c);                                  // a shape has its own steps
+        $base = ($shape ? Character::SHAPES[$shape]['speed'] : $c['maxSpeed']) * (Magic::enchantment($c, 'WINDMASTER') ? 2 : 1);     // windmaster doubles the base speed
+        $speed = $base + Magic::enchantment($c, 'HELPFUL_WINDS') + Magic::enchantment($c, 'SONG_OF_TRAVELS')
+            + Magic::enchantment($c, 'BLESSINGS_OF_THE_STARS');
+        if (!empty($c['sneaking'])) $speed -= intdiv($speed, 3);       // sneaking: a third fewer steps
+        return max(1, $speed - Inventory::encumbrance($c));
     }
 
     private static function slot(array $me, int $slot): void
@@ -763,6 +770,16 @@ final class GameService
         // walking into a monster attacks it (CheckMovement)
         $mon = q('SELECT * FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ? FOR UPDATE',
             [$gameId, $me['depth'], $x, $y])->fetch();
+        // a wolf meets a wolf, a bat a bat, a cat a feline: they become friends for ever (CheckMovement)
+        if ($mon && (int)$mon['status'] !== Monsters::STATUS_FRIEND) {
+            $def = Monsters::get($mon['kind']);
+            $shape = Character::shape($me['character']);
+            $kin = ['WOLFSHAPE' => 'WOLF', 'BATSHAPE' => 'BAT', 'CATSHAPE' => 'FELINE'][$shape] ?? null;
+            if ($kin && Monsters::hasType($def, $kin)) {
+                $mon['status'] = Monsters::STATUS_FRIEND;
+                q('UPDATE monsters SET status = ?, duration = 0 WHERE id = ?', [Monsters::STATUS_FRIEND, $mon['id']]);
+            }
+        }
         if ($mon && (int)$mon['status'] === Monsters::STATUS_FRIEND) {
             // a charmed monster: walk past it (CheckMovement, "Du läufst vorbei!"); here it takes the player's
             // tile, as long as it can stand there (water monsters only in water, the others never)
@@ -771,7 +788,25 @@ final class GameService
             if ($water !== (bool)Fields::prop($level->bg[$here], 'water')) return false;
             q('UPDATE monsters SET x = ?, y = ? WHERE id = ?', [$me['x'], $me['y'], $mon['id']]);
             self::event($gameId, $me['id'], 'MESSAGE_0457', null, 'YELLOW');
-            return null;
+            $mon = null;                                    // on with the tile itself
+        }
+        // sneaking past a monster that is not alert (CheckMovement, PlayerDoSneak): on success the player
+        // stands on its tile as in the original; noticed, it wakes or becomes alert and the turn is over.
+        // Bosses cannot be sneaked past.
+        if ($mon && !empty($me['character']['sneaking'])) {
+            foreach (['status', 'x', 'y'] as $k) $mon[$k] = (int)$mon[$k];
+            if (Monsters::hasTrait(Monsters::get($mon['kind']), 'BOSSMONSTER')) {
+                self::event($gameId, $me['id'], 'MESSAGE_1055', null, 'BLUE');
+            } elseif (Character::sneaksPast($me['character'], $mon, true)) {
+                self::event($gameId, $me['id'], 'MESSAGE_0001', null, 'BLUE');
+                $mon = null;
+            } else {
+                $status = [Monsters::STATUS_NORMAL => Monsters::STATUS_ALERT, Monsters::STATUS_ASLEEP => Monsters::STATUS_NORMAL][$mon['status']] ?? $mon['status'];
+                q('UPDATE monsters SET status = ? WHERE id = ?', [$status, $mon['id']]);
+                self::event($gameId, $me['id'], 'MESSAGE_0002', null, 'RED');
+                Magic::disruptInvisibility($me['character']);
+                return true;
+            }
         }
         if ($mon) return self::attackMonster($me, $level, $gameId, $mon);
 
@@ -1321,6 +1356,30 @@ final class GameService
      * SetQuickbarSlot: put a spell on a slot (1..10) of the quick bar; the same spell again empties the slot,
      * a spell is on one slot only. Any time, no turn.
      */
+    /**
+     * ActivateSkill(#SKILL_SCHLEICHEN): sneaking on or off, without a turn; not for who cannot sneak.
+     * The steps left shrink to the new maximum.
+     */
+    public static function sneak(string $token): void
+    {
+        db()->beginTransaction();
+        try {
+            $me = self::player($token, true);
+            $c = &$me['character'];
+            if ($c === null || !empty($c['dead'])) throw new GameError('Kein lebender Charakter');
+            if (empty($c['sneaking']) && Combat::has($c, 'NO_SNEAK')) throw new GameError('Du kannst nicht schleichen');
+            $c['sneaking'] = empty($c['sneaking']);
+            $c['speed'] = min($c['speed'], self::maxSpeed($c));
+            unset($c);
+            q('UPDATE players SET character_data = ? WHERE id = ?', [json_encode($me['character']), $me['id']]);
+            self::bumpVersion($me['game_id']);
+            db()->commit();
+        } catch (Throwable $e) {
+            db()->rollBack();
+            throw $e;
+        }
+    }
+
     public static function setQuickbar(string $token, int $slot, ?string $spell): void
     {
         if ($slot < 1 || $slot > self::QUICKBAR) throw new GameError('Ungültiges Feld');
@@ -1531,6 +1590,11 @@ final class GameService
             if (!isset($monsters[$k])) continue;
             if (MonsterRanged::castsInstead($monsters[$k])) {
                 $queue[] = $k;
+                continue;
+            }
+            // sneaking: a monster that is not alert may not notice the player (DoAllMonsterAttacks)
+            if (Character::sneaksPast($me['character'], $monsters[$k])) {
+                self::event($gameId, $me['id'], 'MESSAGE_0701', null, 'BLUE');
                 continue;
             }
             $lifeBefore = $me['character']['life'];

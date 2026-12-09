@@ -319,8 +319,26 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    (Abweichung: der Freund nimmt dafür das eigene Feld ein, Wassermonster nur im Wasser). Am Zugende greift jeder
    Freund ein benachbartes feindliches Monster an (Angriff − Abwehr, 10–90 %; Schaden 1..Stärke − 0..Rüstung, giftige
    Monster vergiften); getötete Monster lassen ihre Beute fallen. Alarmfallen und das Schlaflied lassen Freunde in Ruhe.
-   Noch nicht: Beschwörungen (eigenes Begleiter-System des Originals), Gestaltwandel (Wölfe, Fledermäuse und Katzen
-   werden Freunde), Bestechen, Wille der Peitsche.
+   Noch nicht: Beschwörungen (eigenes Begleiter-System des Originals), Bestechen, Wille der Peitsche.
+   Etappe 16 – Gestaltwandel: Fledermaus- und Vogelgestalt (Schwarze Magie / Druiden, fliegen), Wolfs- (Druiden),
+   Katzen- und Drachengestalt (Hexerei), auch als Tränke; immer nur eine Gestalt. Jede hat eigene Rüstung statt der
+   getragenen (Fledermaus 0–4, Vogel 0–5, Katze/Wolf 1–6, Drache 3–12), feste Schritte (10, 14, 10, 10, 5; die
+   Last zählt weiter), feste Sicht (8, 7, 6, 5, 4 statt des Lichts), Geschick und Stärke (+6/−8, +6/−8, +8/−4,
+   +4/+2, −5/+20) und Höchstleben (ein Drittel, ein Drittel, die Hälfte, gleich, das Dreifache). Beim Verwandeln
+   wird das Leben gedrittelt, halbiert oder vervierfacht, beim Zurückverwandeln umgekehrt. Die Figur wird als Tier
+   aus `monsteranim.png` gezeichnet, das Huhn des Hühnerfluchs jetzt auch. Als Wolf, Fledermaus oder Katze werden
+   Wölfe, Fledermäuse und Raubkatzen beim Hineinlaufen zu Freunden; die Katze trifft Ratten besser (+30, +3).
+   Stärke und Geschick sind jetzt wie im Original weich begrenzt (`SoftLimit`: mindestens 1, über dem Maximum nur
+   langsam mehr, als Drache 20 mehr). Noch nicht: Fledermausgestalt der Vampire (Fertigkeit).
+   Etappe 17 – Schleichen (Taste L; im Original S, das hier „nach unten“ ist): an und aus ohne Zug, nicht mit
+   „Kann nicht schleichen“, kostet ein Drittel der Schritte, im Seitenpanel und im Charakterbogen angezeigt.
+   Chance wie `PlayerGetSneakSkill`: mit Schleichen 25 % + 10 % je Geschick (höchstens 100 %), sonst 5 % je Geschick
+   (höchstens 80 %); Fledermaus, Vogel und Katze 70 %, Drache und Huhn 0 %; + 5 % je Glück, Robe der Schatten +2,
+   dunkler Gürtel +10, kleiner Ring + Stärke; − 5 % je Rüstungslast (nicht mit Rüstungsmeisterung). Gegen ein
+   Monster (`PlayerDoSneak`): − 2 % je Monsterstufe, schlafend + 40 %, blind + 20 %; alarmierte bemerken einen
+   immer. Läuft man schleichend in ein Monster, schleicht man vorbei und steht wie im Original auf seinem Feld;
+   wird man bemerkt, wacht es auf bzw. wird alarmiert und der Zug ist vorbei. An Bossen kommt man nicht vorbei.
+   Ruhige Monster übersehen einen Schleichenden auch beim Angreifen und Schießen („Das Monster bemerkt dich nicht!“).
 10. ✅ Speichern und Laden (`save_games.pbi`): Esc öffnet zehn Speicherplätze pro Spiel mit Namen, Ebene, Zug und Datum;
    Umschalt+Q schnellspeichert auf Platz 10. Ein Spielstand ist ein Abbild des ganzen Spiels auf dem Server (alle
    Charaktere, Ebenen, Monster, Gegenstände, Zugfolge); Speichern braucht keinen Zug, Laden setzt das Spiel für alle

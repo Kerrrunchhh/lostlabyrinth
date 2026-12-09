@@ -340,9 +340,11 @@ export class Renderer {
   /** A figure; in the water only its upper half, 8 px lower (PlayerSpriteMacro: ysize 16, yoff 8) */
   drawCharacter(p, sx, sy, frame) {
     const h = p.inWater ? TILE / 2 : TILE;
+    // a chicken or a shape: its row in monsteranim.png instead of the own figure
+    const shaped = p.shape != null;
     this.ctx.drawImage(
-      images.characters,
-      p.face * TILE * 2 + frame * TILE, p.appearance * TILE, TILE, h,
+      shaped ? images.shapes : images.characters,
+      p.face * TILE * 2 + frame * TILE, (shaped ? p.shape : p.appearance) * TILE, TILE, h,
       sx, sy + (p.inWater ? 8 : 0), TILE, h
     );
   }
@@ -366,7 +368,7 @@ export class Renderer {
       ctx.fillStyle = "#fff";
       ctx.fillText(String(v), SIDEBAR_X + 60, 52 + n * 17);
     });
-    this.drawBar("Leben", c.life, c.maxLife, "#d03030", 52 + 3 * 17);
+    this.drawBar("Leben", c.life, c.maxLifeNow ?? c.maxLife, "#d03030", 52 + 3 * 17);
     this.drawBar("Mana", c.mana, c.maxMana, "#3060e0", 52 + 4 * 17);
     // steps left in this turn (speed / max speed, the original's orange counter)
     const max = game.me.combat?.maxSpeed ?? c.maxSpeed;
@@ -429,6 +431,8 @@ export class Renderer {
     if (x > SIDEBAR_X) y += 15;
 
     const list = [
+      // sneaking (GenerateEffectList: picture 40 of the negative effects)
+      ...(c.sneaking ? [{ sheet: images.curses, x: 0, y: 4 * 34, size: 32, name: t("MESSAGE_0078"), turns: "", color: "#969696" }] : []),
       ...(c.enchantments ?? []).map((e) => ({
         sheet: images.spells, ...spellIcon(SPELLS[e.spell]?.icon ?? 0), size: TILE,
         name: t((SPELLS[e.spell]?.hash ?? "") + "_name"), turns: e.duration < 0 ? "∞" : String(e.duration), color: "#55ffff",

@@ -1107,7 +1107,7 @@ check('dark mana and dead man\'s gold on a skeleton in the water: the water stay
     ok($level->getBg(5, 3) === F('WATER_GOLD'), 'dead man\'s gold: ' . $level->getBg(5, 3));
 });
 
-require_once __DIR__ . '/../lib/monster_ranged.php';
+require_once __DIR__ . '/../lib/game.php';
 check('charm, the call of the siren, talk to animals: monsters become friends; friends fight the others', function () use ($goblin) {
     rng_seed(21);
     $me = master(['ILLUSIONSMAGIE', 'WASSERMAGIE', 'DRUIDENMAGIE']);
@@ -1148,6 +1148,87 @@ check('charm, the call of the siren, talk to animals: monsters become friends; f
     $t = $goblin(7, 5, 1);
     for ($i = 0; $i < 200 && $t['hp'] >= 1; $i++) [, $killed] = Combat::charmedAttack($mons['6,5'], $t, 1);
     ok($killed, 'never killed');
+});
+
+check('shapes: life a third / half / four times, own armour, steps and sight; one shape at a time; back again', function () use ($goblin) {
+    rng_seed(31);
+    $me = master(['SCHWARZE_MAGIE', 'DRUIDENMAGIE', 'HEXEREI']);
+    $c = &$me['character'];
+    $c['maxLife'] = $c['life'] = 30;
+    $c['strength'] = $c['dexterity'] = 5;
+    $level = room();
+    $mons = [];
+    castUntil($me, 'BATSHAPE', null, $level, $mons, fn($c) => Character::shape($c) === 'BATSHAPE');
+    ok($c['life'] === 10 && Character::maxLife($c) === 10, 'bat life ' . $c['life'] . '/' . Character::maxLife($c));
+    ok(Character::strength($c) === 1 && Character::dexterity($c) === 11, 'bat strength/dexterity');
+    ok(Inventory::armour($c)[0] === 0 && Inventory::armour($c)[1] === 4, 'bat armour');
+    $empty = $c;
+    $empty['inventory'] = [];                                       // the backpack still weighs (encumbrance)
+    ok(GameService::maxSpeed($empty) === 10, 'bat steps ' . GameService::maxSpeed($empty));
+    ok(Character::shapeRow($c) === 4, 'bat picture');
+
+    // the dragon replaces the bat: back to 30 first, then four times (at most three times the maximum)
+    castUntil($me, 'DRAGONSHAPE', null, $level, $mons, fn($c) => Character::shape($c) === 'DRAGONSHAPE');
+    ok(count(array_filter($c['enchantments'], fn($e) => isset(Character::SHAPES[$e['spell']]))) === 1, 'two shapes');
+    ok(Character::maxLife($c) === 90 && $c['life'] === 90, 'dragon life ' . $c['life'] . '/' . Character::maxLife($c));
+    ok(Character::strength($c) === 25 && Inventory::armour($c)[1] === 12, 'dragon strength/armour');
+
+    // the dragon ends: a quarter of the life
+    foreach ($c['enchantments'] as &$e) if ($e['spell'] === 'DRAGONSHAPE') $e['duration'] = 1;
+    unset($e);
+    Magic::tick($c);
+    ok(Character::shape($c) === null && $c['life'] === 22 && Character::maxLife($c) === 30, 'back: ' . $c['life']);
+
+    // a cat hunts rats: +30 attack, +3 damage
+    castUntil($me, 'CATSHAPE', null, $level, $mons, fn($c) => Character::shape($c) === 'CATSHAPE');
+    ok($c['life'] === 11, 'cat life ' . $c['life']);
+    $rat = ['kind' => 'monsters/giantrat/'] + $goblin(6, 5, 1000);
+    $gob = $goblin(6, 5, 1000);
+    [$hitsRat, $hitsGob] = [0, 0];
+    for ($i = 0; $i < 300; $i++) {
+        $r = $rat; $g = $gob;
+        Combat::playerAttack($c, 'Merlin', $r, 1);
+        Combat::playerAttack($c, 'Merlin', $g, 1);
+        $hitsRat += $r['hp'] < 1000;
+        $hitsGob += $g['hp'] < 1000;
+    }
+    ok($hitsRat > $hitsGob, "cat vs rat $hitsRat, vs goblin $hitsGob");
+});
+
+check('sneaking: the chance, shapes, sleeping and alert monsters', function () use ($goblin) {
+    rng_seed(41);
+    $thief = mage([Skills::id('SCHLEICHEN')])['character'];
+    $thief['dexterity'] = 5;
+    $thief['luck'] = 0;
+    foreach ($thief['inventory'] as &$i) $i['equipped'] = false;
+    unset($i);
+    ok(Character::sneakSkill($thief) === 75, 'stealth: 25 + 10 per dexterity, got ' . Character::sneakSkill($thief));
+    $plain = mage([])['character'];
+    $plain['dexterity'] = 5;
+    $plain['luck'] = 0;
+    foreach ($plain['inventory'] as &$i) $i['equipped'] = false;
+    unset($i);
+    ok(Character::sneakSkill($plain) === 25, 'without: 5 per dexterity, got ' . Character::sneakSkill($plain));
+    $plain['enchantments'] = [['spell' => 'CATSHAPE', 'power' => 1, 'duration' => 5, 'source' => 0]];
+    ok(Character::sneakSkill($plain) === 70, 'cat 70 %');
+    $plain['enchantments'] = [['spell' => 'DRAGONSHAPE', 'power' => 1, 'duration' => 5, 'source' => 0]];
+    ok(Character::sneakSkill($plain) === 0, 'dragon 0 %');
+
+    $sleeping = ['status' => Monsters::STATUS_ASLEEP] + $goblin(6, 5);
+    $alert = ['status' => Monsters::STATUS_ALERT] + $goblin(6, 5);
+    $big = ['kind' => 'monsters/toad/'] + $goblin(6, 5);
+    ok(!Character::sneaksPast($thief, $sleeping), 'not sneaking, yet past');
+    $thief['sneaking'] = true;
+    for ($n = 0, $past = 0; $n < 100; $n++) $past += Character::sneaksPast($thief, $sleeping);
+    ok($past === 100, "75 + 40 for sleeping, capped at 100: $past");
+    for ($n = 0, $past = 0; $n < 100; $n++) $past += Character::sneaksPast($thief, $alert);
+    ok($past === 0, "past an alert monster: $past");
+    for ($n = 0, $past = 0; $n < 100; $n++) $past += Character::sneaksPast($thief, $big);
+    ok($past === 0, "past a level 200 monster: $past");
+    $empty = $thief;
+    $empty['inventory'] = [];
+    $speed = GameService::maxSpeed(['sneaking' => false] + $empty);
+    ok(GameService::maxSpeed($empty) === $speed - intdiv($speed, 3), 'sneaking: a third fewer steps');
 });
 
 echo $fail ? "\n$fail FAILED\n" : "\nall passed\n";

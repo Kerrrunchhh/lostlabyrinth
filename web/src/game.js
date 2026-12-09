@@ -223,7 +223,9 @@ export class Game {
     const c = this.me.character;
     if ((c.curses ?? []).some((k) => k.curse === "BLINDHEIT")) return 20;   // the curse of blindness
     // the song of hope adds to the area (bonus.area)
-    let sight = Math.floor((Math.sqrt(c.light) + 0.8 + (c.bonus?.area ?? 0)) * 24 + (c.perception + (c.bonus?.perception ?? 0)) * 4);
+    // a shape sees as far as its kind (bat 8, bird 7, cat 6, wolf 5, dragon 4), whatever the light
+    const area = c.shapeSight ?? Math.sqrt(c.light) + 0.8;
+    let sight = Math.floor((area + (c.bonus?.area ?? 0)) * 24 + (c.perception + (c.bonus?.perception ?? 0)) * 4);
     // night vision: just enough to see every tile of the view (attributes.pbi)
     if (c.skills.includes(SKILL_ID.NACHTSICHT)) sight = Math.floor(32 * Math.sqrt(2 * (HALF - 1.5) ** 2)) + 1;
     if (c.skills.includes(SKILL_ID.KURZSICHTIG)) sight = Math.floor(sight / 2); // short sighted halves vision

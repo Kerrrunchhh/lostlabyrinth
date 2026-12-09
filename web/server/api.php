@@ -17,6 +17,7 @@
 //   advance  {stat: 1..10}                             -> {ok}   (level up: attack, dexterity, ... circle; no turn needed)
 //   cast     {spell: key, x?, y?, reagent?}            -> {ok}   (x, y: target tile of bolts and other aimed spells;
 //                                                                 reagent: backpack slot of the item to sacrifice)
+//   sneak    {}                                        -> {ok}   (sneaking on / off, no turn needed)
 //   games    {tokens: {code: token}}                   -> {games: [...]}   (lobby: games to continue)
 //   saves    {}                                        -> {slots, saves: [...]}
 //   save     {slot: 1..10, name}                       -> {ok}   (no turn needed)
@@ -89,6 +90,9 @@ try {
             reply(['ok' => true]);
         case 'learn':
             GameService::learnScroll($token, $int('slot'));
+            reply(['ok' => true]);
+        case 'sneak':
+            GameService::sneak($token);
             reply(['ok' => true]);
         case 'quickbar':
             GameService::setQuickbar($token, $int('slot'), isset($in['spell']) && $in['spell'] !== null ? (string)$in['spell'] : null);

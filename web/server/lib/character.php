@@ -73,6 +73,11 @@ final class Character
     }
 
     /** PlayerHasCurse (init_curses.pbi): turns left, 0 if not cursed */
+    private static function has(array $c, string $skill): bool
+    {
+        return in_array(Skills::id($skill), $c['skills'] ?? [], true);
+    }
+
     private static function curse(array $c, string $key): int
     {
         return class_exists('Curses') ? Curses::has($c, $key) : 0;
@@ -85,26 +90,104 @@ final class Character
             - (self::curse($c, 'FORTUNA') ? 10 : 0);
     }
 
+    /**
+     * The shapes (magic.pbi, attributes.pbi): armour min..max, steps, sight, dexterity, strength,
+     * the maximum life as a fraction [multiply, divide], the life when changing [multiply, divide],
+     * the row in monsteranim.png (PlayerSpriteMacro)
+     */
+    public const SHAPES = [
+        'BATSHAPE' => ['armour' => [0, 4], 'speed' => 10, 'sight' => 8, 'dex' => 6, 'str' => -8, 'max' => [1, 3], 'life' => [1, 3], 'row' => 4],
+        'BIRDSHAPE' => ['armour' => [0, 5], 'speed' => 14, 'sight' => 7, 'dex' => 6, 'str' => -8, 'max' => [1, 3], 'life' => [1, 3], 'row' => 3],
+        'CATSHAPE' => ['armour' => [1, 6], 'speed' => 10, 'sight' => 6, 'dex' => 8, 'str' => -4, 'max' => [1, 2], 'life' => [1, 2], 'row' => 1],
+        'WOLFSHAPE' => ['armour' => [1, 6], 'speed' => 10, 'sight' => 5, 'dex' => 4, 'str' => 2, 'max' => [1, 1], 'life' => [1, 1], 'row' => 2],
+        'DRAGONSHAPE' => ['armour' => [3, 12], 'speed' => 5, 'sight' => 4, 'dex' => -5, 'str' => 20, 'max' => [3, 1], 'life' => [4, 1], 'row' => 5],
+    ];
+
+    /** The shape the character has taken (one at a time), or null */
+    public static function shape(array $c): ?string
+    {
+        foreach ($c['enchantments'] ?? [] as $e) if (isset(self::SHAPES[$e['spell']])) return $e['spell'];
+        return null;
+    }
+
+    /** Row of the figure in monsteranim.png: the chicken (0) or a shape, null for the own figure */
+    public static function shapeRow(array $c): ?int
+    {
+        if (self::curse($c, 'CHICKEN')) return 0;
+        $shape = self::shape($c);
+        return $shape ? self::SHAPES[$shape]['row'] : null;
+    }
+
+    /** Shapes that sneak at 70 % (bat, bird, cat) or not at all (dragon, and the chicken) */
+    private const SHAPE_SNEAK = ['BATSHAPE' => 70, 'BIRDSHAPE' => 70, 'CATSHAPE' => 70, 'DRAGONSHAPE' => 0];
+
+    /**
+     * PlayerGetSneakSkill: with stealth 25 % + 10 % per dexterity (at most 100 %), without 5 % per dexterity
+     * (at most 80 %); a shape instead its own chance; + 5 % per luck, the robe of shadows (+2), the dark belt
+     * (+10) and the small ring (+ power), - 5 % per point of armour encumbrance (not with armour mastery).
+     */
+    public static function sneakSkill(array $c, bool $limit = true): int
+    {
+        $stealth = self::has($c, 'SCHLEICHEN');
+        $chance = $stealth ? 25 + self::dexterity($c) * 10 : self::dexterity($c) * 5;
+        $shape = self::shape($c);
+        if (self::curse($c, 'CHICKEN')) $chance = 0;
+        elseif (isset(self::SHAPE_SNEAK[$shape])) $chance = self::SHAPE_SNEAK[$shape];
+        $chance += self::luck($c) * 5;
+        foreach ($c['inventory'] ?? [] as $i) {
+            if (!$i['equipped']) continue;
+            $key = Items::get($i['id'])['key'];
+            $chance += ['UMHANG2' => 2, 'GUERTEL_DUNKEL' => 10][$key] ?? ($key === 'RING_KLEIN1' ? (int)($i['power'] ?? 0) : 0);
+        }
+        if (!self::has($c, 'KAMPF_IN_RUESTUNG')) $chance -= Inventory::armour($c)[2] * 5;
+        return $limit ? max(0, min($stealth ? 100 : 80, $chance)) : $chance;
+    }
+
+    /**
+     * PlayerDoSneak: does a monster that is not alert miss the sneaking character? - 2 % per level of the
+     * monster, + 40 % if it sleeps, + 20 % if it is blind (or, walking into it, if it cannot see the invisible)
+     */
+    public static function sneaksPast(array $c, array $mon, bool $active = false): bool
+    {
+        if (empty($c['sneaking']) || $mon['status'] === Monsters::STATUS_ALERT) return false;
+        $def = Monsters::get($mon['kind']);
+        $chance = self::sneakSkill($c, false) - $def['minlevel'] * 2;
+        if ($mon['status'] === Monsters::STATUS_ASLEEP) $chance += 40;
+        elseif ($mon['status'] === Monsters::STATUS_BLIND) $chance += 20;
+        elseif ($active && Magic::invisible($c) && !Monsters::hasTrait($def, 'SEE_INVISIBLE')) $chance += 20;
+        $chance = max(0, min(self::has($c, 'SCHLEICHEN') ? 100 : 80, $chance));
+        return $chance >= rnd(99) + 1;
+    }
+
     /** PlayerGetDexterity: concentration and blessings of the stars on top; 1 under the curse of Artemis or as a chicken */
     public static function dexterity(array $c): int
     {
         if (self::curse($c, 'DER_ARTEMIS') || self::curse($c, 'CHICKEN')) return 1;
-        return $c['dexterity'] + self::ench($c, 'CONCENTRATION') + self::ench($c, 'BLESSINGS_OF_THE_STARS');
+        $shape = self::shape($c);
+        // SoftLimit: at least 1, above the limit only slowly more
+        return Magic::softLimit($c['dexterity'] + ($shape ? self::SHAPES[$shape]['dex'] : 0)
+            + self::ench($c, 'CONCENTRATION') + self::ench($c, 'BLESSINGS_OF_THE_STARS'), 1, max(4, $c['dexterityLimit'] ?? 99));
     }
 
     /** PlayerGetStrength: earthen strength on top; 1 when weakened or a chicken */
     public static function strength(array $c): int
     {
         if (self::curse($c, 'WEAKNESS') || self::curse($c, 'CHICKEN')) return 1;
-        return $c['strength'] + self::ench($c, 'EARTHEN_STRENGTH') + self::ench($c, 'BLESSINGS_OF_THE_STARS');
+        $shape = self::shape($c);
+        // SoftLimit: at least 1, above the limit (+ 20 as a dragon) only slowly more
+        return Magic::softLimit($c['strength'] + ($shape ? self::SHAPES[$shape]['str'] : 0)
+            + self::ench($c, 'EARTHEN_STRENGTH') + self::ench($c, 'BLESSINGS_OF_THE_STARS'), 1,
+            max(4, ($c['strengthLimit'] ?? 99) + ($shape === 'DRAGONSHAPE' ? 20 : 0)));
     }
 
-    /** PlayerGetMaxLife: the curse of Hex keeps the life where it is (no healing), a chicken has 1 */
+    /** PlayerGetMaxLife: the curse of Hex keeps the life where it is (no healing), a chicken has 1, the shapes change it */
     public static function maxLife(array $c): int
     {
         if (self::curse($c, 'HEX')) return $c['life'];
         if (self::curse($c, 'CHICKEN')) return 1;
-        return $c['maxLife'];
+        $shape = self::shape($c);
+        if ($shape) [$mul, $div] = self::SHAPES[$shape]['max'];
+        return $shape ? max(1, intdiv($c['maxLife'] * $mul, $div)) : $c['maxLife'];
     }
 
     /** PlayerGetMaxMana: the curse of Vexx keeps the mana where it is (none regained) */
@@ -143,7 +226,8 @@ final class Character
         // light spells add the square of their light (PlayerGetVision)
         $light = Inventory::light($c) + (class_exists('Magic') ? Magic::light($c) ** 2 : 0);
         $hope = class_exists('Magic') ? Magic::enchantment($c, 'SONG_OF_HOPE') : 0;     // the song of hope: +1 area
-        $sight = (int)floor((sqrt($light) + 0.8 + $hope) * 24 + self::perception($c) * 4);
+        $shape = self::shape($c);                         // a shape sees as far as its kind, whatever the light
+        $sight = (int)floor((($shape ? self::SHAPES[$shape]['sight'] : sqrt($light) + 0.8) + $hope) * 24 + self::perception($c) * 4);
         if (in_array(Skills::id('NACHTSICHT'), $c['skills'], true)) $sight = (int)floor(32 * sqrt(2 * 5.5 ** 2)) + 1;
         if (in_array(Skills::id('KURZSICHTIG'), $c['skills'], true)) $sight = intdiv($sight, 2);
         return max(20, $sight);

@@ -196,8 +196,10 @@ final class Inventory
     {
         $min = $max = $enc = 0;
         $chicken = class_exists('Curses') && Curses::has($c, 'CHICKEN');     // a chicken: 0..1, no armour worn
+        $shape = $chicken ? null : Character::shape($c);                    // a shape: its own armour instead
         if ($chicken) $max = 1;
-        foreach ($chicken ? [] : $c['inventory'] ?? [] as $i) {
+        if ($shape) [$min, $max] = Character::SHAPES[$shape]['armour'];
+        foreach ($chicken || $shape ? [] : $c['inventory'] ?? [] as $i) {
             if (!$i['equipped'] || !in_array(self::type($i), self::ARMOUR, true)) continue;
             $p = Items::get($i['id']);
             $half = $p['durability'] && $i['durability'] < intdiv($p['durability'], 2);

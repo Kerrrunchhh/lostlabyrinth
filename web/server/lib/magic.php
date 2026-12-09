@@ -412,11 +412,16 @@ final class Magic
             }
             $other = self::all()[$e['spell']] ?? [];
             if (($s['light'] ?? 0) && ($other['light'] ?? 0)) continue;
-            if (($s['shapechanging'] ?? 0) && ($other['shapechanging'] ?? 0)) continue;
+            if (($s['shapechanging'] ?? 0) && ($other['shapechanging'] ?? 0)) {
+                $c['enchantments'] = $list;
+                self::shapeLife($c, $e['spell'], false);           // DeleteEnchantment: back to the own life first
+                continue;
+            }
             $list[] = $e;
         }
         if ($key !== null) $list[] = ['spell' => $key, 'power' => $power, 'duration' => $duration, 'source' => $source];
         $c['enchantments'] = $list;
+        if ($key !== null) self::shapeLife($c, $key, true);
     }
 
     /** Invisible, and not disrupted this turn (PlayerHasEnchantment(#SPELL_INVISIBILITY) = 1) */
@@ -439,10 +444,26 @@ final class Magic
         foreach ($c['enchantments'] ?? [] as $e) {
             if ($e['spell'] === 'INVISIBILITY' && $e['power'] > 1) $e['power']--;     // re-stabilize invisibility
             if ($e['duration'] > 1) $e['duration']--;
-            elseif ($e['duration'] !== self::ENDLESS) continue;
+            elseif ($e['duration'] !== self::ENDLESS) {
+                $ended[] = $e['spell'];
+                continue;
+            }
             $list[] = $e;
         }
         $c['enchantments'] = $list;
+        foreach ($ended ?? [] as $key) self::shapeLife($c, $key, false);
+    }
+
+    /**
+     * Life when a shape begins (new_active_spell) or ends (DeleteEnchantment): bat and bird a third, the cat
+     * half, the dragon four times; back the other way round. Never below 1 or above the maximum.
+     */
+    private static function shapeLife(array &$c, string $key, bool $begins): void
+    {
+        if (!isset(Character::SHAPES[$key])) return;
+        [$mul, $div] = Character::SHAPES[$key]['life'];
+        if (!$begins) [$mul, $div] = [$div, $mul];
+        $c['life'] = max(1, min(Character::maxLife($c), intdiv($c['life'] * $mul, $div)));
     }
 
     /** DamagePlayer, physical damage: the shield spell takes it first. @return int damage left */
@@ -476,7 +497,7 @@ final class Magic
     {
         return isset(self::LIGHT[$key]) || in_array($key, [...self::PROTECTION, ...self::BOOST, ...self::PLAIN, ...self::FLAG, 'SHIELD',
             'WHITE_PROTECTION', 'TRAP_ALERT', 'HELPFUL_WINDS', 'PRECISION', 'CHRONOSHIELD', 'STONESKIN', 'SHOCK', 'VAMPIRIC_AURA',
-            'WALK_ON_WATER', 'BLESSINGS_OF_THE_STARS'], true)
+            'WALK_ON_WATER', 'BLESSINGS_OF_THE_STARS'], true) || isset(Character::SHAPES[$key])
             || isset(self::AURA[$key]);
     }
 
@@ -487,7 +508,10 @@ final class Magic
     private static function enchant(array &$c, string $key, int $special, int $power, int $source = 0): void
     {
         $duration = self::spell($key)['duration'];
-        if (isset(self::LIGHT[$key])) {
+        if (isset(Character::SHAPES[$key])) {               // a shape (check_spells.pbi): one at a time
+            self::addEnchantment($c, $key, 1, $duration * $power * $special, $source);
+            $c['life'] = max(1, min(Character::maxLife($c), $c['life']));
+        } elseif (isset(self::LIGHT[$key])) {
             self::addEnchantment($c, $key, self::LIGHT[$key], $duration * $special * $power, $source);
         } elseif (in_array($key, self::PROTECTION, true)) {
             self::addEnchantment($c, $key, min(20 + 5 * $power, 100), $special * $duration * $power, $source);
