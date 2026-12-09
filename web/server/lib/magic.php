@@ -126,7 +126,10 @@ final class Magic
         'ELDRITCH_HALBERD', 'ELDRITCH_RAPIER', 'ELDRITCH_SHIELD', 'MAGICAL_ARMOR', 'MAGIC_BOW', 'MAGIC_ARROWS', 'REMOVE_TRAPS',
         'ENERGY_OF_STONES', 'SWORD_TO_PLOUGHSHARE', 'TRANSMIGRATION', 'CHEAT_DEATH', 'BREAK_CURSE', 'RESURRECTION',
         'DARK_MANA', 'CALM', 'STARSIGHT', 'SENSE_EARTH', 'FIND_NEXUS', 'FIND_SANCTUM', 'VANISH', 'STAR_MONEY', 'RAIN', 'AURORA',
-        'EXORCISM', 'MIDAS_TOUCH', 'CALL_OF_THE_SIREN'];
+        'EXORCISM', 'MIDAS_TOUCH', 'CALL_OF_THE_SIREN', 'FIRST_AID', 'LEYLINES', 'BATSHAPE_VAMPIRE'];
+
+    /** Spells that are skills (ActivateSkill): first aid, contact to the leylines, the vampire's bat */
+    public const SKILL_SPELLS = ['FIRST_AID' => 'HEILKUNDE', 'LEYLINES' => 'LEYKONTAKT', 'BATSHAPE_VAMPIRE' => 'VAMPIRISM'];
 
     /** Spells with a target tile and what may be targeted (monster: a visible monster, free: any tile, no straight line) */
     private const TARGET = ['DESTROY_TRAP' => 'tile', 'VORTEX' => 'tile', 'DESTROY_RUNE' => 'tile', 'FIREBALL' => 'tile',
@@ -233,6 +236,7 @@ final class Magic
     public static function canCast(array $c, string $key): bool
     {
         $s = self::all()[$key] ?? null;
+        if (isset(self::SKILL_SPELLS[$key])) return self::has($c, self::SKILL_SPELLS[$key]);
         if ($s && isset($c['learned'][$key])) return true;     // learned through scroll lore or free magic (#L_MASQ)
         if (!$s || $s['level'] > $c['circle']) return false;
         if ((($s['summoning'] ?? 0) || ($s['school'] ?? null) === 'SUMMON') && self::has($c, 'BESCHWOERER')) return true;
@@ -422,6 +426,21 @@ final class Magic
         if ($key !== null) $list[] = ['spell' => $key, 'power' => $power, 'duration' => $duration, 'source' => $source];
         $c['enchantments'] = $list;
         if ($key !== null) self::shapeLife($c, $key, true);
+    }
+
+    /**
+     * TerminateEnchantment: end the enchantments the filter picks (fn(array $e): bool); a shape gives the
+     * life back as when it runs out.
+     */
+    public static function terminate(array &$c, callable $which): void
+    {
+        $ended = [];
+        $c['enchantments'] = array_values(array_filter($c['enchantments'] ?? [], function ($e) use ($which, &$ended) {
+            if (!$which($e)) return true;
+            $ended[] = $e['spell'];
+            return false;
+        }));
+        foreach ($ended as $key) self::shapeLife($c, $key, false);
     }
 
     /** Invisible, and not disrupted this turn (PlayerHasEnchantment(#SPELL_INVISIBILITY) = 1) */
@@ -1028,6 +1047,29 @@ final class Magic
                 $out['hits'][] = [$k, ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false, 'hit' => true]];
             }
             return $special;
+        }
+
+        // ---- the skills: first aid heals fully, the leylines refill the mana and end all enchantments
+        //      (both no turn: "no normal spell procedure"), the vampire becomes a bat (always works)
+        if ($key === 'FIRST_AID' || $key === 'LEYLINES') {
+            $full = $key === 'FIRST_AID' ? $c['life'] >= Character::maxLife($c) : $c['mana'] >= Character::maxMana($c);
+            if ($full) return -1;
+            if ($key === 'FIRST_AID') {
+                $c['life'] = Character::maxLife($c);
+                $say('#s', $named($fx($me['x'], $me['y'])), 'GREEN');
+            } else {
+                self::terminate($c, fn() => true);
+                $c['mana'] = Character::maxMana($c);
+                $say('MESSAGE_0043', $fx($me['x'], $me['y']), 'GREEN');
+            }
+            $c['castCount']["$key:$depth"] = ($c['castCount']["$key:$depth"] ?? 0) + 1;
+            return -1;
+        }
+        if ($key === 'BATSHAPE_VAMPIRE') {
+            self::addEnchantment($c, 'BATSHAPE', 1, $s['duration'] * self::power($c, $key));
+            $c['life'] = max(1, min(Character::maxLife($c), $c['life']));
+            $say('#s', $named($fx($me['x'], $me['y'])), 'CYAN');
+            return 1;
         }
 
         // ---- the call of the siren: monsters around the caster become friends for a while (not the deaf,

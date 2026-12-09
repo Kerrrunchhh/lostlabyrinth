@@ -58,6 +58,7 @@ einmalig als Admin ausführen (phpMyAdmin → Datenbank `lostlaby` → SQL), in 
 | `007_extinct.sql` | Spalte `games.extinct` (durch Genozid ausgerottete Monster) |
 | `008_monster_poison.sql` | Spalte `monsters.poison` (vergiftete Monster, Giftpfeil) |
 | `009_saves.sql` | Tabelle `saves` (Spielstände: zehn Speicherplätze pro Spiel) |
+| `010_monster_flags.sql` | Spalte `monsters.flags` (schon bestohlene Monster) |
 
 Neue Installationen brauchen nur `schema.sql`, das ist immer auf dem neuesten Stand.
 
@@ -339,6 +340,24 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    immer. Läuft man schleichend in ein Monster, schleicht man vorbei und steht wie im Original auf seinem Feld;
    wird man bemerkt, wacht es auf bzw. wird alarmiert und der Zug ist vorbei. An Bossen kommt man nicht vorbei.
    Ruhige Monster übersehen einen Schleichenden auch beim Angreifen und Schießen („Das Monster bemerkt dich nicht!“).
+   Etappe 18 – Fertigkeiten (Taste K, `ActivateSkill`): Heilkunde (volle Heilung) und Ley-Kontakt (volles Mana,
+   beendet alle Verzauberungen) einmal pro Ebene und ohne Zug, Vampirismus (Fledermausgestalt, viermal pro Ebene),
+   Mystische Attacke (bannender Schaden 3 + Ebene/3 + 0..2·Ebene/3 auf ein Monster in gerader Linie, kostet 1 Leben),
+   Diplomatie (besticht ein Monster daneben – Mensch, Drache, Dämon, Engel, Untoter – für 3 × seine Stufe in Gold,
+   2 × mit Feilschen; es wird für immer Freund), Diebstahl (einmal pro Mensch, der nicht alarmiert ist: Geschick × 8
+   + Glück × 6 %, schlafend + 30, blind + 50, höchstens 90 %; Beute nach Stufe und Schatz-Merkmalen; erwischt wird
+   er alarmiert). Der Nexus gibt jetzt beim Beenden einer Gestalt das Leben richtig zurück.
+   Noch nicht: Klettern (es gibt noch keine Schächte), Zauberweben, Schmiedekunst/Pfeilmacher,
+   Alchemie, Thaumaturgie, Giftkenntnis, Arkane Schriften, Trunkener Meister.
+   Etappe 19 – Kampftechniken (im Fenster K, ohne Zug) mit der Waffe, die sie brauchen (sonst gilt „normal“):
+   offensiv (halber Angriff, Schaden + Angriff/5), defensiv (halber Angriff, Ausweichen gegen Schläge + Angriff/2),
+   durchschlagender Hammer (halber Angriff, Rüstung zählt nicht), Aufspießen (Stangenwaffe: halber Angriff, doppelte
+   Kritisch-Chance), Schwertwirbel (Langschwert: −25 % Schaden, halb so viele Fehlschläge), Stabverteidigung
+   (Stangenwaffe: −25 % Schaden, weicht Schlägen zu 50 % aus), flinke Klinge (Kurzschwert: Angriff −20, nach einem
+   Treffer ein zweiter Schlag), versteckter Dolch (tötet Schlafende, doppelter Schaden gegen nicht Alarmierte),
+   Rundfeger (Stangenwaffe: Angriff −20, trifft alle ringsum), rücksichtsloser Angriff (Axt: doppelte Trefferchance,
+   auch für die Monster im Nahkampf). Dazu die Fertigkeiten Rundschlag (trifft alle Monster ringsum, auch diagonal)
+   und Flinke Attacke (ein zweiter Schlag); Eile gibt wie bisher einen weiteren.
 10. ✅ Speichern und Laden (`save_games.pbi`): Esc öffnet zehn Speicherplätze pro Spiel mit Namen, Ebene, Zug und Datum;
    Umschalt+Q schnellspeichert auf Platz 10. Ein Spielstand ist ein Abbild des ganzen Spiels auf dem Server (alle
    Charaktere, Ebenen, Monster, Gegenstände, Zugfolge); Speichern braucht keinen Zug, Laden setzt das Spiel für alle

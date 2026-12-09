@@ -36,7 +36,7 @@ final class Saves
                      FROM levels WHERE game_id = ? ORDER BY depth', [$gameId])->fetchAll();
         foreach ($levels as &$l) $l['tiles'] = base64_encode($l['tiles']);
         unset($l);
-        $monsters = q('SELECT depth, x, y, kind, hp, status, duration, fear, poison, skilldrop, container, item
+        $monsters = q('SELECT depth, x, y, kind, hp, status, duration, fear, poison, flags, skilldrop, container, item
                        FROM monsters WHERE game_id = ?', [$gameId])->fetchAll();
         $items = q('SELECT depth, x, y, item FROM floor_items WHERE game_id = ?', [$gameId])->fetchAll();
         return ['game' => $game, 'players' => $players, 'levels' => $levels, 'monsters' => $monsters, 'items' => $items];
@@ -75,10 +75,10 @@ final class Saves
                  $l['exit_x'], $l['exit_y'], base64_decode($l['tiles']), $l['meta']]);
         }
         foreach ($snap['monsters'] as $m) {
-            q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, duration, fear, poison, skilldrop, container, item)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, duration, fear, poison, flags, skilldrop, container, item)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 [$gameId, $m['depth'], $m['x'], $m['y'], $m['kind'], $m['hp'], $m['status'], $m['duration'], $m['fear'],
-                 $m['poison'], $m['skilldrop'], $m['container'], $m['item']]);
+                 $m['poison'], $m['flags'] ?? 0, $m['skilldrop'], $m['container'], $m['item']]);
         }
         foreach ($snap['items'] as $i) {
             q('INSERT INTO floor_items (game_id, depth, x, y, item) VALUES (?, ?, ?, ?, ?)', [$gameId, $i['depth'], $i['x'], $i['y'], $i['item']]);

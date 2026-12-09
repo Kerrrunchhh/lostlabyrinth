@@ -17,6 +17,8 @@
 //   advance  {stat: 1..10}                             -> {ok}   (level up: attack, dexterity, ... circle; no turn needed)
 //   cast     {spell: key, x?, y?, reagent?}            -> {ok}   (x, y: target tile of bolts and other aimed spells;
 //                                                                 reagent: backpack slot of the item to sacrifice)
+//   skill    {skill, x?, y?, confirm?}                 -> {ok, cost?}   (ActivateSkill; a bribe without confirm: its price)
+//   style    {style: NORMAL, OFFENSIVE, ...}           -> {ok}   (fighting technique, no turn needed)
 //   sneak    {}                                        -> {ok}   (sneaking on / off, no turn needed)
 //   games    {tokens: {code: token}}                   -> {games: [...]}   (lobby: games to continue)
 //   saves    {}                                        -> {slots, saves: [...]}
@@ -90,6 +92,12 @@ try {
             reply(['ok' => true]);
         case 'learn':
             GameService::learnScroll($token, $int('slot'));
+            reply(['ok' => true]);
+        case 'skill':
+            reply(['ok' => true] + GameService::skill($token, (string)($in['skill'] ?? ''), isset($in['x']) ? $int('x') : null,
+                isset($in['y']) ? $int('y') : null, !empty($in['confirm'])));
+        case 'style':
+            GameService::setStyle($token, (string)($in['style'] ?? ''));
             reply(['ok' => true]);
         case 'sneak':
             GameService::sneak($token);

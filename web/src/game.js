@@ -417,10 +417,37 @@ export class Game {
     return this.send("shoot", args);
   }
 
+  /** A skill from the skill window (key K): at once, or aim first (target "monster" / "near") */
+  useSkill(skill, target) {
+    this.path = [];
+    if (!target) return this.send("skill", { skill });
+    this.startAiming(null, "monster");
+    this.aim.skill = skill;
+  }
+
+  /** A skill at a tile; a bribe first asks for its price, then whether to pay it */
+  async skillAt(skill, x, y) {
+    if (skill !== "DIPLOMACY") return this.send("skill", { skill, x, y });
+    if (!this.myTurn || this.busy) return this.send("skill", { skill, x, y });
+    let r;
+    try {
+      r = await api("skill", { skill, x, y }, this.token);
+    } catch (err) {
+      this.message(err.message, COLOR.RED);
+      return;
+    }
+    if (r.cost == null) return this.poll();
+    const pay = r.gold >= r.cost && confirm(`${t(r.monster)} für ${r.cost} Gold bestechen? (Du hast ${r.gold} Gold.)`);
+    if (r.gold < r.cost) this.message(`Zu wenig Gold: ${r.cost} nötig`, COLOR.RED);
+    if (pay) return this.send("skill", { skill, x, y, confirm: 1 });
+    return this.poll();
+  }
+
   fireAim() {
     const a = this.aim;
     this.aim = null;
-    if (a?.kind === "shoot" || a?.kind === "arcane") this.shoot(a.x, a.y, a.kind === "arcane");
+    if (a?.skill) this.skillAt(a.skill, a.x, a.y);
+    else if (a?.kind === "shoot" || a?.kind === "arcane") this.shoot(a.x, a.y, a.kind === "arcane");
     else if (a?.scroll != null) this.readScroll(a.scroll, a.x, a.y);
     else if (a) this.cast(a.spell, a.x, a.y, a.reagent);
   }

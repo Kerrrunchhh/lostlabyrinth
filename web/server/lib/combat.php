@@ -33,6 +33,31 @@ final class Combat
         return in_array(Skills::id($skill), $c['skills'], true);
     }
 
+    /**
+     * The fighting styles (#FIGHTSTYLE_*, in this order; the skill FIGHTSTYLE_<style> names each one) and
+     * the weapon class each needs (ChangeFightingStyle)
+     */
+    public const STYLES = ['NORMAL' => null, 'OFFENSIVE' => null, 'DEFENSIVE' => null, 'SUNDER_HAMMER' => 'HAMMER',
+        'IMPALE_SPEAR' => 'POLEARM', 'WHIRLING_BLADE' => 'LONGBLADE', 'STAFF_DEFENSE' => 'POLEARM', 'SWIFTBLADE' => 'SHORTBLADE',
+        'HIDDEN_BLADE' => 'DAGGER', 'SWEEPING_ATTACK' => 'POLEARM', 'RECKLESS_ATTACK' => 'AXE'];
+
+    /** Can the character use the style now (fighting techniques, and the weapon it needs)? */
+    public static function styleAllowed(array $c, string $style): bool
+    {
+        if (!array_key_exists($style, self::STYLES)) return false;
+        if ($style === 'NORMAL') return true;
+        if (!self::has($c, 'KAMPFTECHNIKEN')) return false;
+        $class = self::STYLES[$style];
+        return $class === null || in_array($class, array_column(Inventory::weapons($c), 'class'), true);
+    }
+
+    /** The fighting style in effect: the chosen one, as long as its weapon is in hand (else normal) */
+    public static function style(array $c): string
+    {
+        $style = $c['style'] ?? 'NORMAL';
+        return self::styleAllowed($c, $style) ? $style : 'NORMAL';
+    }
+
     /** get_chance(#CHANCE_PERCENT) and friends: 1..100 */
     private static function chance(): int
     {
@@ -57,7 +82,12 @@ final class Combat
         if (self::has($c, 'BATTLELUST')) $rating += intdiv(Character::strength($c), 2);
         $attack = 40 + $rating * 10 + self::weaponSum($c, 'attack') * 10;
         if (!self::has($c, 'KAMPF_IN_RUESTUNG')) $attack = intdiv($attack * (50 - Inventory::armour($c)[2]), 50);
-        return $attack + Magic::enchantment($c, 'SHOCK') * 10;        // the shock spell: + 10 per point
+        $attack += Magic::enchantment($c, 'SHOCK') * 10;              // the shock spell: + 10 per point
+        // fighting styles: offensive, defensive, impale and sunder halve it, swift blade and sweeping take 20
+        $style = self::style($c);
+        if (in_array($style, ['OFFENSIVE', 'DEFENSIVE', 'IMPALE_SPEAR', 'SUNDER_HAMMER'], true)) $attack = intdiv($attack, 2);
+        if ($style === 'SWIFTBLADE' || $style === 'SWEEPING_ATTACK') $attack -= 20;
+        return $attack;
     }
 
     /** PlayerGetMinDamage / PlayerGetMaxDamage */
@@ -101,7 +131,12 @@ final class Combat
         }
         // power strike and the song of battles add to both
         $strike = Magic::enchantment($c, 'POWER_STRIKE') + Magic::enchantment($c, 'SONG_OF_BATTLES') + Magic::enchantment($c, 'SHOCK');
-        return [$min + $strike, $max + $strike];
+        [$min, $max] = [$min + $strike, $max + $strike];
+        // fighting styles: whirling blades and staff defence a quarter less, offensive + attack / 5
+        $style = self::style($c);
+        if ($style === 'WHIRLING_BLADE' || $style === 'STAFF_DEFENSE') [$min, $max] = [$min - intdiv($min, 4), $max - intdiv($max, 4)];
+        if ($style === 'OFFENSIVE') [$min, $max] = [$min + intdiv(self::meleeAttack($c), 5), $max + intdiv(self::meleeAttack($c), 5)];
+        return [$min, $max];
     }
 
     /** PlayerGetCriticalChance */
@@ -110,7 +145,8 @@ final class Combat
         $crit = max(0, self::weaponSum($c, 'crit')) + Character::dexterity($c) + Character::luck($c);
         if (self::has($c, 'ASSASSINE')) $crit *= 2;
         $crit += Magic::enchantment($c, '1000_BLADES') * 4;       // a thousand blades
-        return min(self::has($c, 'ASSASSINE') ? 45 : 30, $crit);
+        $crit = min(self::has($c, 'ASSASSINE') ? 45 : 30, $crit);
+        return self::style($c) === 'IMPALE_SPEAR' ? $crit * 2 : $crit;    // impaling doubles it
     }
 
     /** PlayerGetDodge (haste: +20) */
@@ -122,8 +158,10 @@ final class Combat
             $parry = self::meleeAttack($c) - 40;
             $chance += Inventory::equipped($c, 'SHIELD') ? $parry : intdiv($parry, 2);
         }
+        $chance -= Inventory::encumbrance($c) * 10;
+        if ($melee && self::style($c) === 'DEFENSIVE') $chance += intdiv(self::meleeAttack($c), 2);   // defensive style
         if (Magic::enchantment($c, 'HASTE')) $chance += 20;
-        return $chance - Inventory::encumbrance($c) * 10;
+        return $chance;
     }
 
     // ---- player hits monster -----------------------------------------------------------------
@@ -177,7 +215,10 @@ final class Combat
             $attack += ($lore['DEMON'] ?? 0) * 20;
             $mini += ($lore['DEMON'] ?? 0) * 2;           // sic: only the minimum
         }
+        $style = self::style($c);
+        if ($style === 'RECKLESS_ATTACK') $attack *= 2;                // reckless: twice the chance to hit
         $attack = max(1, min(99, $attack));
+        if ($style === 'WHIRLING_BLADE') $attack += intdiv(100 - $attack, 2);   // whirling blades: half the misses
         // true strike always hits (the original rolls 1..100 against 100 and misses on a 100)
         $sure = Magic::enchantment($c, 'TRUE_STRIKE') > 0;
         if ($sure) $attack = 100;
@@ -191,12 +232,18 @@ final class Combat
         $c['misses'] = 0;
 
         $critical = !Monsters::hasTrait($def, 'RESISTCRITICAL') && self::chance() < self::criticalChance($c);
+        $amount = $mini + rnd(max(0, $maxi - $mini));
+        // the hidden blade: double damage against a monster that is not alert, a sleeping one dies at once
+        if ($style === 'HIDDEN_BLADE' && $mon['status'] !== Monsters::STATUS_ALERT) {
+            $out['events'][] = ['SKILL_Fightstyle_Hidden_Blade_name+!', null, 'RED'];
+            $amount *= 2;
+            if ($mon['status'] === Monsters::STATUS_ASLEEP) $critical = true;
+        }
         if ($critical) {
             $amount = 0;
-        } else {
-            $amount = $mini + rnd(max(0, $maxi - $mini));
-            // DamageMonster: armour soaks 0..armor, unless the breaker spell makes the blow piercing
-            if (!Magic::enchantment($c, 'BREAKER')) $amount = max(0, $amount - rnd($def['armor']));
+        } elseif (!Magic::enchantment($c, 'BREAKER') && $style !== 'SUNDER_HAMMER') {
+            // DamageMonster: armour soaks 0..armor, unless the blow is piercing (the breaker spell, sundering)
+            $amount = max(0, $amount - rnd($def['armor']));
         }
         $mon['hp'] -= $amount;
         // "at": where the browser shows the damage splash (DisplayDamage)
@@ -415,10 +462,14 @@ final class Combat
         if ($ranged && Magic::enchantment($c, 'WARD_AGAINST_MISSILES')) return [['MESSAGE_0025', null, 'BLUE']];
         // invisible: most of the time the monster does not find its target
         if (Magic::invisible($c) && !Monsters::hasTrait($def, 'SEE_INVISIBLE') && self::chance() <= 80) return [['MESSAGE_0444', null, 'BLUE']];
-        if (self::has($c, 'DODGE') && self::chance() < 50) return [['MESSAGE_0178', $hop ? self::args($hop) : null, 'BLUE']];
+        // dodging, and the staff defence against blows
+        if ((self::has($c, 'DODGE') || (!$ranged && self::style($c) === 'STAFF_DEFENSE')) && self::chance() < 50) {
+            return [['MESSAGE_0178', $hop ? self::args($hop) : null, 'BLUE']];
+        }
 
         // the curse of the Morrigu: arrows and stones hit half again as often
         $attack = 30 + $def['attack'] * ($ranged && Curses::has($c, 'DER_MORRIGU') ? 15 : 10) - self::dodge($c, !$ranged);
+        if (!$ranged && self::style($c) === 'RECKLESS_ATTACK') $attack *= 2;   // reckless: hit twice as often
         $attack = max(10, min(90, $attack));
         if (Curses::has($c, 'DER_ATHENE')) $attack = 90;               // the curse of Athene: 90 %
         if ($mon['status'] === Monsters::STATUS_BLIND) $attack = intdiv($attack, 2);   // blind: 5..45 %

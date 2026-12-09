@@ -15,6 +15,7 @@ import { showLevelUp, levelUpOpen, levelUpKey } from "./levelup.js";
 import { showSpells, spellsOpen, spellsKey, useQuickbar, quickbarKey, quickbar, spellName, quickbarBlocked } from "./spells.js";
 import { quickbarSlotAt } from "./render.js";
 import { showSaves, savesOpen, closeSaves, quicksave } from "./saves.js";
+import { showSkills, skillsOpen, skillsKey } from "./skillbar.js";
 
 const STEP_MS = 110;     // duration of one step animation
 const POLL_MS = 1000;    // how often to ask the server for changes
@@ -179,6 +180,11 @@ function run(game) {
 
   window.addEventListener("keydown", (e) => {
     if (!$("create").hidden) return; // typing into the creation screen
+    if (skillsOpen()) {
+      skillsKey(game, e.code);
+      e.preventDefault();
+      return;
+    }
     if (savesOpen()) {                 // typing a name; Esc closes
       if (e.code === "Escape") { closeSaves(); e.preventDefault(); }
       return;
@@ -243,6 +249,10 @@ function run(game) {
       showInventory(game, false);
       showSheet(game, false);
       showSpells(game, true);
+    } else if (e.code === "KeyK") {                         // the skills (DoSkillSelectionScreen)
+      showInventory(game, false);
+      showSheet(game, false);
+      showSkills(game);
     } else if (e.code === "KeyL") {                         // sneaking on / off (S in the original)
       game.sendAnytime("sneak");
     } else if (e.code === "KeyQ" && e.shiftKey) {        // quicksave (MESSAGE_KEY_QUICKSAVE)
@@ -259,7 +269,7 @@ function run(game) {
   });
   // one step per key press, on release: no double steps from key repeat
   window.addEventListener("keyup", (e) => {
-    if (!$("create").hidden || savesOpen() || !KEYS[e.code] || shopOpen() || !room.hidden || levelUpOpen() || spellsOpen() || game.aim || game.automap) return;
+    if (!$("create").hidden || savesOpen() || skillsOpen() || !KEYS[e.code] || shopOpen() || !room.hidden || levelUpOpen() || spellsOpen() || game.aim || game.automap) return;
     e.preventDefault();
     game.path = [];
     if (!game.busy) game.move(KEYS[e.code]);

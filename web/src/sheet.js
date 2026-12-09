@@ -3,6 +3,7 @@
 import { t } from "./i18n.js";
 import { SKILLS, groupColor } from "./skills.js";
 import { ITEMS } from "./items.js";
+import { styleName } from "./skillbar.js";
 
 const el = () => document.getElementById("sheet");
 let chosen = null;      // the skill whose explanation is shown (clicked)
@@ -71,6 +72,7 @@ export function showSheet(game, open) {
         ${cb ? row("Schaden", `${cb.damage[0]}-${cb.damage[1]}`) : ""}
         ${cb ? row("Kritisch", cb.crit + "%") : ""}
         ${cb ? row("Ausweichen", cb.dodge + "%") : ""}
+        ${cb?.style && cb.style !== "NORMAL" ? row("Kampftechnik", esc(styleName(cb.style))) : ""}
         ${cb ? row("Schleichen", cb.sneak + "%" + (c.sneaking ? " (an)" : "")) : ""}
         ${rg?.bow ? row("Fernkampf", rg.ready ? `${rg.attack}%, ${rg.damage[0]}-${rg.damage[1]}, Krit ${rg.crit}%` : "keine Munition") : ""}
         ${lore}

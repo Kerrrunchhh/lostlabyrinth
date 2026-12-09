@@ -105,7 +105,7 @@ main {
 }
 
 /* ---- character creation / sheet ------------------------------------------------------- */
-#create, #sheet, #inventory, #shop, #spells, #saves {
+#create, #sheet, #inventory, #shop, #spells, #saves, #skills {
   position: absolute;
   inset: 0;
   display: flex;
@@ -119,7 +119,7 @@ main {
   overflow: hidden;
 }
 
-#create[hidden], #sheet[hidden], #inventory[hidden], #shop[hidden], #room[hidden], #levelup[hidden], #spells[hidden], #saves[hidden] {
+#create[hidden], #sheet[hidden], #inventory[hidden], #shop[hidden], #room[hidden], #levelup[hidden], #spells[hidden], #saves[hidden], #skills[hidden] {
   display: none;
 }
 
@@ -174,7 +174,7 @@ main {
   gap: 4px;
 }
 
-#create button, #sheet button, #inventory button, #shop button, #room button, #spells button, #saves button {
+#create button, #sheet button, #inventory button, #shop button, #room button, #spells button, #saves button, #skills button {
   padding: 4px 10px;
   background: #6b5a3a;
   color: #fff;
@@ -863,4 +863,60 @@ main {
 
 #lobby-error:empty {
   display: none;
+}
+
+/* ---- skills (key K) ------------------------------------------------------------------- */
+#skills {
+  z-index: 5;
+}
+
+#skills header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+#skills h2 {
+  margin: 0;
+  font: bold 18px serif;
+  color: #e8d8a8;
+}
+
+#skills p {
+  margin: 0;
+}
+
+#skills .skill-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  background: #1a1610;
+  border: 1px solid #3a3020;
+}
+
+#skills .skill-row small {
+  color: #bbb;
+}
+
+#skills h3 {
+  margin: 6px 0 2px;
+  font: bold 14px serif;
+  color: #e8d8a8;
+}
+
+#skills .styles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+}
+
+#skills .styles h3 {
+  grid-column: 1 / -1;
+}
+
+#skills .skill-row.chosen {
+  border-color: #ffff55;
+  background: #3a3220;
 }

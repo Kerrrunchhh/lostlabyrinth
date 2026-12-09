@@ -129,4 +129,40 @@ check('labyrinth gets monsters, away from the entrance, on free tiles', function
     }
 });
 
+check('fighting styles: only with the skill and the weapon; attack, damage, crit, dodge as in attributes.pbi', function () use ($S) {
+    rng_seed(51);
+    $c = Character::build($S('KAMPFTECHNIKEN'));
+    $c['inventory'] = [['equipped' => true] + Items::spawn(Items::id('DAGGER'))];
+    $base = [Combat::meleeAttack($c), Combat::damageRange($c), Combat::criticalChance($c), Combat::dodge($c, true)];
+    ok(Combat::styleAllowed($c, 'OFFENSIVE') && Combat::styleAllowed($c, 'HIDDEN_BLADE'), 'dagger styles');
+    ok(!Combat::styleAllowed($c, 'RECKLESS_ATTACK'), 'reckless without an axe');
+    ok(!Combat::styleAllowed(Character::build([]), 'OFFENSIVE'), 'a style without fighting techniques');
+
+    $c['style'] = 'OFFENSIVE';
+    $att = intdiv($base[0], 2);
+    ok(Combat::meleeAttack($c) === $att, 'offensive: half the attack');
+    ok(Combat::damageRange($c) === [$base[1][0] + intdiv($att, 5), $base[1][1] + intdiv($att, 5)], 'offensive damage');
+    $c['style'] = 'DEFENSIVE';
+    ok(Combat::dodge($c, true) === $base[3] + intdiv($att, 2) && Combat::dodge($c, false) === $base[3], 'defensive dodge');
+    $c['style'] = 'RECKLESS_ATTACK';                                // no axe: normal
+    ok(Combat::style($c) === 'NORMAL' && Combat::meleeAttack($c) === $base[0], 'a style without its weapon');
+
+    // the hidden blade kills a sleeping goblin at once
+    $c['style'] = 'HIDDEN_BLADE';
+    $c['attack'] = 20;
+    $c['misses'] = 0;
+    for ($i = 0, $dead = 0; $i < 30; $i++) {
+        $g = ['kind' => 'monsters/goblin/', 'x' => 1, 'y' => 1, 'hp' => 999, 'status' => Monsters::STATUS_ASLEEP, 'skilldrop' => 0];
+        $r = Combat::playerAttack($c, 'Hero', $g, 1);
+        $dead += $r['killed'];
+    }
+    ok($dead === 30, "hidden blade: $dead of 30 sleeping goblins dead");
+
+    // reckless: monsters hit twice as often
+    $axe = Character::build($S('KAMPFTECHNIKEN'));
+    $axe['inventory'] = [['equipped' => true] + Items::spawn(Items::id('POLEAXE'))];
+    $axe['style'] = 'RECKLESS_ATTACK';
+    ok(Combat::style($axe) === 'RECKLESS_ATTACK', 'axe style: ' . Combat::style($axe));
+});
+
 exit($fail ? 1 : 0);

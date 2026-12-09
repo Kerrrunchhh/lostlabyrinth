@@ -230,6 +230,8 @@ final class GameService
                         'backpack' => Inventory::size($c),
                         'maxSpeed' => self::maxSpeed($c),
                         'sneak' => Character::sneakSkill($c),
+                        'style' => Combat::style($c),
+                        'styles' => array_values(array_filter(array_keys(Combat::STYLES), fn($st) => Combat::styleAllowed($c, $st))),
                     ];
                     // the bow (ranged_final): can I shoot, how well; the arcane shot if the skill is known
                     $rv = Ranged::values($c);
@@ -1102,7 +1104,7 @@ final class GameService
         }
         if ($acolyte) {
             $used = true;
-            $c['enchantments'] = array_values(array_filter($c['enchantments'] ?? [], fn($e) => $e['source'] !== 0));
+            Magic::terminate($c, fn($e) => $e['source'] === 0);
             $c['poison'] = 0;
             Curses::remove($c);
             $c['mana'] = Character::maxMana($c);
@@ -1124,7 +1126,7 @@ final class GameService
         if ($c['mana'] >= Character::maxMana($c) || Combat::has($c, 'DISJUNCT')) return false;
         if (Curses::has($c, 'DES_SETH')) return false;                 // the curse of Seth: the nexus does not work
         $c['mana'] = Character::maxMana($c);
-        $c['enchantments'] = array_values(array_filter($c['enchantments'] ?? [], fn($e) => $e['source'] !== 0));
+        Magic::terminate($c, fn($e) => $e['source'] === 0);
         self::event($gameId, $me['id'], 'TILE_Nexus_name', self::glow($me, 'MANA'), 'CYAN');
         $i = $level->idx($me['x'], $me['y']);
         $level->stat1[$i]--;
@@ -1231,15 +1233,44 @@ final class GameService
             self::event($gameId, $me['id'], 'MESSAGE_0708', null, 'RED');
             return false;
         }
-        foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop'] as $k) $mon[$k] = (int)$mon[$k];
-        $r = Combat::playerAttack($me['character'], $me['name'], $mon, (int)$me['depth'], [$me['x'], $me['y']]);
-        foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
-        if (!$r['killed'] && Magic::enchantment($me['character'], 'HASTE')) {   // haste: a second blow
-            $r = Combat::playerAttack($me['character'], $me['name'], $mon, (int)$me['depth'], [$me['x'], $me['y']]);
+        $int = function (array $m): array {
+            foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop', 'duration', 'fear', 'poison', 'container', 'item'] as $k) $m[$k] = (int)($m[$k] ?? 0);
+            return $m;
+        };
+        $mon = $int($mon);
+        $depth = (int)$me['depth'];
+        // one blow (PlayerDoMeleeAttack), stored at once; true: the monster died
+        $blow = function (array &$m) use (&$me, $level, $gameId, $depth): bool {
+            $r = Combat::playerAttack($me['character'], $me['name'], $m, $depth, [$me['x'], $me['y']]);
             foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
-        }
+            self::monsterHit($me, $level, $gameId, $m, $r);
+            return $r['killed'];
+        };
 
-        self::monsterHit($me, $level, $gameId, $mon, $r);
+        // the whirlwind attack and the sweeping style hit every monster around, the diagonals too
+        // (CheckMovement: neighbours 8, 4, 7, 3, 6, 2, 5, 1); else only the one walked into
+        $style = Combat::style($me['character']);
+        if (Combat::has($me['character'], 'RUNDSCHLAG') || $style === 'SWEEPING_ATTACK') {
+            $killed = false;
+            foreach ([8, 4, 7, 3, 6, 2, 5, 1] as $n) {
+                $row = q('SELECT * FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?',
+                    [$gameId, $depth, $me['x'] + NEIGHBOUR[$n][0], $me['y'] + NEIGHBOUR[$n][1]])->fetch();
+                if (!$row || (int)$row['status'] === Monsters::STATUS_FRIEND) continue;
+                $m = $int($row);
+                $dead = $blow($m);
+                if ($m['id'] === $mon['id']) [$mon, $killed] = [$m, $dead];
+            }
+        } else {
+            $killed = $blow($mon);
+        }
+        // more blows at the same monster: the swift blade after a hit, the fast attack, haste
+        $more = [
+            $style === 'SWIFTBLADE' && ($me['character']['misses'] ?? 0) === 0,
+            Combat::has($me['character'], 'FLINKE_ATTACKE'),
+            Magic::enchantment($me['character'], 'HASTE') > 0,
+        ];
+        foreach ($more as $again) if ($again && !$killed) $killed = $blow($mon);
+        $r = ['killed' => $killed];
 
         // the monster survived: it may call reinforcements, another one of its kind next to the player
         $def = Monsters::get($mon['kind']);
@@ -1357,6 +1388,146 @@ final class GameService
      * a spell is on one slot only. Any time, no turn.
      */
     /**
+     * ActivateSkill: the skills with an action of their own. First aid, contact to the leylines and the
+     * vampire's bat are cast like spells; the mystic attack hits a monster in a straight line for
+     * 3 + depth/3 + 0..2*depth/3 (banishing) and costs 1 life; diplomacy bribes a neighbouring human,
+     * dragon, demon, angel or undead (3 x its level in gold, 2 x with haggling; without $confirm only the
+     * price is returned); pick pockets steals from a neighbouring human that is not alert.
+     * @return array data for the browser (the price of a bribe)
+     */
+    public static function skill(string $token, string $skill, ?int $x, ?int $y, bool $confirm = false): array
+    {
+        $spell = array_search($skill, Magic::SKILL_SPELLS, true);
+        if ($spell !== false) {
+            self::cast($token, $spell, null, null);
+            return [];
+        }
+        if (!in_array($skill, ['MYSTISCHE_ATTACKE', 'DIPLOMACY', 'PICK_POCKETS'], true)) throw new GameError('Unbekannte Fertigkeit');
+        $out = [];
+        self::action($token, function (array &$me, Level $level, int $gameId) use ($skill, $x, $y, $confirm, &$out): bool {
+            $c = &$me['character'];
+            if (!Combat::has($c, $skill)) throw new GameError('Diese Fertigkeit hast du nicht');
+            if ($x === null || $y === null) throw new GameError('Kein Ziel');
+            $depth = (int)$me['depth'];
+            $row = q('SELECT * FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ? FOR UPDATE', [$gameId, $depth, $x, $y])->fetch();
+            $mon = null;
+            if ($row) {
+                $mon = $row;
+                foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop', 'duration', 'fear', 'poison', 'flags', 'container', 'item'] as $k) $mon[$k] = (int)($mon[$k] ?? 0);
+            }
+            $def = $mon ? Monsters::get($mon['kind']) : null;
+            $near = abs($x - $me['x']) + abs($y - $me['y']) === 1;
+
+            if ($skill === 'MYSTISCHE_ATTACKE') {
+                if (!Magic::inSight($level, $me['x'], $me['y'], $x, $y)) {
+                    self::event($gameId, $me['id'], 'MESSAGE_0233', null, 'BLUE');
+                    return false;
+                }
+                if ($c['life'] <= 1) {
+                    self::event($gameId, $me['id'], 'MESSAGE_0409');
+                    return false;
+                }
+                if (!$mon) {
+                    self::event($gameId, $me['id'], 'MESSAGE_0246');
+                    return false;
+                }
+                self::event($gameId, $me['id'], 'SKILL_Mystic_Attack_name', Combat::args(['shot' => [$me['x'], $me['y'], $x, $y, $depth, 'projectiles', 96, 128, 32, 32]]), 'CYAN');
+                $damage = 3 + intdiv($depth, 3) + rnd(intdiv($depth * 2, 3));
+                $r = Combat::damageMonster($c, $me['name'], $mon, $damage, 'BANISH', $depth);
+                foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
+                self::monsterHit($me, $level, $gameId, $mon, $r);
+                self::hurt($me, $gameId, 1, 'TRUE', 'SKILL_Mystic_Attack_name');
+                Magic::disruptInvisibility($c);
+                self::checkDeath($me, $gameId);
+                return true;
+            }
+
+            if (!$near || !$mon) {
+                self::event($gameId, $me['id'], 'MESSAGE_0600', null, 'BLUE');
+                return false;
+            }
+
+            if ($skill === 'DIPLOMACY') {
+                $kinds = array_filter(['HUMAN', 'DRAGON', 'DEMON', 'ANGEL', 'UNDEAD'], fn($t) => Monsters::hasType($def, $t));
+                if (!$kinds || $mon['status'] === Monsters::STATUS_FRIEND) {
+                    self::event($gameId, $me['id'], 'MESSAGE_0750', null, 'RED');
+                    return false;
+                }
+                $cost = (Combat::has($c, 'FEILSCHEN') ? 2 : 3) * $def['minlevel'];
+                $out = ['cost' => $cost, 'monster' => $def['hash'], 'gold' => $me['gold']];
+                if (!$confirm) return false;
+                if ($me['gold'] < $cost) throw new GameError('Nicht genug Gold');
+                $me['gold'] -= $cost;
+                q('UPDATE monsters SET status = ?, duration = 0 WHERE id = ?', [Monsters::STATUS_FRIEND, $mon['id']]);
+                self::event($gameId, $me['id'], '#m+: +MESSAGE_0749+ −' . $cost . ' +MESSAGE_0156', Combat::args(['m' => '@' . $def['hash']]), 'YELLOW');
+                return true;
+            }
+
+            // pick pockets (stealing): humans only, once each, not alert; dexterity x 8 + luck x 6 %, blind + 50,
+            // asleep + 30, at most 90 %; noticed, the monster becomes alert
+            if (($mon['flags'] & Monsters::FLAG_PICKPOCKET) || Monsters::hasTrait($def, 'NOPICKPOCKET') || !Monsters::hasType($def, 'HUMAN')) {
+                self::event($gameId, $me['id'], 'MESSAGE_0197', null, 'BLUE');
+                return false;
+            }
+            if (count($c['inventory'] ?? []) >= Inventory::size($c)) {
+                self::event($gameId, $me['id'], 'MESSAGE_0428', null, 'BLUE');
+                return false;
+            }
+            if ($mon['status'] === Monsters::STATUS_ALERT) {
+                self::event($gameId, $me['id'], 'MESSAGE_0522', null, 'BLUE');
+                return false;
+            }
+            $chance = Character::dexterity($c) * 8 + Character::luck($c) * 6
+                + ($mon['status'] === Monsters::STATUS_BLIND ? 50 : 0) + ($mon['status'] === Monsters::STATUS_ASLEEP ? 30 : 0);
+            if (rnd(99) + 1 < min(90, $chance)) {
+                $level2 = $def['minlevel'] + Character::luck($c);
+                $luck = Character::luck($c);
+                if (Monsters::hasTrait($def, 'MAGICTREASURE') && rnd(99) + 1 < 80 + $luck) $id = Items::magicTreasure($level2);
+                elseif (Monsters::hasTrait($def, 'TREASURE') && rnd(99) + 1 < 50 + $luck) $id = Items::uncommonTreasure($level2);
+                else $id = Items::mundaneTreasure($level2);
+                self::giveItem($me, $gameId, Items::spawn($id));
+                q('UPDATE monsters SET flags = flags | ? WHERE id = ?', [Monsters::FLAG_PICKPOCKET, $mon['id']]);
+            } else {
+                self::event($gameId, $me['id'], 'MESSAGE_0261', null, 'BLUE');
+                q('UPDATE monsters SET status = ? WHERE id = ?', [Monsters::STATUS_ALERT, $mon['id']]);
+            }
+            return true;
+        });
+        return $out;
+    }
+
+    /**
+     * Choose a fighting style (ActivateSkill #SKILL_FIGHTSTYLE_*): needs fighting techniques and the weapon
+     * the style is made for; no turn needed.
+     */
+    public static function setStyle(string $token, string $style): void
+    {
+        db()->beginTransaction();
+        try {
+            $me = self::player($token, true);
+            $c = &$me['character'];
+            if ($c === null || !empty($c['dead'])) throw new GameError('Kein lebender Charakter');
+            if (!Combat::styleAllowed($c, $style)) throw new GameError('Diese Kampftechnik geht nicht (Fertigkeit oder Waffe fehlt)');
+            $c['style'] = $style;
+            unset($c);
+            q('UPDATE players SET character_data = ? WHERE id = ?', [json_encode($me['character']), $me['id']]);
+            self::event($me['game_id'], $me['id'], 'SKILL_Fighting_Styles_name+: +' . self::styleHash($style), null, 'YELLOW');
+            self::bumpVersion($me['game_id']);
+            db()->commit();
+        } catch (Throwable $e) {
+            db()->rollBack();
+            throw $e;
+        }
+    }
+
+    /** The name key of a fighting style (the skill FIGHTSTYLE_<style>) */
+    private static function styleHash(string $style): string
+    {
+        Skills::load();
+        return Skills::$byId[Skills::id('FIGHTSTYLE_' . $style)]['hash'] . '_name';
+    }
+
+    /**
      * ActivateSkill(#SKILL_SCHLEICHEN): sneaking on or off, without a turn; not for who cannot sneak.
      * The steps left shrink to the new maximum.
      */
@@ -1456,7 +1627,7 @@ final class GameService
     {
         $book = [];
         foreach (Magic::all() as $key => $s) {
-            if (!Magic::canCast($c, $key)) continue;
+            if (!Magic::canCast($c, $key) || isset(Magic::SKILL_SPELLS[$key])) continue;   // skills: not in the book
             $book[$key] = [
                 'chance' => Magic::castChance($c, $key), 'cost' => Magic::cost($c, $key),
                 'ready' => Magic::implemented($key), 'target' => Magic::targetKind($key),

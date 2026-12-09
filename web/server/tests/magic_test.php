@@ -1231,5 +1231,34 @@ check('sneaking: the chance, shapes, sleeping and alert monsters', function () u
     ok(GameService::maxSpeed($empty) === $speed - intdiv($speed, 3), 'sneaking: a third fewer steps');
 });
 
+check('skills as spells: first aid, leylines (no turn, once per level), the vampire bat (four times)', function () {
+    $me = mage([Skills::id('HEILKUNDE'), Skills::id('LEYKONTAKT'), Skills::id('VAMPIRISM')]);
+    $c = &$me['character'];
+    $level = room();
+    $mons = [];
+    $c['maxLife'] = 30;
+    $c['life'] = 10;
+    $r = Magic::cast($me, 'FIRST_AID', null, $level, $mons, []);
+    ok($c['life'] === 30 && !$r['endsTurn'], 'first aid: ' . $c['life']);
+    $c['life'] = 10;
+    $r = Magic::cast($me, 'FIRST_AID', null, $level, $mons, []);
+    ok($c['life'] === 10 && in_array('MESSAGE_0049', array_column($r['events'], 0), true), 'twice on one level');
+
+    $c['maxMana'] = 20;
+    $c['mana'] = 3;
+    $c['enchantments'] = [['spell' => 'CATSHAPE', 'power' => 1, 'duration' => 5, 'source' => 0]];
+    $c['life'] = 15;                                                // half of 30 as a cat
+    Magic::cast($me, 'LEYLINES', null, $level, $mons, []);
+    ok($c['mana'] === 20 && $c['enchantments'] === [] && $c['life'] === 30, 'leylines: ' . json_encode([$c['mana'], $c['life']]));
+
+    for ($n = 0; $n < 4; $n++) {
+        $r = Magic::cast($me, 'BATSHAPE_VAMPIRE', null, $level, $mons, []);
+        ok(Character::shape($c) === 'BATSHAPE' && $r['endsTurn'], "bat $n");
+    }
+    $r = Magic::cast($me, 'BATSHAPE_VAMPIRE', null, $level, $mons, []);
+    ok(in_array('MESSAGE_0049', array_column($r['events'], 0), true), 'a fifth bat');
+    ok(!Magic::canCast(mage([])['character'], 'FIRST_AID'), 'first aid without the skill');
+});
+
 echo $fail ? "\n$fail FAILED\n" : "\nall passed\n";
 exit($fail ? 1 : 0);

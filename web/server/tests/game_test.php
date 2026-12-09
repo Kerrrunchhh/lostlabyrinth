@@ -1448,4 +1448,124 @@ check('sneaking: on and off without a turn; past a sleeping goblin onto its tile
     ok(empty(me(st($a['token']))['character']['sneaking']), 'still sneaking');
 });
 
+check('skills: mystic attack, a bribe (price first, then paid), pick pockets once', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $levelId = $s['level']['id'];
+    $l = serverLevel($levelId);
+    $dir = freeDir($s, $l);
+    ok($dir > 0, 'no free tile next to Alice');
+    $x = $p['x'] + NEIGHBOUR[$dir][0];
+    $y = $p['y'] + NEIGHBOUR[$dir][1];
+    $setup = function (array $skills, string $kind, int $status, int $hp = 99) use ($a, $s, $gameId, $p, $levelId, $x, $y) {
+        q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?',
+            [$gameId, $p['depth'], $p['x'] - 2, $p['x'] + 2, $p['y'] - 2, $p['y'] + 2]);
+        $l = serverLevel($levelId);
+        foreach ([[$p['x'], $p['y']], [$x, $y]] as [$tx, $ty]) $l->setTile($tx, $ty, $l->floorType);
+        q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+        $c = me(st($a['token']))['character'];
+        $c['dead'] = false;
+        $c['life'] = $c['maxLife'] = 30;
+        $c['speed'] = 5;
+        $c['curses'] = [];
+        $c['enchantments'] = [];
+        $c['sneaking'] = false;
+        $c['dexterity'] = 10;
+        $c['luck'] = 5;
+        $c['inventory'] = [];
+        $c['skills'] = array_values(array_unique([...$c['skills'], ...array_map(fn($k) => Skills::id($k), $skills)]));
+        q('UPDATE players SET x = ?, y = ?, gold = 1000, character_data = ? WHERE token = ?', [$p['x'], $p['y'], json_encode($c), $a['token']]);
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+        q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [$gameId, $p['depth'], $x, $y, $kind, $hp, $status]);
+    };
+    $mon = fn() => q('SELECT * FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y])->fetch();
+
+    $setup([], 'monsters/goblin/', Monsters::STATUS_NORMAL, 500);
+    expectError(fn() => GameService::skill($a['token'], 'MYSTISCHE_ATTACKE', $x, $y), 'Fertigkeit');
+    $setup(['MYSTISCHE_ATTACKE'], 'monsters/goblin/', Monsters::STATUS_NORMAL, 500);
+    GameService::skill($a['token'], 'MYSTISCHE_ATTACKE', $x, $y);
+    ok((int)$mon()['hp'] < 500, 'the goblin was not hurt');
+    $s2 = st($a['token']);                                          // the goblin may hit back after the turn
+    ok(me($s2)['character']['life'] <= 29, 'no life paid');
+    ok(count(array_filter($s2['events'], fn($e) => str_contains($e['msg'], 'MESSAGE_DAMAGE_SUFFERED') && str_contains((string)$e['arg'], 'SKILL_Mystic_Attack_name'))) === 1, 'no damage message');
+
+    // a bribe: the goblin (level 1) costs 3 gold, 2 with haggling
+    $setup(['DIPLOMACY'], 'monsters/goblin/', Monsters::STATUS_ALERT);
+    $r = GameService::skill($a['token'], 'DIPLOMACY', $x, $y);
+    $def = Monsters::get('monsters/goblin/');
+    ok($r['cost'] === 3 * $def['minlevel'] && (int)$mon()['status'] === Monsters::STATUS_ALERT, 'price: ' . json_encode($r));
+    ok(me(st($a['token']))['gold'] === 1000, 'paid without confirming');
+    GameService::skill($a['token'], 'DIPLOMACY', $x, $y, true);
+    ok((int)$mon()['status'] === Monsters::STATUS_FRIEND && me(st($a['token']))['gold'] === 1000 - $r['cost'], 'not bribed');
+
+    // pick pockets: a sleeping goblin (dexterity 10 x 8 + luck x 6 + 30 -> 90 %)
+    $setup(['PICK_POCKETS'], 'monsters/goblin/', Monsters::STATUS_ASLEEP);
+    for ($n = 0; $n < 20 && !((int)$mon()['flags'] & Monsters::FLAG_PICKPOCKET); $n++) {
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+        q('UPDATE monsters SET status = ? WHERE id = ?', [Monsters::STATUS_ASLEEP, $mon()['id']]);
+        GameService::skill($a['token'], 'PICK_POCKETS', $x, $y);
+    }
+    ok(((int)$mon()['flags'] & Monsters::FLAG_PICKPOCKET) && count(me(st($a['token']))['character']['inventory']) === 1, 'nothing stolen');
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    GameService::skill($a['token'], 'PICK_POCKETS', $x, $y);
+    ok(in_array('MESSAGE_0197', array_column(st($a['token'])['events'], 'msg'), true), 'stolen twice');
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y]);
+});
+
+check('whirlwind attack hits all monsters around; fighting styles need the skill and the weapon', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $levelId = $s['level']['id'];
+    $l = serverLevel($levelId);
+    $dir = freeDir($s, $l);
+    ok($dir > 0, 'no free tile next to Alice');
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?',
+        [$gameId, $p['depth'], $p['x'] - 2, $p['x'] + 2, $p['y'] - 2, $p['y'] + 2]);
+    // a goblin in front and one on a free diagonal
+    $spots = [[$p['x'] + NEIGHBOUR[$dir][0], $p['y'] + NEIGHBOUR[$dir][1]]];
+    for ($n = 5; $n <= 8; $n++) {
+        $dx = $p['x'] + NEIGHBOUR[$n][0];
+        $dy = $p['y'] + NEIGHBOUR[$n][1];
+        if ($l->inBounds($dx, $dy) && $dx > 0 && $dy > 0 && $dx < $l->size && $dy < $l->size) {
+            $spots[] = [$dx, $dy];
+            break;
+        }
+    }
+    foreach ($spots as [$tx, $ty]) $l->setTile($tx, $ty, $l->floorType);
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+    foreach ($spots as [$tx, $ty]) {
+        q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status) VALUES (?, ?, ?, ?, ?, 999, ?)',
+            [$gameId, $p['depth'], $tx, $ty, 'monsters/goblin/', Monsters::STATUS_NORMAL]);
+    }
+    $c = $p['character'];
+    $c['dead'] = false;
+    $c['life'] = $c['maxLife'] = 999;
+    $c['speed'] = 5;
+    $c['curses'] = [];
+    $c['enchantments'] = [];
+    $c['sneaking'] = false;
+    $c['attack'] = 20;
+    $c['strength'] = 10;                                            // no blow of 0 damage
+    $c['skills'] = array_values(array_unique([...$c['skills'], Skills::id('RUNDSCHLAG'), Skills::id('KAMPFTECHNIKEN')]));
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+
+    GameService::move($a['token'], $dir);
+    // each goblin hurt or dead (a critical blow kills at once)
+    foreach ($spots as [$tx, $ty]) {
+        $hp = q('SELECT hp FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $tx, $ty])->fetchColumn();
+        ok($hp === false || (int)$hp < 999, "the goblin at $tx,$ty was not hit");
+    }
+
+    expectError(fn() => GameService::setStyle($a['token'], 'RECKLESS_ATTACK'), 'Kampftechnik');
+    GameService::setStyle($a['token'], 'DEFENSIVE');
+    ok(me(st($a['token']))['combat']['style'] === 'DEFENSIVE', 'style not set');
+    GameService::setStyle($a['token'], 'NORMAL');
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?',
+        [$gameId, $p['depth'], $p['x'] - 2, $p['x'] + 2, $p['y'] - 2, $p['y'] + 2]);
+});
+
 exit($fail ? 1 : 0);
