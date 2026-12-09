@@ -932,3 +932,40 @@ main {
 #spells .weaving button {
   padding: 1px 8px;
 }
+
+/* a teacher's offer (lehrer) */
+#trainer {
+  position: absolute;
+  left: 120px;
+  top: 150px;
+  width: 400px;
+  padding: 16px 20px;
+  background: rgba(20, 16, 10, 0.96);
+  border: 2px solid #6b5a3a;
+  color: #eee;
+  text-align: center;
+  z-index: 6;
+}
+
+#trainer[hidden] {
+  display: none;
+}
+
+#trainer h2 {
+  margin: 0 0 8px;
+  font: bold 16px serif;
+  color: #e8d8a8;
+}
+
+#trainer button {
+  padding: 6px 14px;
+  margin: 0 4px;
+  background: #6b5a3a;
+  color: #fff;
+  border: 0;
+  cursor: pointer;
+}
+
+#trainer button:disabled {
+  opacity: 0.4;
+}

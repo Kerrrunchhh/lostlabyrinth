@@ -237,6 +237,7 @@ final class Inventory
         foreach (self::equipped($c, 'LIGHT') as $i) if ($i['status'] > 0) $light += Items::lightOf($i['id']);
         // a weapon of light shines too (PlayerEquipItem: light + 3*4)
         if (self::weaponEnchants($c) & (1 << 6)) $light += 12;
+        $light += $c['creatureLight'] ?? 0;                        // a creature's own light (creature(typ)\light)
         return max(0, $light + self::bonus($c, 'light'));      // the cloak of invisibility darkens
     }
 
@@ -669,8 +670,9 @@ final class Inventory
         // thirst (vampires get thirsty slowly)
         // (the curse of the Naiads doubles it)
         $hypnosis = class_exists('Magic') && Magic::enchantment($c, 'SELF_HYPNOSIS') ? 50 : 0;   // self hypnosis halves both
-        $c['thirstFraction'] = ($c['thirstFraction'] ?? 0) + (self::has($c, 'VAMPIRISM') ? 34 : 100 - $hypnosis)
-            + (Curses::has($c, 'DER_NAIADEN') ? 100 : 0);
+        $creature = !empty($c['creature']);                // creatures neither thirst nor hunger (after_turn.pbi)
+        $c['thirstFraction'] = ($c['thirstFraction'] ?? 0) + ($creature ? 0 : (self::has($c, 'VAMPIRISM') ? 34 : 100 - $hypnosis)
+            + (Curses::has($c, 'DER_NAIADEN') ? 100 : 0));
         $add = intdiv($c['thirstFraction'], 100);
         $c['thirst'] = ($c['thirst'] ?? 0) + $add;
         $c['thirstFraction'] -= 100 * $add;
@@ -678,7 +680,7 @@ final class Inventory
         elseif ($c['thirst'] >= $d3) $hurt(1, 'MESSAGE_ROD_Thirst', 'MESSAGE_DAMAGE_TYPE_TRUE');
 
         // hunger
-        if (!self::has($c, 'VAMPIRISM')) {
+        if (!self::has($c, 'VAMPIRISM') && !$creature) {
             $c['hungerFraction'] = ($c['hungerFraction'] ?? 0) + (self::has($c, 'GLUTTONY') ? 200 : 100) - $hypnosis
                 + (Curses::has($c, 'DES_DAGDA') ? 100 : 0);                 // the curse of Dagda doubles it
             $add = intdiv($c['hungerFraction'], 100);

@@ -59,6 +59,7 @@ einmalig als Admin ausführen (phpMyAdmin → Datenbank `lostlaby` → SQL), in 
 | `008_monster_poison.sql` | Spalte `monsters.poison` (vergiftete Monster, Giftpfeil) |
 | `009_saves.sql` | Tabelle `saves` (Spielstände: zehn Speicherplätze pro Spiel) |
 | `010_monster_flags.sql` | Spalte `monsters.flags` (schon bestohlene Monster) |
+| `011_creatures.sql` | Spalten `players.owner_id`, `players.creature` (beschworene Kreaturen, Gefährten) |
 
 Neue Installationen brauchen nur `schema.sql`, das ist immer auf dem neuesten Stand.
 
@@ -170,7 +171,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Gegenständen und Händlern; Boss-Räume ziehen den Entdecker hinein, der Ausgang öffnet sich, wenn der Boss stirbt.
    Kleine Händler (je einer in Ebene 1–3, 4–6, 7–9, danach seltener), große Händler mit Waren je nach Aussehen;
    Kaufen/Verkaufen mit Originalpreisen (halber Wert beim Verkauf, Feilschen −25 %), Verlassen beendet den Zug.
-   Noch nicht: Räume mit Riesenmonstern (Drache, Hydra, Großdämon), Stabteile, Lehrer, Spieler, Altäre,
+   Noch nicht: Räume mit Riesenmonstern (Drache, Hydra, Großdämon), Stabteile, Gefährten, Spieler, Altäre,
    Amboss und andere Sonderfelder in Räumen, Wassermonster, Knochenlauerer, der wandernde Händler (Fertigkeit Händler)
    Heilige Orte und Brunnen wie im Original (Leertaste): auf jeder Ebene ein Nexus (Pentagramm: Mana voll, beendet
    eigene Zauber, 3 Ladungen) und ein Sanktum (Leben voll, Akolyth auch Mana und Gift weg, Göttinnen +2 einmal pro
@@ -393,7 +394,28 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    2–6 bzw. 5–15, der Fluch der Gaia verdoppelt beides. Unter der Hälfte ist ein Gegenstand beschädigt (halbe Werte),
    bei 0 zerbricht er und wird abgelegt. Schmiedekunst repariert im Rucksack für ein Drittel des Wertverlusts in Gold
    (ein Zug), der Amboss in der Schmiede repariert alles (zerbricht danach zu 20 %).
-   Noch nicht: Patzer (CheckFumble).
+   Etappe 25 – Patzer (`CheckFumble`): vor jedem Schlag 5 % − 0,25 % je Angriff − 0,1 % je Glück; nie für
+   Waffengroßmeister, mit der Meisterschaft der Waffe in der Hand, waffenlos mit Waffenlosem Kampf, mit Schild und
+   Rüstungsmeisterung zur Hälfte nicht. Dann statt des Schlags: Waffe beschädigt (10–20), Waffe fällt neben dich,
+   du verletzt dich (1 + Waffenschaden), du kannst diesen Zug nicht ausweichen (Fluch der Athene, 1 Zug) oder die
+   Monster schlagen noch einmal zu; der Zug ist vorbei.
+   Etappe 26 – Lehrer (`lehrer`): steht man auf einem, zeigt die Leertaste sein Angebot – Glück, Angriff, Geschick,
+   Stärke, Leben (+3), Schritte, Wahrnehmung, Mana (+3), Zauberkraft oder Zirkel (höchstens 15) um 1, für den
+   aktuellen Wert × 30 Gold (Leben/Mana: Wert durch Zuwachs pro Stufe; Schritte × 5, Zirkel × 50), mit Feilschen ein
+   Viertel billiger; Schneller Lerner bekommt 2 Punkte. Jeder Lehrer trainiert jeden Spieler nur einmal, nicht
+   Ausgestoßene und Verfluchte des Nosferatu; Magie-Werte nicht ohne Magie. Abweichung: Abbrechen kostet keinen Zug.
+   Noch nicht: Gefährten (Lehrer-Felder mit Gefährten), der hilfreiche Zauberer.
+   Etappe 27 – Beschwörungen (`SummonCreature`): die Kreatur ist ein eigener Spieler in der Zugfolge direkt nach
+   ihrem Beschwörer, den der Besitzer in ihrem Zug mit seinem Browser steuert (Ansicht, Werte, Zauberbuch der
+   Kreatur). 16 Beschwörungen – Homunkulus, Vogel, Drache, Dschinn auf ein freies Feld; Skelett, Todesritter, Mumie
+   auf Knochen (die verschwinden); Sternenfee, Tiger, Golem, Satyr, Feuer-/Wasserelementar, Dämon, Alte Fee auf
+   einen Nexus; Engel auf ein Sanktum. Werte, Fertigkeiten, Zauber und Dauerwirkungen aus `init_creatures.pbi`
+   (`tools/extract_creatures.py` → `server/data/creatures.json`): Erfolg × Zauberkraft gibt 20 % Leben, Mana und
+   Schaden je Punkt und +1 auf Angriff, Geschick, Stärke, Schritte, Wahrnehmung, Glück, Zauberkraft je 2 Punkte;
+   Beschwörer vererben übertragbare Fertigkeiten. Eine Kreatur pro Spieler (eine neue ersetzt sie), kein Hunger
+   und Durst, eigenes Licht, Schaden mindestens ihr eigener; sie nimmt keine Treppen, folgt aber ihrem Beschwörer
+   auf neue Ebenen, stirbt mit ihm und kann sich im Fenster K selbst entlassen. Spielstände sichern sie mit.
+   Noch nicht: Gefährten anheuern, Doppelgänger, Kreatur-Verstärkungen (Zauber der Beschwörer-Schule).
 10. ✅ Speichern und Laden (`save_games.pbi`): Esc öffnet zehn Speicherplätze pro Spiel mit Namen, Ebene, Zug und Datum;
    Umschalt+Q schnellspeichert auf Platz 10. Ein Spielstand ist ein Abbild des ganzen Spiels auf dem Server (alle
    Charaktere, Ebenen, Monster, Gegenstände, Zugfolge); Speichern braucht keinen Zug, Laden setzt das Spiel für alle

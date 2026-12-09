@@ -18,6 +18,7 @@
 //   cast     {spell: key, x?, y?, reagent?}            -> {ok}   (x, y: target tile of bolts and other aimed spells;
 //                                                                 reagent: backpack slot of the item to sacrifice)
 //   skill    {skill, x?, y?, confirm?}                 -> {ok, cost?}   (ActivateSkill; a bribe without confirm: its price)
+//   train    {}                                        -> {ok}   (be trained by the teacher one stands on, one turn)
 //   repair   {slot}                                    -> {ok}   (crafting: mend a weapon or armour for gold, one turn)
 //   craft    {skill, slot?, with?, spell?}             -> {ok}   (alchemy, thaumaturgy, arcane writings, enchanting)
 //   weave    {level?: 1..9, reset?: OFF|TURN|USE}       -> {ok}   (spell weaving, no turn needed)
@@ -99,6 +100,9 @@ try {
         case 'skill':
             reply(['ok' => true] + GameService::skill($token, (string)($in['skill'] ?? ''), isset($in['x']) ? $int('x') : null,
                 isset($in['y']) ? $int('y') : null, !empty($in['confirm'])));
+        case 'train':
+            GameService::train($token);
+            reply(['ok' => true]);
         case 'repair':
             GameService::repair($token, $int('slot'));
             reply(['ok' => true]);

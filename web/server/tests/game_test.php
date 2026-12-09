@@ -1736,4 +1736,154 @@ check('repair: crafting mends a worn sword for gold (one turn); the anvil mends 
     q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
 });
 
+check('fumbles: a hopeless fighter fumbles instead of hitting and loses the turn; weapon masters never fumble', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $levelId = $s['level']['id'];
+    $l = serverLevel($levelId);
+    $dir = freeDir($s, $l);
+    ok($dir > 0, 'no free tile next to Alice');
+    [$x, $y] = [$p['x'] + NEIGHBOUR[$dir][0], $p['y'] + NEIGHBOUR[$dir][1]];
+    $setup = function (array $inventory, array $skills) use ($a, $s, $gameId, $p, $x, $y) {
+        q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?',
+            [$gameId, $p['depth'], $p['x'] - 2, $p['x'] + 2, $p['y'] - 2, $p['y'] + 2]);
+        q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status) VALUES (?, ?, ?, ?, ?, 999, ?)',
+            [$gameId, $p['depth'], $x, $y, 'monsters/goblin/', Monsters::STATUS_ASLEEP]);
+        $c = me(st($a['token']))['character'];
+        $c['dead'] = false;
+        $c['life'] = $c['maxLife'] = 999;
+        $c['speed'] = 5;
+        $c['curses'] = [];
+        $c['enchantments'] = [];
+        $c['sneaking'] = false;
+        $c['attack'] = -400;                                       // 5 % + 100 %: always
+        $c['inventory'] = $inventory;
+        $c['skills'] = array_values(array_diff($c['skills'], array_map(fn($k) => Skills::id($k),
+            ['WAFFENLOSER_KAMPF', 'WEAPONS_GRANDMASTERY', 'SCHWERTKAMPF', 'RUNDSCHLAG'])));
+        $c['skills'] = array_values(array_unique([...$c['skills'], ...array_map(fn($k) => Skills::id($k), $skills)]));
+        q('UPDATE players SET x = ?, y = ?, character_data = ? WHERE token = ?', [$p['x'], $p['y'], json_encode($c), $a['token']]);
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    };
+    $setup([], []);
+    GameService::move($a['token'], $dir);
+    $s2 = st($a['token']);
+    $msgs = array_column($s2['events'], 'msg');
+    ok(count(array_intersect(['MESSAGE_0843', 'MESSAGE_0844', 'MESSAGE_0845'], $msgs)) > 0, 'no fumble: ' . json_encode(array_slice($msgs, -4)));
+    ok((int)q('SELECT hp FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y])->fetchColumn() === 999,
+        'the goblin was hit');
+
+    // a sword master with a sword never fumbles: the blow lands (or misses)
+    $setup([['equipped' => true] + Items::spawn(Items::id('LONGSWORD'))], ['SCHWERTKAMPF']);
+    $before = (int)q('SELECT MAX(id) FROM events WHERE game_id = ?', [$gameId])->fetchColumn();
+    GameService::move($a['token'], $dir);
+    $new = q('SELECT msg FROM events WHERE game_id = ? AND id > ?', [$gameId, $before])->fetchAll(PDO::FETCH_COLUMN);
+    ok(!array_filter($new, fn($m) => str_starts_with($m, 'MESSAGE_084')), 'a sword master fumbled: ' . json_encode($new));
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y]);
+});
+
+check('teachers: a strength trainer for gold, once per player; fast learners get two points', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $levelId = $s['level']['id'];
+    $place = function () use ($p, $levelId, $gameId) {
+        $l = serverLevel($levelId);
+        $l->setTile($p['x'], $p['y'], $l->floorType, F('TRAINER4'), 0, 0);
+        q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+        q('DELETE FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $p['x'], $p['y']]);
+    };
+    $setup = function (array $skills) use ($a, $s, $gameId, $p) {
+        $c = me(st($a['token']))['character'];
+        $c['dead'] = false;
+        $c['strength'] = 5;
+        $c['strengthLimit'] = 15;
+        $c['skills'] = array_values(array_diff($c['skills'], [Skills::id('FAST_LEARNER'), Skills::id('FEILSCHEN'), Skills::id('AUSGESTOSSEN')]));
+        $c['skills'] = array_values(array_unique([...$c['skills'], ...array_map(fn($k) => Skills::id($k), $skills)]));
+        $c['curses'] = [];
+        q('UPDATE players SET x = ?, y = ?, gold = 1000, character_data = ? WHERE token = ?', [$p['x'], $p['y'], json_encode($c), $a['token']]);
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    };
+    $place();
+    $setup([]);
+    $tr = st($a['token'])['trainer'];
+    ok($tr && $tr['which'] === 4 && $tr['cost'] === 150 && $tr['value'] === 5 && !$tr['done'], 'offer: ' . json_encode($tr));
+    GameService::train($a['token']);
+    $me = me(st($a['token']));
+    ok($me['character']['strength'] === 6 && $me['gold'] === 850, 'not trained: ' . json_encode([$me['character']['strength'], $me['gold']]));
+    ok(st($a['token'])['trainer']['done'], 'not marked as done');
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    GameService::train($a['token']);
+    ok(me(st($a['token']))['character']['strength'] === 6, 'trained twice');
+
+    $place();
+    $setup(['FAST_LEARNER']);
+    GameService::train($a['token']);
+    ok(me(st($a['token']))['character']['strength'] === 7, 'fast learner: ' . me(st($a['token']))['character']['strength']);
+    $l = serverLevel($levelId);
+    $l->setTile($p['x'], $p['y'], $l->floorType);
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+});
+
+check('creatures: a skeleton from bones takes the turn after its summoner, is steered by her, sets itself free; dies with her', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $levelId = $s['level']['id'];
+    $l = serverLevel($levelId);
+    $dir = freeDir($s, $l);
+    ok($dir > 0, 'no free tile next to Alice');
+    [$x, $y] = [$p['x'] + NEIGHBOUR[$dir][0], $p['y'] + NEIGHBOUR[$dir][1]];
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?',
+        [$gameId, $p['depth'], $p['x'] - 2, $p['x'] + 2, $p['y'] - 2, $p['y'] + 2]);
+    $summon = function () use ($a, $s, $gameId, $p, $levelId, $x, $y) {
+        $l = serverLevel($levelId);
+        $l->setTile($x, $y, $l->floorType, F('SKELETON'));
+        q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+        q('DELETE FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y]);
+        for ($n = 0; $n < 30; $n++) {
+            $c = me(st($a['token']))['character'];
+            $c['dead'] = false;
+            $c['life'] = $c['maxLife'] = 99;
+            $c['mana'] = $c['maxMana'] = 99;
+            $c['speed'] = 5;
+            $c['curses'] = [];
+            $c['learned']['SUMMON_SKELETT'] = 'FREE';
+            $c['spellsKnown']['SUMMON_SKELETT'] = 100;
+            q('UPDATE players SET x = ?, y = ?, character_data = ? WHERE token = ?', [$p['x'], $p['y'], json_encode($c), $a['token']]);
+            q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+            GameService::cast($a['token'], 'SUMMON_SKELETT', $x, $y);
+            if (q('SELECT 1 FROM players WHERE owner_id = ? AND creature = ?', [$s['me'], 'SKELETON'])->fetchColumn()
+                && serverLevel($levelId)->getFg($x, $y) !== F('SKELETON')) return;
+        }
+        throw new RuntimeException('never summoned');
+    };
+    $summon();
+    $row = q('SELECT * FROM players WHERE owner_id = ?', [$s['me']])->fetch();
+    $alice = q('SELECT seat FROM players WHERE id = ?', [$s['me']])->fetchColumn();
+    ok((int)$row['seat'] === (int)$alice + 1 && (int)$row['x'] === $x && (int)$row['y'] === $y, 'creature row: ' . json_encode($row));
+    ok(serverLevel($levelId)->getFg($x, $y) === 0, 'the bones are still there');
+    $s2 = st($a['token']);
+    ok($s2['turnPlayer'] === (int)$row['id'], 'the skeleton is not next');
+    ok($s2['me'] === (int)$row['id'] && !empty(me($s2)['character']['creature']), 'Alice does not steer the skeleton');
+    ok(me($s2)['shape'] === 6, 'not drawn as a skeleton');
+
+    // the skeleton sets itself free: its turn is over, it is dead
+    GameService::skill($a['token'], 'DISMISS', null, null);
+    $c = json_decode(q('SELECT character_data FROM players WHERE id = ?', [$row['id']])->fetchColumn(), true);
+    ok(!empty($c['dead']), 'still alive');
+    ok(st($a['token'])['me'] === $s['me'], 'Alice steers herself again');
+
+    // summoned again (the same row), it dies when Alice dies
+    $summon();
+    ok((int)q('SELECT COUNT(*) FROM players WHERE owner_id = ?', [$s['me']])->fetchColumn() === 1, 'two creatures');
+    $c = json_decode(q('SELECT character_data FROM players WHERE id = ?', [$row['id']])->fetchColumn(), true);
+    ok(empty($c['dead']), 'not summoned again');
+    $ref = new ReflectionMethod(GameService::class, 'killCreatures');
+    $ref->invoke(null, $s['me']);
+    $c = json_decode(q('SELECT character_data FROM players WHERE id = ?', [$row['id']])->fetchColumn(), true);
+    ok(!empty($c['dead']), 'the creature outlived Alice');
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+});
+
 exit($fail ? 1 : 0);

@@ -133,6 +133,8 @@ final class Combat
         $strike = Magic::enchantment($c, 'POWER_STRIKE') + Magic::enchantment($c, 'SONG_OF_BATTLES') + Magic::enchantment($c, 'SHOCK');
         $worn = Inventory::bonus($c, 'damage');                    // the green ring (damagegegenstand)
         [$min, $max] = [$min + $strike + $worn, $max + $strike + $worn];
+        // a creature hits at least as hard as it is made to (creature_schaden_min/max)
+        if (isset($c['creatureDamage'])) [$min, $max] = [max($min, $c['creatureDamage'][0]), max($max, $c['creatureDamage'][1])];
         // fighting styles: whirling blades and staff defence a quarter less, offensive + attack / 5
         $style = self::style($c);
         if ($style === 'WHIRLING_BLADE' || $style === 'STAFF_DEFENSE') [$min, $max] = [$min - intdiv($min, 4), $max - intdiv($max, 4)];

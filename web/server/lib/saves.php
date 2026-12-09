@@ -30,7 +30,7 @@ final class Saves
     public static function snapshot(int $gameId): array
     {
         $game = q('SELECT turn, turn_player, extinct FROM games WHERE id = ?', [$gameId])->fetch();
-        $players = q('SELECT id, depth, x, y, face, appearance, gold, character_data FROM players WHERE game_id = ? ORDER BY seat',
+        $players = q('SELECT id, owner_id, creature, token, name, seat, depth, x, y, face, appearance, gold, character_data FROM players WHERE game_id = ? ORDER BY seat',
             [$gameId])->fetchAll();
         $levels = q('SELECT depth, size, floor_type, wall_type, entrance_x, entrance_y, exit_x, exit_y, tiles, meta
                      FROM levels WHERE game_id = ? ORDER BY depth', [$gameId])->fetchAll();
@@ -82,6 +82,19 @@ final class Saves
         }
         foreach ($snap['items'] as $i) {
             q('INSERT INTO floor_items (game_id, depth, x, y, item) VALUES (?, ?, ?, ?, ?)', [$gameId, $i['depth'], $i['x'], $i['y'], $i['item']]);
+        }
+        // the creatures as they were (summoned later ones are gone), the turn order as it was
+        q('DELETE FROM players WHERE game_id = ? AND owner_id IS NOT NULL', [$gameId]);
+        q('UPDATE players SET seat = seat + 100 WHERE game_id = ?', [$gameId]);
+        foreach ($snap['players'] as $p) {
+            if (($p['owner_id'] ?? null) === null) {
+                if (isset($p['seat'])) q('UPDATE players SET seat = ? WHERE id = ? AND game_id = ?', [$p['seat'], $p['id'], $gameId]);
+                continue;
+            }
+            q('INSERT INTO players (id, game_id, owner_id, creature, token, name, seat, depth, x, y, face, appearance, gold, character_data)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [$p['id'], $gameId, $p['owner_id'], $p['creature'], $p['token'], $p['name'], $p['seat'], $p['depth'], $p['x'], $p['y'],
+                 $p['face'], $p['appearance'], $p['gold'], $p['character_data']]);
         }
         foreach ($snap['players'] as $p) {
             q('UPDATE players SET depth = ?, x = ?, y = ?, face = ?, appearance = ?, gold = ?, character_data = ? WHERE id = ? AND game_id = ?',

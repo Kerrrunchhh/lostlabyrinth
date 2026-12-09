@@ -16,6 +16,7 @@ require_once __DIR__ . '/magic.php';
 require_once __DIR__ . '/monster_ranged.php';
 require_once __DIR__ . '/ranged.php';
 require_once __DIR__ . '/saves.php';
+require_once __DIR__ . '/creatures.php';
 
 final class GameService
 {
@@ -55,7 +56,8 @@ final class GameService
             $game = q('SELECT * FROM games WHERE code = ? FOR UPDATE', [strtoupper(trim($code))])->fetch();
             if (!$game) throw new GameError('Spiel nicht gefunden');
             $seat = (int)q('SELECT COALESCE(MAX(seat) + 1, 0) FROM players WHERE game_id = ?', [$game['id']])->fetchColumn();
-            if ($seat >= self::MAX_PLAYERS) throw new GameError('Spiel ist voll');
+            $people = (int)q('SELECT COUNT(*) FROM players WHERE game_id = ? AND owner_id IS NULL', [$game['id']])->fetchColumn();
+            if ($people >= self::MAX_PLAYERS) throw new GameError('Spiel ist voll');
             $token = self::addPlayer((int)$game['id'], $name, $seat);
             self::bumpVersion((int)$game['id']);
             db()->commit();
@@ -159,7 +161,8 @@ final class GameService
     public static function state(string $token, int $since, int $levelId, int $levelVersion, int $eventAfter): array
     {
         $me = self::player($token);
-        q('UPDATE players SET last_seen = CURRENT_TIMESTAMP WHERE id = ?', [$me['id']]);
+        $person = $me['owner_id'] ?? $me['id'];             // polling keeps the creatures awake too
+        q('UPDATE players SET last_seen = CURRENT_TIMESTAMP WHERE id = ? OR owner_id = ?', [$person, $person]);
         $game = q('SELECT * FROM games WHERE id = ?', [$me['game_id']])->fetch();
 
         if ((int)$game['version'] === $since && $since > 0) {
@@ -167,7 +170,7 @@ final class GameService
         }
 
         $players = q(
-            'SELECT id, name, seat, depth, x, y, face, appearance, gold, character_data,
+            'SELECT id, owner_id, creature, name, seat, depth, x, y, face, appearance, gold, character_data,
                     TIMESTAMPDIFF(SECOND, last_seen, CURRENT_TIMESTAMP) AS idle
              FROM players WHERE game_id = ? ORDER BY seat',
             [$game['id']]
@@ -175,6 +178,9 @@ final class GameService
         foreach ($players as &$p) {
             foreach (['id', 'seat', 'depth', 'x', 'y', 'face', 'appearance', 'gold', 'idle'] as $k) $p[$k] = (int)$p[$k];
             $p['active'] = $p['idle'] < self::IDLE_SECONDS;
+            $p['owner'] = $p['owner_id'] === null ? null : (int)$p['owner_id'];
+            $p['creatureName'] = $p['creature'] ? Creatures::get($p['creature'])['hash'] . '_name' : null;
+            unset($p['owner_id']);
             $c = $p['character_data'] === null ? null : json_decode($p['character_data'], true);
             if ($p['id'] === $me['id']) $c = $me['character'];
             unset($p['character_data']);
@@ -296,6 +302,14 @@ final class GameService
                     'sell' => array_map(fn($item) => Merchants::sellPrice($c, $item, $effects), $c['inventory'] ?? []),
                 ];
             }
+            // standing on a teacher: what he teaches, its price, the current value, whether he trained me already
+            $which = $here->fg[$i] - F('TRAINER1') + 1;
+            if ($which >= 1 && $which <= 10 && $here->stat1[$i] !== -1) {
+                $c = $me['character'];
+                $trainer = ['which' => $which, 'cost' => self::trainerCost($c, $which), 'value' => $c[self::TRAINER[$which][0]] ?? 0,
+                    'done' => (bool)($here->stat2[$i] & (1 << $me['seat'])),
+                    'refused' => Combat::has($c, 'AUSGESTOSSEN') || Curses::has($c, 'NOSFERATU')];
+            }
         }
 
         $events = q(
@@ -314,6 +328,7 @@ final class GameService
             'monsters' => $monsters,
             'items' => $items,
             'shop' => $shop,
+            'trainer' => $trainer ?? null,
             'events' => array_reverse(array_map(fn($e) => [
                 'id' => (int)$e['id'], 'player' => $e['player_id'] === null ? null : (int)$e['player_id'],
                 'msg' => $e['msg'], 'arg' => $e['arg'], 'color' => $e['color'],
@@ -336,7 +351,7 @@ final class GameService
 
         db()->beginTransaction();
         try {
-            $me = self::player($token);
+            $me = self::player($token, false, false);
             $game = q('SELECT id FROM games WHERE id = ? FOR UPDATE', [$me['game_id']])->fetch();
             if ($me['character'] !== null && empty($me['character']['dead'])) throw new GameError('Charakter existiert schon');
             if ($me['character'] !== null) {     // died: a new character starts from the beginning
@@ -726,6 +741,13 @@ final class GameService
                 $me['y'] = $at['y'];
                 self::enterLevel($me, $gameId, $target, empty($me['noLevelUp']));
                 unset($me['noLevelUp']);
+                // the own creatures come along (PlayerEnterLevel: set creatures at the same position)
+                if ($me['owner_id'] === null) {
+                    foreach (q('SELECT id FROM players WHERE owner_id = ? AND ' . self::ALIVE, [$me['id']])->fetchAll(PDO::FETCH_COLUMN) as $cid) {
+                        $spot = self::freeSpot($target, $gameId, (int)$cid, $me['x'], $me['y'], $me['depth']);
+                        q('UPDATE players SET depth = ?, x = ?, y = ? WHERE id = ?', [$me['depth'], $spot['x'], $spot['y'], $cid]);
+                    }
+                }
             }
             if ($endsTurn) {
                 self::endTurn($me, $gameId);
@@ -968,6 +990,8 @@ final class GameService
     private static function activateTile(array &$me, Level $level, int $gameId): bool
     {
         $i = $level->idx($me['x'], $me['y']);
+        // creatures follow their summoner and take no stairs themselves (PlayerActivateTile: LevelLink And Not creature_typ)
+        if (!empty($me['character']['creature']) && Fields::prop($level->fg[$i], 'levelLink')) return false;
         $swift = Inventory::has($me['character'], 'SWIFT');
 
         // an item on the floor is picked up first (objekt)
@@ -1256,6 +1280,7 @@ final class GameService
             self::event($gameId, $me['id'], 'MESSAGE_0708', null, 'RED');
             return false;
         }
+        if (self::fumble($me, $level, $gameId)) return true;              // CheckFumble: no blow, the turn is over
         $int = function (array $m): array {
             foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop', 'duration', 'fear', 'poison', 'container', 'item'] as $k) $m[$k] = (int)($m[$k] ?? 0);
             return $m;
@@ -1320,6 +1345,78 @@ final class GameService
         if (!$r['killed'] && Monsters::hasTrait($def, 'BACKUP') && $mon['skilldrop'] < Monsters::LATE_SPAWN && rnd(99) < 60
             && self::ambush($me, $level, $gameId, $def)) {
             self::event($gameId, $me['id'], 'MESSAGE_0036', null, 'RED');
+        }
+        return true;
+    }
+
+    /**
+     * CheckFumble: before a blow, 5 % - 0.25 % per attack - 0.1 % per luck of a fumble; not for grandmasters, nor
+     * with the mastery of the weapon in hand, nor unarmed with unarmed combat, half the time not with a shield and
+     * armour mastery. The weapon is damaged (10..20), dropped next to the player, hurts the player (1 + its damage)
+     * or the player cannot dodge this turn (the curse of Athene, 1 turn), or the monsters strike once more.
+     * The turn is over. @return bool fumbled
+     */
+    private static function fumble(array &$me, Level $level, int $gameId): bool
+    {
+        $c = &$me['character'];
+        if (Combat::has($c, 'WEAPONS_GRANDMASTERY')) return false;
+        $weapons = [];
+        $shield = false;
+        foreach ($c['inventory'] ?? [] as $n => $i) {
+            if (!$i['equipped']) continue;
+            $type = Items::get($i['id'])['type'];
+            if ($type === 'WEAPON') $weapons[] = $n;
+            if ($type === 'SHIELD') $shield = true;
+        }
+        if ($shield && Combat::has($c, 'KAMPF_IN_RUESTUNG') && rnd(1)) return false;
+        $slot = $weapons[0] ?? null;
+        if (count($weapons) > 1 && Combat::has($c, 'TWOHANDED_FIGHTING') && rnd(1)) $slot = $weapons[1];   // the other hand
+        $mastery = ['AXE' => 'AXTKAMPF', 'LONGBLADE' => 'SCHWERTKAMPF', 'POLEARM' => 'SPEERKAMPF', 'HAMMER' => 'HAMMERKAMPF'];
+        if ($slot !== null) {
+            $class = Items::get($c['inventory'][$slot]['id'])['class'] ?? '';
+            if (isset($mastery[$class]) && Combat::has($c, $mastery[$class])) return false;
+        } elseif (Combat::has($c, 'WAFFENLOSER_KAMPF')) {
+            return false;
+        }
+        $attack = $c['attack'] + Magic::enchantment($c, 'PRECISION');
+        if (rnd(10000) > 500 - $attack * 25 - Character::luck($c) * 10) return false;
+
+        for ($tries = 0; $tries < 20; $tries++) {
+            $kind = $slot !== null ? rnd(4) : 2 + rnd(2);
+            if ($kind === 0) {
+                foreach (Inventory::wear($c, $slot, 10 + rnd(10)) as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
+                self::event($gameId, $me['id'], 'MESSAGE_0841', null, 'RED');
+                break;
+            }
+            if ($kind === 1) {
+                for ($n = 0, $done = false; $n <= 4 && !$done; $n++) {
+                    [$x, $y] = [$me['x'] + NEIGHBOUR[$n][0], $me['y'] + NEIGHBOUR[$n][1]];
+                    if (!$level->inBounds($x, $y) || !self::itemFits($level, $x, $y) || self::floorItem($gameId, (int)$me['depth'], $x, $y)) continue;
+                    $item = $c['inventory'][$slot];
+                    $item['equipped'] = false;
+                    array_splice($c['inventory'], $slot, 1);
+                    self::putItem($gameId, (int)$me['depth'], $x, $y, $item);
+                    self::event($gameId, $me['id'], 'MESSAGE_0842', null, 'RED');
+                    $done = true;
+                }
+                if ($done) break;
+                continue;                                   // nowhere to drop it: another fumble
+            }
+            if ($kind === 2) {
+                $damage = 1 + ($slot !== null ? Items::get($c['inventory'][$slot]['id'])['a2'] : 0);
+                self::event($gameId, $me['id'], 'MESSAGE_0843', null, 'RED');
+                self::hurt($me, $gameId, $damage, 'NORMAL', 'MESSAGE_ROD_Fumble');
+                self::checkDeath($me, $gameId);
+                break;
+            }
+            if ($kind === 3) {
+                Curses::add($c, 'DER_ATHENE', 1);
+                self::event($gameId, $me['id'], 'MESSAGE_0844', null, 'RED');
+                break;
+            }
+            self::event($gameId, $me['id'], 'MESSAGE_0845', null, 'RED');
+            self::monsterTurn($me, $gameId, true);
+            break;
         }
         return true;
     }
@@ -1440,6 +1537,16 @@ final class GameService
      */
     public static function skill(string $token, string $skill, ?int $x, ?int $y, bool $confirm = false): array
     {
+        if ($skill === 'DISMISS') {                         // a creature sets itself free (ActivateSkill #SKILL_DISMISS)
+            self::action($token, function (array &$me, Level $level, int $gameId): bool {
+                if (empty($me['character']['creature'])) throw new GameError('Nur eine Kreatur kann sich entlassen');
+                $me['character']['dead'] = true;
+                $me['character']['life'] = 0;
+                self::event($gameId, $me['id'], 'MESSAGE_0667', null, 'YELLOW');
+                return true;
+            });
+            return [];
+        }
         $spell = array_search($skill, Magic::SKILL_SPELLS, true);
         if ($spell !== false) {
             self::cast($token, $spell, null, null);
@@ -1709,6 +1816,73 @@ final class GameService
     }
 
     /**
+     * The teachers (people.pbi: lehrer): [the value trained, its limit, the price per point of the value,
+     * how far it rises]. The price is the value x 30 (life and mana: by their gain per level; speed x 5,
+     * circle x 50), a quarter less with haggling.
+     */
+    private const TRAINER = [
+        1 => ['luck', 'luckLimit', 30, 1], 2 => ['attack', null, 30, 1], 3 => ['dexterity', 'dexterityLimit', 30, 1],
+        4 => ['strength', 'strengthLimit', 30, 1], 5 => ['maxLife', 'lifeLimit', 30, 3], 6 => ['maxSpeed', 'speedLimit', 5, 1],
+        7 => ['perception', 'perceptionLimit', 30, 1], 8 => ['maxMana', 'manaLimit', 30, 3], 9 => ['power', 'powerLimit', 30, 1],
+        10 => ['circle', null, 50, 1],
+    ];
+
+    private static function trainerCost(array $c, int $which): int
+    {
+        [$stat, , $factor] = self::TRAINER[$which];
+        $base = match ($which) {
+            5 => intdiv($c['maxLife'], max(1, $c['lifeGain'] ?? 1)),
+            8 => intdiv($c['maxMana'], max(1, $c['manaGain'] ?? 1)),
+            default => $c[$stat] ?? 0,
+        };
+        $cost = max(1, $base) * $factor;
+        return Combat::has($c, 'FEILSCHEN') ? (int)($cost * 0.75) : $cost;
+    }
+
+    /**
+     * Be trained by the teacher one stands on (lehrer): pay and one point more (two for fast learners), once per
+     * teacher and player; not for outcasts nor under the curse of Nosferatu. One turn.
+     */
+    public static function train(string $token): void
+    {
+        self::action($token, function (array &$me, Level $level, int $gameId): bool {
+            $c = &$me['character'];
+            $i = $level->idx($me['x'], $me['y']);
+            $which = $level->fg[$i] - F('TRAINER1') + 1;
+            if ($which < 1 || $which > 10 || $level->stat1[$i] === -1) throw new GameError('Hier ist kein Lehrer');
+            if (Combat::has($c, 'AUSGESTOSSEN') || Curses::has($c, 'NOSFERATU')) {
+                self::event($gameId, $me['id'], 'MESSAGE_0327', null, 'GREY');
+                return true;
+            }
+            if ($level->stat2[$i] & (1 << $me['seat'])) {
+                self::event($gameId, $me['id'], 'MESSAGE_0232');
+                return false;
+            }
+            $cost = self::trainerCost($c, $which);
+            if ($me['gold'] < $cost) {
+                self::event($gameId, $me['id'], 'MESSAGE_0215', null, 'YELLOW');
+                return false;
+            }
+            [$stat, $limit, , $step] = self::TRAINER[$which];
+            $magic = in_array($which, [8, 9, 10], true);
+            for ($n = 0; $n < (Combat::has($c, 'FAST_LEARNER') ? 2 : 1); $n++) {
+                $max = $which === 10 ? 15 : ($limit ? $c[$limit] : PHP_INT_MAX);
+                if ($c[$stat] >= $max || ($magic && Combat::has($c, 'NO_MAGIC'))) {
+                    self::event($gameId, $me['id'], 'MESSAGE_1056', null, 'RED');
+                    continue;
+                }
+                $c[$stat] = min($max, $c[$stat] + $step);
+                if ($which === 5) $c['life'] = min($c['life'] + 3, $c['maxLife']);
+                if ($which === 8) $c['mana'] = min($c['mana'] + 3, $c['maxMana']);
+                $me['gold'] -= $cost;
+                $level->stat2[$i] |= 1 << $me['seat'];
+                self::event($gameId, $me['id'], 'MESSAGE_0217', null, 'PURPLE');
+            }
+            return true;
+        });
+    }
+
+    /**
      * Choose a fighting style (ActivateSkill #SKILL_FIGHTSTYLE_*): needs fighting techniques and the weapon
      * the style is made for; no turn needed.
      */
@@ -1817,6 +1991,7 @@ final class GameService
             q('UPDATE games SET extinct = ? WHERE id = ?', [json_encode(array_values(array_unique($extinct))), $gameId]);
         }
         foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
+        if (isset($r['summon'])) self::summonCreature($me, $gameId, ...$r['summon']);
         foreach ($r['hits'] as [$k, $hit]) {
             if ($hit['hit']) self::monsterHit($me, $level, $gameId, $monsters[$k], $hit);
         }
@@ -1955,7 +2130,8 @@ final class GameService
      * After a player's turn (PlayerEndTurn): the monsters next to him attack (DoAllMonsterAttacks),
      * then maybe a new monster appears somewhere out of sight (spawn rate 1 + depth / 7 percent).
      */
-    private static function monsterTurn(array &$me, int $gameId): void
+    /** @param bool $attacksOnly only the monsters' attacks (DoAllMonsterAttacks, e.g. after a fumble) */
+    private static function monsterTurn(array &$me, int $gameId, bool $attacksOnly = false): void
     {
         $depth = (int)$me['depth'];
         $level = self::loadLevel($gameId, $depth);
@@ -2022,7 +2198,7 @@ final class GameService
             }
         }
         // charmed monsters attack a neighbour that is not charmed (after_turn.pbi, CharmedMonsterDoAttack)
-        foreach (array_keys($monsters) as $k) {
+        foreach ($attacksOnly ? [] : array_keys($monsters) as $k) {
             if (!empty($me['character']['dead'])) break;
             $friend = $monsters[$k];
             if (!empty($friend['dead']) || $friend['status'] !== Monsters::STATUS_FRIEND) continue;
@@ -2061,7 +2237,7 @@ final class GameService
             }
         }
         // poisoned monsters lose 1 + poison / 10 life (true damage; the player gets the kill) and as much poison
-        foreach (q('SELECT * FROM monsters WHERE game_id = ? AND depth = ? AND poison > 0', [$gameId, $depth])->fetchAll() as $m) {
+        foreach ($attacksOnly ? [] : q('SELECT * FROM monsters WHERE game_id = ? AND depth = ? AND poison > 0', [$gameId, $depth])->fetchAll() as $m) {
             foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop', 'duration', 'fear', 'poison'] as $k) $m[$k] = (int)$m[$k];
             $dose = 1 + intdiv($m['poison'], 10);
             $r = Combat::damageMonster($me['character'], $me['name'], $m, $dose, 'TRUE', $depth);
@@ -2070,6 +2246,7 @@ final class GameService
             self::monsterHit($me, $level, $gameId, $m, $r);
         }
         if ($level->packTiles() !== $levelBefore) self::saveLevel($level);
+        if ($attacksOnly) return;
 
         // fear, blindness and charms wear off (after_turn.pbi; a charm without duration lasts for ever)
         q('UPDATE monsters SET fear = fear - 1 WHERE game_id = ? AND depth = ? AND fear > 0', [$gameId, $depth]);
@@ -2107,7 +2284,48 @@ final class GameService
         if (!empty($me['character']['dead'])) return true;
         if ($me['character']['life'] >= 1) return false;
         foreach (Combat::killPlayer($me['character']) as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
+        if (!empty($me['character']['dead']) && $me['owner_id'] === null) self::killCreatures((int)$me['id']);
         return !empty($me['character']['dead']);
+    }
+
+    /** KillPlayer: the creatures of a dead player die with him */
+    private static function killCreatures(int $ownerId): void
+    {
+        foreach (q('SELECT id, character_data FROM players WHERE owner_id = ?', [$ownerId])->fetchAll() as $row) {
+            $c = json_decode($row['character_data'], true);
+            $c['dead'] = true;
+            q('UPDATE players SET character_data = ? WHERE id = ?', [json_encode($c), $row['id']]);
+        }
+    }
+
+    /**
+     * SummonCreature: the summoner's creature (one at most, a new summoning replaces it) appears on the tile, its
+     * turn right after the summoner's
+     */
+    private static function summonCreature(array $me, int $gameId, string $key, int $x, int $y, int $power): void
+    {
+        $owner = $me['owner_id'] ?? $me['id'];
+        $ownerRow = $me['owner_id'] === null ? $me : self::playerById($owner);
+        $c = Creatures::character($key, $power, $ownerRow['character']);
+        $appearance = Creatures::isCompanion($key) ? Creatures::graphic($key) : 0;
+        $existing = q('SELECT id FROM players WHERE owner_id = ? FOR UPDATE', [$owner])->fetchColumn();
+        if ($existing) {
+            q('UPDATE players SET creature = ?, depth = ?, x = ?, y = ?, face = 2, appearance = ?, character_data = ? WHERE id = ?',
+                [$key, $me['depth'], $x, $y, $appearance, json_encode($c), $existing]);
+        } else {
+            $seat = (int)$ownerRow['seat'];
+            q('UPDATE players SET seat = seat + 1 WHERE game_id = ? AND seat > ? ORDER BY seat DESC', [$gameId, $seat]);
+            q('INSERT INTO players (game_id, owner_id, creature, token, name, seat, depth, x, y, face, appearance, character_data)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 2, ?, ?)',
+                [$gameId, $owner, $key, bin2hex(random_bytes(16)), $ownerRow['name'], $seat + 1, $me['depth'], $x, $y, $appearance, json_encode($c)]);
+        }
+        self::event($gameId, $me['id'], Creatures::get($key)['hash'] . '_name', Combat::args(['fx' => [$x, $y, (int)$me['depth'], 0]]), 'CYAN');
+    }
+
+    private static function playerById(int $id): array
+    {
+        $token = q('SELECT token FROM players WHERE id = ?', [$id])->fetchColumn();
+        return self::player($token, false, false);
     }
 
     /** Damage from a trap or tile, with the message and the splash on the map. @return int damage done */
@@ -2664,10 +2882,20 @@ final class GameService
         q('UPDATE levels SET tiles = ?, meta = ?, version = version + 1 WHERE id = ?', [$level->packTiles(), $level->packMeta(), $level->id]);
     }
 
-    private static function player(string $token, bool $lock = false): array
+    /**
+     * The player of a token. $acting: when it is the turn of a creature this player owns, the creature instead
+     * (its owner steers it, SummonCreature: the creature is a player of its own in the turn order).
+     */
+    private static function player(string $token, bool $lock = false, bool $acting = true): array
     {
         $row = q('SELECT * FROM players WHERE token = ?' . ($lock ? ' FOR UPDATE' : ''), [$token])->fetch();
         if (!$row) throw new GameError('unknown player');
+        if ($acting && $row['owner_id'] === null) {
+            $turn = q('SELECT p.id FROM games g JOIN players p ON p.id = g.turn_player WHERE g.id = ? AND p.owner_id = ?',
+                [$row['game_id'], $row['id']])->fetchColumn();
+            if ($turn) $row = q('SELECT * FROM players WHERE id = ?' . ($lock ? ' FOR UPDATE' : ''), [$turn])->fetch();
+        }
+        $row['owner_id'] = $row['owner_id'] === null ? null : (int)$row['owner_id'];
         foreach (['id', 'game_id', 'seat', 'depth', 'x', 'y', 'face', 'gold', 'appearance'] as $k) $row[$k] = (int)$row[$k];
         $row['character'] = $row['character_data'] === null ? null : json_decode($row['character_data'], true);
         if ($row['character'] !== null && !isset($row['character']['inventory'])) {

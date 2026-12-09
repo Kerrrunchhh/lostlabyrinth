@@ -376,18 +376,18 @@ export class Renderer {
 
     // players, turn marker in front, idle players greyed out
     ctx.font = "12px monospace";
-    const shown = game.players.length > 4 ? 3 : 4;   // the fourth line says how many more there are
-    game.players.slice(0, shown).forEach((p, n) => {
+    const shown = game.listedPlayers().length > 4 ? 3 : 4;   // the fourth line says how many more there are
+    game.listedPlayers().slice(0, shown).forEach((p, n) => {
       const y = 52 + 6 * 17 + 4 + n * 15;
       const turn = p.id === game.turnPlayer;
       ctx.fillStyle = turn ? "#ffff55" : p.active ? "#ddd" : "#666";
       const where = p.depth === game.depth ? "" : ` (E${p.depth})`;
       const status = !p.hasCharacter ? " (erstellt Charakter)" : p.dead ? " (tot)" : where;
-      ctx.fillText(`${turn ? "▶" : " "} ${p.name}${p.id === game.me.id ? " *" : ""}${status}`, SIDEBAR_X - 4, y);
+      ctx.fillText(`${turn ? "▶" : " "} ${game.playerName(p.id)}${p.id === game.me.id ? " *" : ""}${status}`, SIDEBAR_X - 4, y);
     });
-    if (game.players.length > 4) {
+    if (game.listedPlayers().length > 4) {
       ctx.fillStyle = "#888";
-      ctx.fillText(`+${game.players.length - 3} weitere`, SIDEBAR_X + 8, 52 + 6 * 17 + 4 + 3 * 15);
+      ctx.fillText(`+${game.listedPlayers().length - 3} weitere`, SIDEBAR_X + 8, 52 + 6 * 17 + 4 + 3 * 15);
     }
   }
 

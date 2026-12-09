@@ -14,6 +14,8 @@ CREATE TABLE IF NOT EXISTS games (
 CREATE TABLE IF NOT EXISTS players (
   id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   game_id       INT UNSIGNED NOT NULL,
+  owner_id      INT UNSIGNED NULL,                     -- a summoned creature or companion: who steers it
+  creature      VARCHAR(32)  NULL,                     -- its #CREATURE_* key (SKELETON, COMPANION2, ...)
   token         CHAR(32)     NOT NULL UNIQUE,          -- secret, kept in the browser's localStorage
   name          VARCHAR(32)  NOT NULL,
   seat          TINYINT UNSIGNED NOT NULL,             -- turn order

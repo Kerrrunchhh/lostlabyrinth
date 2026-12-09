@@ -115,7 +115,10 @@ final class Character
     {
         if (self::curse($c, 'CHICKEN')) return 0;
         $shape = self::shape($c);
-        return $shape ? self::SHAPES[$shape]['row'] : null;
+        if ($shape) return self::SHAPES[$shape]['row'];
+        // a summoned creature: its picture in monsteranim.png (companions look like people)
+        if (!empty($c['creature']) && class_exists('Creatures') && !Creatures::isCompanion($c['creature'])) return Creatures::graphic($c['creature']);
+        return null;
     }
 
     /** Shapes that sneak at 70 % (bat, bird, cat) or not at all (dragon, and the chicken) */

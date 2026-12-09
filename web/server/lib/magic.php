@@ -18,6 +18,7 @@ require_once __DIR__ . '/rng.php';
 require_once __DIR__ . '/errors.php';
 require_once __DIR__ . '/items.php';
 require_once __DIR__ . '/combat.php';
+require_once __DIR__ . '/creatures.php';
 require_once __DIR__ . '/traps.php';
 require_once __DIR__ . '/rooms.php';
 require_once __DIR__ . '/merchants.php';
@@ -144,7 +145,11 @@ final class Magic
         'HEAL_OTHERS' => 'player', 'REMOVE_OTHERS_POISON' => 'player', 'BREAK_OTHERS_CURSES' => 'player',
         'WORD_OF_DEATH' => 'monster', 'WITHER' => 'monster', 'CLOUD_OF_DEATH' => 'tile', 'NEUTRALIZE_POISON' => 'tile',
         'POISON_BOLT' => 'monster', 'STEAL_WATER' => 'monster', 'OPEN' => 'wall',
-        'FREEZE_WATER' => 'tile', 'LAVA_TO_ROCK' => 'tile', 'DIG_TREASURE' => 'tile', 'CHARM' => 'monster', 'TALK_TO_ANIMALS' => 'monster'];
+        'FREEZE_WATER' => 'tile', 'LAVA_TO_ROCK' => 'tile', 'DIG_TREASURE' => 'tile', 'CHARM' => 'monster', 'TALK_TO_ANIMALS' => 'monster',
+        'SUMMON_HOMUNKULUS' => 'tile', 'SUMMON_BIRD' => 'tile', 'SUMMON_SKELETT' => 'tile', 'SUMMON_TODESRITTER' => 'tile',
+        'SUMMON_STARFAERIE' => 'tile', 'SUMMON_TIGER' => 'tile', 'SUMMON_MUMMY' => 'tile', 'SUMMON_GOLEM' => 'tile',
+        'SUMMON_SATYR' => 'tile', 'FIREELEMENTAL' => 'tile', 'WATERELEMENTAL' => 'tile', 'SUMMON_DEMON' => 'tile',
+        'SUMMON_ANGEL' => 'tile', 'SUMMON_DRAGON' => 'tile', 'SUMMON_ELDER_FAY' => 'tile', 'SUMMON_DJINNI' => 'tile'];
 
     public static function all(): array
     {
@@ -1433,6 +1438,33 @@ final class Magic
         }
         $mon = $monsters["$tx,$ty"] ?? null;
         $visible = $mon && (!Monsters::hasTrait(Monsters::get($mon['kind']), 'INVISIBLE') || self::seesInvisible($c));
+
+        // ---- the summonings (SummonCreature): on a free tile, on bones (they are used up), a nexus or a sanctum;
+        //      the creature's strength grows with success x power
+        if (isset(Creatures::SUMMONS[$key])) {
+            [$creature, $where] = Creatures::SUMMONS[$key];
+            $i = $level->idx($tx, $ty);
+            $taken = $mon || array_filter(self::$players, fn($p) => $p['depth'] === $depth && $p['x'] === $tx && $p['y'] === $ty
+                && empty($p['character']['dead']));
+            $ok = match ($where) {
+                'BONES' => (bool)Fields::prop($level->fg[$i], 'hasBones'),
+                'NEXUS' => $level->fg[$i] === F('NEXUS'),
+                'SANKTUM' => $level->fg[$i] === F('SANKTUM'),
+                default => Monsters::tileIsFree($level, $tx, $ty, []),
+            };
+            if (!$ok || $taken) {
+                $say(match ($where) { 'BONES' => 'MESSAGE_0182', 'NEXUS', 'SANKTUM' => 'MESSAGE_0183', default => 'MESSAGE_0233' }, null, 'BLUE');
+                return -1;
+            }
+            $special = self::castSuccess($c, $key, $say);
+            if (!$special) return 0;
+            if ($where === 'BONES') {
+                if ($level->fg[$i] === F('WATER_SKELETON')) $level->setTile($tx, $ty, F('WATER'));
+                else $level->clearTile($tx, $ty);
+            }
+            $out['summon'] = [$creature, $tx, $ty, $special * self::power($c, $key)];
+            return $special;
+        }
 
         if (isset(self::BOLT[$key])) {
             $type = self::BOLT[$key];

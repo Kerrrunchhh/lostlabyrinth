@@ -51,7 +51,10 @@ export function closeSkills() {
 /** The skills this character can activate (with the always-there sneaking and shooting) */
 export function activeSkills(game) {
   const known = new Set(game.me.character?.skills ?? []);
-  return ACTIVE.filter(([key]) => known.has(SKILL_ID[key]));
+  const list = ACTIVE.filter(([key]) => known.has(SKILL_ID[key]));
+  // a creature can set itself free (#SKILL_DISMISS)
+  if (game.me.character?.creature) list.push(["DISMISS", null, "die Kreatur verschwindet"]);
+  return list;
 }
 
 export function showSkills(game) {

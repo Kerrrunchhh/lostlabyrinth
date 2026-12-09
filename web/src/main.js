@@ -1,7 +1,7 @@
 // Entry point: lobby (create/join), input and the main loop.
 
 import { loadAssets } from "./assets.js";
-import { loadLanguage } from "./i18n.js";
+import { loadLanguage, t } from "./i18n.js";
 import { Game } from "./game.js";
 import { Renderer } from "./render.js";
 import { DIR } from "./neighbour.js";
@@ -146,9 +146,28 @@ function run(game) {
   showLevelUp(game);
 
   // activate the own tile; at a merchant this opens his wares first, leaving him ends the turn
+  // a teacher (lehrer): his offer, then train or not
+  const trainer = $("trainer");
+  const closeTrainer = () => { trainer.hidden = true; };
+  $("trainer-no").onclick = closeTrainer;
+  $("trainer-yes").onclick = () => {
+    closeTrainer();
+    game.send("train");
+  };
+  const showTrainer = () => {
+    const tr = game.trainer;
+    $("trainer-title").textContent = t(`TRAINER_${tr.which}`);
+    $("trainer-text").textContent = tr.refused ? t("MESSAGE_0327") : tr.done ? t("MESSAGE_0232")
+      : `${t("MESSAGE_0213")}${tr.cost} Gold · ${t("MESSAGE_0216")} ${tr.value} · Du hast ${game.me.gold} Gold`;
+    $("trainer-yes").disabled = tr.refused || tr.done || game.me.gold < tr.cost;
+    trainer.hidden = false;
+  };
+
   const activate = () => {
     const outcast = game.me.character?.skills.includes(SKILL_ID.AUSGESTOSSEN);
-    if (game.shop && game.myTurn && !outcast) {
+    if (game.trainer && game.myTurn) {
+      showTrainer();
+    } else if (game.shop && game.myTurn && !outcast) {
       showInventory(game, false);
       showSheet(game, false);
       openShop(game, () => game.activate());
@@ -180,6 +199,12 @@ function run(game) {
 
   window.addEventListener("keydown", (e) => {
     if (!$("create").hidden) return; // typing into the creation screen
+    if (!trainer.hidden) {
+      if (e.code === "Escape") closeTrainer();
+      if (e.code === "Enter" || e.code === "NumpadEnter") $("trainer-yes").click();
+      e.preventDefault();
+      return;
+    }
     if (skillsOpen()) {
       skillsKey(game, e.code);
       e.preventDefault();

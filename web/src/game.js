@@ -101,6 +101,7 @@ export class Game {
     this.monsters = s.monsters ?? [];
     this.items = s.items ?? [];
     this.shop = s.shop ?? null;
+    this.trainer = s.trainer ?? null;     // standing on a teacher: {which, cost, value, done, refused}
     for (const e of s.events) this.addEvent(e);
     // a spell is still flying: the monsters stay as they were (alive, unhurt) until it strikes; the level may
     // have changed with it (a spark sets the tile on fire), only not to another level
@@ -205,12 +206,16 @@ export class Game {
       }
     }
     if (!e.msg) return;           // only a picture (the fireballs of an inferno)
-    const who = e.player && e.player !== this.me?.id ? `${this.playerName(e.player)}: ` : "";
+    // own messages without a name: mine, my creature's, my owner's
+    const mine = (id) => id === this.me?.id || id === this.me?.owner || this.players.find((p) => p.id === id)?.owner === (this.me?.owner ?? this.me?.id);
+    const who = e.player && !mine(e.player) ? `${this.playerName(e.player)}: ` : "";
     this.message(who + text, COLOR[e.color] ?? COLOR.WHITE);
   }
 
   playerName(id) {
-    return this.players.find((p) => p.id === id)?.name ?? "?";
+    const p = this.players.find((q) => q.id === id);
+    if (!p) return "?";
+    return p.creatureName ? `${t(p.creatureName)} (${p.name})` : p.name;
   }
 
   message(text, color = COLOR.WHITE) {
@@ -267,7 +272,13 @@ export class Game {
 
   /** Other players on my level (for drawing). */
   othersHere() {
-    return this.players.filter((p) => p.id !== this.me.id && p.hasCharacter && p.depth === this.me.depth);
+    // dead creatures are gone (a summoned creature that died or was set free)
+    return this.players.filter((p) => p.id !== this.me.id && p.hasCharacter && p.depth === this.me.depth && !(p.owner && p.dead));
+  }
+
+  /** The people and the living creatures, for the sidebar */
+  listedPlayers() {
+    return this.players.filter((p) => !(p.owner && p.dead));
   }
 
   // ---- actions -------------------------------------------------------------------------
