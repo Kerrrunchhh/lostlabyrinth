@@ -49,6 +49,7 @@ export function itemDetails(item) {
   if (p.type === "LIGHT") parts.push(`brennt noch ${item.status} Runden`);
   if (p.key === "WASSERSCHLAUCH") parts.push(`${item.status} Schlucke`);
   if (p.type === "FOOD" && p.a1) parts.push(`sättigt ${p.a1}`);
+  if (item.duration > 0) parts.push(`herbeigezaubert, verschwindet in ${item.duration} Runden`); // MESSAGE_0526
   if (p.durability && item.durability < p.durability / 2) parts.push(item.durability === 0 ? "kaputt" : "beschädigt");
   parts.push(`${(p.weight * item.amount / 1000).toLocaleString("de-DE")} kg`);
   return parts.join(" · ");

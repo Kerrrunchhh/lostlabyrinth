@@ -41,7 +41,8 @@ final class Inventory
     private static function stacks(array $a, array $b): bool
     {
         return $a['id'] === $b['id'] && Items::get($a['id'])['stackable']
-            && $a['status'] === $b['status'] && $a['power'] === $b['power'] && $a['durability'] === $b['durability'];
+            && $a['status'] === $b['status'] && $a['power'] === $b['power'] && $a['durability'] === $b['durability']
+            && ($a['duration'] ?? 0) === ($b['duration'] ?? 0);
     }
 
     /**
@@ -503,6 +504,18 @@ final class Inventory
                 $key = Items::get($i['id'])['key'];
                 $events[] = [Items::get($i['id'])['hash'] . '_name+MESSAGE_0257', null, 'BLUE'];
                 if ($key === 'CANDLE' || $key === 'FACKEL1') $c['inventory'][$n]['gone'] = true;
+            }
+        }
+        $c['inventory'] = array_values(array_filter($c['inventory'] ?? [], fn($i) => empty($i['gone'])));
+
+        // conjured items vanish when their time is up (after_turn.pbi)
+        foreach ($c['inventory'] ?? [] as $n => $i) {
+            if (($i['duration'] ?? 0) <= 0) continue;
+            if ($i['duration'] === 1) {
+                $c['inventory'][$n]['gone'] = true;
+                $events[] = [Items::get($i['id'])['hash'] . '_name+MESSAGE_0257', null, 'BLUE'];
+            } else {
+                $c['inventory'][$n]['duration']--;
             }
         }
         $c['inventory'] = array_values(array_filter($c['inventory'] ?? [], fn($i) => empty($i['gone'])));

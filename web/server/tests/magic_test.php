@@ -241,7 +241,7 @@ check('potion of shield: an enchantment with the potion power', function () {
     ok(Magic::itemSpell($c, 'SHIELD', 20), 'known');
     $e = $c['enchantments'][0];
     ok($e['source'] === -1 && $e['power'] >= 40 && $e['duration'] === 100, json_encode($e));
-    ok(!Magic::itemSpell($c, 'HASTE', 20), 'not yet');
+    ok(Magic::itemSpell($c, 'HASTE', 20) && !Magic::itemSpell($c, 'TIMESTOP', 20), 'haste yes, time stop not yet');
 });
 
 /** A mage of the given schools, circle 15, plenty of mana, every spell mastered; casts until it works */
@@ -423,6 +423,105 @@ check('chaos casts a first-circle spell for free; enchantments help in combat', 
     Magic::itemSpell($c, 'TRAP_ALERT', 4);
     ok(Combat::criticalChance($c) === min(30, $crit + 8), 'a thousand blades');
     ok(Traps::findSkill($c, 1) > $find, 'trap alert');
+});
+
+check('bard songs: always succeed, cost nothing, replace each other, act on combat, vision and damage', function () use ($S) {
+    rng_seed(14);
+    $me = mage($S('ZAUBERLIEDER'));
+    $c = &$me['character'];
+    $c['circle'] = 15;
+    $c['mana'] = 0;
+    ok(Magic::castChance($c, 'SONG_OF_BATTLES') === 100 && Magic::cost($c, 'SONG_OF_BATTLES') === 0, 'free and sure');
+    ok(Magic::implemented('HYMN_OF_DEATH') && Magic::targetKind('HYMN_OF_DEATH') === null, 'no target');
+    $level = room();
+    $mons = [];
+    [$attack, $range, $vision] = [Combat::meleeAttack($c), Combat::damageRange($c), Character::vision($c)];
+    $r = Magic::cast($me, 'SONG_OF_BATTLES', null, $level, $mons, []);
+    ok($r['cast'] && $r['endsTurn'] && Magic::song($c) === 'SONG_OF_BATTLES', 'plays');
+    ok(Combat::meleeAttack($c) > $attack, 'attack');
+    ok(Combat::damageRange($c) === [$range[0] + 1, $range[1] + 1], 'damage');
+    Magic::tick($c);
+    ok(Magic::song($c) === 'SONG_OF_BATTLES', 'endless');
+
+    Magic::cast($me, 'SONG_OF_HOPE', null, $level, $mons, []);
+    ok(Magic::song($c) === 'SONG_OF_HOPE' && count($c['enchantments']) === 1, 'the new song replaces the old one');
+    ok(Character::vision($c) === $vision + 24, 'hope: one more point of area');
+
+    Magic::cast($me, 'SONG_OF_TRAVELS', null, $level, $mons, []);
+    ok(Magic::enchantment($c, 'SONG_OF_TRAVELS') === 2, 'travels: two steps');
+    Magic::cast($me, 'GHOSTDANCE', null, $level, $mons, []);
+    ok(Magic::seesInvisible($c), 'ghost dance sees the invisible');
+
+    $c['life'] = 100;
+    Magic::cast($me, 'SONG_OF_PROTECTION', null, $level, $mons, []);
+    ok(Combat::damagePlayer($c, 5, 'FIRE') === 2 && Combat::damagePlayer($c, 2, 'TRUE') === 0, 'protection: 3 less');
+
+    $v = mage($S('ZAUBERLIEDER', 'VAMPIRISM'));
+    $v['character']['circle'] = 15;
+    $r = Magic::cast($v, 'SONG_OF_LIFE', null, $level, $mons, []);
+    ok(!$r['cast'] && $r['events'][0][0] === 'MESSAGE_0127', 'no song of life for vampires');
+});
+
+check('warlock: conjured weapons, shield and armour are equipped and vanish; precision, concentration, true strike', function () use ($goblin) {
+    rng_seed(15);
+    $me = master(['WARLOCK', 'TIME_MAGIC']);
+    $c = &$me['character'];
+    $level = room();
+    $mons = [];
+    castUntil($me, 'ELDRITCH_SWORD', null, $level, $mons, fn($c) => Inventory::equipped($c, 'WEAPON') !== []);
+    $sword = Inventory::equipped($c, 'WEAPON')[0];
+    ok(Items::get($sword['id'])['key'] === 'ELDRITCH_SWORD' && $sword['duration'] >= 10, json_encode($sword));
+    castUntil($me, 'ELDRITCH_SHIELD', null, $level, $mons, fn($c) => Inventory::equipped($c, 'SHIELD') !== []);
+    castUntil($me, 'MAGICAL_ARMOR', null, $level, $mons, fn($c) => Inventory::equipped($c, 'ARMOR') !== []);
+    ok(Inventory::armour($c)[1] >= 10, 'shield and armour protect');
+    castUntil($me, 'MAGIC_ARROWS', null, $level, $mons, fn($c) => count(array_filter($c['inventory'], fn($i) => Items::get($i['id'])['key'] === 'KOECHER')) > 0);
+    $conjured = fn($c) => count(array_filter($c['inventory'], fn($i) => ($i['duration'] ?? 0) > 0));
+    ok($conjured($c) === 4, 'four conjured items');
+    $before = count($c['inventory']);
+    for ($i = 0; $i < 2000 && $conjured($c); $i++) Inventory::endTurn($c, 'Merlin');
+    ok($conjured($c) === 0 && count($c['inventory']) === $before - 4, 'conjured items still there after ' . $i . ' turns');
+
+    $c['life'] = $c['maxLife'] = 999;
+    $c['hunger'] = $c['thirst'] = 0;
+    [$attack, $dex, $dodge] = [Combat::meleeAttack($c), Character::dexterity($c), Combat::dodge($c, true)];
+    foreach (['PRECISION', 'CONCENTRATION', 'TRUE_STRIKE', 'HASTE', 'INVULNERABILITY', 'CHRONOSHIELD'] as $k) {
+        castUntil($me, $k, null, $level, $mons, fn($c) => Magic::enchantment($c, $k) > 0);
+    }
+    ok(Combat::meleeAttack($c) >= $attack + 50, 'precision: at least +5 attack');
+    ok(Character::dexterity($c) >= $dex + 3, 'concentration');
+    ok(Combat::dodge($c, true) >= $dodge + 20 + 30, 'haste and dexterity help dodging');
+    ok(Magic::enchantment($c, 'CHRONOSHIELD') >= 30, 'chrono shield chance');
+    ok(Combat::damagePlayer($c, 50, 'NORMAL') === 0 && Combat::damagePlayer($c, 5, 'TRUE') === 5, 'invulnerable to blows only');
+    $hits = 0;
+    for ($i = 0; $i < 20; $i++) {
+        $g = $goblin(6, 5, 9999);
+        $g['status'] = Monsters::STATUS_ALERT;
+        $r = Combat::playerAttack($c, 'Merlin', $g, 1);
+        if (in_array('MESSAGE_hit', array_column($r['events'], 0), true)) $hits++;
+    }
+    ok($hits === 20, "true strike missed ($hits of 20)");
+});
+
+check('mental bolt, balance, teleport and dimensional swap', function () use ($goblin) {
+    rng_seed(16);
+    $me = master(['WARLOCK', 'TIME_MAGIC']);
+    $level = room();
+    $mons = ['8,5' => $goblin(8, 5, 500)];
+    castUntil($me, 'MENTAL_BOLT', [8, 5], $level, $mons, fn($c, $m) => $m['8,5']['hp'] < 500);
+
+    $me['character']['life'] = $me['character']['maxLife'] - 20;
+    $mons['8,5']['hp'] = 500;
+    castUntil($me, 'BALANCE', [8, 5], $level, $mons, fn($c, $m) => $m['8,5']['hp'] < 500);
+    ok($mons['8,5']['hp'] === 460, 'balance: twice the lost life, got ' . (500 - $mons['8,5']['hp']));
+
+    for ($i = 0; $i < 30 && $me['x'] !== 8; $i++) Magic::cast($me, 'DIMENSIONAL_SWAP', [8, 5], $level, $mons, []);
+    ok($me['x'] === 8 && isset($mons['5,5']) && $mons['5,5']['x'] === 5 && !isset($mons['8,5']), 'swapped');
+
+    $level->setTile(10, 9, F('WALL'));
+    for ($i = 0, $r = []; $i < 30 && empty($r['moved']); $i++) $r = Magic::cast($me, 'TELEPORT', [10, 9], $level, $mons, []);
+    ok(!empty($r['moved']) && max(abs($me['x'] - 10), abs($me['y'] - 9)) === 1 && !$level->isImpassable($me['x'], $me['y']), 'teleported next to the wall');
+    $r = Magic::cast($me, 'TELEPORT', [1, 1], $level, $mons, []);
+    ok(!$r['cast'], 'too far');
 });
 
 echo $fail ? "\n$fail FAILED\n" : "\nall passed\n";

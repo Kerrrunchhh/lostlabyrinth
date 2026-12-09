@@ -14,7 +14,7 @@ import { itemName } from "./items.js";
 
 export const COLOR = {
   WHITE: "#ffffff", YELLOW: "#ffff55", GREY: "#aaaaaa", BLUE: "#7fb2ff", RED: "#ff5555", GREEN: "#66ff66",
-  PURPLE: "#d080ff", CYAN: "#55ffff",
+  PURPLE: "#d080ff", CYAN: "#55ffff", ORANGE: "#ffa040",
 };
 
 /** Duration of one hop on the map */
@@ -199,7 +199,8 @@ export class Game {
   /** PlayerGetVision (base case): area = sqrt(light) + 0.8, 24 px per point + 4 px per perception */
   vision() {
     const c = this.me.character;
-    let sight = Math.floor((Math.sqrt(c.light) + 0.8) * 24 + (c.perception + (c.bonus?.perception ?? 0)) * 4);
+    // the song of hope adds to the area (bonus.area)
+    let sight = Math.floor((Math.sqrt(c.light) + 0.8 + (c.bonus?.area ?? 0)) * 24 + (c.perception + (c.bonus?.perception ?? 0)) * 4);
     // night vision: just enough to see every tile of the view (attributes.pbi)
     if (c.skills.includes(SKILL_ID.NACHTSICHT)) sight = Math.floor(32 * Math.sqrt(2 * (HALF - 1.5) ** 2)) + 1;
     if (c.skills.includes(SKILL_ID.KURZSICHTIG)) sight = Math.floor(sight / 2); // short sighted halves vision

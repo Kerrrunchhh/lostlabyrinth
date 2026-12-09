@@ -11,6 +11,7 @@
 // after_turn.pbi (ReduceDuration).
 // Not yet ported: spell weaving, scroll lore and free magic, reagents, global cast limits,
 // the magelord bonus of other players, item spell power bonuses, meta magic and most schools.
+// Bard songs: magic.pbi (stop_songs), their effects in attributes.pbi, combat.pbi, traps.pbi and after_turn.pbi.
 
 require_once __DIR__ . '/rng.php';
 require_once __DIR__ . '/errors.php';
@@ -53,7 +54,21 @@ final class Magic
     private const PROTECTION = ['FIRESHIELD', 'ICESHIELD', 'POISON_PROTECTION', 'PROTECTION_LIGHTNING', 'WARD_AGAINST_MAGIC'];
 
     /** Strengthening spells: bonus 3 + power / 4 (strength, luck, spell power) */
-    private const BOOST = ['EARTHEN_STRENGTH', 'LUCK_SPELL', 'MIGHT'];
+    private const BOOST = ['EARTHEN_STRENGTH', 'LUCK_SPELL', 'MIGHT', 'CONCENTRATION'];
+
+    /**
+     * Enchantments that are on or off (power 1), lasting duration x power x special: armour piercing blows,
+     * no teleporting, always hit, no physical damage, haste (more dodging, a second blow)
+     */
+    private const FLAG = ['BREAKER', 'TELEPORT_SHIELD', 'TRUE_STRIKE', 'INVULNERABILITY', 'HASTE'];
+
+    /** Warlock spells that conjure an item for spell duration x power x special turns, equipped at once */
+    private const CONJURE = [
+        'ELDRITCH_SWORD' => 'ELDRITCH_SWORD', 'ELDRITCH_HAMMER' => 'ELDRITCH_HAMMER', 'ELDRITCH_SPEAR' => 'ELDRITCH_SPEAR',
+        'ELDRITCH_AXE' => 'ELDRITCH_AXE', 'ELDRITCH_DAGGER' => 'ELDRITCH_DAGGER', 'ELDRITCH_STAFF' => 'ELDRITCH_STAFF',
+        'ELDRITCH_HALBERD' => 'ELDRITCH_HALBERD', 'ELDRITCH_RAPIER' => 'ELDRITCH_RAPIER', 'ELDRITCH_SHIELD' => 'REGENBOGENSCHILD',
+        'MAGICAL_ARMOR' => 'ZAUBERRUESTUNG1', 'MAGIC_BOW' => 'ZAUBERBOGEN', 'MAGIC_ARROWS' => 'KOECHER',
+    ];
 
     /** Enchantments whose bonus is the spell power itself (perception, melee damage, see invisible, critical hits) */
     private const PLAIN = ['WITCH_SIGHT', 'POWER_STRIKE', 'VIEW_INVISIBLE', '1000_BLADES', 'WARD_AGAINST_MISSILES', 'PROTECTION_PETRIFY'];
@@ -65,19 +80,29 @@ final class Magic
         'DESTROY_GOLEM' => ['CONSTRUCT', 'MESSAGE_1049'], 'BANISH_WATERMONSTER' => ['WATER', 'MESSAGE_1049'],
     ];
 
+    /**
+     * Bard songs (check_spells.pbi): always succeed, cost nothing, play endlessly and silence the song before.
+     * Power 1 (song of travels 2: one more step).
+     */
+    private const SONGS = ['SONG_OF_TRAVELS', 'SONG_OF_BATTLES', 'SONG_OF_HOPE', 'GHOSTDANCE', 'SONG_OF_DEATH', 'SONG_OF_MAGIC',
+        'SONG_OF_PROTECTION', 'SONG_OF_LONELINESS', 'SONG_OF_WEALTH', 'LULLABY_OF_SLEEP', 'SONG_OF_LIFE', 'HYMN_OF_DEATH'];
+
     /** Chaos: a free cast of another spell with this power (instead of the caster's) */
     private static ?int $forced = null;
 
     /** Spells without a target */
     private const SELF = ['HEAL', 'EASE_PAIN', 'SHOW_TRAPS', 'IDENTIFY', 'SHIELD', 'WHITE_PROTECTION', 'CURE_POISON',
-        'TRUE_HEALING', 'REFRESH', 'INFERNO', 'BANISH_FIRE', 'MAGIC_APPLE', 'CHAOS'];
+        'TRUE_HEALING', 'REFRESH', 'INFERNO', 'BANISH_FIRE', 'MAGIC_APPLE', 'CHAOS',
+        'ELDRITCH_SWORD', 'ELDRITCH_HAMMER', 'ELDRITCH_SPEAR', 'ELDRITCH_AXE', 'ELDRITCH_DAGGER', 'ELDRITCH_STAFF',
+        'ELDRITCH_HALBERD', 'ELDRITCH_RAPIER', 'ELDRITCH_SHIELD', 'MAGICAL_ARMOR', 'MAGIC_BOW', 'MAGIC_ARROWS'];
 
     /** Spells with a target tile and what may be targeted (monster: a visible monster, free: any tile, no straight line) */
     private const TARGET = ['DESTROY_TRAP' => 'tile', 'VORTEX' => 'tile', 'DESTROY_RUNE' => 'tile', 'FIREBALL' => 'tile',
         'FLAMEBURST' => 'tile', 'DEHYDRATION' => 'tile', 'DRAIN_LIFE' => 'monster', 'COSMIC_BLAST' => 'monster', 'METEOR' => 'free',
         'SLEEP' => 'monster', 'BLIND' => 'monster', 'FEAR' => 'monster', 'DEAD_MANS_GOLD' => 'tile', 'PORTAL' => 'tile',
         'FUTURESIGHT' => 'free', 'BANISH_ANIMALS' => 'monster', 'BANISH_UNDEAD' => 'monster', 'BANISH_GHOSTS' => 'monster',
-        'DESTROY_PLANT' => 'monster', 'DESTROY_GOLEM' => 'monster', 'BANISH_WATERMONSTER' => 'monster'];
+        'DESTROY_PLANT' => 'monster', 'DESTROY_GOLEM' => 'monster', 'BANISH_WATERMONSTER' => 'monster',
+        'MENTAL_BOLT' => 'monster', 'BALANCE' => 'monster', 'DIMENSIONAL_SWAP' => 'monster', 'TELEPORT' => 'free'];
 
     public static function all(): array
     {
@@ -92,7 +117,7 @@ final class Magic
     /** Can this spell be cast in the web version yet? */
     public static function implemented(string $key): bool
     {
-        return isset(self::BOLT[$key]) || isset(self::AREA[$key]) || in_array($key, self::SELF, true) || isset(self::TARGET[$key])
+        return isset(self::BOLT[$key]) || isset(self::AREA[$key]) || in_array($key, self::SONGS, true) || in_array($key, self::SELF, true) || isset(self::TARGET[$key])
             || self::isEnchantment($key);
     }
 
@@ -206,6 +231,19 @@ final class Magic
         return 0;
     }
 
+    /** Sees invisible monsters: see invisible, the dance of ghosts or sensing monsters */
+    public static function seesInvisible(array $c): bool
+    {
+        return self::enchantment($c, 'VIEW_INVISIBLE') || self::enchantment($c, 'GHOSTDANCE') || self::has($c, 'MONSTER_SPUEREN');
+    }
+
+    /** The song that plays (stop_songs removes it when another one starts), null if none */
+    public static function song(array $c): ?string
+    {
+        foreach ($c['enchantments'] ?? [] as $e) if (in_array($e['spell'], self::SONGS, true)) return $e['spell'];
+        return null;
+    }
+
     /** Light of the active light spell (PlayerGetVision adds its square to the light of lamps and torches) */
     public static function light(array $c): int
     {
@@ -288,8 +326,8 @@ final class Magic
     /** A spell that only puts an enchantment on the caster */
     private static function isEnchantment(string $key): bool
     {
-        return isset(self::LIGHT[$key]) || in_array($key, [...self::PROTECTION, ...self::BOOST, ...self::PLAIN, 'SHIELD',
-            'WHITE_PROTECTION', 'TRAP_ALERT', 'HELPFUL_WINDS', 'BREAKER', 'TELEPORT_SHIELD'], true);
+        return isset(self::LIGHT[$key]) || in_array($key, [...self::PROTECTION, ...self::BOOST, ...self::PLAIN, ...self::FLAG, 'SHIELD',
+            'WHITE_PROTECTION', 'TRAP_ALERT', 'HELPFUL_WINDS', 'PRECISION', 'CHRONOSHIELD'], true);
     }
 
     /**
@@ -317,8 +355,13 @@ final class Magic
         } elseif ($key === 'HELPFUL_WINDS') {               // more steps
             $p = $special * $power;
             self::addEnchantment($c, $key, 2 + intdiv($p, 2), $duration * $p, $source);
-        } elseif ($key === 'BREAKER' || $key === 'TELEPORT_SHIELD') {   // armour piercing blows; no teleporting
+        } elseif (in_array($key, self::FLAG, true)) {
             self::addEnchantment($c, $key, 1, $duration * $special * $power, $source);
+        } elseif ($key === 'PRECISION') {                   // + attack
+            $p = $special * $power;
+            self::addEnchantment($c, $key, 5 + intdiv($p, 2), $duration * $p, $source);
+        } elseif ($key === 'CHRONOSHIELD') {                // chance in percent to undo the damage of a turn
+            self::addEnchantment($c, $key, 20 + $power + 1 + $special * 10, $special * $duration * $power, $source);
         } else {
             $p = $special * $power;
             self::addEnchantment($c, $key, $p, $duration * $p, $source);
@@ -504,6 +547,19 @@ final class Magic
         $fx = fn(int $x, int $y) => ['fx' => [$x, $y, $depth, $s['icon'] ?? 0]];
         $named = fn(array $more = []) => ['s' => '@' . $s['hash'] . '_name'] + $more;
 
+        // ---- bard songs: no cast roll, the new song replaces the one that plays (stop_songs)
+        if (in_array($key, self::SONGS, true)) {
+            if ($key === 'SONG_OF_LIFE' && self::has($c, 'VAMPIRISM')) {
+                $say('MESSAGE_0127', null, 'RED');          // only works on the living
+                return -1;
+            }
+            $c['enchantments'] = array_values(array_filter($c['enchantments'] ?? [],
+                fn($e) => !in_array($e['spell'], self::SONGS, true)));
+            self::addEnchantment($c, $key, $key === 'SONG_OF_TRAVELS' ? 2 : 1, self::ENDLESS, self::META_MAGIC);
+            $say('#s', $named($fx($me['x'], $me['y'])), 'CYAN');
+            return 1;
+        }
+
         // ---- enchantments on the caster: light, protection, strength, shield, ...
         if (self::isEnchantment($key)) {
             $special = self::castSuccess($c, $key, $say);
@@ -546,6 +602,26 @@ final class Magic
         }
 
         // ---- magic apple: a green apple in the backpack
+        // ---- warlock: a weapon, shield, armour, bow or quiver of magic that vanishes after a while
+        //      (no enchantments on the weapons yet: EnchantWeaponSpell)
+        if (isset(self::CONJURE[$key])) {
+            if ($key === 'MAGIC_ARROWS' && count($c['inventory'] ?? []) >= Inventory::size($c)) {
+                $say('MESSAGE_0428', null, 'WHITE');
+                return -1;
+            }
+            $special = self::castSuccess($c, $key, $say);
+            if (!$special) return 0;
+            $p = self::power($c, $key) * $special;
+            $item = Items::spawn(Items::id(self::CONJURE[$key]));
+            if ($key === 'MAGIC_ARROWS') $item['amount'] = Items::get($item['id'])['a1'] + $p;
+            $item['duration'] = max(1, (int)($s['duration'] * $p * self::durationFactor($c)));
+            $say('#s', $named($fx($me['x'], $me['y'])), 'CYAN');
+            $slot = Inventory::add($c, $item);
+            if ($slot === null) $say('MESSAGE_0428', null, 'RED');
+            else foreach (Inventory::toggleEquip($c, $slot) as $e) $out['events'][] = $e;
+            return $special;
+        }
+
         if ($key === 'MAGIC_APPLE') {
             $special = self::castSuccess($c, $key, $say);
             if ($special) {
@@ -687,6 +763,22 @@ final class Magic
             return $special;
         }
 
+        // teleport: to any tile up to 5 steps away, or the first passable one around it
+        if ($key === 'TELEPORT') {
+            if (abs($tx - $me['x']) > 5 || abs($ty - $me['y']) > 5 || !$level->inBounds($tx, $ty)) return -1;
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                foreach (NEIGHBOUR as [$ox, $oy]) {
+                    if (!$level->inBounds($tx + $ox, $ty + $oy) || $level->isImpassable($tx + $ox, $ty + $oy)) continue;
+                    $say('#s', $named($fx($me['x'], $me['y'])), 'CYAN');
+                    [$me['x'], $me['y']] = [$tx + $ox, $ty + $oy];
+                    $out['moved'] = true;
+                    break;
+                }
+            }
+            return $special;
+        }
+
         // future sight: what is in an unexplored room (any tile, no line of sight needed)
         if ($key === 'FUTURESIGHT') {
             if (!$level->inBounds($tx, $ty) || $level->fg[$level->idx($tx, $ty)] !== F('QUESTIONMARK') || !($room = Rooms::at($level, $tx, $ty))) {
@@ -737,8 +829,7 @@ final class Magic
             return -1;
         }
         $mon = $monsters["$tx,$ty"] ?? null;
-        $visible = $mon && (!Monsters::hasTrait(Monsters::get($mon['kind']), 'INVISIBLE') || self::enchantment($c, 'VIEW_INVISIBLE')
-            || self::has($c, 'MONSTER_SPUEREN'));
+        $visible = $mon && (!Monsters::hasTrait(Monsters::get($mon['kind']), 'INVISIBLE') || self::seesInvisible($c));
 
         if (isset(self::BOLT[$key])) {
             $type = self::BOLT[$key];
@@ -884,6 +975,56 @@ final class Magic
                         self::hitMonster($me, $monsters, "$tx,$ty", intdiv(self::boltDamage($c, $key, $special), 2), $type, $out);
                     }
                 }
+            }
+            return $special;
+        }
+
+        // mental bolt: power .. 3 x power magic damage (x special)
+        if ($key === 'MENTAL_BOLT') {
+            if (!$visible) {
+                $say('MESSAGE_0600', null, 'BLUE');
+                return -1;
+            }
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                $p = $special * self::power($c, $key);
+                $say('#s', $named($fx($tx, $ty)), 'CYAN');
+                if (!self::resisted($mon, $say)) self::hitMonster($me, $monsters, "$tx,$ty", rnd($p * 2) + $p, 'MAGIC', $out);
+            }
+            return $special;
+        }
+
+        // balance: twice the caster's lost life as true damage
+        if ($key === 'BALANCE') {
+            if (!$visible) {
+                $say('MESSAGE_1049', null, 'BLUE');
+                return -1;
+            }
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                $say('#s', $named(['bolt' => [$me['x'], $me['y'], $tx, $ty, $depth, $s['icon'] ?? 0]]), 'CYAN');
+                $lost = $c['maxLife'] - $c['life'];
+                if (!self::resisted($mon, $say) && $lost > 0) self::hitMonster($me, $monsters, "$tx,$ty", 2 * $lost, 'TRUE', $out);
+            }
+            return $special;
+        }
+
+        // dimensional swap: caster and monster change places
+        if ($key === 'DIMENSIONAL_SWAP') {
+            if (!$visible) {
+                $say('MESSAGE_0600', null, 'BLUE');
+                return -1;
+            }
+            $special = self::castSuccess($c, $key, $say);
+            if ($special && !self::resisted($mon, $say)) {
+                $say('#s', $named($fx($tx, $ty)), 'CYAN');
+                $m = $monsters["$tx,$ty"];
+                unset($monsters["$tx,$ty"]);
+                [$m['x'], $m['y']] = [$me['x'], $me['y']];
+                $monsters["{$m['x']},{$m['y']}"] = $m;
+                [$me['x'], $me['y']] = [$tx, $ty];
+                $out['hits'][] = ["{$m['x']},{$m['y']}", ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false, 'hit' => true]];
+                $out['moved'] = true;
             }
             return $special;
         }

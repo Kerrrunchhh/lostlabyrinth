@@ -78,6 +78,12 @@ final class Character
         return $c['luck'] + self::ench($c, 'LUCK_SPELL') + self::ench($c, 'BLESSINGS_OF_THE_STARS');
     }
 
+    /** PlayerGetDexterity: concentration and blessings of the stars on top */
+    public static function dexterity(array $c): int
+    {
+        return $c['dexterity'] + self::ench($c, 'CONCENTRATION') + self::ench($c, 'BLESSINGS_OF_THE_STARS');
+    }
+
     /** PlayerGetStrength: earthen strength on top */
     public static function strength(array $c): int
     {
@@ -105,14 +111,15 @@ final class Character
     }
 
     /**
-     * PlayerGetVision (base case) in pixels: area = sqrt(light) + 0.8, 24 px per point + 4 px per perception.
+     * PlayerGetVision (base case) in pixels: area = sqrt(light) + 0.8 (+ song of hope), 24 px per point + 4 px per perception.
      * Same as Game.vision() in the browser.
      */
     public static function vision(array $c): int
     {
         // light spells add the square of their light (PlayerGetVision)
         $light = Inventory::light($c) + (class_exists('Magic') ? Magic::light($c) ** 2 : 0);
-        $sight = (int)floor((sqrt($light) + 0.8) * 24 + self::perception($c) * 4);
+        $hope = class_exists('Magic') ? Magic::enchantment($c, 'SONG_OF_HOPE') : 0;     // the song of hope: +1 area
+        $sight = (int)floor((sqrt($light) + 0.8 + $hope) * 24 + self::perception($c) * 4);
         if (in_array(Skills::id('NACHTSICHT'), $c['skills'], true)) $sight = (int)floor(32 * sqrt(2 * 5.5 ** 2)) + 1;
         if (in_array(Skills::id('KURZSICHTIG'), $c['skills'], true)) $sight = intdiv($sight, 2);
         return max(20, $sight);

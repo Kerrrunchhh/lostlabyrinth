@@ -115,7 +115,10 @@ final class GameService
                     // what enchantments add to the attributes (sheet, vision)
                     $c['bonus'] = array_filter([
                         'strength' => Character::strength($c) - $c['strength'],
+                        'dexterity' => Character::dexterity($c) - $c['dexterity'],
+                        'attack' => Magic::enchantment($c, 'PRECISION') + Magic::enchantment($c, 'SONG_OF_BATTLES'),
                         'perception' => Character::perception($c) - $c['perception'],
+                        'area' => Magic::enchantment($c, 'SONG_OF_HOPE'),
                         'luck' => Character::luck($c) - $c['luck'],
                         'power' => Magic::enchantment($c, 'MIGHT') + Magic::enchantment($c, 'BLESSINGS_OF_THE_STARS'),
                         'resistMagic' => Character::resist($c, 'MAGIC') - $c['resistMagic'],
@@ -330,6 +333,12 @@ final class GameService
     {
         self::action($token, function (array &$me, Level $level, int $gameId) use ($slot): bool {
             self::slot($me, $slot);
+            $item = $me['character']['inventory'][$slot];
+            if (($item['duration'] ?? 0) > 0) {                // a conjured item vanishes when dropped
+                Inventory::take($me['character'], $slot);
+                self::event($gameId, $me['id'], Items::get($item['id'])['hash'] . '_name+MESSAGE_0257', null, 'BLUE');
+                return false;
+            }
             if (self::floorItem($gameId, $me['depth'], $me['x'], $me['y']) || !self::itemFits($level, $me['x'], $me['y'])) {
                 self::event($gameId, $me['id'], 'MESSAGE_0233', null, 'RED');
                 return false;
@@ -487,7 +496,7 @@ final class GameService
             $c = &$me['character'];
             $item = $c['inventory'][$slot];
             $p = Items::get($item['id']);
-            if ($p['key'] === 'BEUTEL') throw new GameError('Das kauft der Händler nicht');
+            if ($p['key'] === 'BEUTEL' || ($item['duration'] ?? 0) > 0) throw new GameError('Das kauft der Händler nicht');
             $free = array_search(null, $merchant['inventory'], true);
             if ($free === false) throw new GameError('Der Händler hat keinen Platz mehr');
 
@@ -522,10 +531,11 @@ final class GameService
         return [$nr, $level->merchants[$nr]];
     }
 
-    /** PlayerGetMaxSpeed: base speed less the weight encumbrance (no spells, pathfinder bonus or sneaking yet) */
+    /** PlayerGetMaxSpeed: base speed with helpful winds and the song of travels, less the weight encumbrance */
     public static function maxSpeed(array $c): int
     {
-        return max(1, $c['maxSpeed'] + Magic::enchantment($c, 'HELPFUL_WINDS') - Inventory::encumbrance($c));
+        return max(1, $c['maxSpeed'] + Magic::enchantment($c, 'HELPFUL_WINDS') + Magic::enchantment($c, 'SONG_OF_TRAVELS')
+            - Inventory::encumbrance($c));
     }
 
     private static function slot(array $me, int $slot): void
@@ -656,7 +666,7 @@ final class GameService
             if ($torch) {
                 $level->clearTile($me['x'], $me['y']);
                 self::event($gameId, $me['id'], 'MESSAGE_burn_web', Combat::args(['x' => '@' . Items::get($torch[0]['id'])['hash'] . '_name']));
-            } elseif (rnd(99) + 1 < 10 + $me['character']['dexterity'] * 5) {
+            } elseif (rnd(99) + 1 < 10 + Character::dexterity($me['character']) * 5) {
                 self::event($gameId, $me['id'], 'MESSAGE_0860');
             } else {
                 self::event($gameId, $me['id'], 'MESSAGE_0861');
@@ -998,6 +1008,10 @@ final class GameService
         foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop'] as $k) $mon[$k] = (int)$mon[$k];
         $r = Combat::playerAttack($me['character'], $me['name'], $mon, (int)$me['depth'], [$me['x'], $me['y']]);
         foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
+        if (!$r['killed'] && Magic::enchantment($me['character'], 'HASTE')) {   // haste: a second blow
+            $r = Combat::playerAttack($me['character'], $me['name'], $mon, (int)$me['depth'], [$me['x'], $me['y']]);
+            foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
+        }
 
         self::monsterHit($me, $level, $gameId, $mon, $r);
 
@@ -1029,6 +1043,10 @@ final class GameService
             foreach ($r['hits'] as [$k, $hit]) {
                 if ($hit['hit']) self::monsterHit($me, $level, $gameId, $monsters[$k], $hit);
             }
+            if (!empty($r['moved'])) {                         // teleport, dimensional swap: not onto someone else
+                $at = self::freeSpot($level, $gameId, $me['id'], $me['x'], $me['y'], (int)$me['depth']);
+                [$me['x'], $me['y']] = [$at['x'], $at['y']];
+            }
             self::checkDeath($me, $gameId);
             return $r['endsTurn'];
         });
@@ -1053,8 +1071,8 @@ final class GameService
     private static function monsterHit(array &$me, Level $level, int $gameId, array $mon, array $r): void
     {
         if (!$r['killed']) {
-            q('UPDATE monsters SET hp = ?, status = ?, duration = ?, fear = ? WHERE id = ?',
-                [$mon['hp'], $mon['status'], $mon['duration'] ?? 0, $mon['fear'] ?? 0, $mon['id']]);
+            q('UPDATE monsters SET x = ?, y = ?, hp = ?, status = ?, duration = ?, fear = ? WHERE id = ?',
+                [$mon['x'], $mon['y'], $mon['hp'], $mon['status'], $mon['duration'] ?? 0, $mon['fear'] ?? 0, $mon['id']]);
             return;
         }
         q('DELETE FROM monsters WHERE id = ?', [$mon['id']]);
@@ -1083,6 +1101,7 @@ final class GameService
     private static function endTurn(array &$me, int $gameId): void
     {
         if (self::checkDeath($me, $gameId)) return;
+        self::songs($me, $gameId);
         self::checkAmbush($me, $gameId);
         self::monsterTurn($me, $gameId);
         if (!empty($me['character']['dead'])) return;
@@ -1094,7 +1113,59 @@ final class GameService
             $me['character']['life'] = 0;
             $me['character']['dead'] = true;
             self::event($gameId, $me['id'], 'MESSAGE_0083', null, 'RED');
+            return;
         }
+        // chrono shield, last of all: the life lost since the end of the previous turn may come back
+        $c = &$me['character'];
+        if (isset($c['lastLife']) && $c['life'] < $c['lastLife'] && Magic::enchantment($c, 'CHRONOSHIELD') > rnd(99)) {
+            $c['life'] = min($c['lastLife'], $c['maxLife']);
+            self::event($gameId, $me['id'], Magic::spell('CHRONOSHIELD')['hash'] . '_name+!', null, 'ORANGE');
+        }
+        $c['lastLife'] = $c['life'];
+    }
+
+    /**
+     * The songs in PlayerEndTurn: wealth gives a gold piece every turn, life heals 1 every third turn;
+     * the lullaby puts monsters within 6 tiles to sleep (50 %; not the deaf, sleep immune or already sleeping),
+     * the hymn of death kills animals and humans within 6 tiles (20 %; not the deaf, nor who resists banishing).
+     */
+    private static function songs(array &$me, int $gameId): void
+    {
+        $c = &$me['character'];
+        $song = Magic::song($c);
+        if ($song === 'SONG_OF_WEALTH') $me['gold']++;
+        if ($song === 'SONG_OF_LIFE' && !Combat::has($c, 'VAMPIRISM')) {
+            $turn = (int)q('SELECT turn FROM games WHERE id = ?', [$gameId])->fetchColumn();
+            if ($turn % 3 === 0) $c['life'] = min($c['maxLife'], $c['life'] + 1);
+        }
+        if ($song !== 'LULLABY_OF_SLEEP' && $song !== 'HYMN_OF_DEATH') return;
+
+        $depth = (int)$me['depth'];
+        $level = self::loadLevel($gameId, $depth);
+        $before = $level->packTiles() . $level->packMeta();
+        $rows = q('SELECT * FROM monsters WHERE game_id = ? AND depth = ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? ORDER BY y, x',
+            [$gameId, $depth, $me['x'] - 6, $me['x'] + 6, $me['y'] - 6, $me['y'] + 6])->fetchAll();
+        foreach ($rows as $m) {
+            foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop', 'duration', 'fear'] as $k) $m[$k] = (int)$m[$k];
+            $def = Monsters::get($m['kind']);
+            if (Monsters::hasTrait($def, 'DEAF')) continue;
+            $at = ['fx' => [$m['x'], $m['y'], $depth, Magic::spell($song)['icon'] ?? 0]];
+            if ($song === 'LULLABY_OF_SLEEP') {
+                if (Monsters::hasTrait($def, 'SLEEPIMMUNE') || $m['status'] === Monsters::STATUS_ASLEEP || rnd(99) >= 50) continue;
+                $m['status'] = Monsters::STATUS_ASLEEP;
+                self::event($gameId, $me['id'], '#m+: +#s', Combat::args(['m' => '@' . $def['hash'], 's' => '@' . Magic::spell($song)['hash'] . '_name'] + $at), 'CYAN');
+                self::monsterHit($me, $level, $gameId, $m, ['killed' => false]);
+                continue;
+            }
+            if (!Monsters::hasType($def, 'ANIMAL') && !Monsters::hasType($def, 'HUMAN')) continue;
+            if (rnd(99) >= 20) continue;
+            $r = Combat::banish($c, $m, $depth);
+            if (!$r['killed']) continue;                        // resisted: quietly
+            self::event($gameId, $me['id'], '#s', Combat::args(['s' => '@' . Magic::spell($song)['hash'] . '_name'] + $at), 'CYAN');
+            foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
+            self::monsterHit($me, $level, $gameId, $m, $r);
+        }
+        if ($level->packTiles() . $level->packMeta() !== $before) self::saveLevel($level);
     }
 
     /**
@@ -1234,6 +1305,9 @@ final class GameService
         $name = Fields::prop($tile, 'hash') . '_name';
         $dodgeDiff = $level->stat1[$i];
         $dodge = Traps::dodgeChance($c, $depth);
+
+        // the song of magic waltzes over rune traps: nothing happens, the trap is neither found nor gone
+        if (($flags & Traps::RUNETRAP) && Magic::enchantment($c, 'SONG_OF_MAGIC')) return false;
 
         if ($level->stat2[$i] < 0) {                       // already found
             $dodge += 30;

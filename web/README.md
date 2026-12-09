@@ -191,7 +191,20 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    auf der Karte als z, × und ! markiert; Totengold, Portal (Wand wird Boden), Feuer bannen, Magischer Apfel,
    Zukunftsblick (Raum beschreiben), Chaos (zufälliger Zauber des 1. Zirkels), Fallenalarm, Hilfreiche Winde
    (mehr Schritte), Tausend Klingen (Kritische Treffer), Brecher (Schläge durchdringen Rüstung).
-   Noch nicht: die übrigen Zauber der Schulen (Zeit-, Barden-, Kriegerzauber, ...), Zauberweben,
+   Etappe 4: Bardenlieder (gelingen immer, kosten nichts, klingen bis zum nächsten Lied): Reisen (+2 Schritte),
+   Schlachten (+1 Angriff und Schaden), Hoffnung (weitere Sicht), Geistertanz (sieht Unsichtbares), Magie (Runenfallen
+   lösen nicht aus), Schutz (−3 Schaden), Einsamkeit (keine Hinterhalte), Reichtum (1 Gold pro Zug), Leben (alle
+   3 Züge 1 Leben, nicht für Vampire), Wiegenlied (Monster im Umkreis von 6 schlafen ein), Hymne des Todes (tötet
+   Tiere und Menschen im Umkreis von 6); das Lied des Todes wirkt erst, wenn Untote aus Knochen auferstehen.
+   Etappe 5: Hexenmeister-Zauber: herbeigezauberte Waffen (Schwert, Hammer, Speer, Axt, Dolch, Stab, Hellebarde,
+   Rapier), Schild, Rüstung, Bogen und Köcher werden sofort angelegt und verschwinden nach ihrer Dauer (oder beim
+   Hinlegen; Händler kaufen sie nicht), Präzision (Angriff), Konzentration (Geschick), Wahrer Schlag (trifft immer),
+   Unverwundbarkeit (kein körperlicher Schaden), Geistesblitz. Zeitmagie: Eile (+20 % Ausweichen, ein zweiter Schlag),
+   Chronoschild (holt den Schaden eines Zuges mit seiner Chance zurück), Teleport (beliebiges Feld bis 5 weit),
+   Dimensionstausch (Platz mit einem Monster tauschen), Ausgleich (doppelt so viel Schaden, wie man selbst Leben
+   verloren hat). Noch nicht: Verzauberungen der herbeigezauberten Waffen, Eile auf andere Spieler.
+   Noch nicht: die übrigen Zauber der Schulen (Zeitstopp, Zeit zurückdrehen, Alternative Zeitlinie, Zeitriss,
+   Ätherisch, Anker, Zeitraub, ...), Zauberweben,
    Schriftrollen/Freie Magie, Reagenzien, Meta-Magie, Beschwörungen, Verwandlungen, Zauber auf andere Spieler
 9. Fernkampf, Flüsse
 10. Weitere Biome, Weltkarte, Städte, Extended-Inhalte

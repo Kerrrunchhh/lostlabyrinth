@@ -693,6 +693,84 @@ check('ambush after a long quiet time; a giant rat calls reinforcements', functi
     q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 99, "$.maxLife", 99, "$.dead", false) WHERE token = ?', [$a['token']]);
 });
 
+check('songs at the end of the turn: wealth pays, the lullaby puts a rat to sleep, the hymn of death kills it', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $l = serverLevel($s['level']['id']);
+    $sing = function (string $song) use ($a) {
+        $e = json_encode([['spell' => $song, 'power' => 1, 'duration' => Magic::ENDLESS, 'source' => Magic::META_MAGIC]]);
+        q('UPDATE players SET character_data = JSON_SET(character_data, "$.enchantments", CAST(? AS JSON), "$.life", 999,
+           "$.maxLife", 999, "$.dead", false, "$.ambush", 0) WHERE token = ?', [$e, $a['token']]);
+    };
+    $turn = function () use ($a, $s, $gameId) {
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+        GameService::skip($a['token']);
+    };
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND ABS(x - ?) + ABS(y - ?) <= 14', [$gameId, $p['depth'], $p['x'], $p['y']]);
+
+    $sing('SONG_OF_WEALTH');
+    $gold = (int)q('SELECT gold FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $turn();
+    ok((int)q('SELECT gold FROM players WHERE token = ?', [$a['token']])->fetchColumn() === $gold + 1, 'no gold from the song of wealth');
+
+    // a giant rat (an animal) three tiles away, out of reach
+    $dir = freeDir($s, $l);
+    [$rx, $ry] = [$p['x'] + NEIGHBOUR[$dir][0], $p['y'] + NEIGHBOUR[$dir][1]];   // next to her, but asleep it does not bite
+    q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, skilldrop) VALUES (?, ?, ?, ?, ?, 999, 0, 0)',
+        [$gameId, $p['depth'], $rx, $ry, 'monsters/giantrat/']);
+    $rat = fn() => q('SELECT status FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $rx, $ry])->fetchColumn();
+    $sing('LULLABY_OF_SLEEP');
+    for ($i = 0; $i < 20 && (int)$rat() !== Monsters::STATUS_ASLEEP; $i++) $turn();
+    ok((int)$rat() === Monsters::STATUS_ASLEEP, 'the rat does not fall asleep');
+
+    $sing('HYMN_OF_DEATH');
+    for ($i = 0; $i < 40 && $rat() !== false; $i++) $turn();
+    ok($rat() === false, 'the hymn of death does not kill the rat');
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.enchantments", JSON_ARRAY(), "$.life", 99, "$.maxLife", 99) WHERE token = ?', [$a['token']]);
+});
+
+check('time and warlock magic: dimensional swap moves the monster, a conjured sword vanishes when dropped', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $l = serverLevel($s['level']['id']);
+    $known = json_encode(array_fill_keys(['DIMENSIONAL_SWAP', 'ELDRITCH_SWORD'], 100));
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.circle", 15, "$.mana", 500, "$.maxMana", 500, "$.life", 999,
+        "$.maxLife", 999, "$.dead", false, "$.skills", JSON_ARRAY_APPEND(JSON_EXTRACT(character_data, "$.skills"), "$", CAST(? AS UNSIGNED), "$", CAST(? AS UNSIGNED)),
+        "$.spellsKnown", JSON_MERGE_PATCH(JSON_EXTRACT(character_data, "$.spellsKnown"), CAST(? AS JSON))) WHERE token = ?',
+        [Skills::id('WARLOCK'), Skills::id('TIME_MAGIC'), $known, $a['token']]);
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND ABS(x - ?) + ABS(y - ?) <= 12', [$gameId, $p['depth'], $p['x'], $p['y']]);
+    $dir = freeDir($s, $l);
+    [$x, $y] = [$p['x'] + NEIGHBOUR[$dir][0], $p['y'] + NEIGHBOUR[$dir][1]];
+    q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, skilldrop) VALUES (?, ?, ?, ?, ?, 999, 2, 0)',
+        [$gameId, $p['depth'], $x, $y, 'monsters/goblin/']);
+    for ($i = 0, $at = fn() => [me(st($a['token']))['x'], me(st($a['token']))['y']]; $i < 20 && $at() !== [$x, $y]; $i++) {
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+        q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 999, "$.mana", 500) WHERE token = ?', [$a['token']]);
+        GameService::cast($a['token'], 'DIMENSIONAL_SWAP', $x, $y);
+    }
+    $now = me(st($a['token']));
+    ok($now['x'] === $x && $now['y'] === $y, 'not swapped');
+    ok((bool)q('SELECT 1 FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $p['x'], $p['y']])->fetchColumn(),
+        'the goblin is not where Alice was');
+
+    $sword = fn() => array_values(array_filter(me(st($a['token']))['character']['inventory'], fn($i) => ($i['duration'] ?? 0) > 0));
+    for ($i = 0; $i < 20 && !$sword(); $i++) {
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+        q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 999, "$.mana", 500) WHERE token = ?', [$a['token']]);
+        GameService::cast($a['token'], 'ELDRITCH_SWORD', null, null);
+    }
+    ok(count($sword()) === 1 && $sword()[0]['equipped'], 'no sword in hand');
+    $slot = array_search(true, array_map(fn($i) => ($i['duration'] ?? 0) > 0, me(st($a['token']))['character']['inventory']), true);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    GameService::drop($a['token'], $slot);
+    ok($sword() === [] && !q('SELECT 1 FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y])->fetchColumn(),
+        'the sword did not vanish');
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND ABS(x - ?) + ABS(y - ?) <= 12', [$gameId, $p['depth'], $p['x'], $p['y']]);
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 99, "$.maxLife", 99) WHERE token = ?', [$a['token']]);
+});
+
 check('holy places: nexus refills mana, sanctum heals, both vanish; altar ignores the godless; fountain runs dry', function () use (&$a) {
     $s = st($a['token']);
     $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();

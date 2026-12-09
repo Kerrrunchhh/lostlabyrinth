@@ -40,9 +40,9 @@ export function showSheet(game, open) {
       <table>
         ${row("Leben", `${c.life}/${c.maxLife}`, c.lifeLimit)}
         ${row("Mana", `${c.mana}/${c.maxMana}`, c.manaLimit)}
-        ${row("Angriff", c.attack)}
+        ${row("Angriff", withBonus(c.attack, c.bonus?.attack))}
         ${row("Stärke", withBonus(c.strength, c.bonus?.strength), c.strengthLimit)}
-        ${row("Geschick", c.dexterity, c.dexterityLimit)}
+        ${row("Geschick", withBonus(c.dexterity, c.bonus?.dexterity), c.dexterityLimit)}
         ${row("Wahrnehmung", withBonus(c.perception, c.bonus?.perception), c.perceptionLimit)}
         ${row("Glück", withBonus(c.luck, c.bonus?.luck), c.luckLimit)}
         ${row("Zaubermacht", withBonus(c.power, c.bonus?.power), c.powerLimit)}

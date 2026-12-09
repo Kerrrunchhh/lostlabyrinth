@@ -49,8 +49,9 @@ final class Combat
     /** PlayerGetMeleeAttack */
     public static function meleeAttack(array $c): int
     {
-        $rating = $c['attack'];
-        if (self::has($c, 'DUELIST')) $rating += intdiv($c['dexterity'], 2);
+        // precision and the song of battles add to the attack
+        $rating = $c['attack'] + Magic::enchantment($c, 'PRECISION') + Magic::enchantment($c, 'SONG_OF_BATTLES');
+        if (self::has($c, 'DUELIST')) $rating += intdiv(Character::dexterity($c), 2);
         if (self::has($c, 'BATTLELUST')) $rating += intdiv(Character::strength($c), 2);
         $attack = 40 + $rating * 10 + self::weaponSum($c, 'attack') * 10;
         if (!self::has($c, 'KAMPF_IN_RUESTUNG')) $attack = intdiv($attack * (50 - Inventory::armour($c)[2]), 50);
@@ -96,28 +97,30 @@ final class Combat
             $min *= $factor;
             $max *= $factor;
         }
-        $strike = Magic::enchantment($c, 'POWER_STRIKE');        // power strike adds to both
+        // power strike and the song of battles add to both
+        $strike = Magic::enchantment($c, 'POWER_STRIKE') + Magic::enchantment($c, 'SONG_OF_BATTLES');
         return [$min + $strike, $max + $strike];
     }
 
     /** PlayerGetCriticalChance */
     public static function criticalChance(array $c): int
     {
-        $crit = max(0, self::weaponSum($c, 'crit')) + $c['dexterity'] + Character::luck($c);
+        $crit = max(0, self::weaponSum($c, 'crit')) + Character::dexterity($c) + Character::luck($c);
         if (self::has($c, 'ASSASSINE')) $crit *= 2;
         $crit += Magic::enchantment($c, '1000_BLADES') * 4;       // a thousand blades
         return min(self::has($c, 'ASSASSINE') ? 45 : 30, $crit);
     }
 
-    /** PlayerGetDodge (no enchantments yet) */
+    /** PlayerGetDodge (haste: +20) */
     public static function dodge(array $c, bool $melee): int
     {
-        $chance = $c['dexterity'] * 10;
+        $chance = Character::dexterity($c) * 10;
         if (!self::has($c, 'KAMPF_IN_RUESTUNG')) $chance -= intdiv(Inventory::armour($c)[2], 2) * 5;
         if ($melee && self::has($c, 'PARRY')) {
             $parry = self::meleeAttack($c) - 40;
             $chance += Inventory::equipped($c, 'SHIELD') ? $parry : intdiv($parry, 2);
         }
+        if (Magic::enchantment($c, 'HASTE')) $chance += 20;
         return $chance - Inventory::encumbrance($c) * 10;
     }
 
@@ -170,8 +173,11 @@ final class Combat
             $mini += ($lore['DEMON'] ?? 0) * 2;           // sic: only the minimum
         }
         $attack = max(1, min(99, $attack));
+        // true strike always hits (the original rolls 1..100 against 100 and misses on a 100)
+        $sure = Magic::enchantment($c, 'TRUE_STRIKE') > 0;
+        if ($sure) $attack = 100;
 
-        if (self::chance() >= $attack) {
+        if (!$sure && self::chance() >= $attack) {
             $c['misses'] = ($c['misses'] ?? 0) + 1;
             $out['events'][] = ['MESSAGE_0016+ (+MESSAGE_0615+#a+%)',
                 self::args(['a' => (string)$attack] + ($self ? ['hop' => [$self[0], $self[1], $depth]] : [])), 'WHITE'];
@@ -377,12 +383,14 @@ final class Combat
                 : [['MESSAGE_0291', $hop ? self::args($hop) : null, 'BLUE']];
         }
 
+        if (Magic::enchantment($c, 'INVULNERABILITY')) return [['MESSAGE_0431', null, 'BLUE']];   // no physical damage
         $amount = rnd($def['damage']) + 1;
         $amount = Magic::shieldAbsorb($c, $amount);              // DamagePlayer: the shield spell first
         // DamagePlayer, physical: armour soaks min..max, toughness, at least 1 half of the time
         [$amin, $amax] = Inventory::armour($c);
         $amount = max(0, $amount - rnd(max(0, $amax - $amin)) - $amin);
         if (self::has($c, 'TOUGHNESS')) $amount = intdiv($amount * 2, 3);
+        if (Magic::enchantment($c, 'SONG_OF_PROTECTION')) $amount = max(0, $amount - 3);
         $amount = Magic::whiteProtection($c, $amount);           // white protection pays damage with mana
         if (!self::has($c, 'TOUGHNESS') && $amount <= 0 && rnd(1)) $amount = 1;
 
@@ -400,13 +408,14 @@ final class Combat
     /**
      * DamagePlayer for damage that is not a monster's blow (traps, burning tiles):
      * physical damage is soaked by armour (unless armour piercing), elemental damage by resistance
-     * (rounded), toughness takes a third off everything but true damage.
+     * (rounded), toughness takes a third off everything but true damage, the song of protection 3.
      * White protection turns damage (but true damage) into mana loss.
      * @param string $type NORMAL, FIRE, COLD, LIGHTNING, POISON, MAGIC, DRAIN or TRUE
      * @return int damage done; life may drop below 1, the caller handles death
      */
     public static function damagePlayer(array &$c, int $amount, string $type, bool $piercing = false): int
     {
+        if ($type === 'NORMAL' && Magic::enchantment($c, 'INVULNERABILITY')) return 0;
         if ($type === 'NORMAL' && !$piercing) {
             $amount = Magic::shieldAbsorb($c, $amount);
             [$amin, $amax] = Inventory::armour($c);
@@ -419,6 +428,7 @@ final class Combat
         };
         $amount = intdiv($amount * (100 - $resist) + 50, 100);
         if (self::has($c, 'TOUGHNESS') && $type !== 'TRUE') $amount = intdiv($amount * 2, 3);
+        if (Magic::enchantment($c, 'SONG_OF_PROTECTION')) $amount -= 3;     // the song of protection takes 3 off everything
         $amount = max(0, $amount);
         if ($type !== 'TRUE') $amount = Magic::whiteProtection($c, $amount);
         $c['life'] -= $amount;
