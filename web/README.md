@@ -265,7 +265,8 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    aus jeder Schule außer Bardenliedern wählen. So gelernte Zauber trainieren mit +1 statt +5 je Wirkung.
    Raumbilder füllen das Fenster; Schmiede und Teich zeigen ihr Bild aus dem Raumordner (im Original nie gezeigt,
    da map.txt es nicht nennt).
-   Etappe 11 – Übersichtskarte und Erkundungszauber: Taste M zeigt die erkundete Ebene in halber Kachelgröße
+   Etappe 11 – Übersichtskarte und Erkundungszauber: Taste M zeigt, was man im eigenen Lichtradius gesehen hat (dazu die Felder,
+   auf denen man stand, und die Wände daneben, auch im Dunkeln) in halber Kachelgröße
    (Pfeiltasten verschieben, Enter zentriert, M/Esc/Klick schließt; Spieler, Ebenenübergänge rot umrahmt).
    Sternensicht erkundet die ganze Ebene und zeigt Monster und Gegenstände, Erde spüren zeigt die Wände,
    Nexus/Sanktum finden zusätzlich deren Ort. Verschwinden (zufälliges freies Feld), Sternengeld (Gold ringsum),
@@ -277,6 +278,10 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Segen der Sterne (auch auf Stärke und Schritte).
    Rucksack: links der Abenteurer (body.png) mit den angelegten Gegenständen auf ihren Plätzen wie in
    DrawInventoryCharacter, Doppelklick legt ab. Monster, die ein Zauber tötet, verschwinden erst beim Einschlag.
+   Schnellleiste (quickbar.pbi): zehn Felder unter den Meldungen; im Zauberbuch legt 1–0 den gewählten Zauber auf
+   ein Feld (noch einmal: entfernt, jeder Zauber nur auf einem Feld), im Spiel zaubert die Ziffer oder ein Klick
+   darauf; blass = gerade nicht zauberbar (Mana, Grenze pro Ebene). Die Belegung gehört zum Charakter.
+   Noch nicht: Fertigkeiten und Gegenstände auf der Leiste, die zehn umschaltbaren Reihen (Umschalt+F1–F10).
    Noch nicht: Telekinese, Federfall, Stein zu Fleisch, Krankheit heilen, die Kartenkunde-Modi der Karte,
    Ebenen wechseln auf der Karte.
 9. ⏳ Fernkampf der Spieler (Etappe 12): Taste F zielt mit Bogen, Armbrust oder Schleuder (Cursor wie beim Zaubern,
@@ -300,7 +305,12 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    übers Wasser geht, steht halb im Wasser (nur die obere Hälfte der Figur ist zu sehen) und verliert ohne
    Schwimmen 1 Leben (Fluch des Poseidon: 2) und den Rest des Zuges. Lava verbrennt mit 3 (mit Hauch des Winters 5,
    sic), Fliegen schützt. Klick-Laufen meidet Lava und, ohne Schwimmen, Wasser.
-   Noch nicht: Skelette im Wasser (Knochen und Knochenlauerer fehlen noch ganz), Wasserschatz-Felder, Treppe
-   zum Stab-Stück (keine Flüsse dort).
+   Noch nicht: Treppe zum Stab-Stück (keine Flüsse dort).
+   Etappe 14 – Knochen: jedes Labyrinth hat Ebene + 1 Skelette und Knochenhaufen, ein Viertel davon sind
+   Knochenlauerer (Skelette, Ghule, Untote Ritter, ...), die sich erheben, wenn man darauftritt – der Schritt und
+   der Rest des Zuges sind verloren. Das Lied des Todes hält sie liegen, unter dem Fluch des Hades stehen alle
+   Knochen auf (ohne Beute). Auf Fluss-Ebenen liegt jedes dritte Skelett im Wasser. In Räumen sind ein Viertel der
+   Knochen Lauerer, Wasserfelder haben auf jedem zwölften ein Wassermonster (neun von zehn lauern); Truhen und Gold
+   im Wasser lassen sich öffnen bzw. aufheben. Dunkles Mana und Gold des Toten wirken auf Skelette im Wasser.
 10. Weitere Biome, Weltkarte, Städte, Extended-Inhalte
 11. Konten/Highscores, Sound & Musik

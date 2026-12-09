@@ -976,13 +976,13 @@ final class Magic
         // ---- dark mana: the bones under the caster turn into mana (up to the maximum plus the cost of the spell)
         if ($key === 'DARK_MANA') {
             $i = $level->idx($me['x'], $me['y']);
-            if ($level->bg[$i] !== F('WATER_SKELETON') && !Fields::prop($level->fg[$i], 'hasBones')) {
+            if (!Fields::prop($level->fg[$i], 'hasBones')) {
                 $say('MESSAGE_0182', null, 'BLUE');
                 return -1;
             }
             $special = self::castSuccess($c, $key, $say);
             if ($special) {
-                if ($level->bg[$i] === F('WATER_SKELETON')) $level->setTile($me['x'], $me['y'], F('WATER'));
+                if ($level->fg[$i] === F('WATER_SKELETON')) $level->setTile($me['x'], $me['y'], F('WATER'));
                 else $level->clearTile($me['x'], $me['y']);
                 $cost = $s['cost'];
                 $c['mana'] = min(Character::maxMana($c) + $cost, $c['mana'] + $cost + $special * (1 + intdiv(self::power($c, $key), 11)));
@@ -1370,13 +1370,13 @@ final class Magic
         // dead man's gold: bones turn into gold
         if ($key === 'DEAD_MANS_GOLD') {
             $i = $level->idx($tx, $ty);
-            if ($level->bg[$i] !== F('WATER_SKELETON') && !Fields::prop($level->fg[$i], 'hasBones')) {
+            if (!Fields::prop($level->fg[$i], 'hasBones')) {
                 $say('MESSAGE_1049', null, 'BLUE');
                 return -1;
             }
             $special = self::castSuccess($c, $key, $say);
             if ($special) {
-                if ($level->bg[$i] === F('WATER_SKELETON')) $level->setTile($tx, $ty, F('WATER_GOLD'));
+                if ($level->fg[$i] === F('WATER_SKELETON')) $level->setTile($tx, $ty, F('WATER_GOLD'));
                 else $level->setTile($tx, $ty, $level->floorType, F('GOLD'));
                 $say('#s', $named($fx($tx, $ty)), 'CYAN');
             }

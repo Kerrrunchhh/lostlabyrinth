@@ -86,6 +86,9 @@ try {
         case 'learn':
             GameService::learnScroll($token, $int('slot'));
             reply(['ok' => true]);
+        case 'quickbar':
+            GameService::setQuickbar($token, $int('slot'), isset($in['spell']) && $in['spell'] !== null ? (string)$in['spell'] : null);
+            reply(['ok' => true]);
         case 'freemagic':
             GameService::freeMagic($token, (string)($in['spell'] ?? ''));
             reply(['ok' => true]);

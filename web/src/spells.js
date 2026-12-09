@@ -99,7 +99,8 @@ export function showSpells(game, open) {
       head = `<tr class="school"><td colspan="5">${esc(schoolName(s.school))}</td></tr>`;
     }
     return `${head}<tr data-key="${key}" class="${key === selected ? "sel" : ""} ${why ? "off" : ""}">
-      <td><div class="icon" style="background:url(${sheetUrl}) -${icon.x}px -${icon.y}px"></div></td>
+      <td><div class="icon" style="background:url(${sheetUrl}) -${icon.x}px -${icon.y}px">${quickbarSlotOf(game, key)
+        ? `<span class="qslot">${quickbarSlotOf(game, key) % 10}</span>` : ""}</div></td>
       <td><b>${esc(spellName(key))}</b>${why ? `<div class="dim">${esc(why)}</div>` : ""}</td>
       <td class="num" title="Zirkel">${s.level}</td>
       <td class="num" title="Mana">${b.cost}</td>
@@ -135,7 +136,7 @@ export function showSpells(game, open) {
       ${reagentPicker(game)}
       <button id="spells-cast" ${!sel || blocked(game, selected) ? "disabled" : ""}>Zaubern</button>
     </footer>
-    <p class="dim">↑↓ wählen, Enter zaubert, Z oder Esc schließt. Gezielte Zauber: Ziel mit den Pfeiltasten oder per Klick wählen.</p>`;
+    <p class="dim">↑↓ wählen, Enter zaubert, 1–0 legt den Zauber auf die Schnellleiste (noch einmal: entfernt), Z oder Esc schließt. Gezielte Zauber: Ziel mit den Pfeiltasten oder per Klick wählen.</p>`;
   root.hidden = false;
 
   root.querySelectorAll("tr[data-key]").forEach((tr) => {
@@ -169,9 +170,46 @@ function cast(game, key) {
   if (!key || blocked(game, key)) return;
   showSpells(game, false);
   const b = game.me.spellbook[key];
+  if (b.reagent && !reagentChoices(game, key).some(([slot]) => slot === reagentSlot)) reagentSlot = reagentChoices(game, key)[0]?.[0] ?? null;
   const reagent = b.reagent ? reagentSlot : null;
   if (b.target) game.startAiming(key, b.target, reagent);
   else game.cast(key, null, null, reagent);
+}
+
+// ---- the quick bar (quickbar.pbi): ten slots, keys 1..0 -------------------------------------------
+
+export const QUICKBAR = 10;
+
+/** The spells on the quick bar, slot 1..10 at index 0..9 (null = empty) */
+export function quickbar(game) {
+  const bar = game.me?.character?.quickbar ?? [];
+  return Array.from({ length: QUICKBAR }, (_, i) => bar[i] ?? null);
+}
+
+/** Slot number (1..10) of a spell on the quick bar, or 0 */
+function quickbarSlotOf(game, key) {
+  return quickbar(game).indexOf(key) + 1;
+}
+
+/** Why a quick bar spell cannot be cast now ("" = it can; UpdateQuickbarSpells greys these) */
+export function quickbarBlocked(game, key) {
+  if (!game.me.spellbook?.[key]) return "nicht mehr im Zauberbuch";
+  return blocked(game, key);
+}
+
+/** UseQuickbarSlot: cast the spell on slot n (1..10), aiming first if it needs a target */
+export function useQuickbar(game, n) {
+  const key = quickbar(game)[n - 1];
+  if (!key) return;
+  const why = quickbarBlocked(game, key);
+  if (why) game.message(`${spellName(key)}: ${why}`, "#aaaaaa");
+  else cast(game, key);
+}
+
+/** Digit1..Digit0 -> slot 1..10, else 0 */
+export function quickbarKey(code) {
+  const m = /^Digit(\d)$/.exec(code);
+  return m ? (Number(m[1]) || 10) : 0;
 }
 
 /** Keys while the book is open */
@@ -182,6 +220,7 @@ export function spellsKey(game, code) {
   else if (code === "ArrowUp" || code === "KeyW") selected = keys[Math.max(0, i - 1)];
   else if (code === "Enter" || code === "NumpadEnter" || code === "Space") return cast(game, selected);
   else if (code === "Escape" || code === "KeyZ" || code === "KeyY") return showSpells(game, false);
+  else if (quickbarKey(code) && selected) return game.sendAnytime("quickbar", { slot: quickbarKey(code), spell: selected });
   else return;
   showSpells(game);
 }

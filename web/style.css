@@ -761,3 +761,10 @@ main {
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* quick bar slot number on a spell in the book */
+#spells .icon { position: relative; }
+#spells .qslot {
+  position: absolute; left: 0; top: 0; padding: 0 3px;
+  background: rgba(0, 0, 100, 0.8); color: #fff; font: bold 11px monospace;
+}

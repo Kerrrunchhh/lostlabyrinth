@@ -230,6 +230,7 @@ function generate_labyrinth(int $depth, int $seed, int $gameSeed = 0): Level
     $level->setTile($level->exit['x'], $level->exit['y'], $level->floorType, F('STAIRS_DOWN'));
 
     Traps::place($level);
+    place_bones($level, $river === 1);
     place_specials($level);
     if ($trader) {
         $spot = free_tile($level);
@@ -268,6 +269,40 @@ function generate_river(Level $level, bool $lava): void
                     $m ? Monsters::randomStatus($m) : 0);
             }
         }
+    }
+}
+
+/** RandomBones: one of the three skeletons or nine piles of bones */
+function random_bones(): int
+{
+    return [F('SKELETON'), F('SKELETON2'), F('SKELETON3'), F('BONES1'), F('BONES2'), F('BONES3'), F('BONES4'), F('BONES5'),
+            F('BONES6'), F('BONES7'), F('BONES8'), F('BONES9')][rnd(11)];
+}
+
+/**
+ * GenerateLabyrinth, the skeletons: (level + 1) bones on free floor tiles, a quarter of them bone lurkers
+ * (the monster number in stat1); on a river level every third is a skeleton in the water instead.
+ */
+function place_bones(Level $level, bool $river): void
+{
+    for ($i = 0; $i <= $level->depth; $i++) {
+        if ($river && $i % 3 === 1) {
+            $water = [];
+            foreach ($level->bg as $k => $b) if ($b === F('WATER') && !$level->fg[$k]) $water[] = $k;
+            if (!$water) continue;
+            $k = $water[rnd(count($water) - 1)];
+            $level->fg[$k] = F('WATER_SKELETON');
+            $level->stat1[$k] = $level->stat2[$k] = 0;
+            continue;
+        }
+        $spot = free_tile($level);
+        if (!$spot) continue;
+        $undead = 0;
+        if (rnd(99) >= 75) {
+            $m = Monsters::random($level->depth, false, false, true);
+            if ($m) $undead = Monsters::number($m['hash']);
+        }
+        $level->setTile($spot[0], $spot[1], $level->floorType, random_bones(), $undead);
     }
 }
 

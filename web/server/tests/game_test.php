@@ -1153,4 +1153,78 @@ check('rivers: a lurker rises from the water; who cannot swim loses life and the
     q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
 });
 
+check('bones: a bone lurker rises and takes the turn, not under the song of death; a chest under water', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $levelId = $s['level']['id'];
+    $l = serverLevel($levelId);
+    $dir = freeDir($s, $l);
+    ok($dir > 0, 'no free tile next to Alice');
+    $x = $p['x'] + NEIGHBOUR[$dir][0];
+    $y = $p['y'] + NEIGHBOUR[$dir][1];
+    $setup = function (array $enchantments) use ($a, $s, $gameId, $p, $levelId, $x, $y) {
+        q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y]);
+        q('DELETE FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y]);
+        $l = serverLevel($levelId);
+        $l->setTile($x, $y, $l->floorType, F('BONES3'), Monsters::number('monsters/skeleton/'));
+        q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+        $c = me(st($a['token']))['character'];
+        $c['dead'] = false;
+        $c['life'] = $c['maxLife'] = 99;
+        $c['speed'] = 5;
+        $c['enchantments'] = $enchantments;
+        $c['curses'] = [];
+        q('UPDATE players SET x = ?, y = ?, character_data = ? WHERE token = ?', [$p['x'], $p['y'], json_encode($c), $a['token']]);
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    };
+
+    $setup([['spell' => 'SONG_OF_DEATH', 'power' => 5, 'duration' => 10]]);
+    GameService::move($a['token'], $dir);
+    $me = me(st($a['token']));
+    ok($me['x'] === $x && $me['y'] === $y, 'the song of death did not let Alice walk over the bones');
+    ok(!q('SELECT 1 FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y])->fetchColumn(), 'rose under the song');
+
+    $setup([]);
+    GameService::move($a['token'], $dir);
+    $s2 = st($a['token']);
+    $kind = q('SELECT kind FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y])->fetchColumn();
+    ok($kind === 'monsters/skeleton/', 'no skeleton: ' . var_export($kind, true));
+    ok(me($s2)['x'] === $p['x'] && me($s2)['y'] === $p['y'], 'Alice walked onto the risen skeleton');
+    ok(serverLevel($levelId)->getFg($x, $y) === 0, 'bones still there');
+    ok($s2['turnPlayer'] !== $s2['me'] || count($s2['players']) === 1, 'the rising did not end the turn');
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y]);
+
+    // a chest under water: opened by activating, the water stays
+    $l = serverLevel($levelId);
+    $l->setTile($p['x'], $p['y'], F('WATER_CHEST'), 0, Items::id('APFEL'));
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+    q('DELETE FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $p['x'], $p['y']]);
+    $c = me(st($a['token']))['character'];
+    $c['inventory'] = [];
+    $c['curses'] = [];
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    GameService::activate($a['token']);
+    $c = me(st($a['token']))['character'];
+    ok(count($c['inventory']) === 1 && $c['inventory'][0]['id'] === Items::id('APFEL'), 'nothing from the chest: ' . json_encode($c['inventory']));
+    ok(serverLevel($levelId)->getBg($p['x'], $p['y']) === F('WATER'), 'the chest did not turn into water');
+    $l = serverLevel($levelId);
+    $l->setTile($p['x'], $p['y'], $l->floorType);
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+});
+
+check('quick bar: a spell on a slot, on one slot only, the same again empties it, no turn', function () use (&$a) {
+    $s = st($a['token']);
+    GameService::setQuickbar($a['token'], 1, 'MOONLIGHT');
+    GameService::setQuickbar($a['token'], 3, 'MOONLIGHT');
+    $bar = me(st($a['token']))['character']['quickbar'];
+    ok($bar[0] === null && $bar[2] === 'MOONLIGHT' && count($bar) === 10, 'moved: ' . json_encode($bar));
+    GameService::setQuickbar($a['token'], 3, 'MOONLIGHT');
+    ok(me(st($a['token']))['character']['quickbar'][2] === null, 'not emptied');
+    expectError(fn() => GameService::setQuickbar($a['token'], 11, 'MOONLIGHT'), 'Feld');
+    expectError(fn() => GameService::setQuickbar($a['token'], 1, 'NO_SUCH_SPELL'), 'Zauber');
+    ok(st($a['token'])['turnPlayer'] === $s['turnPlayer'], 'the turn changed');
+});
+
 exit($fail ? 1 : 0);

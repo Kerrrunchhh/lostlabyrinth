@@ -180,7 +180,7 @@ export class Game {
       // the automap spells: star sight explores the whole level, then the map opens in the spell's mode
       if (named.map != null && fresh && e.player === this.me?.id) {
         if (named.map === 3 && this.level) {
-          this.level.explored.fill(1);
+          this.level.explored.forEach((v, i, a) => { if (!v) a[i] = 1; });   // seen; the walk path stays
           this.saveExplored();
         }
         this.openAutomap(named.map);
@@ -239,6 +239,17 @@ export class Game {
         const wx = me.x - HALF + mx, wy = me.y - HALF + my;
         if (level.inBounds(wx, wy) && !level.explored[level.idx(wx, wy)]) {
           level.explored[level.idx(wx, wy)] = 1;
+          changed = true;
+        }
+      }
+    // UpdateWalkAutomap: the tile I stand on and the walls around it (2 = walked), also in the dark
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dy = -1; dy <= 1; dy++) {
+        const wx = me.x + dx, wy = me.y + dy;
+        if (!level.inBounds(wx, wy) || ((dx || dy) && !level.isImpassable(wx, wy))) continue;
+        const i = level.idx(wx, wy);
+        if (level.explored[i] < 2) {
+          level.explored[i] = 2;
           changed = true;
         }
       }
@@ -320,7 +331,7 @@ export class Game {
     return this.send("cast", args);
   }
 
-  /** Show the automap (key M) centred on me; mode 0 = what I explored, else a spell's mode */
+  /** Show the automap (key M) centred on me; mode 0 = what I have seen, else a spell's mode */
   openAutomap(mode = 0) {
     if (!this.level || !this.me) return;
     this.automap = { mode, cx: this.me.x, cy: this.me.y };

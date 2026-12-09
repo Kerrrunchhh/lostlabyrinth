@@ -12,7 +12,8 @@ import { showInventory, inventoryOpen } from "./inventory.js";
 import { openShop, closeShop, showShop, shopOpen } from "./shop.js";
 import { SKILL_ID } from "./skills.js";
 import { showLevelUp, levelUpOpen, levelUpKey } from "./levelup.js";
-import { showSpells, spellsOpen, spellsKey } from "./spells.js";
+import { showSpells, spellsOpen, spellsKey, useQuickbar, quickbarKey, quickbar, spellName, quickbarBlocked } from "./spells.js";
+import { quickbarSlotAt } from "./render.js";
 
 const STEP_MS = 110;     // duration of one step animation
 const POLL_MS = 1000;    // how often to ask the server for changes
@@ -185,6 +186,10 @@ function run(game) {
     } else if (ACTIVATE_KEYS.has(e.code)) {
       activate();
       e.preventDefault();
+    } else if (quickbarKey(e.code)) {                       // the quick bar: keys 1..0
+      showInventory(game, false);
+      showSheet(game, false);
+      useQuickbar(game, quickbarKey(e.code));
     } else if (e.code === "KeyX") {
       game.skip();
     } else if (e.code === "KeyF" || e.code === "KeyV") {   // shoot with the bow, the arcane shot
@@ -225,6 +230,11 @@ function run(game) {
       return;
     }
     const p = toCanvas(e);
+    const slot = quickbarSlotAt(p.x, p.y);
+    if (slot && !game.aim) {
+      useQuickbar(game, slot);
+      return;
+    }
     const tile = renderer.screenToTile(game, p.x, p.y);
     if (!tile) return;
     if (game.aim) {                      // aiming: the click chooses the target
@@ -240,6 +250,13 @@ function run(game) {
     const p = toCanvas(e);
     const tile = renderer.screenToTile(game, p.x, p.y);
     hoverText = tile && game.isVisible(tile.x, tile.y) ? game.tileName(tile.x, tile.y) : "";
+    // a quick bar slot: the spell, its cost or why it cannot be cast (DescribeSpell)
+    game.quickbarHover = quickbarSlotAt(p.x, p.y);
+    const key = game.quickbarHover && game.me ? quickbar(game)[game.quickbarHover - 1] : null;
+    if (key) {
+      const why = quickbarBlocked(game, key);
+      hoverText = `${spellName(key)}${game.me.spellbook?.[key] ? ` (${game.me.spellbook[key].cost} Mana)` : ""}${why ? ` – ${why}` : ""}`;
+    }
     if (tile && game.aim) { game.aim.x = tile.x; game.aim.y = tile.y; }
   });
 

@@ -9,7 +9,7 @@ import { itemIcon, needs } from "./items.js";
 import { ITEMDATA } from "./data/items.js";
 import { t } from "./i18n.js";
 import { HOP_MS, BOLT_MS, SPELL_FX_MS } from "./game.js";
-import { spellIcon, SPELLS } from "./spells.js";
+import { spellIcon, SPELLS, quickbar, quickbarBlocked, QUICKBAR } from "./spells.js";
 
 export const WIDTH = 640;
 export const HEIGHT = 480;
@@ -22,7 +22,15 @@ VIEW.size = VIEW.tiles * TILE;
 const SIDEBAR_X = VIEW.x + VIEW.size + 16;
 // below the players: hunger, thirst and the active spells and curses (where the small map used to be)
 const PANEL = { y: 214, size: 176 };
-const LOG = { x: 16, y: VIEW.y + VIEW.size + 10, lines: 5 };
+const LOG = { x: 16, y: VIEW.y + VIEW.size + 8, lines: 4 };
+// the quick bar under the messages (RenderQuickbar: 10 slots of 32 px, y 447)
+export const BAR = { x: VIEW.x + (VIEW.size - QUICKBAR * TILE) / 2, y: 446 };
+
+/** Quick bar slot (1..10) under a canvas point, or 0 */
+export function quickbarSlotAt(px, py) {
+  if (py < BAR.y || py >= BAR.y + TILE || px < BAR.x || px >= BAR.x + QUICKBAR * TILE) return 0;
+  return Math.floor((px - BAR.x) / TILE) + 1;
+}
 
 // how long a damage splash stays on the map
 const SPLASH_MS = 700;
@@ -68,6 +76,7 @@ export class Renderer {
     this.drawSidebar(game);
     this.drawEffects(game);
     this.drawLog(game, hover);
+    this.drawQuickbar(game);
   }
 
   drawMap(game, anim) {
@@ -248,7 +257,7 @@ export class Renderer {
   }
 
   /**
-   * DisplayAutomap: the level in 16 pixel tiles. Mode 0 the explored tiles; the spells show all of it:
+   * DisplayAutomap: the level in 16 pixel tiles. Mode 0 what I have seen in my light (and walked on); the spells show all of it:
    * 3 star sight (with monsters and items), 4 sense earth (only the walls), 5 find nexus and 6 find sanctum
    * (the walls and that place). Players and level links (red frame) are marked.
    */
@@ -274,9 +283,12 @@ export class Renderer {
     for (let gx = 0; gx < cols; gx++) {
       for (let gy = 0; gy < rows; gy++) {
         const x = x0 + gx, y = y0 + gy, dx = gx * S, dy = gy * S;
-        if (!level.inBounds(x, y)) continue;          // outside the level: black
+        if (!level.inBounds(x, y)) {                    // outside the level: walls
+          small(level.wallType, dx, dy);
+          continue;
+        }
         const i = level.idx(x, y);
-        if (mode < 2 && !level.explored[i]) continue;
+        if (mode < 2 && !level.explored[i]) continue;          // only what I have seen or walked on
         let fg = level.fg[i];
         const bg = level.bg[i];
         if (fg === FIELD.HIDDEN_TREASURE) fg = 0;
@@ -443,6 +455,33 @@ export class Renderer {
       ctx.fillText(`+${list.length - shown} weitere`, SIDEBAR_X + 22, y + shown * 17 + 12);
     }
     ctx.font = "13px monospace";
+  }
+
+  /**
+   * DrawQuickbarSlot: the spell icon (faint if it cannot be cast now), the slot frame from items.png and the
+   * key number in the corner
+   */
+  drawQuickbar(game) {
+    const { ctx } = this;
+    quickbar(game).forEach((key, n) => {
+      const x = BAR.x + n * TILE, y = BAR.y;
+      if (key && SPELLS[key]) {
+        const icon = spellIcon(SPELLS[key].icon ?? 0);
+        ctx.globalAlpha = quickbarBlocked(game, key) ? 0.3 : 1;
+        ctx.drawImage(images.spells, icon.x, icon.y, TILE, TILE, x, y, TILE, TILE);
+        ctx.globalAlpha = 1;
+      }
+      const [fx, fy] = game.quickbarHover === n + 1 ? [224, 320] : [480, 64];
+      ctx.drawImage(images.items, fx, fy, TILE, TILE, x, y, TILE, TILE);
+      if (key && !quickbarBlocked(game, key)) {
+        ctx.font = "bold 10px monospace";
+        ctx.fillStyle = "rgba(0,0,100,0.8)";
+        ctx.fillRect(x + 1, y + 1, 8, 11);
+        ctx.fillStyle = "#fff";
+        ctx.textAlign = "left";
+        ctx.fillText(String((n + 1) % 10), x + 2, y + 10);
+      }
+    });
   }
 
   drawLog(game, hover) {

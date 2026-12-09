@@ -142,6 +142,33 @@ check('deep down rivers may be of lava', function () {
     ok($lava > 0, 'no lava river in 30 levels');
 });
 
+check('bones: level + 1 piles, a quarter of them bone lurkers; skeletons in the river', function () {
+    $lurkers = $bones = $wet = 0;
+    for ($s = 1; $s <= 60; $s++) {
+        $depth = 1 + $s % 30;
+        $l = generate_labyrinth($depth, $s);
+        $n = 0;
+        foreach ($l->fg as $i => $f) {
+            if (!$f || !Fields::prop($f, 'hasBones')) continue;
+            $n++;
+            if ($f === F('WATER_SKELETON')) {
+                $wet++;
+                ok($l->bg[$i] === F('WATER') && $l->stat1[$i] === 0, "seed $s: water skeleton on land or lurking");
+                continue;
+            }
+            if ($l->stat1[$i] === 0) continue;
+            $lurkers++;
+            $hash = Monsters::byNumber($l->stat1[$i]);
+            ok($hash && Monsters::hasTrait(Monsters::get($hash), 'BONELURKER'), "seed $s: no bone lurker: " . $l->stat1[$i]);
+            ok(Monsters::get($hash)['minlevel'] <= $depth, "seed $s: $hash too strong for level $depth");
+        }
+        $bones += $n;
+        ok($n <= $depth + 1 + count($l->rooms) * 30, "seed $s: $n bones on level $depth");
+    }
+    ok($lurkers > $bones / 8 && $lurkers < $bones / 2, "$lurkers lurkers in $bones bones");
+    ok($wet > 0, 'no skeleton in a river');
+});
+
 $t = microtime(true);
 generate_labyrinth(100, 1);
 printf("info: depth-100 level (109x109) generated in %.0f ms\n", (microtime(true) - $t) * 1000);

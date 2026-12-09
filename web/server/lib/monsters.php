@@ -26,7 +26,9 @@ final class Monsters
     public static array $water = [];
     /** @var array[] RandomWaterAmbushMonsters: water ambushers and the flying land ambushers */
     public static array $waterAmbush = [];
-    /** @var string[] every monster's hash by its number (position in monsters.json): the lurker in the water keeps it in stat1 */
+    /** @var array[] RandomBoneLurkerMonsters: land monsters that lie as bones until someone steps on them */
+    public static array $boneLurkers = [];
+    /** @var string[] every monster's hash by its number - 1 (position in monsters.json): lurkers keep the number in stat1 */
     public static array $hashes = [];
 
     /** hash => true: kinds wiped out in this game by the genocide spell (Game\ExtinctMonsters) */
@@ -54,6 +56,7 @@ final class Monsters
         self::$waterAmbush = array_merge(array_filter(self::$water, fn($m) => self::hasTrait($m, 'AMBUSH')),
             array_filter(self::$ambush, fn($m) => self::hasTrait($m, 'FLYING')));
         usort(self::$waterAmbush, $byLevel);
+        self::$boneLurkers = array_values(array_filter(self::$land, fn($m) => self::hasTrait($m, 'BONELURKER')));
     }
 
     public static function get(string $hash): array
@@ -78,14 +81,16 @@ final class Monsters
     }
 
     /**
-     * RandomMonster (GenerateRandomMonster; with $ambush from the ambush monsters, with $water from the water monsters): any monster up to this dungeon level; 3/4 of them are taken from those
+     * RandomMonster (GenerateRandomMonster; with $ambush from the ambush monsters, with $water from the water monsters,
+     * with $bones from the bone lurkers): any monster up to this dungeon level; 3/4 of them are taken from those
      * whose minimum level is above a third of the dungeon level (the weak ones are rarer).
      */
-    public static function random(int $depth, bool $ambush = false, bool $water = false): ?array
+    public static function random(int $depth, bool $ambush = false, bool $water = false, bool $bones = false): ?array
     {
         $valid = [];
         $low = -1;
-        $list = $water ? ($ambush ? self::$waterAmbush : self::$water) : ($ambush ? self::$ambush : self::$land);
+        $list = $bones ? self::$boneLurkers
+            : ($water ? ($ambush ? self::$waterAmbush : self::$water) : ($ambush ? self::$ambush : self::$land));
         foreach ($list as $m) {
             if ($m['minlevel'] > $depth) break;
             if (isset(self::$extinct[$m['hash']])) continue;     // wiped out by genocide
@@ -191,17 +196,17 @@ final class Monsters
         if (Fields::prop($level->bg[$i], 'blockSpawn') || ($level->fg[$i] && Fields::prop($level->fg[$i], 'blockSpawn'))) return false;
         return !isset($occupied[$i]);
     }
-    /** The monster number of a hash (kept in a lurker's stat1), -1 if unknown */
+    /** The monster number of a hash (kept in a lurker's stat1; from 1, 0 = no monster as in the original), 0 if unknown */
     public static function number(string $hash): int
     {
         $n = array_search($hash, self::$hashes, true);
-        return $n === false ? -1 : $n;
+        return $n === false ? 0 : $n + 1;
     }
 
-    /** The hash of a monster number, null if there is none */
+    /** The hash of a monster number (IsMonster), null if there is none */
     public static function byNumber(int $n): ?string
     {
-        return self::$hashes[$n] ?? null;
+        return $n > 0 ? self::$hashes[$n - 1] ?? null : null;
     }
 }
 

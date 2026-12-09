@@ -18,6 +18,9 @@ require_once __DIR__ . '/ranged.php';
 
 final class GameService
 {
+    /** #MAX_QUICKBAR: slots of the quick bar */
+    public const QUICKBAR = 10;
+
     /** Players that have not polled for this long are skipped in the turn order. */
     private const IDLE_SECONDS = 30;
     private const MAX_PLAYERS = 8;
@@ -727,7 +730,7 @@ final class GameService
                 // a monster lurking under the water rises (CheckMovement); the step is lost, the turn goes on
                 $hash = Monsters::byNumber($level->stat1[$i]);
                 $def = $hash ? Monsters::find($hash) : null;
-                $def ??= Monsters::random($level->depth, false, true);
+                if (!$def || !Monsters::hasType($def, 'WATER')) $def = Monsters::random($level->depth, false, true);   // fix invalid monsters
                 $status = $level->stat2[$i];
                 $level->fg[$i] = 0;
                 $level->stat1[$i] = $level->stat2[$i] = 0;
@@ -774,6 +777,30 @@ final class GameService
                     return false;
                 }
                 return null;
+        }
+
+        // undead that rise from bones (CheckMovement): not while the song of death plays; under the curse of
+        // Hades all bones rise (a random bone lurker without loot). The step and the rest of the turn are lost.
+        if ($fg && Fields::prop($fg, 'hasBones') && !Magic::enchantment($me['character'], 'SONG_OF_DEATH')) {
+            $hash = Monsters::byNumber($level->stat1[$i]);
+            $def = $hash ? Monsters::find($hash) : null;
+            $loot = true;
+            if (!$def && Curses::has($me['character'], 'DES_HADES')) {
+                $def = Monsters::random($level->depth, false, false, true);
+                $loot = false;
+            }
+            if ($def) {
+                $level->fg[$i] = 0;                         // cleartile: the floor (or the water) stays
+                $level->stat1[$i] = $level->stat2[$i] = 0;
+                [$container, $item] = $loot ? Monsters::treasure($def) : [0, 0];
+                self::insertMonster($gameId, (int)$me['depth'], ['kind' => $def['hash'], 'x' => $x, 'y' => $y, 'hp' => $def['life'],
+                    'status' => Monsters::STATUS_NORMAL, 'skilldrop' => $loot ? rnd(999) : Monsters::LATE_SPAWN,
+                    'container' => $container, 'item' => $item]);
+                self::event($gameId, $me['id'], $def['hash'] . '+ erhebt sich aus den Knochen!',
+                    Combat::args(['hop' => [$x, $y, (int)$me['depth']]]), 'RED');
+                $me['character']['speed'] = 0;
+                return true;
+            }
         }
         return null;
     }
@@ -838,6 +865,18 @@ final class GameService
                 self::event($gameId, $me['id'], 'MESSAGE_0327');
             }
             return true;
+        }
+
+        // chests and gold under water (PlayerActivateTile: by the background); the water stays
+        $bg = $level->bg[$i];
+        if ($bg === F('WATER_CHEST') || $bg === F('WATER_GREEN_CHEST')) {
+            self::openChest($me, $level, $gameId);
+            return !$swift;
+        }
+        if ($bg === F('WATER_GOLD')) {
+            $level->setTile($me['x'], $me['y'], F('WATER'));
+            self::findGold($me, $gameId);
+            return !$swift;
         }
 
         switch ($level->fg[$i]) {
@@ -1190,6 +1229,34 @@ final class GameService
             unset($c);
             q('UPDATE players SET character_data = ? WHERE id = ?', [json_encode($me['character']), $me['id']]);
             self::event($me['game_id'], $me['id'], 'SKILL_Free_Magic_name+: +' . Magic::all()[$spell]['hash'] . '_name', null, 'PURPLE');
+            self::bumpVersion($me['game_id']);
+            db()->commit();
+        } catch (Throwable $e) {
+            db()->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * SetQuickbarSlot: put a spell on a slot (1..10) of the quick bar; the same spell again empties the slot,
+     * a spell is on one slot only. Any time, no turn.
+     */
+    public static function setQuickbar(string $token, int $slot, ?string $spell): void
+    {
+        if ($slot < 1 || $slot > self::QUICKBAR) throw new GameError('Ungültiges Feld');
+        if ($spell !== null) Magic::spell($spell);
+        db()->beginTransaction();
+        try {
+            $me = self::player($token, true);
+            $c = &$me['character'];
+            if ($c === null) throw new GameError('Kein Charakter');
+            $bar = array_pad($c['quickbar'] ?? [], self::QUICKBAR, null);
+            if ($spell !== null && $bar[$slot - 1] === $spell) $spell = null;
+            foreach ($bar as $n => $k) if ($k === $spell) $bar[$n] = null;
+            $bar[$slot - 1] = $spell;
+            $c['quickbar'] = $bar;
+            unset($c);
+            q('UPDATE players SET character_data = ? WHERE id = ?', [json_encode($me['character']), $me['id']]);
             self::bumpVersion($me['game_id']);
             db()->commit();
         } catch (Throwable $e) {
@@ -1856,13 +1923,15 @@ final class GameService
         $id = $level->stat1[$i];
         if ($id <= 0) {
             $treasureLevel = $me['depth'] + Character::luck($c);
-            $id = match ($level->fg[$i]) {
-                F('BLUECHEST2') => Items::uncommonTreasure($treasureLevel),
-                F('GREENCHEST2') => Items::magicTreasure($treasureLevel),
+            $id = match (true) {
+                $level->fg[$i] === F('BLUECHEST2') => Items::uncommonTreasure($treasureLevel),
+                $level->fg[$i] === F('GREENCHEST2'), $level->bg[$i] === F('WATER_GREEN_CHEST') => Items::magicTreasure($treasureLevel),
                 default => Items::mundaneTreasure($treasureLevel),
             };
         }
-        if (self::giveItem($me, $gameId, Items::spawn($id))) $level->clearTile($me['x'], $me['y']);
+        if (!self::giveItem($me, $gameId, Items::spawn($id))) return;
+        if (in_array($level->bg[$i], [F('WATER_CHEST'), F('WATER_GREEN_CHEST')], true)) $level->setTile($me['x'], $me['y'], F('WATER'));
+        else $level->clearTile($me['x'], $me['y']);
     }
 
     /** AddBackpackItem with the "you find" message. @return bool false if the backpack is full */

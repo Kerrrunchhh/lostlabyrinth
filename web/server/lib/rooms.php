@@ -146,13 +146,24 @@ final class Rooms
                 $t = $tiles["$i,$j"] ?? ['bg' => 0, 'fg' => 0, 's1' => 0, 's2' => 0];
                 [$bg, $fg, $s1, $s2] = [$t['bg'], $t['fg'], $t['s1'], $t['s2']];
 
-                // randomize water tiles: chests, gold, bones (water monsters not yet)
+                // randomize water tiles: chests, gold, bones; a water monster on every 12th, nine of ten lurking
+                $water = false;
                 if ($bg === F('WATER') && !$fg) {
+                    $water = true;
                     switch (rnd(31)) {
                         case 31: $bg = F('WATER_GREEN_CHEST'); break;
                         case 29: case 30: $bg = F('WATER_CHEST'); break;
                         case 27: case 28: $bg = F('WATER_GOLD'); break;
                         case 25: case 26: $fg = F('WATER_SKELETON'); break;
+                        default:
+                            if (!isset($t['monster']) && rnd(11) === 0 && ($m = Monsters::random($depth, false, true))) {
+                                $status = Monsters::randomStatus($m);
+                                if (rnd(9) === 9) {
+                                    $out['monsters'][] = ['status' => $status] + self::monster($m, $rx + $i, $ry + $j);
+                                } else {
+                                    [$fg, $s1, $s2] = [F('WATERMONSTER'), Monsters::number($m['hash']), $status];
+                                }
+                            }
                     }
                 }
 
@@ -174,7 +185,10 @@ final class Rooms
                     $s1 = rnd(99);   // difficulty
                     $s2 = rnd(99);   // detect chance
                 }
-                if ($fg && Fields::prop($fg, 'hasBones')) $s1 = 0;   // bone lurkers not yet
+                if ($fg && Fields::prop($fg, 'hasBones')) {          // a quarter of the bones (not in the water) are bone lurkers
+                    $s1 = 0;
+                    if (!$water && rnd(99) < 25 && ($m = Monsters::random($depth, false, false, true))) $s1 = Monsters::number($m['hash']);
+                }
 
                 // SetTile: background 0 keeps the floor underneath
                 $level->setTile($rx + $i, $ry + $j, $bg ?: $level->getBg($rx + $i, $ry + $j), $fg, $s1, $s2);

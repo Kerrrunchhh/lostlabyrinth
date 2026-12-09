@@ -1093,5 +1093,19 @@ check('invisibility: monsters mostly miss, attacking or casting disrupts it for 
     ok(Magic::invisible($c), 'invisible again after a turn');
 });
 
+check('dark mana and dead man\'s gold on a skeleton in the water: the water stays', function () {
+    $me = master([]);
+    $me['character']['learned'] = array_fill_keys(array_keys(Magic::all()), 'FREE');
+    $level = room();
+    $mons = [];
+    $level->setTile(5, 5, F('WATER'), F('WATER_SKELETON'));
+    $me['character']['mana'] = 10;
+    castUntil($me, 'DARK_MANA', null, $level, $mons, fn($c) => $level->getFg(5, 5) === 0);
+    ok($level->getBg(5, 5) === F('WATER'), 'dark mana: ' . $level->getBg(5, 5));
+    $level->setTile(5, 3, F('WATER'), F('WATER_SKELETON'));
+    castUntil($me, 'DEAD_MANS_GOLD', [5, 3], $level, $mons, fn($c) => $level->getFg(5, 3) === 0);
+    ok($level->getBg(5, 3) === F('WATER_GOLD'), 'dead man\'s gold: ' . $level->getBg(5, 3));
+});
+
 echo $fail ? "\n$fail FAILED\n" : "\nall passed\n";
 exit($fail ? 1 : 0);
