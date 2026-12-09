@@ -231,6 +231,17 @@ final class GameService
                         $p['scrollUse']->{$n} = ['target' => Magic::targetKind($key), 'ready' => Magic::implemented($key),
                             'learn' => Magic::learnScrollSpell($copy, $it) === 'MESSAGE_0483'];
                     }
+                    // wands and tools: what they need (toolUse)
+                    $p['itemUse'] = (object)[];
+                    $got = null;
+                    $charges = function () use ($me, &$got) { // the level's counters, read only when needed
+                        $meta = $got ??= q('SELECT meta FROM levels WHERE game_id = ? AND depth = ?', [$me['game_id'], $me['depth']])->fetchColumn();
+                        return (json_decode($meta ?: '{}', true)['charges'] ?? []) + Level::CHARGES;
+                    };
+                    foreach ($c['inventory'] ?? [] as $n => $it) {
+                        $use = self::toolUse($it, $charges);
+                        if ($use !== null) $p['itemUse']->{$n} = $use;
+                    }
                     $p['combat'] = [
                         'attack' => Combat::meleeAttack($c), 'damage' => Combat::damageRange($c),
                         'crit' => Combat::criticalChance($c), 'dodge' => Combat::dodge($c, true),
@@ -439,13 +450,19 @@ final class GameService
         });
     }
 
-    /** Use an item (ActivateItem): eat, drink, keys, light a torch, ... */
-    public static function useItem(string $token, int $slot): void
+    /**
+     * Use an item (ActivateItem): eat, drink, keys, light a torch, wands and tools, ...
+     * @param ?int $x,$y  the target of a wand or tool that needs one (select_field)
+     * @param ?int $with  the backpack slot of a second item (the scroll to copy with the calligraphy set)
+     */
+    public static function useItem(string $token, int $slot, ?int $x = null, ?int $y = null, ?int $with = null): void
     {
-        self::action($token, function (array &$me, Level $level, int $gameId) use ($slot): bool {
+        self::action($token, function (array &$me, Level $level, int $gameId) use ($slot, $x, $y, $with): bool {
             self::slot($me, $slot);
             $key = Items::get($me['character']['inventory'][$slot]['id'])['key'];
             if ($key === 'GOLDENER_SCHLUESSEL' || $key === 'SILBERNER_SCHLUESSEL') return self::useKey($me, $level, $gameId, $slot);
+            $tool = self::useTool($me, $level, $gameId, $slot, $x === null ? null : [$x, $y], $with);
+            if ($tool !== null) return $tool;
             $id = $me['character']['inventory'][$slot]['id'];
             $effects = Items::effects(self::seed($gameId));
             $r = Inventory::useItem($me['character'], $slot, $effects);
@@ -460,6 +477,232 @@ final class GameService
             }
             return $r['endsTurn'];
         });
+    }
+
+    /** Wand power levels (ActivateItem #ITEMTYPE_BASTON): chance in percent to break after a spell */
+    private const WAND_BREAK = [1 => 20, 2 => 10, 3 => 5];
+
+    /** Tools that cast a spell of level 1 (PlayerCastSpell(..., #True)), and the sound when they break */
+    private const TOOL_SPELLS = ['DIETRICHE' => 'OPEN', 'ZAUBEREI' => 'LIGHTNING_BOLT', 'FALLENWERKZEUG' => 'DESTROY_TRAP'];
+
+    /**
+     * What a wand or tool needs to be used, for the browser: the target kind ('tile', 'monster', 'wall', ...) to aim
+     * at, whether it works in the web version yet, a second item to pick, or how often it still works on this level.
+     */
+    public static function toolUse(array $item, callable $charges): ?array
+    {
+        $p = Items::get($item['id']);
+        $spell = self::toolSpell($item);
+        if ($spell !== null) return ['target' => Magic::targetKind($spell), 'ready' => Magic::implemented($spell)];
+        return match ($p['key']) {
+            'SPITZHACKE', 'SCHAUFEL', 'ANGEL' => ['target' => 'tool', 'ready' => true],
+            'SEIL', 'SEIL_MAGISCH' => ['target' => null, 'ready' => true],
+            'KALLIGRAFIE_SET' => ['pick' => 'SCROLL', 'ready' => true],
+            'KESSEL' => ['charges' => $charges()['cauldron'], 'ready' => true],
+            'BUCH' => ['charges' => $charges()['spellbook'], 'ready' => true],
+            default => null,
+        };
+    }
+
+    /** The spell a wand, a spell tool or a generic charged item casts */
+    private static function toolSpell(array $item): ?string
+    {
+        $p = Items::get($item['id']);
+        if ($p['type'] === 'BASTON') return Items::spellKey($p['a1']);
+        if (isset(self::TOOL_SPELLS[$p['key']])) return self::TOOL_SPELLS[$p['key']];
+        if ($p['key'] === 'FORCE_SHIELD') return 'SHIELD';
+        if ($p['quality'] === 'CHARGED' && $p['use'] === 'USE' && $p['a2'] > 0) return Items::spellKey($p['a2']);
+        return null;
+    }
+
+    /**
+     * ActivateItem for wands and tools (itemtest.pbi):
+     *  - wands (#ITEMTYPE_BASTON) cast their spell (attri1) as item spell of level 5 + power x 3 (x 5 with
+     *    thaumaturgy), no mana; after a cast they break with 20/10/5 % by power. Not with "no magic items".
+     *  - pickaxe: breaks a boulder (stones, steel balls, an emerald) or a block of ice next to me;
+     *    shovel: digs up a found treasure or an unmarked grave on or next to me; both wear by 1..10 unless
+     *    spelunker / treasure hunter. Not with paws.
+     *  - lockpicks, frozen lightning, trap toolkit: open / lightning bolt / destroy trap at level 1, wear by 1..10.
+     *  - fishing rod: once per water tile up to 2 away, (15 + luck) % (x 2 survivalist): 95 % a fish, else an old boot.
+     *  - rope: climb down a shaft (the plain rope stays there).
+     *  - cauldron / libram: a random potion / a new scroll, once per level.
+     *  - calligraphy set: copies a scroll (one charge); charged items (clover, prism, sleeping powder, force
+     *    shield) cast their spell (attri2) with level attri3 for one charge.
+     * @return ?bool  null if the item is none of these, else whether the turn ends
+     */
+    private static function useTool(array &$me, Level $level, int $gameId, int $slot, ?array $target, ?int $with): ?bool
+    {
+        $c = &$me['character'];
+        $item = $c['inventory'][$slot];
+        $p = Items::get($item['id']);
+        $key = $p['key'];
+        $say = fn(string $msg, ?string $arg = null, string $color = 'WHITE') => self::event($gameId, $me['id'], $msg, $arg, $color);
+        $spell = self::toolSpell($item);
+        $isTool = $spell !== null || in_array($key, ['SPITZHACKE', 'SCHAUFEL', 'ANGEL', 'SEIL', 'SEIL_MAGISCH', 'KALLIGRAFIE_SET', 'KESSEL', 'BUCH'], true);
+        if (!$isTool) return null;
+        $magical = $p['type'] === 'BASTON' || $p['quality'] === 'CHARGED' || in_array($key, ['KESSEL', 'BUCH', 'ZAUBEREI'], true);
+        if ($magical && Inventory::has($c, 'NO_MAGIC_ITEMS')) {
+            $say('MESSAGE_0801', null, 'RED');
+            return false;
+        }
+        if (in_array($key, ['SPITZHACKE', 'SCHAUFEL', 'ANGEL', 'SEIL', 'SEIL_MAGISCH'], true) && Inventory::has($c, 'PAWS')) {
+            $say('MESSAGE_0803', null, 'RED');
+            return false;
+        }
+        // DamagePlayerItem by 1..10; a tool worn out is gone
+        $wear = function (int $at, ?int $damage = null) use (&$c, $say) {
+            foreach (Inventory::wear($c, $at, $damage ?? rnd(9) + 1) as $e) $say(...$e);
+            if ($c['inventory'][$at]['durability'] <= 0) Inventory::take($c, $at);
+        };
+        // the tool's slot after a spell (a spell may add or take items): marked, then looked up
+        $find = function () use (&$c): ?int {
+            foreach ($c['inventory'] as $n => $it) {
+                if (!empty($it['using'])) { unset($c['inventory'][$n]['using']); return $n; }
+            }
+            return null;
+        };
+
+        if ($spell !== null) {
+            if ($p['type'] === 'BASTON') {
+                $power = 5 + max(1, $item['power']) * (Inventory::has($c, 'THAUMATURGIE') ? 5 : 3);
+            } elseif (isset(self::TOOL_SPELLS[$key])) {
+                $power = 1;
+            } else {
+                $power = $key === 'FORCE_SHIELD' ? 25 : max(1, $p['a3']);
+            }
+            $c['inventory'][$slot]['using'] = true;
+            $r = null;
+            $ends = self::castWith($me, $level, $gameId, function (array &$me, array &$monsters, array $effects) use ($spell, $target, $level, $power, &$r) {
+                return $r = Magic::cast($me, $spell, $target, $level, $monsters, $effects, null, $power);
+            });
+            $at = $find();
+            if ($at === null) return $ends;
+            if ($p['type'] === 'BASTON') {
+                if ($r['cast'] && rnd(99) + 1 <= self::WAND_BREAK[min(3, max(1, $item['power']))]) {
+                    Inventory::take($c, $at);
+                    $say('MESSAGE_0034', null, 'RED');
+                }
+            } elseif (isset(self::TOOL_SPELLS[$key])) {
+                if ($r['cast']) $wear($at);
+            } else {                                        // charged: one charge, cast or not
+                if (--$c['inventory'][$at]['status'] <= 0) Inventory::take($c, $at);
+            }
+            return $ends;
+        }
+
+        switch ($key) {
+            case 'SPITZHACKE':
+            case 'SCHAUFEL':
+                if ($target === null) throw new GameError('Ziel fehlt');
+                [$tx, $ty] = $target;
+                $d = abs($tx - $me['x']) + abs($ty - $me['y']);
+                $fg = $level->inBounds($tx, $ty) ? $level->getFg($tx, $ty) : -1;
+                if ($key === 'SPITZHACKE') {               // select_field(#LOS_IMPASSABLE_TILE, 1, #SELECT_BOULDER)
+                    if ($d !== 1 || ($fg !== F('ROCK') && $fg !== F('ICE'))) {
+                        $say('MESSAGE_0233', null, 'RED');
+                        return false;
+                    }
+                    if ($fg === F('ROCK')) {                 // Destroy_Boulder
+                        $level->clearTile($tx, $ty);
+                        if (!self::floorItem($gameId, (int)$me['depth'], $tx, $ty)) {
+                            self::putItem($gameId, (int)$me['depth'], $tx, $ty, Magic::boulderLoot((int)$me['depth']));
+                        }
+                        $say('MESSAGE_0247', Combat::args(['fx' => [$tx, $ty, (int)$me['depth'], 0]]));
+                    } elseif (!Fields::prop($level->getBg($tx, $ty), 'water') && rnd(1)) {
+                        $level->setTile($tx, $ty, $level->getBg($tx, $ty), F('TRICKLE'));   // Destroy_Iceblock: meltwater
+                    } else {
+                        $level->clearTile($tx, $ty);
+                    }
+                    if (!Inventory::has($c, 'SPELUNKER')) $wear($slot);
+                    return true;
+                }
+                // select_field(#LOS_NORMAL, 1, #SELECT_DIG_SITE): Dig_Treasure
+                if ($d > 1 || ($fg !== F('HIDDEN_TREASURE2') && $fg !== F('UNMARKED_GRAVE'))) {
+                    $say('MESSAGE_0233', null, 'RED');
+                    return false;
+                }
+                $i = $level->idx($tx, $ty);
+                $level->setTile($tx, $ty, $level->floorType, $level->stat1[$i], $level->stat2[$i]);
+                $say('MESSAGE_0248', null, 'YELLOW');
+                if (!Inventory::has($c, 'SCHATZJAEGER')) $wear($slot);
+                return true;
+
+            case 'ANGEL':
+                if ($target === null) throw new GameError('Ziel fehlt');
+                [$tx, $ty] = $target;
+                if (max(abs($tx - $me['x']), abs($ty - $me['y'])) > 2 || !$level->inBounds($tx, $ty)
+                    || !Magic::inSight($level, $me['x'], $me['y'], $tx, $ty)) {
+                    $say('MESSAGE_0233', null, 'RED');
+                    return false;
+                }
+                if ($level->getFg($tx, $ty) !== F('POND') && !Fields::prop($level->getBg($tx, $ty), 'water')) {
+                    $say('MESSAGE_0497', null, 'RED');
+                    return false;
+                }
+                $i = $level->idx($tx, $ty);
+                if ($level->stat1[$i] !== 0) {
+                    $say('MESSAGE_0494');
+                    return false;
+                }
+                $level->stat1[$i] = 1;
+                $chance = 15 + Character::luck($c);
+                if (Inventory::has($c, 'UEBERLEBEN')) $chance *= 2;
+                if (rnd(99) < $chance) {
+                    $catch = rnd(99) < 95 ? Items::spawn(Items::id('FISCH'))
+                        : ['durability' => intdiv(rnd(Items::get(Items::id('STIEFEL1'))['durability']), 2)] + Items::spawn(Items::id('STIEFEL1'));
+                    if (Inventory::add($c, $catch) === null) $say('MESSAGE_0428', null, 'RED');
+                    $say('MESSAGE_0496');
+                } else {
+                    $say('MESSAGE_0495');
+                }
+                // the rod wears by 1 + (max - durability) / (dexterity x 2)
+                $wear($slot, 1 + intdiv($p['durability'] - $item['durability'], max(1, Character::dexterity($c) * 2)));
+                return true;
+
+            case 'SEIL':
+            case 'SEIL_MAGISCH':
+                if (!empty($me['creature'])) return false;
+                if ($level->getFg($me['x'], $me['y']) !== F('SHAFT')) {   // ClimbDown
+                    $say('MESSAGE_1097', null, 'RED');
+                    return false;
+                }
+                $say('MESSAGE_0005', null, 'BLUE');
+                if ($key === 'SEIL') Inventory::removeOne($c, $slot);
+                $me['depth']++;
+                return true;
+
+            case 'KESSEL':
+            case 'BUCH':
+                if ($key === 'BUCH' && Inventory::has($c, 'ILLITERATE')) {
+                    $say('MESSAGE_0015', null, 'RED');
+                    return false;
+                }
+                $counter = $key === 'KESSEL' ? 'cauldron' : 'spellbook';
+                if ($level->charges[$counter] <= 0) {
+                    $say('MESSAGE_0049', Combat::args(['' => '1']), 'RED');
+                    return false;
+                }
+                $made = $key === 'KESSEL' ? Items::spawn(Items::randomOfType('POTION', true, 1)) : Items::spawn(Items::id('SCHRIFTROLLE'));
+                if (!self::giveItem($me, $gameId, $made)) return false;
+                $level->charges[$counter]--;
+                if ($key === 'BUCH') $say('MESSAGE_1108');
+                return $key === 'BUCH';                     // the cauldron costs no turn
+
+            case 'KALLIGRAFIE_SET':
+                if (Inventory::has($c, 'ILLITERATE')) {
+                    $say('MESSAGE_0015', null, 'RED');
+                    return false;
+                }
+                if ($with === null || !isset($c['inventory'][$with]) || Items::get($c['inventory'][$with]['id'])['type'] !== 'SCROLL') {
+                    $say('MESSAGE_0876', null, 'YELLOW');
+                    return false;
+                }
+                $c['inventory'][$with]['amount']++;
+                if (--$c['inventory'][$slot]['status'] <= 0) Inventory::take($c, $slot);
+                $say('MESSAGE_0877', null, 'YELLOW');
+                return false;
+        }
+        return null;
     }
 
     /** Put an item (the whole stack) on the floor where the player stands (DropItem) */
@@ -1050,12 +1293,6 @@ final class GameService
                 Inventory::drink($me['character'], 10);
                 $level->clearTile($me['x'], $me['y']);
                 return true;
-
-            case F('HIDDEN_TREASURE2'):
-                // dug up (Dig_Treasure; no shovel needed yet): the container appears, holding the treasure
-                $level->setTile($me['x'], $me['y'], $level->bg[$i], $level->stat1[$i], $level->stat2[$i]);
-                self::event($gameId, $me['id'], 'MESSAGE_0248', null, 'YELLOW');
-                return self::activateTile($me, $level, $gameId);
 
             case F('CHEST'):
             case F('BLUECHEST2'):

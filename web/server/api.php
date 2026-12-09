@@ -74,7 +74,8 @@ try {
             GameService::equip($token, $int('slot'));
             reply(['ok' => true]);
         case 'use':
-            GameService::useItem($token, $int('slot'));
+            GameService::useItem($token, $int('slot'), isset($in['x']) ? $int('x') : null, isset($in['y']) ? $int('y') : null,
+                isset($in['with']) ? $int('with') : null);
             reply(['ok' => true]);
         case 'drop':
             GameService::drop($token, $int('slot'));

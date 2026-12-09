@@ -160,8 +160,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    brennen ab (Start im Dunkeln wie im Original), Essen, Trinken, Kräuter, Horn, Schlüssel; Tränke und Pilze
    wirken pro Spiel zufällig und sind erst nach dem Probieren bekannt; Hunger, Durst und Gift pro Zug;
    Truhen- und Schatzinhalte aus den Original-Schatztabellen, Pilze in Sackgassen, Monster-Beute (Gold, Truhen, Gegenstände).
-   Noch nicht: die meisten Zauber-Wirkungen von Tränken/Pilzen (Eile, Verwandlungen, ...), Schriftrollen, Bücher,
-   Werkzeuge (Schaufel, Spitzhacke, Seil), Zauberstäbe (Sonderboni und Abnutzung: Etappen 23 und 24)
+   (Schriftrollen, Bücher, Sonderboni, Abnutzung, Zauberstäbe und Werkzeuge: Etappen 23, 24 und 33)
 
 6. ✅ Fallen wie im Original: ab Ebene 3 eine pro 30 freie Felder, unsichtbar bis entdeckt (Wahrnehmung, Fallenlehre,
    Gefahrenspüren), Ausweichen, Fallenkunde entschärft entdeckte Fallen. Speer-, Axt-, Pfeil- (mit Gift), Netz-, Alarm-
@@ -439,6 +438,18 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    von Geschick, Stärke, Angriff und Schritten ab; am Zugende 20 % Schaden (1..Stärke), 5 % Verschlimmerung, bis
    die Züge um sind. Heile Krankheit (weiße Magie) und das Sanktum für Akolythen heilen sie; angezeigt neben Hunger,
    Durst und Gift. Dazu sind veraltete „Noch nicht“-Vermerke dieser Liste aufgeräumt.
+   Etappe 33 – Zauberstäbe und Werkzeuge (`ActivateItem`): ein Zauberstab wirkt seinen Zauber ohne Mana mit Stufe
+   5 + Stärke × 3 (× 5 mit Thaumaturgie) und zerbricht danach zu 20/10/5 % (Stärke 1/2/3); nicht bei „Keine
+   magischen Gegenstände“. Die Spitzhacke zerschlägt einen Felsbrocken (Steine, Stahlkugeln oder ein Smaragd) oder
+   einen Eisblock daneben, die Schaufel gräbt einen entdeckten Schatz oder ein unmarkiertes Grab aus (auf oder neben
+   dem eigenen Feld) – beide nutzen sich um 1–10 ab, außer mit Höhlenforscher bzw. Schatzjäger; nicht mit Pfoten.
+   Wie im Original öffnet sich ein entdeckter Schatz nicht mehr durch Darauftreten, man braucht Schaufel oder
+   „Schatz ausgraben“. Dietriche, Gefrorener Blitz und Fallenwerkzeug wirken Öffnen, Blitz und Falle zerstören
+   (Stufe 1, Abnutzung). Die Angel fischt einmal pro Wasserfeld bis 2 Felder weit: (15 + Glück) %, mit Überleben
+   doppelt, 95 % Fisch, sonst ein alter Stiefel. Der Kessel braut, das Buch der tausend Zauber schreibt einmal pro
+   Ebene (Zähler in den Ebenendaten); das Kalligrafie-Set schreibt eine Schriftrolle aus dem Rucksack ab; Klee,
+   Prisma, Schlafpulver und Kraftschild wirken ihren Zauber für eine Ladung. Das Seil führt durch einen Schacht
+   hinab (das einfache bleibt dort) – Schächte gibt es im Web noch nicht. Zielen wie beim Zaubern.
 10. ✅ Speichern und Laden (`save_games.pbi`): Esc öffnet zehn Speicherplätze pro Spiel mit Namen, Ebene, Zug und Datum;
    Umschalt+Q schnellspeichert auf Platz 10. Ein Spielstand ist ein Abbild des ganzen Spiels auf dem Server (alle
    Charaktere, Ebenen, Monster, Gegenstände, Zugfolge); Speichern braucht keinen Zug, Laden setzt das Spiel für alle

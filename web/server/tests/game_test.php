@@ -2018,4 +2018,130 @@ check('giants: the great dragon covers 4x4 tiles; a blow at any part hits it; bo
     ok($me2['x'] === $mx + 4, 'walked into the dragon');
 });
 
+check('wands and tools: pickaxe, shovel, fishing rod, wand, cauldron, calligraphy set, rope', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $levelId = $s['level']['id'];
+    $x = $p['x'] > 1 ? $p['x'] - 1 : $p['x'] + 1;      // the tile next to me
+    $y = $p['y'];
+    $depth = (int)$p['depth'];
+    $events = function () use ($gameId): array {
+        static $seen = 0;
+        $new = q('SELECT id, msg FROM events WHERE game_id = ? AND id > ? ORDER BY id', [$gameId, $seen])->fetchAll();
+        if ($new) $seen = (int)end($new)['id'];
+        return array_column($new, 'msg');
+    };
+    $events();
+    $setup = function (array $inventory, array $skills = []) use ($a, $s, $gameId, $p) {
+        $c = me(st($a['token']))['character'];
+        $c['dead'] = false;
+        $c['life'] = 50;
+        $c['maxLife'] = 99;
+        $c['speed'] = 5;
+        $c['luck'] = 99;
+        $c['inventory'] = $inventory;
+        $c['skills'] = array_values(array_unique([...$c['skills'], ...array_map(fn($k) => Skills::id($k), $skills)]));
+        q('UPDATE players SET x = ?, y = ?, character_data = ? WHERE token = ?', [$p['x'], $p['y'], json_encode($c), $a['token']]);
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    };
+    $tile = function (int $bg, int $fg = 0, int $a1 = 0) use ($levelId, $x, $y, $gameId, $depth) {
+        $l = serverLevel($levelId);
+        $l->setTile($x, $y, $bg, $fg, $a1);
+        q('UPDATE levels SET tiles = ?, version = version + 1 WHERE id = ?', [$l->packTiles(), $levelId]);
+        q('DELETE FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $depth, $x, $y]);
+        q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $depth, $x, $y]);
+    };
+    $floor = serverLevel($levelId)->floorType;
+
+    // pickaxe: the boulder is gone, it leaves stones (or steel balls, an emerald); the pickaxe wears
+    $setup([Items::spawn(Items::id('SPITZHACKE'))]);
+    $tile($floor, F('ROCK'));
+    $use = (array)me(st($a['token']))['itemUse'];
+    ok(($use[0]['target'] ?? null) === 'tool', 'the pickaxe needs no target: ' . json_encode($use));
+    GameService::useItem($a['token'], 0, $x, $y);
+    ok(serverLevel($levelId)->getFg($x, $y) === 0, 'the boulder is still there');
+    ok((bool)q('SELECT 1 FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $depth, $x, $y])->fetchColumn(), 'no stones');
+    $dur = me(st($a['token']))['character']['inventory'][0]['durability'];
+    ok($dur >= 90 && $dur <= 99, 'the pickaxe did not wear: ' . $dur);
+    // not on an empty tile, and not with paws
+    $setup([Items::spawn(Items::id('SPITZHACKE'))]);
+    $events();
+    GameService::useItem($a['token'], 0, $x, $y);
+    ok(in_array('MESSAGE_0233', $events(), true), 'the pickaxe worked on an empty tile');
+    $setup([Items::spawn(Items::id('SPITZHACKE'))], ['SPELUNKER']);
+    $tile($floor, F('ROCK'));
+    GameService::useItem($a['token'], 0, $x, $y);
+    ok(me(st($a['token']))['character']['inventory'][0]['durability'] === 100, 'a spelunker wore the pickaxe');
+
+    // shovel: a found treasure is dug up, the chest appears; nothing elsewhere
+    $setup([Items::spawn(Items::id('SCHAUFEL'))]);
+    $tile($floor, F('HIDDEN_TREASURE2'), F('CHEST'));
+    GameService::useItem($a['token'], 0, $x, $y);
+    ok(serverLevel($levelId)->getFg($x, $y) === F('CHEST'), 'nothing dug up');
+    ok(in_array('MESSAGE_0248', $events(), true), 'no dig message');
+    // stepping on a found treasure does not dig it up any more (no interaction in the original)
+    $tile($floor, F('HIDDEN_TREASURE2'), F('CHEST'));
+
+    // fishing rod: once per water tile; with a lot of luck a catch every time
+    $setup([Items::spawn(Items::id('ANGEL'))]);
+    $tile(F('WATER'));
+    GameService::useItem($a['token'], 0, $x, $y);
+    $inv = me(st($a['token']))['character']['inventory'];
+    ok(count($inv) === 2 && in_array(Items::get($inv[1]['id'])['key'], ['FISCH', 'STIEFEL1'], true), 'nothing caught: ' . json_encode($inv));
+    ok(in_array('MESSAGE_0496', $events(), true), 'no catch message');
+    $setup([Items::spawn(Items::id('ANGEL'))]);
+    GameService::useItem($a['token'], 0, $x, $y);
+    ok(in_array('MESSAGE_0494', $events(), true) && count(me(st($a['token']))['character']['inventory']) === 1, 'fished twice');
+    $tile($floor);
+    $setup([Items::spawn(Items::id('ANGEL'))]);
+    GameService::useItem($a['token'], 0, $x, $y);
+    ok(in_array('MESSAGE_0497', $events(), true), 'fished on dry land');
+
+    // a wand of healing: the spell without mana; it may break (20 / 10 / 5 % by power)
+    $wand = ['power' => 3] + Items::spawn(Items::id('ZAUBERSTAB_WEISS'));
+    $setup([$wand]);
+    $use = (array)me(st($a['token']))['itemUse'];
+    ok(($use[0]['ready'] ?? false) === true, 'the wand of healing cannot be used: ' . json_encode($use));
+    $mana = me(st($a['token']))['character']['mana'];
+    GameService::useItem($a['token'], 0);
+    $c = me(st($a['token']))['character'];
+    ok($c['life'] > 50, 'the wand did not heal');
+    ok($c['mana'] === $mana, 'the wand cost mana');
+    ok(count($c['inventory']) === 1 || in_array('MESSAGE_0034', $events(), true), 'the wand vanished without breaking');
+    // no magic items
+    $setup([$wand], ['NO_MAGIC_ITEMS']);
+    $events();
+    GameService::useItem($a['token'], 0);
+    ok(in_array('MESSAGE_0801', $events(), true) && me(st($a['token']))['character']['life'] === 50, 'a wand without magic items');
+    $c = me(st($a['token']))['character'];
+    $c['skills'] = array_values(array_diff($c['skills'], [Skills::id('NO_MAGIC_ITEMS'), Skills::id('SPELUNKER')]));
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+
+    // the cauldron: one potion per level, no turn
+    $setup([Items::spawn(Items::id('KESSEL'))]);
+    GameService::useItem($a['token'], 0);
+    $inv = me(st($a['token']))['character']['inventory'];
+    ok(count($inv) === 2 && Items::get($inv[1]['id'])['type'] === 'POTION', 'no potion from the cauldron');
+    ok((int)q('SELECT turn_player FROM games WHERE id = ?', [$gameId])->fetchColumn() === $s['me'], 'the cauldron cost a turn');
+    ok(((array)me(st($a['token']))['itemUse'])[0]['charges'] === 0, 'the cauldron still has a charge');
+    GameService::useItem($a['token'], 0);
+    ok(count(me(st($a['token']))['character']['inventory']) === 2 && in_array('MESSAGE_0049', $events(), true), 'two potions on one level');
+
+    // the calligraphy set: a scroll copied, one charge less
+    $scroll = Items::spawn(Items::id('SCHRIFTROLLE'));
+    $setup([Items::spawn(Items::id('KALLIGRAFIE_SET')), $scroll]);
+    GameService::useItem($a['token'], 0, null, null, 1);
+    $inv = me(st($a['token']))['character']['inventory'];
+    ok($inv[1]['amount'] === 2 && $inv[0]['status'] === 2, 'no copy: ' . json_encode($inv));
+    GameService::useItem($a['token'], 0, null, null, 0);
+    ok(in_array('MESSAGE_0876', $events(), true), 'copied the calligraphy set');
+
+    // the rope: only on a shaft
+    $setup([Items::spawn(Items::id('SEIL'))]);
+    GameService::useItem($a['token'], 0);
+    ok(in_array('MESSAGE_1097', $events(), true) && me(st($a['token']))['depth'] === $depth, 'climbed down without a shaft');
+    $tile($floor);
+});
+
 exit($fail ? 1 : 0);

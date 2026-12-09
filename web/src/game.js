@@ -389,13 +389,28 @@ export class Game {
   }
 
   /**
+   * Use an item from the backpack (ActivateItem): a wand or tool that needs a target is aimed first;
+   * $with is the second item (the scroll the calligraphy set copies)
+   */
+  useItem(slot, x = null, y = null, withSlot = null) {
+    const use = this.me.itemUse?.[slot];
+    if (use?.target && x == null) {
+      this.startAiming(null, use.target);
+      this.aim.use = slot;
+      return Promise.resolve();
+    }
+    this.path = [];
+    return this.send("use", { slot, ...(x == null ? {} : { x, y }), ...(withSlot == null ? {} : { with: withSlot }) });
+  }
+
+  /**
    * Aim a spell (select_field): the cursor starts on the nearest monster I can see in a straight
-   * line, up to 5 tiles away (or next to me).
+   * line, up to 5 tiles away (or next to me). Tools start on the tile I face.
    */
   startAiming(spell, kind, reagent = null, scroll = null) {
     const { me, level } = this;
     let best = null;
-    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+    for (const [dx, dy] of kind === "tool" ? [] : [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
       for (let i = 1; i <= 5; i++) {
         const x = me.x + dx * i, y = me.y + dy * i;
         // spells on players aim at the nearest living character I can see
@@ -420,6 +435,7 @@ export class Game {
   aimStraight() {
     const a = this.aim;
     if (a?.kind === "free") return a.x !== this.me.x || a.y !== this.me.y;     // meteor: any tile
+    if (a?.kind === "tool") return Math.max(Math.abs(a.x - this.me.x), Math.abs(a.y - this.me.y)) <= 2;   // the server checks the reach
     return a && (a.x === this.me.x) !== (a.y === this.me.y);
   }
 
@@ -477,6 +493,7 @@ export class Game {
     if (a?.skill) this.skillAt(a.skill, a.x, a.y);
     else if (a?.kind === "shoot" || a?.kind === "arcane") this.shoot(a.x, a.y, a.kind === "arcane");
     else if (a?.scroll != null) this.readScroll(a.scroll, a.x, a.y);
+    else if (a?.use != null) this.useItem(a.use, a.x, a.y);
     else if (a) this.cast(a.spell, a.x, a.y, a.reagent);
   }
 

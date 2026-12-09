@@ -39,6 +39,13 @@ export function useLabel(item) {
   if (p.key === "HORN") return "Benutzen";
   if (p.type === "SCROLL") return "Lesen";
   if (p.key === "GOLDENER_SCHLUESSEL" || p.key === "SILBERNER_SCHLUESSEL") return "Aufschließen";
+  // wands and tools (ActivateItem): MESSAGE_0551 "Benutzen?", 0559 "Hinabsteigen?", 0560 "Hier angeln?", 0561 "Graben?"
+  if (p.type === "BASTON") return "Zaubern";
+  const tools = { SPITZHACKE: "Hacken", SCHAUFEL: "Graben", ANGEL: "Angeln", SEIL: "Hinabklettern", SEIL_MAGISCH: "Hinabklettern",
+    KALLIGRAFIE_SET: "Abschreiben" };
+  if (tools[p.key]) return tools[p.key];
+  if (["DIETRICHE", "FALLENWERKZEUG", "ZAUBEREI", "KESSEL", "BUCH", "FORCE_SHIELD"].includes(p.key)) return "Benutzen";
+  if (p.quality === "CHARGED" && p.use === "USE" && p.a2 > 0) return "Benutzen";
   return null;
 }
 

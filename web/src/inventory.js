@@ -82,7 +82,17 @@ export function showInventory(game, open) {
     const buttons = [];
     const use = useLabel(item);
     const act = p.type === "LIGHT" ? "equip" : p.type === "SCROLL" ? "read" : "use";
-    if (use) buttons.push(`<button data-act="${act}" data-slot="${slot}">${use}</button>`);
+    const tool = me.itemUse?.[slot];
+    if (tool?.pick === "SCROLL") {
+      // the calligraphy set: one button per scroll to copy (select_inventory)
+      inv.forEach((other, n) => {
+        if (ITEMS[other.id]?.type === "SCROLL") {
+          buttons.push(`<button data-act="use" data-slot="${slot}" data-with="${n}">${use}: ${esc(itemName(other.id, known, other, c.scrolls ?? []))}</button>`);
+        }
+      });
+    } else if (use && tool?.charges !== 0) {      // the cauldron and the libram: once per level (no "Benutzen?" after)
+      buttons.push(`<button data-act="${act}" data-slot="${slot}">${use}</button>`);
+    }
     // scroll lore: learn the spell of the scroll instead (no turn)
     if (me.scrollUse?.[slot]?.learn) buttons.push(`<button data-act="learn" data-slot="${slot}">Lernen</button>`);
     if (equippable(item)) buttons.push(`<button data-act="equip" data-slot="${slot}">${item.equipped ? "Ablegen" : "Anlegen"}</button>`);
@@ -138,6 +148,10 @@ export function showInventory(game, open) {
         // a scroll whose spell needs a target: close the backpack and aim on the map
         if (game.me.scrollUse?.[slot]?.target) showInventory(game, false);
         await game.readScroll(slot);
+      } else if (b.dataset.act === "use") {
+        // a wand or tool that needs a target: close the backpack and aim on the map
+        if (game.me.itemUse?.[slot]?.target) showInventory(game, false);
+        await game.useItem(slot, null, null, b.dataset.with != null ? Number(b.dataset.with) : null);
       } else {
         await game.send(b.dataset.act, { slot });
       }

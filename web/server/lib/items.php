@@ -93,9 +93,15 @@ final class Items
     /** The spell (key) a scroll holds, null for an empty one (older scrolls) */
     public static function scrollKey(array $item): ?string
     {
+        return self::spellKey($item['status']);
+    }
+
+    /** The key of a spell by its number (#SPELL_*), as wands and charged items name it */
+    public static function spellKey(int $id): ?string
+    {
         static $byId = null;
         $byId ??= array_combine(array_column(self::$data['spells'], 'id'), array_keys(self::$data['spells']));
-        return $item['status'] > 0 ? $byId[$item['status']] ?? null : null;
+        return $id > 0 ? $byId[$id] ?? null : null;
     }
 
     // ---- random treasure (random_treasure.pbi) ----------------------------------------------

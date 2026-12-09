@@ -1380,10 +1380,8 @@ final class Magic
                 $special = self::castSuccess($c, $key, $say);
                 if ($special) {
                     $say('#s', $named($fx($tx, $ty)), 'CYAN');
-                    $level->clearTile($tx, $ty);           // Destroy_Boulder: stones, steel balls or an emerald
-                    $roll = rnd(99);
-                    $id = $roll <= 6 ? Items::randomOfType('EMERALD', true, $depth) : Items::id($roll <= 26 ? 'STAHLKUGELN' : 'STEINE');
-                    $out['items'][] = [$tx, $ty, Items::spawn($id)];
+                    $level->clearTile($tx, $ty);
+                    $out['items'][] = [$tx, $ty, self::boulderLoot($depth)];
                     $say('MESSAGE_0247', null, 'WHITE');
                 }
                 return $special;
@@ -2191,6 +2189,14 @@ final class Magic
             $say('#s: +MESSAGE_0248', $named($fx($tx, $ty)), 'YELLOW');
         }
         return $special;
+    }
+
+    /** Destroy_Boulder (itemtest.pbi): what a broken boulder leaves - stones, steel balls or an emerald */
+    public static function boulderLoot(int $depth): array
+    {
+        $roll = rnd(99);
+        $id = $roll <= 6 ? Items::randomOfType('EMERALD', true, $depth) : Items::id($roll <= 26 ? 'STAHLKUGELN' : 'STEINE');
+        return Items::spawn($id);
     }
 
     /** neighbour(j): the j-th nearest tile offset (0 = the centre) */
