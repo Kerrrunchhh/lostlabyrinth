@@ -245,7 +245,21 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Noch nicht: Monsterauge (Monsterkunde-Anzeige), Beschwörungen der Schule (Skelett, Mumie, Todesritter, Dämon, ...).
    Noch nicht: die übrigen Zauber der Schulen (Zeitstopp, Zeit zurückdrehen, Alternative Zeitlinie, Zeitriss,
    Ätherisch, Anker, Zeitraub, ...), Dschinn beschwören, Zauberweben,
-   Schriftrollen/Freie Magie, Meta-Magie, Beschwörungen, Verwandlungen
+   Meta-Magie, Beschwörungen, Verwandlungen
+   Nachträge: Schriftrollen tragen einen Zauber (nach Häufigkeit gewürfelt, Stärke 5-14); beim Händler gekaufte
+   Tränke, Pilze und Schriftrollen sind danach erkannt und werden zum vollen Wert verkauft (Schriftrolle:
+   Zauberstufe × 2 + Stärke × 5), Identifizieren erkennt auch Schriftrollen. Rechts statt der kleinen Karte:
+   Hunger- und Durstbalken, aktive Zauber und Flüche mit Restdauer. Fertigkeiten auf dem Charakterbogen werden
+   per Klick erklärt. Kacheln: nur reines Schwarz ist durchsichtig (NPCs in der Taverne waren löchrig).
+   Fallen: Speer, Axt und Pfeil fliegen aus der angrenzenden Wand auf den Spieler (test_for_wall,
+   animate_projectile), Netz- und Alarmfalle erscheinen kurz auf dem Feld des Spielers.
+   Etappe 10 – Schriftrollen und Freie Magie: Schriftrollen lesen (Rucksack „Lesen“; Zauber mit Ziel werden
+   wie aus dem Zauberbuch gezielt) wirkt ihren Zauber ohne Mana, Schule oder Zirkel mit der eigenen
+   Zauberkraft, immer ein einfacher Erfolg (kein Patzer, kein besonderer Erfolg, Verzauberungen aus Quelle -1);
+   die Rolle ist verbraucht und ihre Sorte erkannt. Nicht für Analphabeten und „keine magischen Gegenstände“.
+   Schriftrollenkunde: „Lernen“ (kein Zug) lehrt den Zauber einer Rolle bis zum eigenen Zirkel, ein Zauber je
+   Zirkel. Freie Magie: bei der Erschaffung je Zirkel und bei jedem Zirkel-Aufstieg einen Zauber des Zirkels
+   aus jeder Schule außer Bardenliedern wählen. So gelernte Zauber trainieren mit +1 statt +5 je Wirkung.
 9. Fernkampf, Flüsse
 10. Weitere Biome, Weltkarte, Städte, Extended-Inhalte
 11. Konten/Highscores, Sound & Musik

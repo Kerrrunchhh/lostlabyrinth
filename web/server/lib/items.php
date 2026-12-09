@@ -65,8 +65,37 @@ final class Items
             default => 0,
         };
         $status = in_array($p['quality'], ['CHARGED', 'DURATION'], true) ? $p['a1'] : 0;
+        if ($p['key'] === 'SCHRIFTROLLE') {              // a scroll holds a random spell (get_chance(#CHANCE_SCROLL)), power 5..15
+            $status = self::scrollSpell();
+            $power = 5 + rnd(10);
+        }
         return ['id' => $id, 'amount' => $amount, 'status' => $status, 'power' => $power,
                 'durability' => $p['durability'], 'equipped' => false];
+    }
+
+    /** #CHANCE_SCROLL: a spell id, each spell weighted with its scroll chance (in the order of the spell ids) */
+    public static function scrollSpell(): int
+    {
+        static $list = null;
+        if ($list === null) {
+            $list = array_values(array_filter(self::$data['spells'], fn($s) => ($s['scrollChance'] ?? 0) > 0));
+            usort($list, fn($a, $b) => $a['id'] <=> $b['id']);
+        }
+        $target = rnd(array_sum(array_column($list, 'scrollChance')) - 1);
+        $sum = 0;
+        foreach ($list as $s) {
+            $sum += $s['scrollChance'];
+            if ($sum > $target) return $s['id'];
+        }
+        return $list[0]['id'];
+    }
+
+    /** The spell (key) a scroll holds, null for an empty one (older scrolls) */
+    public static function scrollKey(array $item): ?string
+    {
+        static $byId = null;
+        $byId ??= array_combine(array_column(self::$data['spells'], 'id'), array_keys(self::$data['spells']));
+        return $item['status'] > 0 ? $byId[$item['status']] ?? null : null;
     }
 
     // ---- random treasure (random_treasure.pbi) ----------------------------------------------

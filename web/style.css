@@ -278,6 +278,24 @@ main {
   columns: 2;
 }
 
+#sheet .skills div {
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+#sheet .skills div:hover,
+#sheet .skills div.sel {
+  background: #3a3020;
+}
+
+#sheet .skill-info {
+  margin-top: 8px;
+  padding: 6px 8px;
+  min-height: 34px;
+  border: 1px solid #6b5a3a;
+  background: #1a1610;
+}
+
 .dim {
   color: #888;
 }
@@ -413,16 +431,23 @@ main {
 .shop-body {
   flex: 1;
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
+  gap: 28px;
+  min-height: 0;
+}
+
+.shop-body > div {
+  display: flex;
+  flex-direction: column;
   min-height: 0;
 }
 
 #shop .grid {
   display: grid;
-  grid-template-columns: repeat(5, 34px);
-  grid-auto-rows: 34px;
-  gap: 1px;
-  max-height: 349px;
+  grid-template-columns: repeat(5, 50px);
+  grid-auto-rows: 50px;
+  gap: 2px;
+  min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
   padding-right: 2px;
@@ -432,8 +457,8 @@ main {
 
 #shop .cell {
   position: relative;
-  width: 34px;
-  height: 34px;
+  width: 50px;
+  height: 50px;
   box-sizing: border-box;
   border: 1px solid #3a3226;
   cursor: pointer;
@@ -457,21 +482,27 @@ main {
 }
 
 #shop .icon {
+  /* 32px sprite drawn at 1.5x, pixels stay crisp */
   width: 32px;
   height: 32px;
+  margin: 0;
+  transform: scale(1.5);
+  transform-origin: 0 0;
+  image-rendering: pixelated;
 }
 
 #shop .amt {
   position: absolute;
-  right: 1px;
-  bottom: 0;
-  font-size: 10px;
+  right: 2px;
+  bottom: 1px;
+  font-size: 12px;
   color: #fff;
   text-shadow: 1px 1px 0 #000;
 }
 
 #shop .info {
   min-height: 34px;
+  text-align: center;
 }
 
 #shop .info .dim {

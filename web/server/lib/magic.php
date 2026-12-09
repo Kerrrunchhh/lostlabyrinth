@@ -107,6 +107,12 @@ final class Magic
     /** Chaos: a free cast of another spell with this power (instead of the caster's) */
     private static ?int $forced = null;
 
+    /**
+     * item_spell: the spell comes from a scroll with this power (negative: reagents still needed);
+     * no mana, no spell knowledge, always a plain success, enchantments from source -1
+     */
+    private static int $itemSpell = 0;
+
     /** Spells without a target */
     private const SELF = ['HEAL', 'EASE_PAIN', 'SHOW_TRAPS', 'IDENTIFY', 'SHIELD', 'WHITE_PROTECTION', 'CURE_POISON',
         'TRUE_HEALING', 'REFRESH', 'INFERNO', 'BANISH_FIRE', 'MAGIC_APPLE', 'CHAOS',
@@ -217,12 +223,70 @@ final class Magic
     public static function canCast(array $c, string $key): bool
     {
         $s = self::all()[$key] ?? null;
+        if ($s && isset($c['learned'][$key])) return true;     // learned through scroll lore or free magic (#L_MASQ)
         if (!$s || $s['level'] > $c['circle']) return false;
         if ((($s['summoning'] ?? 0) || ($s['school'] ?? null) === 'SUMMON') && self::has($c, 'BESCHWOERER')) return true;
         return self::hasSchool($c, $s['school'] ?? null);
     }
 
     // ---- numbers -------------------------------------------------------------------------------
+
+    /**
+     * SelectFreeMagic: the spells of this circle one could learn with free magic (any school but the
+     * bard songs and the special spells, not yet castable)
+     */
+    public static function freeMagicChoices(array $c, int $circle): array
+    {
+        $out = [];
+        foreach (self::all() as $key => $s) {
+            $school = $s['school'] ?? null;
+            if ($s['level'] !== $circle || $school === null || $school === 'BARD' || self::canCast($c, $key)) continue;
+            $out[] = $key;
+        }
+        return $out;
+    }
+
+    /** The next circle waiting for a free magic choice and its spells; circles without any are dropped */
+    public static function freeMagicNext(array &$c): ?array
+    {
+        while ($c['freeMagic'] ?? []) {
+            $choices = self::freeMagicChoices($c, $c['freeMagic'][0]);
+            if ($choices) return ['circle' => $c['freeMagic'][0], 'choices' => $choices];
+            array_shift($c['freeMagic']);
+        }
+        unset($c['freeMagic']);
+        return null;
+    }
+
+    /** Learn the chosen free magic spell (#L_FREE) */
+    public static function learnFreeMagic(array &$c, string $key): void
+    {
+        $next = self::freeMagicNext($c);
+        if (!$next || !in_array($key, $next['choices'], true)) throw new GameError('Diesen Zauber kannst du jetzt nicht wählen');
+        $c['learned'][$key] = 'FREE';
+        array_shift($c['freeMagic']);
+        self::freeMagicNext($c);
+    }
+
+    /**
+     * Scroll lore (ActivateItem, secondary use of a scroll): learn its spell (#L_SCROLL) if its circle is
+     * reached and no other spell of that circle was learned from a scroll. The scroll is used up; no turn.
+     * @return string message key: MESSAGE_0483 learned, MESSAGE_0482 not
+     */
+    public static function learnScrollSpell(array &$c, array $scroll): ?string
+    {
+        if (!self::has($c, 'SCROLLORE')) return null;
+        if (self::has($c, 'ILLITERATE')) return 'MESSAGE_0015';
+        $key = Items::scrollKey($scroll);
+        if ($key === null) return null;
+        $level = self::spell($key)['level'];
+        if ($level > $c['circle'] || self::canCast($c, $key)) return null;
+        foreach ($c['learned'] ?? [] as $k => $how) {
+            if ($how === 'SCROLL' && self::spell($k)['level'] === $level) return 'MESSAGE_0482';
+        }
+        $c['learned'][$key] = 'SCROLL';
+        return 'MESSAGE_0483';
+    }
 
     /** PlayerGetCastChance */
     public static function castChance(array $c, string $key): int
@@ -261,6 +325,7 @@ final class Magic
     public static function power(array $c, ?string $key = null, int $itemPower = 0): int
     {
         if ($itemPower) return abs($itemPower);
+        if (self::$itemSpell) return abs(self::$itemSpell);
         if (self::$forced !== null) return self::$forced;
         if (Curses::has($c, 'DER_HEKATE')) return 1;                   // the curse of Hekate
         $power = $c['power'] + self::enchantment($c, 'MIGHT') + self::enchantment($c, 'BLESSINGS_OF_THE_STARS');
@@ -324,6 +389,7 @@ final class Magic
      */
     public static function addEnchantment(array &$c, string $key, int $power, int $duration, int $source = 0): void
     {
+        if ($source === 0 && self::$itemSpell > 0) $source = -1;   // item spells act differently for extend
         if ($duration !== self::ENDLESS && $duration !== self::META_MAGIC) $duration = (int)($duration * self::durationFactor($c));
         $s = self::spell($key);
         $list = [];
@@ -470,9 +536,11 @@ final class Magic
     {
         if (self::$forced !== null) return 1;               // chaos: always works, no training
         $s = self::spell($key);
-        $chance = self::castChance($c, $key);
         $base = $c['spellsKnown'][$key] ?? 0;
-        if ($base < 100) $c['spellsKnown'][$key] = $base + min(5, 100 - $base);
+        $chance = self::castChance($c, $key);
+        // casting trains, with items too; scroll lore and free magic spells need longer: 1 instead of 5 per cast
+        if ($base < 100) $c['spellsKnown'][$key] = $base + min(isset($c['learned'][$key]) ? 1 : 5, 100 - $base);
+        if (self::$itemSpell) return 1;                     // item spells: no botch, no special success
 
         $ok = $chance > 99 || rnd(99) + 1 < $chance;
         $botch = self::has($c, 'SORCERY') ? 2 : 1;
@@ -564,12 +632,37 @@ final class Magic
      * @return array{events: array, cast: bool, endsTurn: bool, hits: array}
      *         hits: [monster key, Combat result] of every monster that was damaged
      */
-    public static function cast(array &$me, string $key, ?array $target, Level $level, array &$monsters, array $effects, ?int $reagent = null): array
+    public static function cast(array &$me, string $key, ?array $target, Level $level, array &$monsters, array $effects, ?int $reagent = null,
+                                int $itemSpell = 0): array
+    {
+        self::$itemSpell = $itemSpell;
+        try {
+            return self::castNow($me, $key, $target, $level, $monsters, $effects, $reagent);
+        } finally {
+            self::$itemSpell = 0;
+        }
+    }
+
+    /**
+     * Cast a spell from a scroll (UseItem #OBJECT_SCHRIFTROLLE): the caster's own spell power if it is
+     * higher than the scroll's (Max(-power, PlayerGetSpellPower): practically always), then no reagents.
+     * The result has 'special' > 0 when the scroll is used up.
+     */
+    public static function castScroll(array &$me, array $scroll, ?array $target, Level $level, array &$monsters, array $effects, ?int $reagent = null): array
+    {
+        $key = Items::scrollKey($scroll);
+        if ($key === null) throw new GameError('Diese Schriftrolle ist leer');
+        $power = max(-($scroll['power'] & 255), self::power($me['character'], $key));
+        return self::cast($me, $key, $target, $level, $monsters, $effects, $reagent, $power ?: -1);
+    }
+
+    private static function castNow(array &$me, string $key, ?array $target, Level $level, array &$monsters, array $effects, ?int $reagent): array
     {
         $c = &$me['character'];
         $s = self::spell($key);
         $depth = (int)$me['depth'];
-        $out = ['events' => [], 'cast' => false, 'endsTurn' => false, 'hits' => []];
+        $item = self::$itemSpell !== 0;
+        $out = ['events' => [], 'cast' => false, 'endsTurn' => false, 'hits' => [], 'special' => -1];
         $say = function (string $msg, $arg = null, string $color = 'WHITE') use (&$out, $me, $depth) {
             if (is_array($arg) && isset($arg['atSelf'])) {
                 $arg['at'] = [$me['x'], $me['y'], $depth, $arg['atSelf']];
@@ -578,9 +671,9 @@ final class Magic
             $out['events'][] = [$msg, is_array($arg) ? Combat::args($arg) : $arg, $color];
         };
 
-        if (!self::canCast($c, $key)) throw new GameError('Diesen Zauber beherrschst du nicht');
+        if (!$item && !self::canCast($c, $key)) throw new GameError('Diesen Zauber beherrschst du nicht');
         if (!self::implemented($key)) throw new GameError('Dieser Zauber ist in der Web-Version noch nicht verfügbar');
-        if ($c['mana'] < self::cost($c, $key)) {
+        if (!$item && $c['mana'] < self::cost($c, $key)) {
             $say('MESSAGE_0194', null, 'BLUE');
             return $out;
         }
@@ -590,7 +683,7 @@ final class Magic
         }
 
         self::$sacrifice = null;
-        if (self::reagent($key)) {
+        if (self::reagent($key) && self::$itemSpell <= 0) {     // a scroll cast with the caster's power needs none
             $problem = self::reagentProblem($me, $key, $reagent, $effects);
             if ($problem) {
                 $say($problem, null, 'RED');
@@ -601,6 +694,7 @@ final class Magic
         }
 
         $special = self::effect($me, $key, $target, $level, $monsters, $effects, $say, $out);
+        $out['special'] = $special;
         if ($special < 0) return $out;                     // aborted: no target
         if ($special > 0 && self::$sacrifice) {             // the reagent is gone (the money bag pays with gold)
             [$slot, $item] = self::$sacrifice;
@@ -614,7 +708,7 @@ final class Magic
         }
 
         $out['cast'] = true;
-        $c['mana'] -= self::cost($c, $key);
+        if (!$item) $c['mana'] -= self::cost($c, $key);
         if ($special > 0) {
             $c['spellsCast'] = ($c['spellsCast'] ?? 0) + 1;
             if ($s['maxCast'] ?? 0) $c['castCount']["$key:$depth"] = ($c['castCount']["$key:$depth"] ?? 0) + 1;
@@ -976,6 +1070,11 @@ final class Magic
                 $say('#s', $named($fx($me['x'], $me['y'])), 'CYAN');
                 foreach ($c['inventory'] ?? [] as $item) {
                     $type = Items::get($item['id'])['type'];
+                    if ($type === 'SCROLL' && !Inventory::identified($c, $item) && Items::scrollKey($item) && !self::has($c, 'ILLITERATE')) {
+                        Inventory::learnScroll($c, $item);           // the scroll's spell is known from now on
+                        $say('#s: +MESSAGE_0658+ (+' . Items::spellName(Items::scrollKey($item)) . '+)', $named(), 'PURPLE');
+                        continue;
+                    }
                     if (($type !== 'POTION' && $type !== 'MUSHROOM') || in_array($item['id'], $c['known'] ?? [], true)) continue;
                     Inventory::identify($c, $item['id']);
                     $what = Items::spellName($effects[$item['id']] ?? null) ?? 'MESSAGE_0553';

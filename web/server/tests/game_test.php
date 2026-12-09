@@ -462,6 +462,10 @@ check('traps: spotted, triggered, trapdoor', function () use (&$a, &$b) {
     ok(me($s2)['x'] === $x && me($s2)['y'] === $y, 'did not step onto the trap');
     ok(in_array('MESSAGE_0017', array_column($s2['events'], 'msg'), true), 'no spear trap message: ' . implode(' | ', array_column($s2['events'], 'msg')));
     ok(serverLevel($s['level']['id'])->getFg($x, $y) === 0, 'spear trap still there');
+    $shots = array_filter(array_map(fn($e) => json_decode($e['arg'] ?? '', true)['shot'] ?? null, $s2['events']));
+    $shot = array_values($shots)[0] ?? null;
+    ok($shot && $shot[2] === $x && $shot[3] === $y && abs($shot[0] - $x) + abs($shot[1] - $y) === 1 && $shot[5] === 'projectiles',
+        'no spear flying out of the wall: ' . json_encode($shot));
     ok($s2['turnPlayer'] !== $s2['me'], 'trap did not end the turn');
 
     // trapdoor: one level down
@@ -981,10 +985,62 @@ check('witchcraft: a poisoned goblin loses life every turn and dies of it; the l
     for ($i = 0; $i < 30 && (int)$mon()['hp'] === 999; $i++) {
         $turn();
         q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 999) WHERE token = ?', [$a['token']]);
-        GameService::skip($a['token']);
+        // the bond does not last forever: bind again once it is gone
+        if (!str_contains(json_encode(me(st($a['token']))['character']['enchantments']), 'LIFEBOND')) {
+            GameService::cast($a['token'], 'LIFEBOND', null, null);
+        } else {
+            GameService::skip($a['token']);
+        }
     }
-    ok((int)$mon()['hp'] < 999, 'the life bond did not strike back');
+    ok((int)$mon()['hp'] < 999, 'the life bond did not strike back: ' . json_encode([$mon(), me(st($a['token']))['character']['enchantments'] ?? null, me(st($a['token']))['character']['mana'] ?? null]));
     q('DELETE FROM monsters WHERE game_id = ? AND x = ? AND y = ? AND depth = ?', [$gameId, $x, $y, $p['depth']]);
     q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 99, "$.maxLife", 99, "$.enchantments", JSON_ARRAY()) WHERE token = ?', [$a['token']]);
 });
+
+check('scrolls: read for their spell, learned with scroll lore', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $myTurn = fn() => q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    $scroll = function (string $key) {
+        $item = Items::spawn(Items::id('SCHRIFTROLLE'));
+        $item['status'] = Magic::spell($key)['id'];
+        return $item;
+    };
+    $c = me($s)['character'];
+    $c['dead'] = false;
+    $c['life'] = $c['maxLife'] = 999;
+    $c['curses'] = [];
+    $c['enchantments'] = [];
+    $c['inventory'] = [];
+    $c['scrolls'] = [];
+    $c['learned'] = [];
+    $c['circle'] = 3;
+    $c['mana'] = 0;
+    $c['skills'] = array_values(array_diff($c['skills'], [Skills::id('ILLITERATE'), Skills::id('NO_MAGIC_ITEMS')]));
+    $c['skills'][] = Skills::id('SCROLLORE');
+    Inventory::add($c, $scroll('EARTHEN_STRENGTH'));
+    Inventory::add($c, $scroll('SPARK'));
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+
+    $s = st($a['token']);
+    $use = (array)me($s)['scrollUse'];
+    ok(isset($use[0], $use[1]) && $use[1]['target'] === 'tile' && $use[1]['learn'] === true, 'scroll use: ' . json_encode($use));
+
+    $myTurn();
+    GameService::readScroll($a['token'], 0, null, null);
+    $c = me(st($a['token']))['character'];
+    ok(count($c['inventory']) === 1, 'scroll not used up');
+    ok(in_array('EARTHEN_STRENGTH', array_column($c['enchantments'], 'spell'), true), 'no enchantment from the scroll');
+    ok(in_array(Magic::spell('EARTHEN_STRENGTH')['id'], $c['scrolls'], true), 'scroll kind not known');
+    ok($c['mana'] === 0, 'mana spent');
+
+    $myTurn();
+    GameService::learnScroll($a['token'], 0);
+    $s2 = st($a['token']);
+    $c = me($s2)['character'];
+    ok(!$c['inventory'] && ($c['learned']['SPARK'] ?? null) === 'SCROLL', 'spark not learned: ' . json_encode($c['learned'] ?? null));
+    ok(isset(me($s2)['spellbook']['SPARK']), 'learned spark not in the spell book');
+    ok($s2['turnPlayer'] === $s2['me'], 'learning ended the turn');
+});
+
 exit($fail ? 1 : 0);

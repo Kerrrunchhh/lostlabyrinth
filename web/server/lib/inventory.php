@@ -342,6 +342,24 @@ final class Inventory
         if (!in_array($id, $c['known'], true)) $c['known'][] = $id;
     }
 
+    /** Learn the name of a scroll (#L_SCROLLNAME): from now on every scroll of that spell is identified; not when illiterate */
+    public static function learnScroll(array &$c, array $item): void
+    {
+        if (Items::get($item['id'])['type'] !== 'SCROLL' || $item['status'] <= 0 || self::has($c, 'ILLITERATE')) return;
+        $c['scrolls'] ??= [];
+        if (!in_array($item['status'], $c['scrolls'], true)) $c['scrolls'][] = $item['status'];
+    }
+
+    /** Is this item identified for the character: potions and mushrooms by kind, scrolls by spell, everything else always */
+    public static function identified(array $c, array $item): bool
+    {
+        return match (Items::get($item['id'])['type']) {
+            'POTION', 'MUSHROOM' => in_array($item['id'], $c['known'] ?? [], true),
+            'SCROLL' => in_array($item['status'], $c['scrolls'] ?? [], true),
+            default => true,
+        };
+    }
+
     /**
      * The instant spells of potions and mushrooms (PlayerCastSpell from an item, check_spells.pbi).
      * @param int $power item spell power: 20 for potions, 1 for mushrooms
@@ -482,7 +500,7 @@ final class Inventory
         $events = [];
         $hurt = function (int $amount, string $reason, string $type) use (&$c, &$events, $name) {
             $c['life'] -= $amount;
-            $events[] = ["MESSAGE_DAMAGE_TAKEN+ (+$type+)", json_encode(['m' => "@$reason", 'p' => $name, 'd' => (string)$amount]), 'RED'];
+            $events[] = ["MESSAGE_DAMAGE_SUFFERED+ (+$type+)", json_encode(['m' => "@$reason", 'p' => $name, 'd' => (string)$amount]), 'RED'];
         };
         [$d1, $d2, $d3, $d4] = Items::$data['dehydration'];
         [$s1, $s2, $s3, $s4, $s5] = Items::$data['starving'];

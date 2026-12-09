@@ -5,10 +5,19 @@ import { t } from "./i18n.js";
 
 export const ITEMS = ITEMDATA.items;
 
-/** Display name; potions and mushrooms only tell their effect once identified (known: id -> spell name key or null) */
-export function itemName(id, known = {}) {
+const SPELL_BY_ID = Object.fromEntries(Object.values(ITEMDATA.spells).map((s) => [s.id, s]));
+
+/**
+ * Display name (GetItemName); potions and mushrooms only tell their effect once identified (known: id -> spell name
+ * key or null), scrolls their spell once it is among the known scrolls (spell ids)
+ */
+export function itemName(id, known = {}, item = null, scrolls = []) {
   const p = ITEMS[id];
   if (!p) return "?";
+  if (p.type === "SCROLL") {
+    const spell = item && SPELL_BY_ID[item.status];
+    return spell && scrolls.includes(item.status) ? `${t("MESSAGE_0658")} (${t(spell.hash + "_name")})` : t("MESSAGE_0584");
+  }
   const isKnown = Object.prototype.hasOwnProperty.call(known, id);
   if (p.type === "POTION") return isKnown ? `${t("MESSAGE_0734")} (${t(known[id] ?? "MESSAGE_0722")})` : t("MESSAGE_0586");
   if (p.type === "MUSHROOM") return `${t("MESSAGE_0585")} (${isKnown ? t(known[id] ?? "MESSAGE_0722") : t("MESSAGE_0553")})`;
@@ -28,6 +37,7 @@ export function useLabel(item) {
   if (["POTION", "ALCOHOLIC"].includes(p.type) || p.key === "WASSERSCHLAUCH" || p.key === "BLOOD") return "Trinken";
   if (["FOOD", "MUSHROOM"].includes(p.type) || p.key === "KRAEUTER") return "Essen";
   if (p.key === "HORN") return "Benutzen";
+  if (p.type === "SCROLL") return "Lesen";
   if (p.key === "GOLDENER_SCHLUESSEL" || p.key === "SILBERNER_SCHLUESSEL") return "Aufschließen";
   return null;
 }

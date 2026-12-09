@@ -149,9 +149,12 @@ export class Game {
         this.hopFree = start + HOP_MS;
         this.hops.push({ x: hop[0], y: hop[1], start });
       }
-      // a room I explored (DisplayEventScreen) or saw in a vision (DescribeRoomContent)
-      if (named.text?.startsWith("@") && fresh && e.player === this.me?.id) {
-        this.roomScreens.push({ title: text, text: t(named.text.slice(1)), pic: named.pic || "" });
+      // a room I explored (DisplayEventScreen) or saw in a vision (DescribeRoomContent); rooms with neither
+      // picture nor text (chests, green chests, gold, ...) get no screen, only the log line (ExploreRoom only
+      // shows rooms with a picture; here the text of the forge or the lake is shown even without one)
+      const roomText = named.text?.startsWith("@") ? t(named.text.slice(1)).trim() : "";
+      if (named.text?.startsWith("@") && (named.pic || roomText) && fresh && e.player === this.me?.id) {
+        this.roomScreens.push({ title: text, text: roomText, pic: named.pic || "" });
       }
       // spell pictures: on a tile (sternchen), flying from the caster (animate_projectile), all around (attack_area)
       const now = performance.now();
@@ -169,6 +172,10 @@ export class Game {
         const begin = Math.max(now, this.fxFree);
         this.spellFx.push({ kind: "bolt", fromX, fromY, x, y, pic: { sheet, sx, sy, w, h }, start: begin });
         this.fxFree = begin + BOLT_MS;
+      }
+      // a trap that went off shows itself on the player's tile for a moment (DrawTile + EndScreenDelay)
+      if (named.field && fresh && named.field[2] === this.me?.depth) {
+        this.spellFx.push({ kind: "field", x: named.field[0], y: named.field[1], tile: named.field[3], start: now });
       }
       if (named.area && fresh && named.area[2] === this.me?.depth) {
         // after the bolt, if it flies to the spot (fireball): radius 5 around the caster, 1 for an explosion
@@ -300,11 +307,22 @@ export class Game {
     return this.send("cast", args);
   }
 
+  /** Read a scroll from the backpack: its spell, aimed first if it needs a target */
+  readScroll(slot, x = null, y = null) {
+    const use = this.me.scrollUse?.[slot];
+    if (use?.target && x == null) {
+      this.startAiming(null, use.target, null, slot);
+      return Promise.resolve();
+    }
+    this.path = [];
+    return this.send("read", x == null ? { slot } : { slot, x, y });
+  }
+
   /**
    * Aim a spell (select_field): the cursor starts on the nearest monster I can see in a straight
    * line, up to 5 tiles away (or next to me).
    */
-  startAiming(spell, kind, reagent = null) {
+  startAiming(spell, kind, reagent = null, scroll = null) {
     const { me, level } = this;
     let best = null;
     for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
@@ -318,7 +336,7 @@ export class Game {
         if (level.blocksSight(x, y)) break;
       }
     }
-    this.aim = { spell, kind, reagent, x: best ? best.x : me.x + (FACE_DIR[me.face]?.[0] ?? 0), y: best ? best.y : me.y + (FACE_DIR[me.face]?.[1] ?? 1) };
+    this.aim = { spell, kind, reagent, scroll, x: best ? best.x : me.x + (FACE_DIR[me.face]?.[0] ?? 0), y: best ? best.y : me.y + (FACE_DIR[me.face]?.[1] ?? 1) };
   }
 
   /** Move the aiming cursor, at most 5 tiles from me */
@@ -338,7 +356,8 @@ export class Game {
   fireAim() {
     const a = this.aim;
     this.aim = null;
-    if (a) this.cast(a.spell, a.x, a.y, a.reagent);
+    if (a?.scroll != null) this.readScroll(a.scroll, a.x, a.y);
+    else if (a) this.cast(a.spell, a.x, a.y, a.reagent);
   }
 
   /** End the turn, the remaining steps are lost (key X) */
@@ -401,7 +420,7 @@ export class Game {
       return t(m.kind) + state + hurt;
     }
     const item = this.visibleItemAt(x, y);
-    if (item) return (item.amount > 1 ? `${item.amount} × ` : "") + itemName(item.id, this.me.known ?? {});
+    if (item) return (item.amount > 1 ? `${item.amount} × ` : "") + itemName(item.id, this.me.known ?? {}, item, this.me.character?.scrolls ?? []);
     const level = this.level;
     const id = level.getFg(x, y) || level.getBg(x, y);
     const hash = FIELDS[id]?.hash;

@@ -32,12 +32,15 @@ export function showInventory(game, open) {
     const icon = itemIcon(item.id);
     const buttons = [];
     const use = useLabel(item);
-    if (use) buttons.push(`<button data-act="${p.type === "LIGHT" ? "equip" : "use"}" data-slot="${slot}">${use}</button>`);
+    const act = p.type === "LIGHT" ? "equip" : p.type === "SCROLL" ? "read" : "use";
+    if (use) buttons.push(`<button data-act="${act}" data-slot="${slot}">${use}</button>`);
+    // scroll lore: learn the spell of the scroll instead (no turn)
+    if (me.scrollUse?.[slot]?.learn) buttons.push(`<button data-act="learn" data-slot="${slot}">Lernen</button>`);
     if (equippable(item)) buttons.push(`<button data-act="equip" data-slot="${slot}">${item.equipped ? "Ablegen" : "Anlegen"}</button>`);
     buttons.push(`<button data-act="drop" data-slot="${slot}" class="dim-btn">Hinlegen</button>`);
     return `<tr class="${item.equipped ? "equipped" : ""}">
       <td><div class="icon" style="background:url(${sheetUrl}) -${icon.x}px -${icon.y}px"></div></td>
-      <td><b>${item.amount > 1 ? item.amount + " × " : ""}${esc(itemName(item.id, known))}</b>${item.equipped ? ' <span class="tag">angelegt</span>' : ""}
+      <td><b>${item.amount > 1 ? item.amount + " × " : ""}${esc(itemName(item.id, known, item, c.scrolls ?? []))}</b>${item.equipped ? ' <span class="tag">angelegt</span>' : ""}
         <div class="dim">${esc(itemDetails(item))}</div></td>
       <td class="acts">${buttons.join("")}</td></tr>`;
   }).join("");
@@ -53,12 +56,19 @@ export function showInventory(game, open) {
     </header>
     ${status ? `<div>${status}</div>` : ""}
     <div class="list"><table>${rows || "<tr><td><i>leer</i></td></tr>"}</table></div>
-    <p class="dim">Anlegen kostet keinen Zug, Essen, Trinken und Hinlegen schon. I oder Esc schließt.</p>`;
+    <p class="dim">Anlegen kostet keinen Zug, Essen, Trinken, Lesen und Hinlegen schon. I oder Esc schließt.</p>`;
   root.hidden = false;
 
   root.querySelectorAll("button[data-act]").forEach((b) => {
     b.onclick = async () => {
-      await game.send(b.dataset.act, { slot: Number(b.dataset.slot) });
+      const slot = Number(b.dataset.slot);
+      if (b.dataset.act === "read") {
+        // a scroll whose spell needs a target: close the backpack and aim on the map
+        if (game.me.scrollUse?.[slot]?.target) showInventory(game, false);
+        await game.readScroll(slot);
+      } else {
+        await game.send(b.dataset.act, { slot });
+      }
       showInventory(game);
     };
   });

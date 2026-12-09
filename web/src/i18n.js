@@ -2,10 +2,16 @@
 
 let table = {};
 
+// Texts the web version needs beyond the original's (other languages fall back to English)
+const EXTRA = {
+  german: { MESSAGE_DAMAGE_SUFFERED: "#p nimmt #d Schaden durch #m" },
+  english: { MESSAGE_DAMAGE_SUFFERED: "#p takes #d damage from #m" },
+};
+
 export async function loadLanguage(lang) {
   const res = await fetch(`../pb/languages/${lang}/language.txt`);
   if (!res.ok) throw new Error(`language ${lang} not found`);
-  table = parseLanguage(await res.text());
+  table = { ...(EXTRA[lang] ?? EXTRA.english), ...parseLanguage(await res.text()) };
 }
 
 export function parseLanguage(text) {

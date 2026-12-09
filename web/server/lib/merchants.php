@@ -223,6 +223,10 @@ final class Merchants
             case 'MUSHROOM':
                 if (!$identified) $value = 0;
                 break;
+            case 'SCROLL':                                  // by the spell inside: level * 2 + power * 5
+                $spell = Items::scrollKey($item);
+                if ($identified && $spell) $value = Items::$data['spells'][$spell]['level'] * 2 + ($item['power'] & 255) * 5;
+                break;
             case 'AMMUNITION':
                 if ($item['amount'] < $p['a1']) $value = 0;
                 break;
@@ -241,6 +245,6 @@ final class Merchants
     /** What the merchant pays: half the value */
     public static function sellPrice(array $c, array $item, array $effects): int
     {
-        return intdiv(self::value($item, in_array($item['id'], $c['known'] ?? [], true), $effects), 2);
+        return intdiv(self::value($item, Inventory::identified($c, $item), $effects), 2);
     }
 }

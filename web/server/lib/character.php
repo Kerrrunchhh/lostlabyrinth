@@ -226,6 +226,8 @@ final class Character
         $c['poison'] = 0;
 
         $c['skills'] = $skillIds;
+        // free magic: one spell of every circle reached (SelectFreeMagic for circle 1 .. circle)
+        if ($has('FREIE_MAGIE')) $c['freeMagic'] = range(1, $c['circle']);
         self::startingItems($c, $has, $effects);
         $c['pointsLeft'] = Skills::$data['startingPoints'] - array_sum(array_map(fn($id) => Skills::$byId[$id]['cost'], $skillIds));
         return $c;

@@ -936,5 +936,73 @@ check('witchcraft: shock, poison bolt, open, steal water, life bond, self hypnos
     ok($c['hunger'] === 1 && $c['thirst'] === 1, "half the hunger and thirst: {$c['hunger']} {$c['thirst']}");
 });
 
+function scroll(string $key): array
+{
+    $item = Items::spawn(Items::id('SCHRIFTROLLE'));
+    $item['status'] = Magic::spell($key)['id'];
+    $item['power'] = 7;
+    return $item;
+}
+
+check('scrolls: the spell without mana, schools or circle, always a plain success', function () use ($goblin) {
+    $me = mage([]);                                   // circle 1, no fire magic
+    $c = &$me['character'];
+    $c['mana'] = 0;
+    $level = room();
+    $monsters = ['7,5' => $goblin(7, 5, 200)];
+    ok(!Magic::canCast($c, 'SPARK'), 'precondition: cannot cast a spark');
+    $known = $c['spellsKnown'];
+    $r = Magic::castScroll($me, scroll('SPARK'), [7, 5], $level, $monsters, []);
+    ok($r['cast'] && $r['special'] === 1, 'scroll spell not cast: ' . json_encode($r['events']));
+    ok($monsters['7,5']['hp'] < 200, 'the spark did no damage');
+    ok($c['mana'] === 0, 'mana was spent');
+    ok($c['spellsKnown']['SPARK'] === $known['SPARK'] + 5 && !Magic::canCast($c, 'SPARK'), 'reading a scroll trains the spell, but does not teach it');
+
+    $r = Magic::castScroll($me, scroll('EARTHEN_STRENGTH'), null, $level, $monsters, []);
+    $e = array_values(array_filter($c['enchantments'] ?? [], fn($e) => $e['spell'] === 'EARTHEN_STRENGTH'))[0] ?? null;
+    ok($r['special'] === 1 && $e && $e['source'] === -1, 'scroll enchantment from source -1: ' . json_encode($c['enchantments'] ?? []));
+
+    $r = Magic::castScroll($me, scroll('SPARK'), [8, 8], $level, $monsters, []);   // not in a straight line
+    ok($r['special'] <= 0, 'a spark without a target used the scroll up');
+});
+
+check('scroll lore: one spell per circle from scrolls, cast with slow training', function () use ($S) {
+    $c = mage($S('SCROLLORE'))['character'];
+    $c['circle'] = 3;
+    ok(Magic::learnScrollSpell($c, scroll('SPARK')) === 'MESSAGE_0483', 'spark not learned');
+    ok(Magic::canCast($c, 'SPARK'), 'learned spark cannot be cast');
+    $l1 = Magic::spell('SPARK')['level'];
+    $other = array_key_first(array_filter(Magic::all(),
+        fn($s, $k) => $s['level'] === $l1 && ($s['school'] ?? null) !== null && !Magic::canCast($c, $k), ARRAY_FILTER_USE_BOTH));
+    ok($other !== null && Magic::learnScrollSpell($c, scroll($other)) === 'MESSAGE_0482', "a second spell of circle $l1 ($other)");
+    $high = array_key_first(array_filter(Magic::all(), fn($s) => $s['level'] > 3 && ($s['school'] ?? null) !== null));
+    ok(Magic::learnScrollSpell($c, scroll($high)) === null, 'a spell above the circle');
+    ok(Magic::learnScrollSpell(mage([])['character'], scroll('SPARK')) === null, 'without scroll lore');
+
+    $me = mage($S('SCROLLORE'));
+    $me['character']['learned'] = ['SPARK' => 'SCROLL'];
+    $me['character']['spellsKnown']['SPARK'] = 50;
+    $me['character']['mana'] = 50;
+    $level = room();
+    $monsters = [];
+    Magic::cast($me, 'SPARK', [7, 5], $level, $monsters, []);
+    ok($me['character']['spellsKnown']['SPARK'] === 51, 'training not 1: ' . $me['character']['spellsKnown']['SPARK']);
+});
+
+check('free magic: a spell of every circle, chosen from any school but the bard songs', function () use ($S) {
+    $c = Character::build($S('FREIE_MAGIE', 'MAGIELEHRE'));
+    ok(($c['freeMagic'] ?? null) === range(1, $c['circle']), 'circles waiting: ' . json_encode($c['freeMagic'] ?? null));
+    $next = Magic::freeMagicNext($c);
+    ok($next['circle'] === 1 && in_array('SPARK', $next['choices'], true), 'spark is a choice in circle 1');
+    ok(!array_filter($next['choices'], fn($k) => in_array(Magic::spell($k)['school'] ?? null, [null, 'BARD'], true) || Magic::canCast($c, $k)),
+        'bard songs, special or castable spells offered');
+    Magic::learnFreeMagic($c, 'SPARK');
+    ok(Magic::canCast($c, 'SPARK') && $c['learned']['SPARK'] === 'FREE', 'spark not learned');
+    ok(Magic::freeMagicNext($c)['circle'] === 2, 'circle 2 is next');
+    $threw = false;
+    try { Magic::learnFreeMagic($c, 'SPARK'); } catch (GameError) { $threw = true; }
+    ok($threw, 'a spell of the wrong circle');
+});
+
 echo $fail ? "\n$fail FAILED\n" : "\nall passed\n";
 exit($fail ? 1 : 0);

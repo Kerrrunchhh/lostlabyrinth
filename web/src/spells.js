@@ -159,7 +159,7 @@ function reagentPicker(game) {
   if (!choices.some(([slot]) => slot === reagentSlot)) reagentSlot = choices[0]?.[0] ?? null;
   const known = game.me.known ?? {};
   const options = choices.map(([slot, item]) =>
-    `<option value="${slot}" ${slot === reagentSlot ? "selected" : ""}>${esc(itemName(item.id, known))}${item.amount > 1 ? ` (${item.amount})` : ""}</option>`).join("");
+    `<option value="${slot}" ${slot === reagentSlot ? "selected" : ""}>${esc(itemName(item.id, known, item, game.me.character.scrolls ?? []))}${item.amount > 1 ? ` (${item.amount})` : ""}</option>`).join("");
   return `<label class="reagent">Opfer${min ? ` (Wert ≥ ${min})` : ""}: ${options
     ? `<select id="spells-reagent">${options}</select>` : "<i>nichts Passendes im Rucksack</i>"}</label>`;
 }

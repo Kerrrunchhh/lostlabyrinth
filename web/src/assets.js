@@ -11,8 +11,12 @@ function loadImage(src) {
   });
 }
 
-/** Copy of an image with black made transparent (DisplayTransparentSprite) */
-function keyBlack(img) {
+/**
+ * Copy of an image with black made transparent (DisplayTransparentSprite).
+ * @param limit channels below it count as black: the spell and projectile pictures have dark seams around
+ *   their black (8); the NPC tiles (trainers, mercenaries) are full of near-black pixels that must stay (1)
+ */
+function keyBlack(img, limit = 8) {
   const c = document.createElement("canvas");
   c.width = img.width;
   c.height = img.height;
@@ -20,7 +24,7 @@ function keyBlack(img) {
   ctx.drawImage(img, 0, 0);
   const data = ctx.getImageData(0, 0, c.width, c.height);
   const px = data.data;
-  for (let i = 0; i < px.length; i += 4) if (px[i] < 8 && px[i + 1] < 8 && px[i + 2] < 8) px[i + 3] = 0;
+  for (let i = 0; i < px.length; i += 4) if (px[i] < limit && px[i + 1] < limit && px[i + 2] < limit) px[i + 3] = 0;
   ctx.putImageData(data, 0, 0);
   return c;
 }
@@ -37,7 +41,7 @@ export async function loadAssets() {
   await Promise.all(
     Object.entries(list).map(async ([name, src]) => (images[name] = await loadImage(src)))
   );
-  images.tiles = keyBlack(images.tiles);   // DrawTile: DisplayTransparentSprite, e.g. gold lies on the floor
+  images.tiles = keyBlack(images.tiles, 1);   // DrawTile: DisplayTransparentSprite, e.g. gold lies on the floor
   images.projectiles = keyBlack(images.projectiles);
   images.items = keyBlack(images.items);
   images.spells = keyBlack(images.spells);

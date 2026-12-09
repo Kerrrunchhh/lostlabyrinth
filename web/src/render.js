@@ -6,6 +6,8 @@ import { MONSTERS } from "./data/monsters.js";
 import { FIELD, FIELDS } from "./data/fields.js";
 import { HALF, MATRIX_SIZE } from "./los.js";
 import { itemIcon, needs } from "./items.js";
+import { ITEMDATA } from "./data/items.js";
+import { t } from "./i18n.js";
 import { HOP_MS, BOLT_MS, SPELL_FX_MS } from "./game.js";
 import { spellIcon, SPELLS } from "./spells.js";
 
@@ -18,7 +20,8 @@ export const VIEW = { x: 16, y: 16, tiles: 11 };
 VIEW.size = VIEW.tiles * TILE;
 
 const SIDEBAR_X = VIEW.x + VIEW.size + 16;
-const MINIMAP = { x: SIDEBAR_X + 24, y: 214, size: 176 };
+// below the players: hunger, thirst and the active spells and curses (where the small map used to be)
+const PANEL = { y: 214, size: 176 };
 const LOG = { x: 16, y: VIEW.y + VIEW.size + 10, lines: 5 };
 
 // how long a damage splash stays on the map
@@ -59,7 +62,7 @@ export class Renderer {
 
     this.drawMap(game, anim);
     this.drawSidebar(game);
-    this.drawMinimap(game);
+    this.drawEffects(game);
     this.drawLog(game, hover);
   }
 
@@ -171,6 +174,10 @@ export class Renderer {
         } else {
           ctx.drawImage(images.spells, icon.x, icon.y, TILE, TILE, px, py, TILE, TILE);
         }
+      } else if (f.kind === "field") {
+        const [sx, sy] = at(f.x, f.y);
+        ctx.globalAlpha = 1;
+        this.drawTile(f.tile, sx, sy);
       } else if (f.kind === "area") {
         ctx.globalAlpha *= 0.6;
         for (let dx = -f.r; dx <= f.r; dx++)
@@ -230,40 +237,6 @@ export class Renderer {
       }
     }
     ctx.restore();
-
-    // active enchantments: small pictures with the turns left, top left on the map
-    const ench = player.character?.enchantments ?? [];
-    ctx.font = "bold 10px sans-serif";
-    ench.forEach((e, n) => {
-      const icon = spellIcon(SPELLS[e.spell]?.icon ?? 0);
-      const x = VIEW.x + 2 + n * 20, y = VIEW.y + 2;
-      ctx.fillStyle = "rgba(0,0,0,0.6)";
-      ctx.fillRect(x, y, 18, 18);
-      ctx.drawImage(images.spells, icon.x, icon.y, TILE, TILE, x + 1, y + 1, 16, 16);
-      if (e.duration >= 0) {
-        ctx.fillStyle = "#fff";
-        ctx.strokeStyle = "#000";
-        ctx.lineWidth = 2;
-        ctx.textAlign = "right";
-        ctx.strokeText(String(e.duration), x + 18, y + 17);
-        ctx.fillText(String(e.duration), x + 18, y + 17);
-        ctx.textAlign = "left";
-      }
-    });
-    // curses: their pictures (negative_effect.png, 10 per row) after the enchantments, grey turns left
-    (player.character?.curses ?? []).forEach((k, n) => {
-      const x = VIEW.x + 2 + (ench.length + n) * 20, y = VIEW.y + 2;
-      ctx.fillStyle = "rgba(60,0,0,0.6)";
-      ctx.fillRect(x, y, 18, 18);
-      ctx.drawImage(images.curses, (k.icon % 10) * 34, Math.floor(k.icon / 10) * 34, 32, 32, x + 1, y + 1, 16, 16);
-      ctx.fillStyle = "#bbb";
-      ctx.strokeStyle = "#000";
-      ctx.lineWidth = 2;
-      ctx.textAlign = "right";
-      ctx.strokeText(String(k.duration), x + 18, y + 17);
-      ctx.fillText(String(k.duration), x + 18, y + 17);
-      ctx.textAlign = "left";
-    });
 
     ctx.strokeStyle = "#6b5a3a";
     ctx.lineWidth = 2;
@@ -330,7 +303,7 @@ export class Renderer {
     ctx.fillRect(x, y - 9, w, h);
     if (max > 0) {
       ctx.fillStyle = color;
-      ctx.fillRect(x, y - 9, Math.round((w * Math.max(0, value)) / max), h);
+      ctx.fillRect(x, y - 9, Math.round((w * Math.min(max, Math.max(0, value))) / max), h);
     }
     ctx.fillStyle = "#fff";
     ctx.font = "11px monospace";
@@ -338,38 +311,55 @@ export class Renderer {
     ctx.font = "13px monospace";
   }
 
-  drawMinimap(game) {
+  /**
+   * Hunger and thirst counters (damage from 160 hunger / 120 thirst on), poison, then the active enchantments
+   * and curses with their pictures and turns left (the original's effect list)
+   */
+  drawEffects(game) {
     const { ctx } = this;
-    const { level, player } = game;
-    const n = level.size + 1;
-    const cell = Math.max(1, Math.floor(MINIMAP.size / n));
-    const ox = MINIMAP.x + Math.floor((MINIMAP.size - cell * n) / 2);
-    const oy = MINIMAP.y + Math.floor((MINIMAP.size - cell * n) / 2);
-
-    ctx.strokeStyle = "#6b5a3a";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(MINIMAP.x - 2, MINIMAP.y - 2, MINIMAP.size + 4, MINIMAP.size + 4);
-
-    for (let x = 0; x <= level.size; x++) {
-      for (let y = 0; y <= level.size; y++) {
-        const i = level.idx(x, y);
-        if (!level.explored[i]) continue;
-        let fg = level.fg[i];
-        if (fg === FIELD.HIDDEN_TREASURE) fg = 0;
-        if (fg === FIELD.SECRET_DOOR) fg = level.wallType;
-        let color = "#5a5040";
-        if (FIELDS[level.bg[i]]?.blockWalk || FIELDS[fg]?.blockWalk === 1) color = "#8a8478";
-        if (fg === FIELD.DOOR2 || fg === FIELD.OPEN_DOOR) color = "#b07030";
-        if (fg === FIELD.STAIRS_DOWN || fg === FIELD.STAIRS_UP) color = "#40c0ff";
-        if (fg === FIELD.GOLD || FIELDS[fg]?.hasTreasure) color = "#ffd040";
-        ctx.fillStyle = color;
-        ctx.fillRect(ox + x * cell, oy + y * cell, cell, cell);
-      }
+    const c = game.me.character;
+    const [, , , starve] = ITEMDATA.starving;
+    const [, , parch] = ITEMDATA.dehydration;
+    this.drawBar("Hunger", c.hunger ?? 0, starve, "#c88000", PANEL.y);
+    this.drawBar("Durst", c.thirst ?? 0, parch, "#3aa0d0", PANEL.y + 17);
+    let y = PANEL.y + 34;
+    let x = SIDEBAR_X;
+    ctx.font = "12px monospace";
+    for (const [text, color] of needs(c)) {          // hunger and thirst stage, poison
+      ctx.fillStyle = color;
+      if (x + ctx.measureText(text).width > SIDEBAR_X + 240) { x = SIDEBAR_X; y += 15; }
+      ctx.fillText(text, x, y);
+      x += ctx.measureText(text).width + 10;
     }
-    ctx.fillStyle = "#30ff60";
-    for (const p of game.othersHere()) ctx.fillRect(ox + p.x * cell, oy + p.y * cell, cell, cell);
-    ctx.fillStyle = "#ff3030";
-    ctx.fillRect(ox + player.x * cell, oy + player.y * cell, cell, cell);
+    if (x > SIDEBAR_X) y += 15;
+
+    const list = [
+      ...(c.enchantments ?? []).map((e) => ({
+        sheet: images.spells, ...spellIcon(SPELLS[e.spell]?.icon ?? 0), size: TILE,
+        name: t((SPELLS[e.spell]?.hash ?? "") + "_name"), turns: e.duration < 0 ? "∞" : String(e.duration), color: "#55ffff",
+      })),
+      ...(c.curses ?? []).map((k) => ({
+        sheet: images.curses, x: (k.icon % 10) * 34, y: Math.floor(k.icon / 10) * 34, size: 32,
+        name: t(k.hash + "_name"), turns: String(k.duration), color: "#aaaaaa",
+      })),
+    ];
+    const room = Math.floor((PANEL.y + PANEL.size - y) / 17);
+    const shown = list.length > room ? room - 1 : list.length;
+    list.slice(0, shown).forEach((e, n) => {
+      const ly = y + n * 17;
+      ctx.drawImage(e.sheet, e.x, e.y, e.size, e.size, SIDEBAR_X, ly, 16, 16);
+      ctx.fillStyle = e.color;
+      ctx.fillText(e.name, SIDEBAR_X + 22, ly + 12, 180);
+      ctx.fillStyle = "#ddd";
+      ctx.textAlign = "right";
+      ctx.fillText(e.turns, SIDEBAR_X + 240, ly + 12);
+      ctx.textAlign = "left";
+    });
+    if (list.length > shown) {
+      ctx.fillStyle = "#888";
+      ctx.fillText(`+${list.length - shown} weitere`, SIDEBAR_X + 22, y + shown * 17 + 12);
+    }
+    ctx.font = "13px monospace";
   }
 
   drawLog(game, hover) {
@@ -382,18 +372,11 @@ export class Renderer {
     });
     if (hover) {
       ctx.fillStyle = "#ccc";
-      ctx.fillText(hover, SIDEBAR_X, MINIMAP.y + MINIMAP.size + 20);
+      ctx.fillText(hover, SIDEBAR_X, PANEL.y + PANEL.size + 20);
     }
     if (!game.myTurn) {
       ctx.fillStyle = "#ffff55";
-      ctx.fillText(`${game.playerName(game.turnPlayer)} ist am Zug ...`, SIDEBAR_X, MINIMAP.y + MINIMAP.size + 38);
-    }
-    // hunger, thirst, poison (the original's effect list)
-    let x = SIDEBAR_X;
-    for (const [text, color] of needs(game.me.character)) {
-      ctx.fillStyle = color;
-      ctx.fillText(text, x, MINIMAP.y + MINIMAP.size + 56);
-      x += ctx.measureText(text).width + 10;
+      ctx.fillText(`${game.playerName(game.turnPlayer)} ist am Zug ...`, SIDEBAR_X, PANEL.y + PANEL.size + 38);
     }
   }
 }

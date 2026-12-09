@@ -72,7 +72,7 @@ export function showShop(game) {
   } else if (selected?.side === "sell" && inv[selected.slot]) {
     const item = inv[selected.slot];
     sell = true;
-    info = `<b>${esc(itemName(item.id, known))}</b> <span class="dim">${esc(itemDetails(item))}</span><br>
+    info = `<b>${esc(itemName(item.id, known, item, me.character.scrolls ?? []))}</b> <span class="dim">${esc(itemDetails(item))}</span><br>
       <span style="color:#aaa">${esc(t("MESSAGE_0587"))}${shop.sell[selected.slot] ?? 0} ${esc(t("MESSAGE_0008"))}</span>`;
   } else {
     selected = null;

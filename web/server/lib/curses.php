@@ -105,7 +105,7 @@ final class Curses
         $events = [];
         $hurt = function (int $amount, string $type, string $curse) use (&$c, &$events, $name) {
             $done = Combat::damagePlayer($c, $amount, $type);
-            $events[] = ['MESSAGE_DAMAGE_TAKEN+ (+MESSAGE_DAMAGE_TYPE_' . ($type === 'TRUE' ? 'TRUE' : 'MAGIC') . '+)',
+            $events[] = ['MESSAGE_DAMAGE_SUFFERED+ (+MESSAGE_DAMAGE_TYPE_' . ($type === 'TRUE' ? 'TRUE' : 'ARCANE') . '+)',
                 Combat::args(['m' => '@' . self::name($curse), 'p' => $name, 'd' => (string)$done]), 'RED'];
         };
         if (self::has($c, 'DER_TIAMAT')) $hurt(1, 'TRUE', 'DER_TIAMAT');

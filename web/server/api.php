@@ -76,6 +76,16 @@ try {
             GameService::cast($token, (string)($in['spell'] ?? ''), isset($in['x']) ? $int('x') : null, isset($in['y']) ? $int('y') : null,
                 isset($in['reagent']) ? $int('reagent') : null);
             reply(['ok' => true]);
+        case 'read':
+            GameService::readScroll($token, $int('slot'), isset($in['x']) ? $int('x') : null, isset($in['y']) ? $int('y') : null,
+                isset($in['reagent']) ? $int('reagent') : null);
+            reply(['ok' => true]);
+        case 'learn':
+            GameService::learnScroll($token, $int('slot'));
+            reply(['ok' => true]);
+        case 'freemagic':
+            GameService::freeMagic($token, (string)($in['spell'] ?? ''));
+            reply(['ok' => true]);
         case 'sell':
             GameService::sell($token, $int('slot'));
             reply(['ok' => true]);

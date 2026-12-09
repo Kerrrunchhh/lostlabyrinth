@@ -5,6 +5,7 @@ import { SKILLS, groupColor } from "./skills.js";
 import { ITEMS } from "./items.js";
 
 const el = () => document.getElementById("sheet");
+let chosen = null;      // the skill whose explanation is shown (clicked)
 
 export function showSheet(game, open) {
   const root = el();
@@ -31,8 +32,13 @@ export function showSheet(game, open) {
   const skills = [...c.skills]
     .map((id) => SKILLS.get(id))
     .sort((a, b) => a.group - b.group)
-    .map((s) => `<div title="${esc(t(s.hash + "_text"))}" style="color:${groupColor(s.group, true)}">${esc(t(s.hash + "_name"))}</div>`)
+    .map((s) => `<div data-skill="${s.id}" class="${s.id === chosen ? "sel" : ""}" title="${esc(t(s.hash + "_text"))}"
+      style="color:${groupColor(s.group, true)}">${esc(t(s.hash + "_name"))}</div>`)
     .join("");
+  if (!c.skills.includes(chosen)) chosen = null;
+  const info = chosen
+    ? `<b>${esc(t(SKILLS.get(chosen).hash + "_name"))}</b>: ${esc(t(SKILLS.get(chosen).hash + "_text"))}`
+    : `<span class="dim">Eine Fertigkeit anklicken, um sie erklärt zu bekommen.</span>`;
 
   root.innerHTML = `
     <h2 style="margin:0;color:#e8d8a8;font:bold 18px serif">${esc(game.me.name)}</h2>
@@ -69,6 +75,13 @@ export function showSheet(game, open) {
     </div>
     <h3 style="margin:8px 0 4px;color:#e8d8a8">Fertigkeiten</h3>
     <div class="skills">${skills || "<i>keine</i>"}</div>
+    <div class="skill-info">${info}</div>
     <p class="dim">C oder Esc schließt</p>`;
   root.hidden = false;
+  root.querySelectorAll("[data-skill]").forEach((d) => {
+    d.onclick = () => {
+      chosen = Number(d.dataset.skill);
+      showSheet(game, true);
+    };
+  });
 }

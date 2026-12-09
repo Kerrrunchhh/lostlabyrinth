@@ -133,6 +133,16 @@ final class GameService
                         $c['curses'] ?? []);
                     $p['character'] = $c;
                     $p['spellbook'] = self::spellbook($c, (int)$me['depth']);
+                    $p['freeMagic'] = Magic::freeMagicNext($c);
+                    // reading a scroll: does its spell need a target (aiming like select_field), can it be cast here yet
+                    $p['scrollUse'] = (object)[];
+                    foreach ($c['inventory'] ?? [] as $n => $it) {
+                        $key = Items::get($it['id'])['type'] === 'SCROLL' ? Items::scrollKey($it) : null;
+                        if (!$key) continue;
+                        $copy = $c;                 // scroll lore: could its spell be learned (the "Lernen?" of the original)
+                        $p['scrollUse']->{$n} = ['target' => Magic::targetKind($key), 'ready' => Magic::implemented($key),
+                            'learn' => Magic::learnScrollSpell($copy, $it) === 'MESSAGE_0483'];
+                    }
                     $p['combat'] = [
                         'attack' => Combat::meleeAttack($c), 'damage' => Combat::damageRange($c),
                         'crit' => Combat::criticalChance($c), 'dodge' => Combat::dodge($c, true),
@@ -181,7 +191,7 @@ final class GameService
                 $wares = [];
                 foreach ($merchant['inventory'] as $n => $item) {
                     if (!$item) continue;
-                    $label = self::itemLabel($item['id'], true, $effects);
+                    $label = self::itemLabel($item, true, $effects);
                     $wares[] = ['slot' => $n, 'price' => Merchants::buyPrice($c, $item, $effects), 'label' => $label] + $item;
                 }
                 $shop = [
@@ -382,6 +392,7 @@ final class GameService
             $c[$key] += $gain;
             if ($stat === 4) $c['life'] += $gain;
             if ($stat === 8) $c['mana'] += $gain;
+            if ($stat === 10 && Inventory::has($c, 'FREIE_MAGIE')) $c['freeMagic'][] = $c['circle'];   // SelectFreeMagic
             $c['levelUps']--;
             unset($c);
             q('UPDATE players SET character_data = ? WHERE id = ?', [json_encode($me['character']), $me['id']]);
@@ -486,8 +497,9 @@ final class GameService
             $me['gold'] -= $price;
             // the merchant's wares are identified
             if (in_array(Items::get($item['id'])['type'], ['POTION', 'MUSHROOM'], true)) Inventory::identify($me['character'], $item['id']);
+            Inventory::learnScroll($me['character'], $item);
             $level->merchants[$nr]['inventory'][$slot] = null;
-            self::event($gameId, $me['id'], 'MESSAGE_0437+' . self::itemLabel($item['id'], true, $effects), null, 'YELLOW');
+            self::event($gameId, $me['id'], 'MESSAGE_0437+' . self::itemLabel($item, true, $effects), null, 'YELLOW');
             return false;
         });
     }
@@ -503,7 +515,7 @@ final class GameService
             $p = Items::get($item['id']);
             if ($p['key'] === 'BEUTEL' || ($item['duration'] ?? 0) > 0) throw new GameError('Das kauft der Händler nicht');
             if (Curses::has($c, 'DES_LEPRECHAUN')) {                 // trader.pbi: no deal under the leprechaun's curse
-                self::event($gameId, $me['id'], 'MESSAGE_0007+' . self::itemLabel($item['id'], true, Items::effects(self::seed($gameId))), null, 'WHITE');
+                self::event($gameId, $me['id'], 'MESSAGE_0007+' . self::itemLabel($item, true, Items::effects(self::seed($gameId))), null, 'WHITE');
                 return false;
             }
             $free = array_search(null, $merchant['inventory'], true);
@@ -512,7 +524,7 @@ final class GameService
             $effects = Items::effects(self::seed($gameId));
             $price = Merchants::sellPrice($c, $item, $effects);
             $stack = $p['type'] === 'AMMUNITION' ? max(1, $p['a1']) : 1;
-            $label = self::itemLabel($item['id'], in_array($item['id'], $c['known'] ?? [], true) || $p['type'] !== 'POTION', $effects);
+            $label = self::itemLabel($item, Inventory::identified($c, $item), $effects);
             $sold = $item;
             $sold['equipped'] = false;
             if ($item['amount'] <= $stack) {
@@ -1057,50 +1069,134 @@ final class GameService
      */
     public static function cast(string $token, string $spell, ?int $x, ?int $y, ?int $reagent = null): void
     {
-        self::action($token, function (array &$me, Level $level, int $gameId) use ($spell, $x, $y, $reagent): bool {
-            $monsters = [];
-            foreach (q('SELECT * FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $me['depth']])->fetchAll() as $m) {
-                foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop', 'duration', 'fear', 'poison'] as $k) $m[$k] = (int)($m[$k] ?? 0);
-                $monsters["{$m['x']},{$m['y']}"] = $m;
+        self::action($token, fn(array &$me, Level $level, int $gameId): bool => self::castWith($me, $level, $gameId,
+            fn(array &$me, array &$monsters, array $effects) => Magic::cast($me, $spell, $x === null ? null : [$x, $y], $level, $monsters, $effects, $reagent)));
+    }
+
+    /**
+     * Read a scroll (UseItem #OBJECT_SCHRIFTROLLE): its spell is cast without mana; the scroll is used up
+     * and its kind known when the spell works. Not with "no magic items", not when illiterate.
+     */
+    public static function readScroll(string $token, int $slot, ?int $x, ?int $y, ?int $reagent = null): void
+    {
+        self::action($token, function (array &$me, Level $level, int $gameId) use ($slot, $x, $y, $reagent): bool {
+            $c = &$me['character'];
+            self::slot($me, $slot);
+            $item = $c['inventory'][$slot];
+            if (Items::get($item['id'])['type'] !== 'SCROLL') throw new GameError('Das ist keine Schriftrolle');
+            if (Inventory::has($c, 'NO_MAGIC_ITEMS')) {
+                self::event($gameId, $me['id'], 'MESSAGE_0801', null, 'RED');
+                return false;
             }
-            // the other characters, for the spells on players (heal others, resurrection)
-            Magic::$players = [];
-            foreach (q('SELECT id, name, depth, x, y, character_data FROM players WHERE game_id = ? AND id <> ? AND character_data IS NOT NULL FOR UPDATE',
-                       [$gameId, $me['id']])->fetchAll() as $p) {
-                Magic::$players[(int)$p['id']] = ['id' => (int)$p['id'], 'name' => $p['name'], 'depth' => (int)$p['depth'],
-                    'x' => (int)$p['x'], 'y' => (int)$p['y'], 'character' => json_decode($p['character_data'], true)];
+            if (Inventory::has($c, 'ILLITERATE')) {
+                self::event($gameId, $me['id'], 'MESSAGE_0015', null, 'RED');
+                return false;
             }
-            $before = array_map(fn($p) => json_encode($p['character']), Magic::$players);
-            $r = Magic::cast($me, $spell, $x === null ? null : [$x, $y], $level, $monsters, Items::effects(self::seed($gameId)), $reagent);
-            foreach (Magic::$players as $id => $p) {
-                if (json_encode($p['character']) !== $before[$id]) {
-                    q('UPDATE players SET character_data = ? WHERE id = ?', [json_encode($p['character']), $id]);
+            // mark the scroll: a sacrificed reagent before it in the backpack moves it up
+            $c['inventory'][$slot]['reading'] = true;
+            $r = null;
+            $ends = self::castWith($me, $level, $gameId, function (array &$me, array &$monsters, array $effects) use ($item, $x, $y, $level, $reagent, &$r) {
+                return $r = Magic::castScroll($me, $item, $x === null ? null : [$x, $y], $level, $monsters, $effects, $reagent);
+            });
+            foreach ($c['inventory'] as $n => $it) {
+                if (empty($it['reading'])) continue;
+                unset($c['inventory'][$n]['reading']);
+                if (($r['special'] ?? -1) > 0) {
+                    Inventory::learnScroll($c, $it);
+                    Inventory::removeOne($c, $n);
                 }
+                break;
             }
-            Magic::$players = [];
-            if (isset($r['genocide'])) {                        // GenocideMonster: gone from every level, never spawned again
-                q('DELETE FROM monsters WHERE game_id = ? AND kind = ?', [$gameId, $r['genocide']]);
-                $extinct = array_keys(Monsters::$extinct);
-                $extinct[] = $r['genocide'];
-                q('UPDATE games SET extinct = ? WHERE id = ?', [json_encode(array_values(array_unique($extinct))), $gameId]);
-            }
-            foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
-            foreach ($r['hits'] as [$k, $hit]) {
-                if ($hit['hit']) self::monsterHit($me, $level, $gameId, $monsters[$k], $hit);
-            }
-            foreach ($r['clearItems'] ?? [] as [$cx, $cy]) {    // disintegrated with the tile
-                q('DELETE FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $me['depth'], $cx, $cy]);
-            }
-            foreach ($r['items'] ?? [] as [$ix, $iy, $item]) {  // what a broken boulder leaves
-                if (!self::floorItem($gameId, $me['depth'], $ix, $iy)) self::putItem($gameId, $me['depth'], $ix, $iy, $item);
-            }
-            if (!empty($r['moved'])) {                         // teleport, dimensional swap: not onto someone else
-                $at = self::freeSpot($level, $gameId, $me['id'], $me['x'], $me['y'], (int)$me['depth']);
-                [$me['x'], $me['y']] = [$at['x'], $at['y']];
-            }
-            self::checkDeath($me, $gameId);
-            return $r['endsTurn'];
+            return $ends;
         });
+    }
+
+    /** Scroll lore: learn the spell of a scroll in the backpack, the scroll is used up; no turn */
+    public static function learnScroll(string $token, int $slot): void
+    {
+        self::action($token, function (array &$me, Level $level, int $gameId) use ($slot): bool {
+            $c = &$me['character'];
+            self::slot($me, $slot);
+            $item = $c['inventory'][$slot];
+            if (Items::get($item['id'])['type'] !== 'SCROLL') throw new GameError('Das ist keine Schriftrolle');
+            $msg = Magic::learnScrollSpell($c, $item);
+            if ($msg === null) throw new GameError('Diesen Zauber kannst du nicht lernen');
+            if ($msg === 'MESSAGE_0483') {
+                Inventory::learnScroll($c, $item);
+                Inventory::removeOne($c, $slot);
+                self::event($gameId, $me['id'], 'MESSAGE_0483+ (+' . Magic::all()[Items::scrollKey($item)]['hash'] . '_name+)', null, 'PURPLE');
+            } else {
+                self::event($gameId, $me['id'], $msg, null, $msg === 'MESSAGE_0015' ? 'RED' : 'BLUE');
+            }
+            return false;
+        });
+    }
+
+    /** Free magic: choose the spell for the next circle waiting (SelectFreeMagic); any time, no turn */
+    public static function freeMagic(string $token, string $spell): void
+    {
+        db()->beginTransaction();
+        try {
+            $me = self::player($token, true);
+            $c = &$me['character'];
+            if ($c === null || !empty($c['dead'])) throw new GameError('Kein lebender Charakter');
+            Magic::learnFreeMagic($c, $spell);
+            unset($c);
+            q('UPDATE players SET character_data = ? WHERE id = ?', [json_encode($me['character']), $me['id']]);
+            self::event($me['game_id'], $me['id'], 'SKILL_Free_Magic_name+: +' . Magic::all()[$spell]['hash'] . '_name', null, 'PURPLE');
+            self::bumpVersion($me['game_id']);
+            db()->commit();
+        } catch (Throwable $e) {
+            db()->rollBack();
+            throw $e;
+        }
+    }
+
+    /** The spell itself, from the book or a scroll: monsters and other players loaded, the results stored */
+    private static function castWith(array &$me, Level $level, int $gameId, callable $cast): bool
+    {
+        $monsters = [];
+        foreach (q('SELECT * FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $me['depth']])->fetchAll() as $m) {
+            foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop', 'duration', 'fear', 'poison'] as $k) $m[$k] = (int)($m[$k] ?? 0);
+            $monsters["{$m['x']},{$m['y']}"] = $m;
+        }
+        // the other characters, for the spells on players (heal others, resurrection)
+        Magic::$players = [];
+        foreach (q('SELECT id, name, depth, x, y, character_data FROM players WHERE game_id = ? AND id <> ? AND character_data IS NOT NULL FOR UPDATE',
+                   [$gameId, $me['id']])->fetchAll() as $p) {
+            Magic::$players[(int)$p['id']] = ['id' => (int)$p['id'], 'name' => $p['name'], 'depth' => (int)$p['depth'],
+                'x' => (int)$p['x'], 'y' => (int)$p['y'], 'character' => json_decode($p['character_data'], true)];
+        }
+        $before = array_map(fn($p) => json_encode($p['character']), Magic::$players);
+        $r = $cast($me, $monsters, Items::effects(self::seed($gameId)));
+        foreach (Magic::$players as $id => $p) {
+            if (json_encode($p['character']) !== $before[$id]) {
+                q('UPDATE players SET character_data = ? WHERE id = ?', [json_encode($p['character']), $id]);
+            }
+        }
+        Magic::$players = [];
+        if (isset($r['genocide'])) {                        // GenocideMonster: gone from every level, never spawned again
+            q('DELETE FROM monsters WHERE game_id = ? AND kind = ?', [$gameId, $r['genocide']]);
+            $extinct = array_keys(Monsters::$extinct);
+            $extinct[] = $r['genocide'];
+            q('UPDATE games SET extinct = ? WHERE id = ?', [json_encode(array_values(array_unique($extinct))), $gameId]);
+        }
+        foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
+        foreach ($r['hits'] as [$k, $hit]) {
+            if ($hit['hit']) self::monsterHit($me, $level, $gameId, $monsters[$k], $hit);
+        }
+        foreach ($r['clearItems'] ?? [] as [$cx, $cy]) {    // disintegrated with the tile
+            q('DELETE FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $me['depth'], $cx, $cy]);
+        }
+        foreach ($r['items'] ?? [] as [$ix, $iy, $item]) {  // what a broken boulder leaves
+            if (!self::floorItem($gameId, $me['depth'], $ix, $iy)) self::putItem($gameId, $me['depth'], $ix, $iy, $item);
+        }
+        if (!empty($r['moved'])) {                         // teleport, dimensional swap: not onto someone else
+            $at = self::freeSpot($level, $gameId, $me['id'], $me['x'], $me['y'], (int)$me['depth']);
+            [$me['x'], $me['y']] = [$at['x'], $at['y']];
+        }
+        self::checkDeath($me, $gameId);
+        return $r['endsTurn'];
     }
 
     /** The spells this character can cast, for the spell book: key => [chance, cost] */
@@ -1274,7 +1370,7 @@ final class GameService
         $effects = null;
         $label = function (array $item) use (&$effects, $gameId, $me) {
             $effects ??= Items::effects(self::seed($gameId));
-            return self::itemLabel($item['id'], in_array($item['id'], $me['character']['known'] ?? [], true), $effects);
+            return self::itemLabel($item, Inventory::identified($me['character'], $item), $effects);
         };
         foreach ([...$queue, ...MonsterRanged::attackers($me, $level, $monsters)] as $k) {
             if (!empty($me['character']['dead'])) break;
@@ -1361,10 +1457,32 @@ final class GameService
         $done = Combat::damagePlayer($me['character'], $amount, $type, $piercing);
         $typeKey = ['NORMAL' => 'MESSAGE_DAMAGE_TYPE_PHYSICAL', 'FIRE' => 'MESSAGE_DAMAGE_TYPE_FIRE', 'COLD' => 'MESSAGE_DAMAGE_TYPE_COLD',
                     'POISON' => 'MESSAGE_DAMAGE_TYPE_POISON', 'TRUE' => 'MESSAGE_DAMAGE_TYPE_TRUE'][$type];
-        self::event($gameId, $me['id'], "MESSAGE_DAMAGE_TAKEN+ (+$typeKey+)", Combat::args([
+        self::event($gameId, $me['id'], "MESSAGE_DAMAGE_SUFFERED+ (+$typeKey+)", Combat::args([
             'm' => '@' . $source, 'p' => $me['name'], 'd' => (string)$done, 'at' => [$me['x'], $me['y'], (int)$me['depth'], $done],
         ]), 'RED');
         return $done;
+    }
+
+    /**
+     * The spear, axe or dart of a trap flies out of the first wall next to the player (test_for_wall,
+     * animate_projectile(type, -1)); the picture from projektile.png by the direction it flies.
+     */
+    private static function trapShot(Level $level, int $x, int $y, int $depth, int $tile): string
+    {
+        for ($k = 1; $k <= 4; $k++) {
+            [$dx, $dy] = NEIGHBOUR[$k];
+            $wall = !$level->inBounds($x + $dx, $y + $dy) || Fields::prop($level->getBg($x + $dx, $y + $dy), 'blockWalk');
+            if ($wall) break;
+        }
+        // flying direction: from the wall to the player
+        $dir = $dx < 0 ? 'right' : ($dx > 0 ? 'left' : ($dy < 0 ? 'down' : 'up'));
+        [$sx, $sy] = match (true) {
+            $tile === F('SPEARTRAP2') || $tile === F('SPEARTRAP_PERMA') =>
+                ['right' => [32, 64], 'left' => [96, 64], 'down' => [64, 64], 'up' => [0, 64]][$dir],
+            $tile === F('AXETRAP2') || $tile === F('AXETRAP_PERMA') => [0, 32],
+            default => ['right' => [32, 160], 'left' => [96, 160], 'down' => [64, 160], 'up' => [0, 160]][$dir],
+        };
+        return Combat::args(['shot' => [$x + $dx, $y + $dy, $x, $y, $depth, 'projectiles', $sx, $sy, 32, 32]]);
     }
 
     /**
@@ -1429,6 +1547,7 @@ final class GameService
                     F('AXETRAP2'), F('AXETRAP_PERMA') => [rnd(intdiv($depth * 2, 3)) + max(6, ($depth - 75) * 2), 'MESSAGE_0018'],
                     default => [2 + rnd(1 + intdiv($depth, 10)), 'MESSAGE_0019'],
                 };
+                self::event($gameId, $me['id'], '', self::trapShot($level, $x, $y, $depth, $tile));
                 if (Inventory::has($c, 'DODGE') && rnd(1)) {
                     self::event($gameId, $me['id'], 'MESSAGE_0178', null, 'RED');
                     break;
@@ -1452,7 +1571,7 @@ final class GameService
                     $count = 0;
                     for ($k = 0; $k < $item['amount']; $k++) if ($chance() <= 20 + intdiv($depth * 2, 3)) $count++;
                     if (!$count) continue;
-                    $broken[] = self::itemLabel($item['id'], in_array($item['id'], $c['known'] ?? [], true), $effects);
+                    $broken[] = self::itemLabel($item, Inventory::identified($c, $item), $effects);
                     $c['inventory'][$n]['amount'] -= $count;
                 }
                 $c['inventory'] = array_values(array_filter($c['inventory'] ?? [], fn($it) => $it['amount'] > 0));
@@ -1465,7 +1584,7 @@ final class GameService
 
             case F('NET_TRAP'):
                 // spider webs on and around the player
-                self::event($gameId, $me['id'], "MESSAGE_ACTIVATE_TRAP+(+$name+)", null, 'RED');
+                self::event($gameId, $me['id'], "MESSAGE_ACTIVATE_TRAP+(+$name+)", Combat::args(['field' => [$x, $y, $depth, F('NET_TRAP')]]), 'RED');
                 for ($k = 0; $k <= 4; $k++) {
                     $nx = $x + NEIGHBOUR[$k][0];
                     $ny = $y + NEIGHBOUR[$k][1];
@@ -1476,7 +1595,7 @@ final class GameService
             case F('ALARM_TRAP'):
             case F('ALARM_TRAP_PERMA'):
                 // an ambush next to the player, and every monster nearby is alert
-                self::event($gameId, $me['id'], "MESSAGE_ACTIVATE_TRAP+(+$name+)", null, 'RED');
+                self::event($gameId, $me['id'], "MESSAGE_ACTIVATE_TRAP+(+$name+)", Combat::args(['field' => [$x, $y, $depth, F('ALARM_TRAP')]]), 'RED');
                 self::ambush($me, $level, $gameId, Monsters::random((int)($depth * 1.1)));
                 q('UPDATE monsters SET status = ? WHERE game_id = ? AND depth = ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?',
                     [Monsters::STATUS_ALERT, $gameId, $depth, $x - 5, $x + 5, $y - 5, $y + 5]);
@@ -1655,17 +1774,21 @@ final class GameService
             self::event($gameId, $me['id'], 'MESSAGE_0428', null, 'RED');
             return false;
         }
-        $known = in_array($item['id'], $me['character']['known'] ?? [], true);
-        $name = self::itemLabel($item['id'], $known, Items::effects(self::seed($gameId)));
+        $name = self::itemLabel($item, Inventory::identified($me['character'], $item), Items::effects(self::seed($gameId)));
         if ($item['amount'] > 1) self::event($gameId, $me['id'], 'MESSAGE_0006+# +' . $name, (string)$item['amount'], 'YELLOW');
         else self::event($gameId, $me['id'], 'MESSAGE_0006+' . $name, null, 'YELLOW');
         return true;
     }
 
     /** Message parts naming an item; potions and mushrooms only show their effect once identified */
-    private static function itemLabel(int $id, bool $known, array $effects): string
+    private static function itemLabel(array $item, bool $known, array $effects): string
     {
+        $id = $item['id'];
         $p = Items::get($id);
+        if ($p['type'] === 'SCROLL') {                      // GetItemName: "Schriftrolle (spell)" once identified
+            $spell = Items::spellName(Items::scrollKey($item));
+            return $known && $spell ? 'MESSAGE_0658+ (+' . $spell . '+)' : 'MESSAGE_0584';
+        }
         if ($p['type'] === 'POTION') {
             return $known ? 'MESSAGE_0734+ (+' . (Items::spellName($effects[$id] ?? null) ?? 'MESSAGE_0722') . '+)' : 'MESSAGE_0586';
         }

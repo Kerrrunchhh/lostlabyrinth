@@ -149,4 +149,24 @@ check('item value (ItemGetValue) and prices', function () {
     ok(Merchants::sellPrice($c, $torch, $effects) === intdiv($full, 2), 'half when selling');
 });
 
+check('bought scrolls and potions are identified and sell by their worth', function () {
+    $effects = Items::effects(1);
+    $scroll = Items::spawn(Items::id('SCHRIFTROLLE'));
+    $key = Items::scrollKey($scroll);
+    ok($key !== null && $scroll['power'] >= 5, 'a scroll carries a spell');
+    $c = Character::build([]);
+    $base = Items::get($scroll['id'])['value'];
+    ok(!Inventory::identified($c, $scroll) && Merchants::sellPrice($c, $scroll, $effects) === intdiv($base, 2), 'unknown scroll: plain price');
+    Inventory::learnScroll($c, $scroll);
+    $worth = Items::$data['spells'][$key]['level'] * 2 + $scroll['power'] * 5;
+    ok(Inventory::identified($c, $scroll) && Merchants::sellPrice($c, $scroll, $effects) === intdiv($worth, 2), 'known scroll: by its spell');
+    $illiterate = Character::build([Skills::id('ILLITERATE')]);
+    Inventory::learnScroll($illiterate, $scroll);
+    ok(!Inventory::identified($illiterate, $scroll), 'illiterate learns nothing');
+
+    $potion = Items::spawn(75);
+    Inventory::identify($c, 75);
+    ok(Merchants::sellPrice($c, $potion, $effects) === intdiv(Merchants::value($potion, true, $effects), 2), 'known potion sells by its spell');
+});
+
 exit($fail ? 1 : 0);
