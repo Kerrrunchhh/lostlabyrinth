@@ -1549,6 +1549,7 @@ check('whirlwind attack hits all monsters around; fighting styles need the skill
     $c['sneaking'] = false;
     $c['attack'] = 20;
     $c['strength'] = 10;                                            // no blow of 0 damage
+    $c['enchantments'] = [['spell' => 'TRUE_STRIKE', 'power' => 1, 'duration' => 99, 'source' => 0]];   // no 1 % miss
     $c['skills'] = array_values(array_unique([...$c['skills'], Skills::id('RUNDSCHLAG'), Skills::id('KAMPFTECHNIKEN')]));
     q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
     q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
@@ -1693,6 +1694,46 @@ check('an exploding weapon: the blow sets the tiles around the monster on fire',
     ok($hp === false || (int)$hp < 999, 'the second goblin was not burnt: ' . var_export($hp, true));
     q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?',
         [$gameId, $p['depth'], $p['x'] - 3, $p['x'] + 3, $p['y'] - 3, $p['y'] + 3]);
+});
+
+check('repair: crafting mends a worn sword for gold (one turn); the anvil mends everything', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $sword = Items::spawn(Items::id('LONGSWORD'));
+    $max = $sword['durability'];
+    $sword['durability'] = intdiv($max, 4);
+    $c = $p['character'];
+    $c['dead'] = false;
+    $c['life'] = $c['maxLife'] = 99;
+    $c['speed'] = 5;
+    $c['inventory'] = [$sword];
+    $c['skills'] = array_values(array_unique([...$c['skills'], Skills::id('SCHMIEDEKUNST')]));
+    q('UPDATE players SET gold = 1000, character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    $cost = (array)me(st($a['token']))['combat']['repair'];
+    ok(isset($cost[0]) && $cost[0] >= 1, 'no repair price: ' . json_encode($cost));
+    GameService::repair($a['token'], 0);
+    $me = me(st($a['token']));
+    ok($me['character']['inventory'][0]['durability'] === $max && $me['gold'] === 1000 - $cost[0], 'not repaired');
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    expectError(fn() => GameService::repair($a['token'], 0), 'reparieren');
+
+    // the anvil
+    $levelId = $s['level']['id'];
+    $l = serverLevel($levelId);
+    $l->setTile($p['x'], $p['y'], $l->floorType, F('AMBOSS'));
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+    q('DELETE FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $p['x'], $p['y']]);
+    $c = me(st($a['token']))['character'];
+    $c['inventory'][0]['durability'] = 1;
+    q('UPDATE players SET x = ?, y = ?, character_data = ? WHERE token = ?', [$p['x'], $p['y'], json_encode($c), $a['token']]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    GameService::activate($a['token']);
+    ok(me(st($a['token']))['character']['inventory'][0]['durability'] === $max, 'the anvil did not repair');
+    $l = serverLevel($levelId);
+    $l->setTile($p['x'], $p['y'], $l->floorType);
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
 });
 
 exit($fail ? 1 : 0);

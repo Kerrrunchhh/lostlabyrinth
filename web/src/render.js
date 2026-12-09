@@ -369,7 +369,7 @@ export class Renderer {
       ctx.fillText(String(v), SIDEBAR_X + 60, 52 + n * 17);
     });
     this.drawBar("Leben", c.life, c.maxLifeNow ?? c.maxLife, "#d03030", 52 + 3 * 17);
-    this.drawBar("Mana", c.mana, c.maxMana, "#3060e0", 52 + 4 * 17);
+    this.drawBar("Mana", c.mana, c.maxManaNow ?? c.maxMana, "#3060e0", 52 + 4 * 17);
     // steps left in this turn (speed / max speed, the original's orange counter)
     const max = game.me.combat?.maxSpeed ?? c.maxSpeed;
     this.drawBar("Schritte", c.speed, max, "#ef832c", 52 + 5 * 17);

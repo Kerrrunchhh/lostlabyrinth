@@ -86,7 +86,7 @@ final class Character
     /** PlayerGetLuck: luck spell and blessings of the stars on top, the curse of Fortuna takes 10 */
     public static function luck(array $c): int
     {
-        return $c['luck'] + self::ench($c, 'LUCK_SPELL') + self::ench($c, 'BLESSINGS_OF_THE_STARS')
+        return $c['luck'] + Inventory::bonus($c, 'luck') + self::ench($c, 'LUCK_SPELL') + self::ench($c, 'BLESSINGS_OF_THE_STARS')
             - (self::curse($c, 'FORTUNA') ? 10 : 0);
     }
 
@@ -134,11 +134,7 @@ final class Character
         if (self::curse($c, 'CHICKEN')) $chance = 0;
         elseif (isset(self::SHAPE_SNEAK[$shape])) $chance = self::SHAPE_SNEAK[$shape];
         $chance += self::luck($c) * 5;
-        foreach ($c['inventory'] ?? [] as $i) {
-            if (!$i['equipped']) continue;
-            $key = Items::get($i['id'])['key'];
-            $chance += ['UMHANG2' => 2, 'GUERTEL_DUNKEL' => 10][$key] ?? ($key === 'RING_KLEIN1' ? (int)($i['power'] ?? 0) : 0);
-        }
+        $chance += Inventory::bonus($c, 'stealth');
         if (!self::has($c, 'KAMPF_IN_RUESTUNG')) $chance -= Inventory::armour($c)[2] * 5;
         return $limit ? max(0, min($stealth ? 100 : 80, $chance)) : $chance;
     }
@@ -175,7 +171,7 @@ final class Character
         if (self::curse($c, 'WEAKNESS') || self::curse($c, 'CHICKEN')) return 1;
         $shape = self::shape($c);
         // SoftLimit: at least 1, above the limit (+ 20 as a dragon) only slowly more
-        return Magic::softLimit($c['strength'] + ($shape ? self::SHAPES[$shape]['str'] : 0)
+        return Magic::softLimit($c['strength'] + Inventory::bonus($c, 'str') + ($shape ? self::SHAPES[$shape]['str'] : 0)
             + self::ench($c, 'EARTHEN_STRENGTH') + self::ench($c, 'BLESSINGS_OF_THE_STARS'), 1,
             max(4, ($c['strengthLimit'] ?? 99) + ($shape === 'DRAGONSHAPE' ? 20 : 0)));
     }
@@ -187,19 +183,20 @@ final class Character
         if (self::curse($c, 'CHICKEN')) return 1;
         $shape = self::shape($c);
         if ($shape) [$mul, $div] = self::SHAPES[$shape]['max'];
-        return $shape ? max(1, intdiv($c['maxLife'] * $mul, $div)) : $c['maxLife'];
+        $life = $c['maxLife'] + Inventory::bonus($c, 'life');           // items add after the shape (lifepointgegenstand)
+        return $shape ? max(1, intdiv($c['maxLife'] * $mul, $div) + Inventory::bonus($c, 'life')) : $life;
     }
 
     /** PlayerGetMaxMana: the curse of Vexx keeps the mana where it is (none regained) */
     public static function maxMana(array $c): int
     {
-        return self::curse($c, 'VEXX') ? $c['mana'] : $c['maxMana'];
+        return self::curse($c, 'VEXX') ? $c['mana'] : $c['maxMana'] + Inventory::bonus($c, 'mana');
     }
 
     /** PlayerGetPerception: witch sight and blessings of the stars on top */
     public static function perception(array $c): int
     {
-        return $c['perception'] + self::ench($c, 'WITCH_SIGHT') + self::ench($c, 'BLESSINGS_OF_THE_STARS');
+        return $c['perception'] + Inventory::bonus($c, 'perception') + self::ench($c, 'WITCH_SIGHT') + self::ench($c, 'BLESSINGS_OF_THE_STARS');
     }
 
     /**
@@ -213,7 +210,8 @@ final class Character
             'LIGHTNING' => [$c['resistLightning'] ?? 0, 'PROTECTION_LIGHTNING'], 'POISON' => [$c['resistPoison'], 'POISON_PROTECTION'],
             'MAGIC' => [$c['resistMagic'], 'WARD_AGAINST_MAGIC'], default => [0, null],
         };
-        return min(100, $base + ($spell ? self::ench($c, $spell) : 0));
+        $worn = Inventory::bonus($c, $type === 'ICE' ? 'COLD' : $type);   // PlayerChangeResistance of worn items
+        return min(100, $base + $worn + ($spell ? self::ench($c, $spell) : 0));
     }
 
     /**

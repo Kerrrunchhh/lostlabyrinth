@@ -124,7 +124,10 @@ final class Inventory
         }
         $p = Items::get($item['id']);
         $type = $p['type'];
-        if ($p['use'] !== 'EQUIP' && $p['use'] !== 'IGNITE' && !in_array($type, ['RING', 'NECKLACE', 'MASK', 'BELT'], true)) {
+        $broom = $p['key'] === 'BESEN';                                  // the broom is worn (and flies) by witches only
+        if ($broom && !self::has($c, 'HEXEREI')) return [['MESSAGE_0864', null, 'RED']];
+        if ($p['key'] === 'BOOK_OF_SORCERY' && self::has($c, 'NO_MAGIC')) return [];
+        if ($p['use'] !== 'EQUIP' && $p['use'] !== 'IGNITE' && !$broom && !in_array($type, ['RING', 'NECKLACE', 'MASK', 'BELT'], true)) {
             return [['MESSAGE_0255', null, 'WHITE']];
         }
         if (in_array($type, ['WEAPON', 'MASK', ...self::ARMOUR], true) && $p['durability'] && $item['durability'] === 0) return [];
@@ -163,8 +166,9 @@ final class Inventory
         } elseif ($type === 'SHIELD') {
             $unequip(fn($i) => self::type($i) === 'SHIELD' || $twoHanded($i));
         } elseif ($type === 'RING') {
+            // one ring only, unless with ring mastery (then two)
             $rings = self::equipped($c, 'RING');
-            if (count($rings) >= 2) {
+            if (count($rings) >= (self::has($c, 'RINGMEISTERUNG') ? 2 : 1)) {
                 $first = true;
                 $unequip(function ($i) use (&$first) {
                     if (self::type($i) !== 'RING' || !$first) return false;
@@ -174,6 +178,8 @@ final class Inventory
             }
         } elseif (in_array($type, self::SINGLE_SLOT, true)) {
             $unequip(fn($i) => self::type($i) === $type);
+        } elseif ($broom || $p['key'] === 'BOOK_OF_SORCERY') {
+            $unequip(fn($i) => $i['id'] === $item['id']);
         }
         $c['inventory'][$slot]['equipped'] = true;
         return [];
@@ -231,7 +237,131 @@ final class Inventory
         foreach (self::equipped($c, 'LIGHT') as $i) if ($i['status'] > 0) $light += Items::lightOf($i['id']);
         // a weapon of light shines too (PlayerEquipItem: light + 3*4)
         if (self::weaponEnchants($c) & (1 << 6)) $light += 12;
-        return $light;
+        return max(0, $light + self::bonus($c, 'light'));      // the cloak of invisibility darkens
+    }
+
+    /**
+     * The special bonuses of worn items (PlayerEquipItem: *Player\...gegenstand, PlayerChangeResistance,
+     * new_active_spell with #ENDLESS). 'P' stands for the item's power level.
+     * Stats: str power mana life perception luck speed damage stealth bowAttack bowDamage steal light,
+     * resistances FIRE COLD LIGHTNING POISON MAGIC, spells: [spell => power]
+     */
+    private const BONUS = [
+        'UMHANG_VIOLETT' => ['power' => 'P'], 'UMHANG_BLAU' => ['life' => 4], 'UMHANG2' => ['stealth' => 2],
+        'UMHANG_ROT' => ['str' => 'P'], 'UMHANG_GRAU' => ['MAGIC' => 20], 'UMHANG_HELLBLAU' => ['spells' => ['BREATH_OF_WINTER' => 1]],
+        'ARCHMAGE_ROBE' => ['MAGIC' => 20, 'mana' => 10], 'RUESTUNG_ROT' => ['FIRE' => 30], 'RUESTUNG_BLAU' => ['COLD' => 30],
+        'RUESTUNG_GOLD' => ['POISON' => 50],
+        'HANDSCHUHE3' => ['str' => 2], 'GLOVES_OF_PICKPOCKET' => ['steal' => 20],
+        'SCHILD_ROTBLAU' => ['FIRE' => 15, 'COLD' => 15, 'LIGHTNING' => 15], 'SCHILD_GOLDROT' => ['spells' => ['WARD_AGAINST_MISSILES' => 6]],
+        'SCHILD_LOEWE_BLAUWEISS' => ['luck' => 2],
+        'RING1' => ['mana' => 4], 'RING_BLAU' => ['power' => 'P'], 'RING_ROT' => ['perception' => 'P'], 'RING_GRUEN' => ['damage' => 'P'],
+        'TOTENKOPFRING' => ['str' => 'P'], 'RING_KLEIN1' => ['stealth' => 'P'], 'RING_KLEIN2' => ['bowAttack' => 'P'],
+        'RING_KLEIN3' => ['bowDamage' => 'P'], 'RING_KLEIN4' => ['MAGIC' => 'P10'],
+        'AMULETT2' => ['LIGHTNING' => 'P10'], 'AMULETT4' => ['power' => 'P'], 'AMULETT1_BLAU' => ['spells' => ['LUCK_SPELL' => 'P']],
+        'AMULETT1_GELB' => ['spells' => ['HELPFUL_WINDS' => 'P']], 'TALISMAN_OF_THE_SUN' => ['spells' => ['SOUL_OF_FIRE' => 1], 'COLD' => -25],
+        'MASK_VISION' => ['spells' => ['VIEW_INVISIBLE' => 1]], 'MASK_PURIFY' => ['POISON' => 30], 'MASK_PERCEPTION' => ['perception' => 'P'],
+        'GUERTEL_DUNKEL' => ['stealth' => 10], 'GUERTEL' => ['str' => 'P'],
+        'STIEFEL_DUNKEL' => ['speed' => 3], 'SCHUHE1' => ['spells' => ['WALK_ON_WATER' => 1]], 'SCHUHE3' => ['FIRE' => 'P10'],
+        'SCHUHE2' => ['COLD' => 'P10'],
+        'FEDERHUT' => ['bowAttack' => 10], 'GRUENERHELM' => ['life' => 7], 'ZAUBERERHUT' => ['mana' => 7], 'KRONE1' => ['power' => 'P'],
+        'KRONE2' => ['str' => 'P'], 'HELM_WEISS' => ['mana' => 4], 'ADVENTURER_HAT' => ['luck' => 1, 'perception' => 1],
+        'TARNKAPPE' => ['perception' => -3, 'light' => -4, 'spells' => ['INVISIBILITY' => 1]],
+        'BESEN' => ['spells' => ['FLY' => 1]], 'BOOK_OF_SORCERY' => ['power' => 1],
+    ];
+
+    /**
+     * DamagePlayerItem: the item in the slot loses durability (twice as much under the curse of Gaia); broken
+     * (0) it is taken off, below half it is damaged. @return array events
+     */
+    public static function wear(array &$c, int $slot, int $damage): array
+    {
+        $item = &$c['inventory'][$slot];
+        $p = Items::get($item['id']);
+        if (!$p['durability'] || $item['durability'] <= 0) return [];
+        if (Curses::has($c, 'GAIA')) $damage *= 2;
+        $before = $item['durability'];
+        $item['durability'] = max(0, $before - $damage);
+        $name = ' (+' . $p['hash'] . '_name+)';
+        if ($item['durability'] === 0) {
+            $item['equipped'] = false;
+            return [[match ($p['type']) { 'WEAPON' => 'MESSAGE_0449' . $name, 'ARMOR' => 'MESSAGE_0451' . $name,
+                default => $p['hash'] . '_name+MESSAGE_0254' }, null, 'RED']];
+        }
+        $half = intdiv($p['durability'], 2);
+        if ($before >= $half && $item['durability'] < $half && in_array($p['type'], ['WEAPON', 'ARMOR'], true)) {
+            return [[($p['type'] === 'WEAPON' ? 'MESSAGE_0448' : 'MESSAGE_0450') . $name, null, 'RED']];
+        }
+        return [];
+    }
+
+    /** The chance in percent that a blow wears the equipment: 25 - luck (at least 5), x 5 against sunderers, x 2 under Gaia */
+    private static function wearChance(array $c, bool $sunder): int
+    {
+        return max(5, 25 - Character::luck($c)) * ($sunder ? 5 : 1) * (Curses::has($c, 'GAIA') ? 2 : 1);
+    }
+
+    /** DamagePlayerWeapons: after a hit each weapon in hand may lose 1..3 (sundering monsters 2..6) */
+    public static function wearWeapons(array &$c, array $def): array
+    {
+        $sunder = Monsters::hasTrait($def, 'SUNDERWEAPON');
+        $events = [];
+        foreach ($c['inventory'] ?? [] as $n => $i) {
+            if (!$i['equipped'] || self::type($i) !== 'WEAPON' || rnd(99) + 1 >= self::wearChance($c, $sunder)) continue;
+            array_push($events, ...self::wear($c, $n, $sunder ? 2 + rnd(4) : 1 + rnd(2)));
+        }
+        return $events;
+    }
+
+    /** DamagePlayerArmor: a hit may wear one piece of armour picked at random, 1..3 (sundering monsters 5..15) */
+    public static function wearArmour(array &$c, array $def): array
+    {
+        $sunder = Monsters::hasTrait($def, 'SUNDERARMOR');
+        if (rnd(99) + 1 > self::wearChance($c, $sunder)) return [];
+        $pieces = [];
+        foreach ($c['inventory'] ?? [] as $n => $i) {
+            if ($i['equipped'] && in_array(self::type($i), ['HELMET', 'GLOVE', 'BOOTS', 'ARMOR', 'SHIELD'], true)) $pieces[] = $n;
+        }
+        if (!$pieces) return [];
+        return self::wear($c, $pieces[rnd(count($pieces) - 1)], $sunder ? 5 + rnd(10) : 1 + rnd(2));
+    }
+
+    /** The sum of one bonus of all worn items (see BONUS) */
+    public static function bonus(array $c, string $stat): int
+    {
+        $sum = 0;
+        foreach ($c['inventory'] ?? [] as $i) {
+            if (!$i['equipped']) continue;
+            $value = self::BONUS[Items::get($i['id'])['key']][$stat] ?? 0;
+            $sum += match ($value) { 'P' => (int)$i['power'], 'P10' => (int)$i['power'] * 10, default => $value };
+        }
+        return $sum;
+    }
+
+    /**
+     * The spells worn items keep up (new_active_spell(..., #ENDLESS, item)) as [spell => power]: the items of BONUS,
+     * the enchanted weapons (auras, true strike) and the items of quality DURATION (attri2 = spell, power level;
+     * a limited one while its turns last - not regeneration for vampires)
+     */
+    public static function itemSpells(array $c): array
+    {
+        $out = [];
+        $ench = self::weaponEnchants($c);
+        foreach (Magic::WEAPON_SPELLS as $key => [$bit, $power]) if ($ench & $bit) $out[$key] = max($out[$key] ?? 0, $power);
+        static $byId = null;
+        $byId ??= array_combine(array_column(Magic::all(), 'id'), array_keys(Magic::all()));
+        foreach ($c['inventory'] ?? [] as $i) {
+            if (!$i['equipped']) continue;
+            $p = Items::get($i['id']);
+            foreach (self::BONUS[$p['key']]['spells'] ?? [] as $key => $power) {
+                $out[$key] = max($out[$key] ?? 0, $power === 'P' ? max(1, (int)$i['power']) : $power);
+            }
+            if ($p['quality'] === 'DURATION' && ($p['a1'] === 0 || $i['status'] > 0) && isset($byId[$p['a2']])) {
+                $key = $byId[$p['a2']];
+                if ($key === 'REGENERATION' && self::has($c, 'VAMPIRISM')) continue;
+                $out[$key] = max($out[$key] ?? 0, max(1, (int)$i['power']));
+            }
+        }
+        return $out;
     }
 
     /**
@@ -524,6 +654,11 @@ final class Inventory
     public static function endTurn(array &$c, string $name): array
     {
         $events = [];
+        // worn items with a limited spell (quality DURATION) wear out turn by turn
+        foreach ($c['inventory'] ?? [] as $n => $i) {
+            $p = Items::get($i['id']);
+            if ($i['equipped'] && $p['quality'] === 'DURATION' && $p['a1'] > 0 && $i['status'] > 0) $c['inventory'][$n]['status']--;
+        }
         $hurt = function (int $amount, string $reason, string $type) use (&$c, &$events, $name) {
             $c['life'] -= $amount;
             $events[] = ["MESSAGE_DAMAGE_SUFFERED+ (+$type+)", json_encode(['m' => "@$reason", 'p' => $name, 'd' => (string)$amount]), 'RED'];

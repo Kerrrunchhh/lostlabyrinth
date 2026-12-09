@@ -131,9 +131,10 @@ check('potions: unknown until drunk, effect per game', function () use ($effects
     $slot = Inventory::add($c, Items::spawn($poison));
     Inventory::useItem($c, $slot, $effects);
     ok($c['poison'] >= 15, 'poisoned: ' . $c['poison']);
-    $life = $c['life'];
+    [$life, $before] = [$c['life'], $c['poison']];
     Inventory::endTurn($c, 'Bob');
-    ok($c['life'] === $life - 1 && $c['poison'] >= 14, 'poison hurts each turn');
+    $dose = intdiv($before, 20) + 1;                                 // #POISON_DAMAGE_FACTOR
+    ok($c['life'] === $life - $dose && $c['poison'] === $before - $dose, 'poison hurts each turn: ' . json_encode([$life, $c['life'], $before, $c['poison']]));
 });
 
 check('treasure tables give items of the right level', function () {

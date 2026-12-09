@@ -379,6 +379,21 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Mindestschadens), Eisstrahl (bis 5 Felder in Schlagrichtung, nicht diagonal). Solange die Waffe in der Hand ist,
    wirken Feueraura, Frostaura, Vampiraura und „trifft immer“ wie die Zauber (in der Effektliste mit ∞), eine
    Lichtwaffe leuchtet wie eine Fackel (+12).
+   Etappe 23 – Sonderboni getragener Gegenstände (`PlayerEquipItem`): Ringe, Amulette, Roben, Rüstungen, Helme,
+   Handschuhe, Schilde, Gürtel, Stiefel geben Stärke, Zauberkraft, Leben, Mana, Wahrnehmung, Glück, Schritte,
+   Schaden, Fernkampf-Angriff/-Schaden, Schleichen, Diebstahl und Resistenzen (viele nach ihrer Stärke), andere halten
+   einen Zauber aufrecht, solange sie getragen werden (Tarnkappe: unsichtbar, durch Angriffe kurz unterbrochen;
+   Stiefel: über Wasser gehen; Schild: Schutz vor Geschossen; blaues/gelbes Amulett: Glück/Schritte; Maske:
+   Unsichtbares sehen; Gegenstände mit Dauerzauber, begrenzte zählen beim Tragen herunter). Der Besen lässt Hexen
+   fliegen, das Buch der Zauberei gibt +1 Zauberkraft. Ohne Ringmeisterung nur ein Ring. Die Beschreibung im
+   Rucksack nennt den Bonus; Leben- und Mana-Leiste zeigen das wirksame Maximum.
+   Etappe 24 – Verschleiß (`DamagePlayerWeapons`, `DamagePlayerArmor`, `DamagePlayerItem`): nach jedem eigenen Treffer
+   verliert jede Waffe in der Hand mit 25 % − Glück (mindestens 5 %) 1–3 Haltbarkeit, trifft ein Monster, verliert ein
+   zufälliges Rüstungsteil ebenso viel; Waffen- bzw. Rüstungszerstörer (Bernsteingolem, Banshee) fünfmal so oft und
+   2–6 bzw. 5–15, der Fluch der Gaia verdoppelt beides. Unter der Hälfte ist ein Gegenstand beschädigt (halbe Werte),
+   bei 0 zerbricht er und wird abgelegt. Schmiedekunst repariert im Rucksack für ein Drittel des Wertverlusts in Gold
+   (ein Zug), der Amboss in der Schmiede repariert alles (zerbricht danach zu 20 %).
+   Noch nicht: Patzer (CheckFumble).
 10. ✅ Speichern und Laden (`save_games.pbi`): Esc öffnet zehn Speicherplätze pro Spiel mit Namen, Ebene, Zug und Datum;
    Umschalt+Q schnellspeichert auf Platz 10. Ein Spielstand ist ein Abbild des ganzen Spiels auf dem Server (alle
    Charaktere, Ebenen, Monster, Gegenstände, Zugfolge); Speichern braucht keinen Zug, Laden setzt das Spiel für alle

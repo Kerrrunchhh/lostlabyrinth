@@ -191,6 +191,7 @@ final class GameService
                     $c['light'] = Inventory::light($c) + Magic::light($c) ** 2;
                     $c['shapeSight'] = ($shape = Character::shape($c)) ? Character::SHAPES[$shape]['sight'] : null;   // PlayerGetVision
                     $c['maxLifeNow'] = Character::maxLife($c);
+                    $c['maxManaNow'] = Character::maxMana($c);
                     // what enchantments add to the attributes (sheet, vision)
                     $c['bonus'] = array_filter([
                         'strength' => Character::strength($c) - $c['strength'],
@@ -232,6 +233,13 @@ final class GameService
                         'backpack' => Inventory::size($c),
                         'maxSpeed' => self::maxSpeed($c),
                         'sneak' => Character::sneakSkill($c),
+                        // what repairing costs (crafting): backpack slot => gold
+                        'repair' => (object)(Combat::has($c, 'SCHMIEDEKUNST') ? array_filter(array_map(function ($i) use ($game) {
+                            $p = Items::get($i['id']);
+                            return $p['durability'] && $i['durability'] < $p['durability'] && $p['type'] !== 'BOW'
+                                && in_array($p['type'], ['WEAPON', 'HELMET', 'GLOVE', 'BOOTS', 'ARMOR', 'SHIELD', 'MASK'], true)
+                                ? Merchants::repairCost($i, Items::effects((int)$game['seed'])) : null;
+                        }, $c['inventory'] ?? []), fn($v) => $v !== null) : []),
                         'style' => Combat::style($c),
                         'styles' => array_values(array_filter(array_keys(Combat::STYLES), fn($st) => Combat::styleAllowed($c, $st))),
                     ];
@@ -525,7 +533,7 @@ final class GameService
         }
         if (Inventory::has($c, 'NATURAL_MANA') && $c['levelsExplored'] % 2 === 0) {
             if ($c['maxMana'] < $c['manaLimit']) $c['maxMana']++;
-            if ($c['mana'] < $c['maxMana']) $c['mana']++;
+            if ($c['mana'] < Character::maxMana($c)) $c['mana']++;
         }
         if (Inventory::has($c, 'VISIONEN') && $level->rooms) {
             $names = array_map(fn($r) => Rooms::$rooms[$r['type']]['path'] . '/name', $level->rooms);
@@ -651,7 +659,7 @@ final class GameService
         if (Curses::has($c, 'PARALYSE')) return 1;                    // paralysed: one step
         $shape = Character::shape($c);                                  // a shape has its own steps
         $base = ($shape ? Character::SHAPES[$shape]['speed'] : $c['maxSpeed']) * (Magic::enchantment($c, 'WINDMASTER') ? 2 : 1);     // windmaster doubles the base speed
-        $speed = $base + Magic::enchantment($c, 'HELPFUL_WINDS') + Magic::enchantment($c, 'SONG_OF_TRAVELS')
+        $speed = $base + Inventory::bonus($c, 'speed') + Magic::enchantment($c, 'HELPFUL_WINDS') + Magic::enchantment($c, 'SONG_OF_TRAVELS')
             + Magic::enchantment($c, 'BLESSINGS_OF_THE_STARS');
         if (!empty($c['sneaking'])) $speed -= intdiv($speed, 3);       // sneaking: a third fewer steps
         return max(1, $speed - Inventory::encumbrance($c));
@@ -1045,6 +1053,19 @@ final class GameService
             case F('FOUNTAIN_RED'):
                 return self::fountain($me, $level, $gameId);
 
+            case F('AMBOSS'):
+                // the anvil of the forge mends everything; one time in five it breaks (PlayerCheckSpecialField)
+                foreach ($me['character']['inventory'] ?? [] as $n => $item) {
+                    $max = Items::get($item['id'])['durability'];
+                    if ($max) $me['character']['inventory'][$n]['durability'] = $max;
+                }
+                self::event($gameId, $me['id'], 'MESSAGE_0412', null, 'GREY');
+                if (rnd(99) + 1 < 20) {
+                    $level->clearTile($me['x'], $me['y']);
+                    self::event($gameId, $me['id'], 'MESSAGE_0413', null, 'GREY');
+                }
+                return true;
+
             case F('STAIRS_DOWN'):
                 self::event($gameId, $me['id'], 'MESSAGE_0005');
                 $me['depth']++;
@@ -1090,12 +1111,12 @@ final class GameService
             $level->stat1[$i] += $bit;
             if ($healer) {
                 $c['maxLife'] = min($c['maxLife'] + 2, $c['lifeLimit']);
-                $c['life'] = min($c['life'] + 2, $c['maxLife']);
+                $c['life'] = min($c['life'] + 2, Character::maxLife($c));
                 self::event($gameId, $me['id'], 'MESSAGE_0323', null, 'YELLOW');
             }
             if ($wise) {
                 $c['maxMana'] = min($c['maxMana'] + 2, $c['manaLimit']);
-                $c['mana'] = min($c['mana'] + 2, $c['maxMana']);
+                $c['mana'] = min($c['mana'] + 2, Character::maxMana($c));
                 self::event($gameId, $me['id'], 'MESSAGE_0324', null, 'YELLOW');
             }
         }
@@ -1499,7 +1520,7 @@ final class GameService
                 self::event($gameId, $me['id'], 'MESSAGE_0522', null, 'BLUE');
                 return false;
             }
-            $chance = Character::dexterity($c) * 8 + Character::luck($c) * 6
+            $chance = Character::dexterity($c) * 8 + Character::luck($c) * 6 + Inventory::bonus($c, 'steal')
                 + ($mon['status'] === Monsters::STATUS_BLIND ? 50 : 0) + ($mon['status'] === Monsters::STATUS_ASLEEP ? 30 : 0);
             if (rnd(99) + 1 < min(90, $chance)) {
                 $level2 = $def['minlevel'] + Character::luck($c);
@@ -1633,6 +1654,30 @@ final class GameService
                 return true;
             }
             throw new GameError('Unbekannte Fertigkeit');
+        });
+    }
+
+    /** Repair a weapon or a piece of armour with the crafting skill for gold (reparieren): one turn */
+    public static function repair(string $token, int $slot): void
+    {
+        self::action($token, function (array &$me, Level $level, int $gameId) use ($slot): bool {
+            $c = &$me['character'];
+            if (!Combat::has($c, 'SCHMIEDEKUNST')) throw new GameError('Diese Fertigkeit hast du nicht');
+            $item = $c['inventory'][$slot] ?? null;
+            $p = $item ? Items::get($item['id']) : null;
+            if (!$p || !$p['durability'] || $item['durability'] >= $p['durability']
+                || !in_array($p['type'], ['WEAPON', 'HELMET', 'GLOVE', 'BOOTS', 'ARMOR', 'SHIELD', 'MASK'], true)) {
+                throw new GameError('Das lässt sich nicht reparieren');
+            }
+            $cost = Merchants::repairCost($item, Items::effects(self::seed($gameId)));
+            if ($me['gold'] < $cost) {
+                self::event($gameId, $me['id'], 'MESSAGE_1096', null, 'RED');
+                return false;
+            }
+            $me['gold'] -= $cost;
+            $c['inventory'][$slot]['durability'] = $p['durability'];
+            self::event($gameId, $me['id'], $p['hash'] . '_name+: repariert (−' . $cost . ' +MESSAGE_0156+)', null, 'WHITE');
+            return true;
         });
     }
 

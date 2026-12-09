@@ -124,7 +124,7 @@ export function showSpells(game, open) {
   root.innerHTML = `
     <header>
       <h2>${esc(t("MESSAGE_0580"))} <span class="dim">Zirkel ${c.circle} · Zauberkraft ${c.power}</span></h2>
-      <div>Mana <b>${c.mana}/${c.maxMana}</b></div>
+      <div>Mana <b>${c.mana}/${c.maxManaNow ?? c.maxMana}</b></div>
     </header>
     ${active || curses ? `<div class="active">${active}${curses}</div>` : ""}
     <div class="list"><table>

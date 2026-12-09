@@ -69,6 +69,8 @@ export function showInventory(game, open) {
     // scroll lore: learn the spell of the scroll instead (no turn)
     if (me.scrollUse?.[slot]?.learn) buttons.push(`<button data-act="learn" data-slot="${slot}">Lernen</button>`);
     if (equippable(item)) buttons.push(`<button data-act="equip" data-slot="${slot}">${item.equipped ? "Ablegen" : "Anlegen"}</button>`);
+    const repair = me.combat?.repair?.[slot];                // crafting: mend it for gold (one turn)
+    if (repair != null) buttons.push(`<button data-act="repair" data-slot="${slot}">Reparieren (${repair} Gold)</button>`);
     buttons.push(`<button data-act="drop" data-slot="${slot}" class="dim-btn">Hinlegen</button>`);
     return `<tr class="${item.equipped ? "equipped" : ""}">
       <td><div class="icon" style="background:url(${sheetUrl}) -${icon.x}px -${icon.y}px"></div></td>

@@ -131,7 +131,8 @@ final class Combat
         }
         // power strike and the song of battles add to both
         $strike = Magic::enchantment($c, 'POWER_STRIKE') + Magic::enchantment($c, 'SONG_OF_BATTLES') + Magic::enchantment($c, 'SHOCK');
-        [$min, $max] = [$min + $strike, $max + $strike];
+        $worn = Inventory::bonus($c, 'damage');                    // the green ring (damagegegenstand)
+        [$min, $max] = [$min + $strike + $worn, $max + $strike + $worn];
         // fighting styles: whirling blades and staff defence a quarter less, offensive + attack / 5
         $style = self::style($c);
         if ($style === 'WHIRLING_BLADE' || $style === 'STAFF_DEFENSE') [$min, $max] = [$min - intdiv($min, 4), $max - intdiv($max, 4)];
@@ -234,6 +235,7 @@ final class Combat
             return $out;
         }
         $c['misses'] = 0;
+        foreach (Inventory::wearWeapons($c, $def) as $e) $out['events'][] = $e;   // DamagePlayerWeapons
         // explosive and ice ray weapons: up to a third of the minimum damage around / along the line (done by the caller)
         if ($ench & (1 << 13)) $out['explode'] = intdiv($mini, 3);
         if ($ench & (1 << 14)) $out['iceray'] = intdiv($mini, 3);
@@ -519,6 +521,7 @@ final class Combat
         $c['life'] -= $amount;
         $events = [['MESSAGE_DAMAGE_TAKEN+ (+MESSAGE_DAMAGE_TYPE_PHYSICAL+)',
             self::args(['m' => '@' . $def['hash'], 'p' => $name, 'd' => (string)$amount] + ($at ? ['at' => [...$at, $amount]] : []) + $hop), 'RED']];
+        array_push($events, ...Inventory::wearArmour($c, $def));      // DamagePlayerArmor
         // paralysing blows (only when they hurt): 20 % + the monster's level, magic resistance protects
         if ($amount > 0 && Monsters::hasTrait($def, 'PARALYSIS') && self::chance() >= Character::resist($c, 'MAGIC')
             && 101 - self::chance() <= 20 + $def['minlevel']) {

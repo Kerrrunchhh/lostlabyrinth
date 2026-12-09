@@ -45,7 +45,7 @@ export function useLabel(item) {
 /** Can be worn or wielded (PlayerEquipItem) */
 export function equippable(item) {
   const p = ITEMS[item.id];
-  return !!p && p.type !== "LIGHT" && (p.use === "EQUIP" || ["RING", "NECKLACE", "MASK", "BELT"].includes(p.type));
+  return !!p && p.type !== "LIGHT" && (p.use === "EQUIP" || p.key === "BESEN" || ["RING", "NECKLACE", "MASK", "BELT"].includes(p.type));
 }
 
 /** Short details: weapon and armour values, charges, burn time */
@@ -56,6 +56,24 @@ const ENCHANT_NAMES = [
   [1 << 10, "trifft immer"], [1 << 11, "Feuer"], [1 << 12, "Kälte"], [1 << 13, "explodiert"], [1 << 14, "Eisstrahl"],
 ];
 
+/** What worn items give (PlayerEquipItem; P = power level, Q = 10 x power level), as on the server (Inventory::BONUS) */
+const WORN_BONUS = {
+  UMHANG_VIOLETT: "Zauberkraft +P", UMHANG_BLAU: "Leben +4", UMHANG2: "Schleichen +2 %", UMHANG_ROT: "Stärke +P",
+  UMHANG_GRAU: "Magieresistenz +20 %", UMHANG_HELLBLAU: "Atem des Winters", ARCHMAGE_ROBE: "Magieresistenz +20 %, Mana +10",
+  RUESTUNG_ROT: "Feuerresistenz +30 %", RUESTUNG_BLAU: "Kälteresistenz +30 %", RUESTUNG_GOLD: "Giftresistenz +50 %",
+  HANDSCHUHE3: "Stärke +2", GLOVES_OF_PICKPOCKET: "Diebstahl +20 %",
+  SCHILD_ROTBLAU: "Feuer-, Kälte-, Blitzresistenz +15 %", SCHILD_GOLDROT: "Schutz vor Geschossen", SCHILD_LOEWE_BLAUWEISS: "Glück +2",
+  RING1: "Mana +4", RING_BLAU: "Zauberkraft +P", RING_ROT: "Wahrnehmung +P", RING_GRUEN: "Schaden +P", TOTENKOPFRING: "Stärke +P",
+  RING_KLEIN1: "Schleichen +P %", RING_KLEIN2: "Fernkampf-Angriff +P", RING_KLEIN3: "Fernkampf-Schaden +P", RING_KLEIN4: "Magieresistenz +Q %",
+  AMULETT2: "Blitzresistenz +Q %", AMULETT4: "Zauberkraft +P", AMULETT1_BLAU: "Glück +P", AMULETT1_GELB: "Schritte +P",
+  TALISMAN_OF_THE_SUN: "Seele des Feuers, Kälteresistenz −25 %", MASK_VISION: "sieht Unsichtbares", MASK_PURIFY: "Giftresistenz +30 %",
+  MASK_PERCEPTION: "Wahrnehmung +P", GUERTEL_DUNKEL: "Schleichen +10 %", GUERTEL: "Stärke +P",
+  STIEFEL_DUNKEL: "Schritte +3", SCHUHE1: "über Wasser gehen", SCHUHE3: "Feuerresistenz +Q %", SCHUHE2: "Kälteresistenz +Q %",
+  FEDERHUT: "Fernkampf-Angriff +10", GRUENERHELM: "Leben +7", ZAUBERERHUT: "Mana +7", KRONE1: "Zauberkraft +P", KRONE2: "Stärke +P",
+  HELM_WEISS: "Mana +4", ADVENTURER_HAT: "Glück +1, Wahrnehmung +1", TARNKAPPE: "unsichtbar, Wahrnehmung −3",
+  BESEN: "fliegen (nur Hexen)", BOOK_OF_SORCERY: "Zauberkraft +1",
+};
+
 export function enchantNames(bits) {
   return ENCHANT_NAMES.filter(([b]) => bits & b).map(([, n]) => n);
 }
@@ -64,6 +82,8 @@ export function itemDetails(item) {
   const p = ITEMS[item.id];
   if (!p) return "";
   const parts = [];
+  const bonus = WORN_BONUS[p.key];
+  if (bonus) parts.push(bonus.replaceAll("P", String(item.power ?? 0)).replaceAll("Q", String((item.power ?? 0) * 10)));
   const ench = item.enchantments ?? p.enchantments ?? 0;
   if (ench && ["WEAPON", "AMMUNITION", "BOW"].includes(p.type)) parts.push(enchantNames(ench).join(", "));
   if (p.type === "WEAPON") parts.push(`Angriff ${p.a1 >= 0 ? "+" : ""}${p.a1}, Schaden ${p.a2}, Krit ${p.a3}%${p.a4 === 2 ? ", zweihändig" : ""}`);

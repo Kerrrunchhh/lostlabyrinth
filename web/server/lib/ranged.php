@@ -90,6 +90,9 @@ final class Ranged
             $min += $p['a2'];
             $max += $p['a2'];
             $crit += $p['a3'];
+            $attack += Inventory::bonus($c, 'bowAttack');           // bogentreffergegenstand, bogenschadengegenstand
+            $min += Inventory::bonus($c, 'bowDamage');
+            $max += Inventory::bonus($c, 'bowDamage');
             $sling = $p['key'] === 'SCHLEUDER';
             $bow = !$sling;
             $enchant = self::enchantments($w);

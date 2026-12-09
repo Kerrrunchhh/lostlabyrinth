@@ -354,7 +354,7 @@ final class Magic
         if (self::$itemSpell) return abs(self::$itemSpell);
         if (self::$forced !== null) return self::$forced;
         if (Curses::has($c, 'DER_HEKATE')) return 1;                   // the curse of Hekate
-        $power = $c['power'] + self::enchantment($c, 'MIGHT') + self::enchantment($c, 'BLESSINGS_OF_THE_STARS');
+        $power = $c['power'] + Inventory::bonus($c, 'power') + self::enchantment($c, 'MIGHT') + self::enchantment($c, 'BLESSINGS_OF_THE_STARS');
         $blood = 0;
         $scale = intdiv($c['maxLife'] * 2, 3);
         if (self::has($c, 'BLUTMAGIE') && $scale > 0 && $c['life'] <= $scale) $blood = 1 + intdiv(($scale - $c['life']) * 10, $scale);
@@ -376,11 +376,8 @@ final class Magic
     public static function enchantment(array $c, string $key): int
     {
         foreach ($c['enchantments'] ?? [] as $e) if ($e['spell'] === $key) return max(1, $e['power']);
-        // the weapon in hand gives its enchantment for as long as it is held (PlayerEquipItem: new_active_spell)
-        if (isset(self::WEAPON_SPELLS[$key]) && (Inventory::weaponEnchants($c) & self::WEAPON_SPELLS[$key][0])) {
-            return self::WEAPON_SPELLS[$key][1];
-        }
-        return 0;
+        // worn items keep their spells up for as long as they are worn (PlayerEquipItem: new_active_spell #ENDLESS)
+        return Inventory::itemSpells($c)[$key] ?? 0;
     }
 
     /** Spell => [#ENCHANT_* bit of the weapon, power]: fire aura, frost aura, vampiric aura, true strike */
@@ -391,8 +388,7 @@ final class Magic
     public static function weaponSpellList(array $c): array
     {
         $out = [];
-        foreach (self::WEAPON_SPELLS as $key => [$bit, $power]) {
-            if (!(Inventory::weaponEnchants($c) & $bit)) continue;
+        foreach (Inventory::itemSpells($c) as $key => $power) {
             foreach ($c['enchantments'] ?? [] as $e) if ($e['spell'] === $key) continue 2;
             $out[] = ['spell' => $key, 'power' => $power, 'duration' => self::ENDLESS, 'source' => -2];
         }
@@ -479,19 +475,22 @@ final class Magic
     public static function invisible(array $c): bool
     {
         foreach ($c['enchantments'] ?? [] as $e) if ($e['spell'] === 'INVISIBILITY') return $e['power'] === 1;
-        return false;
+        // the cloak of invisibility: the same, its disruption counted in 'itemInvis'
+        return isset(Inventory::itemSpells($c)['INVISIBILITY']) && ($c['itemInvis'] ?? 1) === 1;
     }
 
     /** Disrupt_Invisibility: attacking or casting makes one visible until the end of the next turn */
     public static function disruptInvisibility(array &$c): void
     {
         foreach ($c['enchantments'] ?? [] as $n => $e) if ($e['spell'] === 'INVISIBILITY') $c['enchantments'][$n]['power'] = 2;
+        $c['itemInvis'] = 2;
     }
 
     /** ReduceDuration, at the end of every turn */
     public static function tick(array &$c): void
     {
         $list = [];
+        if (($c['itemInvis'] ?? 1) > 1) $c['itemInvis']--;
         foreach ($c['enchantments'] ?? [] as $e) {
             if ($e['spell'] === 'INVISIBILITY' && $e['power'] > 1) $e['power']--;     // re-stabilize invisibility
             if ($e['duration'] > 1) $e['duration']--;
@@ -838,7 +837,7 @@ final class Magic
                 if (self::has($c, 'ELEMENTARMAGIE') || self::has($c, 'FEUERMAGIE')) $c['mana'] += rnd(1);   // 1 mana back half of the time
             }
         }
-        $c['mana'] = min($c['mana'], $c['maxMana']);
+        $c['mana'] = min($c['mana'], Character::maxMana($c));
         $out['endsTurn'] = true;
         return $out;
     }
@@ -955,7 +954,7 @@ final class Magic
             $special = self::castSuccess($c, $key, $say);
             if ($special) {
                 $say('MESSAGE_0043', null, 'BLUE');
-                $c['mana'] = $c['maxMana'] + self::cost($c, $key);
+                $c['mana'] = Character::maxMana($c) + self::cost($c, $key);
             }
             return $special;
         }
@@ -1724,7 +1723,7 @@ final class Magic
             $special = self::castSuccess($c, $key, $say);
             if ($special) {
                 $say('#s', $named(['bolt' => [$me['x'], $me['y'], $tx, $ty, $depth, $s['icon'] ?? 0]]), 'CYAN');
-                $lost = $c['maxLife'] - $c['life'];
+                $lost = Character::maxLife($c) - $c['life'];
                 if (!self::resisted($mon, $say) && $lost > 0) self::hitMonster($me, $monsters, "$tx,$ty", 2 * $lost, 'TRUE', $out);
             }
             return $special;

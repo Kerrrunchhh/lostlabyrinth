@@ -198,7 +198,13 @@ final class Merchants
      * @param bool $identified potions and mushrooms: is their effect known
      * @param array $effects   Items::effects() of the game (which spell a potion casts)
      */
-    public static function value(array $item, bool $identified, array $effects): int
+    /** The price of repairing an item (itemmenue: a third of what the damage takes off its value, at least 1) */
+    public static function repairCost(array $item, array $effects): int
+    {
+        return max(1, intdiv(self::value($item, true, $effects, false) - self::value($item, true, $effects), 3));
+    }
+
+    public static function value(array $item, bool $identified, array $effects, bool $withDurability = true): int
     {
         $p = Items::get($item['id']);
         $value = $p['value'];
@@ -206,7 +212,7 @@ final class Merchants
             $value = $p['a2'] * ($p['type'] === 'BOW' ? 35 : 20);   // by damage (no enchantments yet)
         }
         if (in_array($p['quality'], ['LOW', 'HIGH'], true) && $p['type'] !== 'BASTON') $value *= $item['power'];
-        if ($p['durability']) $value -= intdiv($value * ($p['durability'] - $item['durability']), $p['durability']);
+        if ($p['durability'] && $withDurability) $value -= intdiv($value * ($p['durability'] - $item['durability']), $p['durability']);
         if (in_array($p['quality'], ['CHARGED', 'DURATION'], true) && $p['a1'] > 0) $value = intdiv($value * $item['status'], $p['a1']);
         if ($p['key'] === 'UDJAT' && $item['status'] === 0) $value = 50;
 
