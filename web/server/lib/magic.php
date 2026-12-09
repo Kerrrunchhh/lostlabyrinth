@@ -9,7 +9,8 @@
 // check_spells.pbi (PlayerCastSpell, IsValidCastLimit), attributes.pbi (PlayerGetSpellPower,
 // PlayerGetCastChance, SoftLimit), other_procs.pbi (select_field, CheckLineOfSight) and
 // after_turn.pbi (ReduceDuration).
-// Not yet ported: spell weaving, scroll lore and free magic, reagents, global cast limits,
+// pick_inventory.pbi (SacrificeItem: reagents).
+// Not yet ported: spell weaving, scroll lore and free magic, global cast limits,
 // the magelord bonus of other players, item spell power bonuses, meta magic and most schools.
 // Bard songs: magic.pbi (stop_songs), their effects in attributes.pbi, combat.pbi, traps.pbi and after_turn.pbi.
 
@@ -19,6 +20,7 @@ require_once __DIR__ . '/items.php';
 require_once __DIR__ . '/combat.php';
 require_once __DIR__ . '/traps.php';
 require_once __DIR__ . '/rooms.php';
+require_once __DIR__ . '/merchants.php';
 
 final class Magic
 {
@@ -48,7 +50,8 @@ final class Magic
     private const AREA = [
         'EARTHQUAKE' => ['GROUND', false], 'SEA_OF_FLAMES' => ['FIRE', false], 'STARFIRE' => ['FIRE', false],
         'TIDAL_WAVE' => ['WATER', false], 'PRISMATIC_SPRAY' => ['ANY', false], 'CALL_WINDS' => ['FLY', false],
-    ];   // armageddon (FIRE, whole level) waits for reagents
+        'ARMAGEDDON' => ['FIRE', true], 'PESTILENCE' => ['POISON', true],
+    ];
 
     /** Protection spells: resistance 20 + 5 per spell power (at most 100), lasting duration x power (x special) */
     private const PROTECTION = ['FIRESHIELD', 'ICESHIELD', 'POISON_PROTECTION', 'PROTECTION_LIGHTNING', 'WARD_AGAINST_MAGIC'];
@@ -60,7 +63,11 @@ final class Magic
      * Enchantments that are on or off (power 1), lasting duration x power x special: armour piercing blows,
      * no teleporting, always hit, no physical damage, haste (more dodging, a second blow)
      */
-    private const FLAG = ['BREAKER', 'TELEPORT_SHIELD', 'TRUE_STRIKE', 'INVULNERABILITY', 'HASTE', 'SOUL_OF_FIRE', 'WINDMASTER'];
+    private const FLAG = ['BREAKER', 'TELEPORT_SHIELD', 'TRUE_STRIKE', 'INVULNERABILITY', 'HASTE', 'SOUL_OF_FIRE', 'WINDMASTER',
+        'REINCARNATION'];
+
+    /** SacrificeItem: the reagent of this cast, [slot, item, value] (set by cast, used by the effect) */
+    private static ?array $sacrifice = null;
 
     /** Warlock spells that conjure an item for spell duration x power x special turns, equipped at once */
     private const CONJURE = [
@@ -97,7 +104,8 @@ final class Magic
     private const SELF = ['HEAL', 'EASE_PAIN', 'SHOW_TRAPS', 'IDENTIFY', 'SHIELD', 'WHITE_PROTECTION', 'CURE_POISON',
         'TRUE_HEALING', 'REFRESH', 'INFERNO', 'BANISH_FIRE', 'MAGIC_APPLE', 'CHAOS',
         'ELDRITCH_SWORD', 'ELDRITCH_HAMMER', 'ELDRITCH_SPEAR', 'ELDRITCH_AXE', 'ELDRITCH_DAGGER', 'ELDRITCH_STAFF',
-        'ELDRITCH_HALBERD', 'ELDRITCH_RAPIER', 'ELDRITCH_SHIELD', 'MAGICAL_ARMOR', 'MAGIC_BOW', 'MAGIC_ARROWS', 'REMOVE_TRAPS'];
+        'ELDRITCH_HALBERD', 'ELDRITCH_RAPIER', 'ELDRITCH_SHIELD', 'MAGICAL_ARMOR', 'MAGIC_BOW', 'MAGIC_ARROWS', 'REMOVE_TRAPS',
+        'ENERGY_OF_STONES', 'SWORD_TO_PLOUGHSHARE', 'TRANSMIGRATION', 'CHEAT_DEATH'];
 
     /** Spells with a target tile and what may be targeted (monster: a visible monster, free: any tile, no straight line) */
     private const TARGET = ['DESTROY_TRAP' => 'tile', 'VORTEX' => 'tile', 'DESTROY_RUNE' => 'tile', 'FIREBALL' => 'tile',
@@ -107,7 +115,8 @@ final class Magic
         'DESTROY_PLANT' => 'monster', 'DESTROY_GOLEM' => 'monster', 'BANISH_WATERMONSTER' => 'monster',
         'MENTAL_BOLT' => 'monster', 'BALANCE' => 'monster', 'DIMENSIONAL_SWAP' => 'monster', 'TELEPORT' => 'free',
         'PETRIFY' => 'monster', 'VACUUM' => 'monster', 'ETERNAL_WINTER' => 'monster', 'BLOW_AWAY' => 'monster',
-        'DISINTEGRATION' => 'wall', 'DISINTEGRATION_FIELD' => 'wall', 'BREAK_BOWLDER' => 'wall', 'HURRICANE' => 'free'];
+        'DISINTEGRATION' => 'wall', 'DISINTEGRATION_FIELD' => 'wall', 'BREAK_BOWLDER' => 'wall', 'HURRICANE' => 'free',
+        'NEXUS' => 'tile', 'GENOCIDE' => 'monster'];
 
     public static function all(): array
     {
@@ -139,6 +148,34 @@ final class Magic
     private static function has(array $c, string $skill): bool
     {
         return Combat::has($c, $skill);
+    }
+
+    /** The reagent a spell needs: [item type or null for any, minimum value], or null */
+    public static function reagent(string $key): ?array
+    {
+        $r = self::spell($key)['reagent'] ?? null;
+        if ($r === null) return null;
+        return [$r === 'PB_Any' ? null : $r, self::spell($key)['minValue'] ?? 0];
+    }
+
+    /**
+     * SacrificeItem: is the item in this slot a valid reagent? The money bag pays with gold.
+     * @return ?string null if fine, else the message key why not
+     */
+    public static function reagentProblem(array $me, string $key, ?int $slot, array $effects): ?string
+    {
+        [$type, $min] = self::reagent($key);
+        $c = $me['character'];
+        $item = $slot === null ? null : ($c['inventory'][$slot] ?? null);
+        if (!$item) return match ($type) { 'WEAPON' => 'MESSAGE_0954', 'EMERALD' => 'MESSAGE_0604', default => 'MESSAGE_0595' };
+        $p = Items::get($item['id']);
+        $itemType = $p['type'] === 'BOW' ? 'WEAPON' : $p['type'];
+        if ($type !== null && $itemType !== $type) return $type === 'WEAPON' ? 'MESSAGE_0955' : 'MESSAGE_0605';
+        if (($item['duration'] ?? 0) > 0) return 'MESSAGE_1049';
+        if ($p['key'] === 'BEUTEL' && $type === null && $me['gold'] >= $min) return null;
+        $known = in_array($item['id'], $c['known'] ?? [], true) || $p['type'] !== 'POTION';
+        if (Merchants::value($item, $known, $effects) < $min) return 'MESSAGE_0596';
+        return null;
     }
 
     // ---- learning ------------------------------------------------------------------------------
@@ -503,11 +540,12 @@ final class Magic
      * @param array $me       player row with 'character', 'name', 'x', 'y', 'depth' (character is changed)
      * @param ?array $target  [x, y] for spells with a target
      * @param array $monsters monster rows of the level keyed "x,y" (changed: hp, status; 'killed' results are returned)
-     * @param array $effects  this game's potion and mushroom effects (for identify)
+     * @param array $effects  this game's potion and mushroom effects (for identify, reagent values)
+     * @param ?int $reagent   backpack slot of the item to sacrifice, for spells that need one
      * @return array{events: array, cast: bool, endsTurn: bool, hits: array}
      *         hits: [monster key, Combat result] of every monster that was damaged
      */
-    public static function cast(array &$me, string $key, ?array $target, Level $level, array &$monsters, array $effects): array
+    public static function cast(array &$me, string $key, ?array $target, Level $level, array &$monsters, array $effects, ?int $reagent = null): array
     {
         $c = &$me['character'];
         $s = self::spell($key);
@@ -532,8 +570,29 @@ final class Magic
             return $out;
         }
 
+        self::$sacrifice = null;
+        if (self::reagent($key)) {
+            $problem = self::reagentProblem($me, $key, $reagent, $effects);
+            if ($problem) {
+                $say($problem, null, 'RED');
+                return $out;
+            }
+            $item = $c['inventory'][$reagent];
+            self::$sacrifice = [$reagent, $item, Merchants::value($item, true, $effects)];
+        }
+
         $special = self::effect($me, $key, $target, $level, $monsters, $effects, $say, $out);
         if ($special < 0) return $out;                     // aborted: no target
+        if ($special > 0 && self::$sacrifice) {             // the reagent is gone (the money bag pays with gold)
+            [$slot, $item] = self::$sacrifice;
+            if (Items::get($item['id'])['key'] === 'BEUTEL') {
+                $me['gold'] -= self::reagent($key)[1];
+                $out['events'][] = ['−' . self::reagent($key)[1] . ' +MESSAGE_0156', null, 'YELLOW'];
+            } else {
+                Inventory::removeOne($c, $slot);
+                $out['events'][] = [Items::get($item['id'])['hash'] . '_name+MESSAGE_0257', null, 'BLUE'];
+            }
+        }
 
         $out['cast'] = true;
         $c['mana'] -= self::cost($c, $key);
@@ -646,6 +705,59 @@ final class Magic
                     [$x, $y] = [$me['x'] + $dx, $me['y'] + $dy];
                     if ($level->inBounds($x, $y) && Traps::isTrap($level->fg[$level->idx($x, $y)])) $level->clearTile($x, $y);
                 }
+            }
+            return $special;
+        }
+
+        // energy of stones: an emerald becomes full mana (the cost is paid afterwards)
+        if ($key === 'ENERGY_OF_STONES') {
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                $say('MESSAGE_0043', null, 'BLUE');
+                $c['mana'] = $c['maxMana'] + self::cost($c, $key);
+            }
+            return $special;
+        }
+
+        // swords to ploughshares: a weapon becomes food, the better the weapon the more nourishing
+        if ($key === 'SWORD_TO_PLOUGHSHARE') {
+            $special = self::castSuccess($c, $key, $say);
+            if (!$special) return 0;
+            $value = self::$sacrifice[2] ?? 0;
+            $p = $special * self::power($c, $key) + ($value >= 20) + ($value >= 40) + ($value >= 60) + ($value >= 300 ? 3 : 0);
+            $p = max(2, min($p, $c['powerLimit'])) * 10;
+            $food = array_values(array_filter(Items::$data['items'], fn($i) => $i['type'] === 'FOOD' && $i['a1'] > 0 && !$i['magic'] && !$i['unique']));
+            usort($food, fn($a, $b) => $b['a1'] <=> $a['a1']);
+            $fits = array_values(array_filter($food, fn($i) => $i['a1'] < $p && $i['a1'] > intdiv($p, 3)));
+            $id = $fits ? $fits[rnd(count($fits) - 1)]['id'] : $food[0]['id'];
+            $say('#s', $named($fx($me['x'], $me['y'])), 'CYAN');
+            if (Inventory::add($c, Items::spawn($id)) === null) $say('MESSAGE_0428', null, 'RED');
+            return $special;
+        }
+
+        // transmigration: life and mana change places (current, maximum and gain per level)
+        if ($key === 'TRANSMIGRATION') {
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                $say('#s', $named($fx($me['x'], $me['y'])), 'CYAN');
+                $c['life'] = min($c['maxLife'], $c['life']);
+                [$c['life'], $c['mana']] = [max(1, $c['mana']), $c['life']];
+                [$c['maxLife'], $c['maxMana']] = [$c['maxMana'], $c['maxLife']];
+                [$c['lifeGain'], $c['manaGain']] = [$c['manaGain'], $c['lifeGain']];
+            }
+            return $special;
+        }
+
+        // cheat death: a black emerald becomes a heart stone (brings its owner back from death)
+        if ($key === 'CHEAT_DEATH') {
+            if (Items::get(self::$sacrifice[1]['id'])['key'] !== 'EDELSTEIN_SCHWARZ') {
+                $say('MESSAGE_0638', null, 'BLUE');
+                return -1;
+            }
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                $say('#s', $named($fx($me['x'], $me['y'])), 'CYAN');
+                if (Inventory::add($c, Items::spawn(Items::id('HERZ1'))) === null) $say('MESSAGE_0428', null, 'RED');
             }
             return $special;
         }
@@ -1113,6 +1225,33 @@ final class Magic
                 [$me['x'], $me['y']] = [$tx, $ty];
                 $out['hits'][] = ["{$m['x']},{$m['y']}", ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false, 'hit' => true]];
                 $out['moved'] = true;
+            }
+            return $special;
+        }
+
+        // nexus: a pentagram with 2 charges on an empty tile
+        if ($key === 'NEXUS') {
+            $special = self::castSuccess($c, $key, $say);
+            if ($special) {
+                $say('#s', $named($fx($tx, $ty)), 'CYAN');
+                if ($level->isEmpty($tx, $ty) && !$mon) $level->setTile($tx, $ty, $level->bg[$level->idx($tx, $ty)], F('NEXUS'), 2);
+            }
+            return $special;
+        }
+
+        // genocide: this kind of monster vanishes from every level of the game and never comes back
+        if ($key === 'GENOCIDE') {
+            $def = $mon ? Monsters::get($mon['kind']) : null;
+            if (!$visible || Monsters::hasTrait($def, 'UNIQUE') || Monsters::hasTrait($def, 'BOSSMONSTER')
+                || array_filter(['UNDEAD', 'ANGEL', 'DEMON', 'CONSTRUCT'], fn($t) => Monsters::hasType($def, $t))) {
+                $say('MESSAGE_0840', null, 'BLUE');
+                return -1;
+            }
+            $special = self::castSuccess($c, $key, $say);
+            if ($special && !self::resisted($mon, $say)) {
+                $say('#m+MESSAGE_0838', Combat::args(['m' => '@' . $def['hash']] + $fx($tx, $ty)), 'RED');
+                foreach ($monsters as $k => $m) if ($m['kind'] === $mon['kind']) $monsters[$k]['dead'] = true;
+                $out['genocide'] = $mon['kind'];
             }
             return $special;
         }

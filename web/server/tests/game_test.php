@@ -808,6 +808,40 @@ check('elements: an aura of fire burns an attacking goblin to death, a broken bo
     q('UPDATE players SET character_data = JSON_SET(character_data, "$.enchantments", JSON_ARRAY(), "$.life", 99, "$.maxLife", 99) WHERE token = ?', [$a['token']]);
 });
 
+check('reagents: genocide paid from the money bag wipes out goblins on every level and they are never spawned again', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $l = serverLevel($s['level']['id']);
+    $known = json_encode(['GENOCIDE' => 100]);
+    q('UPDATE players SET gold = 5000, character_data = JSON_SET(character_data, "$.circle", 15, "$.mana", 500, "$.maxMana", 500, "$.life", 999,
+        "$.maxLife", 999, "$.dead", false, "$.inventory", JSON_ARRAY(CAST(? AS JSON)),
+        "$.skills", JSON_ARRAY_APPEND(JSON_EXTRACT(character_data, "$.skills"), "$", CAST(? AS UNSIGNED), "$", CAST(? AS UNSIGNED)),
+        "$.spellsKnown", JSON_MERGE_PATCH(JSON_EXTRACT(character_data, "$.spellsKnown"), CAST(? AS JSON))) WHERE token = ?',
+        [json_encode(Items::spawn(Items::id('BEUTEL'))), Skills::id('SCHWARZE_MAGIE'), Skills::id('HOHE_MAGIE'), $known, $a['token']]);
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND ABS(x - ?) + ABS(y - ?) <= 12', [$gameId, $p['depth'], $p['x'], $p['y']]);
+    $dir = freeDir($s, $l);
+    [$x, $y] = [$p['x'] + NEIGHBOUR[$dir][0], $p['y'] + NEIGHBOUR[$dir][1]];
+    q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, skilldrop) VALUES (?, ?, ?, ?, ?, 999, 2, 0)',
+        [$gameId, $p['depth'], $x, $y, 'monsters/goblin/']);
+    q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, skilldrop) VALUES (?, ?, 3, 3, ?, 10, 0, 0)',
+        [$gameId, $p['depth'] + 7, 'monsters/goblin/']);
+    $goblins = fn() => (int)q('SELECT COUNT(*) FROM monsters WHERE game_id = ? AND kind = ?', [$gameId, 'monsters/goblin/'])->fetchColumn();
+    for ($i = 0; $i < 30 && $goblins(); $i++) {
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+        q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 999, "$.mana", 500) WHERE token = ?', [$a['token']]);
+        GameService::cast($a['token'], 'GENOCIDE', $x, $y, 0);
+    }
+    ok($goblins() === 0, 'goblins left');
+    ok(in_array('monsters/goblin/', json_decode(q('SELECT extinct FROM games WHERE id = ?', [$gameId])->fetchColumn(), true), true), 'not extinct');
+    ok((int)q('SELECT gold FROM players WHERE token = ?', [$a['token']])->fetchColumn() < 5000, 'the bag paid nothing');
+    Monsters::$extinct = ['monsters/goblin/' => true];
+    for ($i = 0; $i < 300; $i++) ok((Monsters::random(5)['hash'] ?? '') !== 'monsters/goblin/', 'a goblin was spawned');
+    Monsters::$extinct = [];
+    q('UPDATE games SET extinct = NULL WHERE id = ?', [$gameId]);
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 99, "$.maxLife", 99, "$.inventory", JSON_ARRAY()) WHERE token = ?', [$a['token']]);
+});
+
 check('holy places: nexus refills mana, sanctum heals, both vanish; altar ignores the godless; fountain runs dry', function () use (&$a) {
     $s = st($a['token']);
     $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();

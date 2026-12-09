@@ -23,6 +23,9 @@ final class Monsters
     /** @var array[] RandomLandAmbushMonsters: the land monsters with the ambush trait */
     public static array $ambush = [];
 
+    /** hash => true: kinds wiped out in this game by the genocide spell (Game\ExtinctMonsters) */
+    public static array $extinct = [];
+
     public static function load(): void
     {
         if (self::$byHash) return;
@@ -70,6 +73,7 @@ final class Monsters
         $low = -1;
         foreach ($ambush ? self::$ambush : self::$land as $m) {
             if ($m['minlevel'] > $depth) break;
+            if (isset(self::$extinct[$m['hash']])) continue;     // wiped out by genocide
             if ($low === -1 && $m['minlevel'] > intdiv($depth, 3)) $low = count($valid);
             $valid[] = $m;
         }

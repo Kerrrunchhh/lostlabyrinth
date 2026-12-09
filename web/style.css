@@ -659,6 +659,15 @@ main {
   min-height: 32px;
 }
 
+#spells .reagent {
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+#spells .reagent select {
+  max-width: 180px;
+}
+
 #spells .dim, #spells p {
   color: #888;
   font-size: 11px;

@@ -559,6 +559,7 @@ final class GameService
             if (($me['character']['levelUps'] ?? 0) > 0) throw new GameError('Erst eine Verbesserung wählen');
             $game = q('SELECT * FROM games WHERE id = ? FOR UPDATE', [$me['game_id']])->fetch();
             $gameId = (int)$game['id'];
+            Monsters::$extinct = array_fill_keys(json_decode($game['extinct'] ?? '[]', true) ?: [], true);
 
             // a player whose turn it is but who went idle (or is still creating a character)
             // must not block everyone else
@@ -1033,15 +1034,21 @@ final class GameService
      * Cast a spell (PlayerCastSpell); spells with a target need the tile (x, y).
      * Without enough mana, over the limit or without a target nothing happens and the turn goes on.
      */
-    public static function cast(string $token, string $spell, ?int $x, ?int $y): void
+    public static function cast(string $token, string $spell, ?int $x, ?int $y, ?int $reagent = null): void
     {
-        self::action($token, function (array &$me, Level $level, int $gameId) use ($spell, $x, $y): bool {
+        self::action($token, function (array &$me, Level $level, int $gameId) use ($spell, $x, $y, $reagent): bool {
             $monsters = [];
             foreach (q('SELECT * FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $me['depth']])->fetchAll() as $m) {
                 foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop', 'duration', 'fear'] as $k) $m[$k] = (int)($m[$k] ?? 0);
                 $monsters["{$m['x']},{$m['y']}"] = $m;
             }
-            $r = Magic::cast($me, $spell, $x === null ? null : [$x, $y], $level, $monsters, Items::effects(self::seed($gameId)));
+            $r = Magic::cast($me, $spell, $x === null ? null : [$x, $y], $level, $monsters, Items::effects(self::seed($gameId)), $reagent);
+            if (isset($r['genocide'])) {                        // GenocideMonster: gone from every level, never spawned again
+                q('DELETE FROM monsters WHERE game_id = ? AND kind = ?', [$gameId, $r['genocide']]);
+                $extinct = array_keys(Monsters::$extinct);
+                $extinct[] = $r['genocide'];
+                q('UPDATE games SET extinct = ? WHERE id = ?', [json_encode(array_values(array_unique($extinct))), $gameId]);
+            }
             foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
             foreach ($r['hits'] as [$k, $hit]) {
                 if ($hit['hit']) self::monsterHit($me, $level, $gameId, $monsters[$k], $hit);
@@ -1071,7 +1078,7 @@ final class GameService
                 'chance' => Magic::castChance($c, $key), 'cost' => Magic::cost($c, $key),
                 'ready' => Magic::implemented($key), 'target' => Magic::targetKind($key),
                 'limit' => Magic::castLimitReached($c, $key, $depth),
-            ];
+            ] + (Magic::reagent($key) ? ['reagent' => Magic::reagent($key)] : []);
         }
         return $book;
     }
@@ -1118,12 +1125,7 @@ final class GameService
         if (self::checkDeath($me, $gameId)) return;
         foreach (Inventory::endTurn($me['character'], $me['name']) as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
         Magic::tick($me['character']);
-        if ($me['character']['life'] < 1) {
-            $me['character']['life'] = 0;
-            $me['character']['dead'] = true;
-            self::event($gameId, $me['id'], 'MESSAGE_0083', null, 'RED');
-            return;
-        }
+        if (self::checkDeath($me, $gameId)) return;
         // chrono shield, last of all: the life lost since the end of the previous turn may come back
         $c = &$me['character'];
         if (isset($c['lastLife']) && $c['life'] < $c['lastLife'] && Magic::enchantment($c, 'CHRONOSHIELD') > rnd(99)) {
@@ -1290,10 +1292,8 @@ final class GameService
     {
         if (!empty($me['character']['dead'])) return true;
         if ($me['character']['life'] >= 1) return false;
-        $me['character']['life'] = 0;
-        $me['character']['dead'] = true;
-        self::event($gameId, $me['id'], 'MESSAGE_0083', null, 'RED');
-        return true;
+        foreach (Combat::killPlayer($me['character']) as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
+        return !empty($me['character']['dead']);
     }
 
     /** Damage from a trap or tile, with the message and the splash on the map. @return int damage done */

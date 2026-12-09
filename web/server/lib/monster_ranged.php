@@ -363,10 +363,7 @@ final class MonsterRanged
 
     private static function die(array &$c, callable $say): void
     {
-        if (!empty($c['dead'])) return;
-        $c['life'] = 0;
-        $c['dead'] = true;
-        $say('MESSAGE_0083', null, 'RED');
+        foreach (Combat::killPlayer($c) as [$msg, $arg, $color]) $say($msg, $arg, $color);
     }
 
     /** CheckLineOfSight: no tile blocking the sight on the straight line between the two (Bresenham) */

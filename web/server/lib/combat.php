@@ -406,12 +406,32 @@ final class Combat
         $c['life'] -= $amount;
         $events = [['MESSAGE_DAMAGE_TAKEN+ (+MESSAGE_DAMAGE_TYPE_PHYSICAL+)',
             self::args(['m' => '@' . $def['hash'], 'p' => $name, 'd' => (string)$amount] + ($at ? ['at' => [...$at, $amount]] : []) + $hop), 'RED']];
-        if ($c['life'] < 1) {
+        if ($c['life'] < 1) array_push($events, ...self::killPlayer($c));
+        return $events;
+    }
+
+    /**
+     * KillPlayer: a heart stone in the backpack or the reincarnation spell brings the player back with full life
+     * (and is used up), otherwise the character is dead. @return array events
+     */
+    public static function killPlayer(array &$c): array
+    {
+        if (!empty($c['dead'])) return [];
+        $heart = array_search(Items::id('HERZ1'), array_column($c['inventory'] ?? [], 'id'), true);
+        if ($heart === false && !Magic::enchantment($c, 'REINCARNATION')) {
             $c['life'] = 0;
             $c['dead'] = true;
-            $events[] = ['MESSAGE_0083', null, 'RED'];
+            return [['MESSAGE_0083', null, 'RED']];
         }
-        return $events;
+        if (Magic::enchantment($c, 'REINCARNATION')) {
+            $c['enchantments'] = array_values(array_filter($c['enchantments'], fn($e) => $e['spell'] !== 'REINCARNATION'));
+            $saved = Magic::spell('REINCARNATION')['hash'] . '_name';
+        } else {
+            Inventory::removeOne($c, $heart);
+            $saved = 'ITEM_Heartstone_name';
+        }
+        $c['life'] = max(1, $c['maxLife']);
+        return [['MESSAGE_0083', null, 'RED'], [$saved . '+: +MESSAGE_0176', null, 'GREEN']];
     }
 
     /**

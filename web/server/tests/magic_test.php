@@ -253,10 +253,10 @@ function master(array $schools): array
     foreach (Magic::all() as $k => $s) $me['character']['spellsKnown'][$k] = 100;
     return $me;
 }
-function castUntil(array &$me, string $key, ?array $target, Level $level, array &$mons, callable $done): array
+function castUntil(array &$me, string $key, ?array $target, Level $level, array &$mons, callable $done, ?int $reagent = null): array
 {
     for ($i = 0; $i < 30; $i++) {
-        $r = Magic::cast($me, $key, $target, $level, $mons, []);
+        $r = Magic::cast($me, $key, $target, $level, $mons, [], $reagent);
         if ($done($me['character'], $mons)) return $r;
     }
     throw new RuntimeException("$key never worked");
@@ -546,7 +546,6 @@ check('elements: stone skin, auras, soul of fire, remove traps', function () use
     castUntil($me, 'REMOVE_TRAPS', null, $level, $mons, fn() => true);
     for ($i = 0; $i < 30 && $level->fg[$level->idx(9, 9)]; $i++) Magic::cast($me, 'REMOVE_TRAPS', null, $level, $mons, []);
     ok($level->fg[$level->idx(9, 9)] === 0 && $level->fg[$level->idx(25, 25)] !== 0, 'traps near removed, far ones stay');
-    ok(!Magic::implemented('ARMAGEDDON'), 'armageddon needs reagents');
 });
 
 check('elements: petrify, vacuum, eternal winter, blow away, disintegration, boulders, hurricane', function () use ($goblin) {
@@ -583,6 +582,99 @@ check('elements: petrify, vacuum, eternal winter, blow away, disintegration, bou
 
     $mons = ['9,9' => $goblin(9, 9, 500), '10,10' => $goblin(10, 10, 500)];
     castUntil($me, 'HURRICANE', [9, 9], $level, $mons, fn($c, $m) => $m['9,9']['hp'] < 500);
+});
+
+check('reagents: armageddon over the whole level for a valuable item, the money bag pays with gold', function () use ($goblin) {
+    rng_seed(19);
+    $me = master(['ELEMENTARMAGIE']);
+    $c = &$me['character'];
+    $me['gold'] = 0;
+    $c['inventory'] = [];
+    $level = new Level(30, 1);
+    for ($x = 0; $x <= 30; $x++) for ($y = 0; $y <= 30; $y++) $level->setTile($x, $y, $x % 30 === 0 || $y % 30 === 0 ? F('WALL') : F('EMPTY'));
+    $mons = ['25,25' => $goblin(25, 25, 1)];
+    ok(Magic::reagent('ARMAGEDDON') === [null, 100] && Magic::reagent('CHEAT_DEATH') === ['EMERALD', 0], 'reagent data');
+
+    $r = Magic::cast($me, 'ARMAGEDDON', null, $level, $mons, []);
+    ok(!$r['cast'] && $r['events'][0][0] === 'MESSAGE_0595', 'nothing chosen');
+    Inventory::add($c, Items::spawn(Items::id('DAGGER')));
+    $r = Magic::cast($me, 'ARMAGEDDON', null, $level, $mons, [], 0);
+    ok(!$r['cast'] && $r['events'][0][0] === 'MESSAGE_0596', 'a dagger is not worth enough');
+
+    Inventory::add($c, Items::spawn(Items::id('BEUTEL')));
+    $r = Magic::cast($me, 'ARMAGEDDON', null, $level, $mons, [], 1);
+    ok(!$r['cast'], 'an empty money bag pays nothing');
+    $me['gold'] = 150;
+    for ($i = 0; $i < 30 && empty($mons['25,25']['dead']); $i++) {
+        $c['life'] = $c['maxLife'];
+        $c['castCount'] = [];
+        Magic::cast($me, 'ARMAGEDDON', null, $level, $mons, [], 1);
+    }
+    ok(!empty($mons['25,25']['dead']), 'the goblin far away survived');
+    ok($me['gold'] <= 50 && count($c['inventory']) === 2, 'paid with gold, the bag stays');
+    $r = Magic::cast($me, 'ARMAGEDDON', null, $level, $mons, [], 1);
+    ok(!$r['cast'], 'once per level');
+});
+
+check('reagents: energy of stones, swords to ploughshares, transmigration, cheat death and the heart stone', function () {
+    rng_seed(20);
+    $me = master(['ERDMAGIE', 'HEXEREI', 'STERNENMAGIE', 'SCHWARZE_MAGIE']);
+    $c = &$me['character'];
+    $c['inventory'] = [];
+    $level = room();
+    $mons = [];
+    $gem = function () use (&$c) { Inventory::add($c, Items::spawn(Items::randomOfType('EMERALD', false, 10))); };
+    $gem();
+    $c['mana'] = 20;
+    castUntil($me, 'ENERGY_OF_STONES', null, $level, $mons, fn($c) => $c['mana'] === $c['maxMana'], 0);
+    ok($c['inventory'] === [], 'the emerald is gone');
+
+    Inventory::add($c, Items::spawn(Items::id('LONGSWORD')));
+    castUntil($me, 'SWORD_TO_PLOUGHSHARE', null, $level, $mons, fn($c) => Items::get($c['inventory'][0]['id'])['type'] === 'FOOD', 0);
+    ok(count($c['inventory']) === 1, 'the sword became food');
+
+    [$c['life'], $c['maxLife'], $c['mana'], $c['maxMana']] = [30, 40, 100, 500];
+    $c['inventory'] = [];
+    Inventory::add($c, Items::spawn(Items::id('LONGSWORD')));
+    castUntil($me, 'TRANSMIGRATION', null, $level, $mons, fn($c) => $c['maxLife'] === 500, 0);
+    ok($c['life'] === 100 && $c['maxMana'] === 40, 'swapped');
+
+    $c['inventory'] = [];
+    $gem();
+    $c['mana'] = $c['maxMana'] = 500;
+    $r = Magic::cast($me, 'CHEAT_DEATH', null, $level, $mons, [], 0);
+    ok(!$r['cast'] && $r['events'][0][0] === 'MESSAGE_0638', 'only a black emerald');
+    $c['inventory'] = [Items::spawn(Items::id('EDELSTEIN_SCHWARZ'))];
+    castUntil($me, 'CHEAT_DEATH', null, $level, $mons, fn($c) => ($c['inventory'][0]['id'] ?? 0) === Items::id('HERZ1'), 0);
+    $c['life'] = -5;
+    $ev = Combat::killPlayer($c);
+    ok(empty($c['dead']) && $c['life'] === $c['maxLife'] && $c['inventory'] === [] && count($ev) === 2, 'the heart stone saves');
+    Magic::itemSpell($c, 'HASTE', 1);
+    $c['enchantments'][] = ['spell' => 'REINCARNATION', 'power' => 1, 'duration' => 10, 'source' => 0];
+    Combat::killPlayer($c);
+    ok(empty($c['dead']) && !Magic::enchantment($c, 'REINCARNATION'), 'reincarnation saves once');
+    Combat::killPlayer($c);
+    ok(!empty($c['dead']), 'then death');
+});
+
+check('reagents: genocide and nexus', function () use ($goblin) {
+    rng_seed(21);
+    $me = master(['SCHWARZE_MAGIE', 'HOHE_MAGIE']);
+    $c = &$me['character'];
+    $c['inventory'] = [];
+    $level = room();
+    $mons = ['8,5' => $goblin(8, 5), '9,9' => $goblin(9, 9), '5,8' => ['kind' => 'monsters/skeleton/'] + $goblin(5, 8)];
+    $r = Magic::cast($me, 'GENOCIDE', [5, 8], $level, $mons, [], null);
+    ok(!$r['cast'], 'needs a reagent');
+    $c['inventory'] = [Items::spawn(Items::id('BEUTEL'))];
+    $me['gold'] = 1000;
+    $r = Magic::cast($me, 'GENOCIDE', [5, 8], $level, $mons, [], 0);
+    ok(!$r['cast'] && $r['events'][0][0] === 'MESSAGE_0840', 'no genocide of the undead');
+    $r = castUntil($me, 'GENOCIDE', [8, 5], $level, $mons, fn($c, $m) => !empty($m['9,9']['dead']), 0);
+    ok(($r['genocide'] ?? null) === 'monsters/goblin/' && empty($mons['5,8']['dead']), 'all goblins');
+    $c['inventory'] = [Items::spawn(Items::id('BEUTEL'))];
+    castUntil($me, 'NEXUS', [5, 3], $level, $mons, fn() => $level->fg[$level->idx(5, 3)] === F('NEXUS'), 0);
+    ok($level->stat1[$level->idx(5, 3)] === 2, 'two charges');
 });
 
 echo $fail ? "\n$fail FAILED\n" : "\nall passed\n";

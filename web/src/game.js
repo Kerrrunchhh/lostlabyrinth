@@ -292,16 +292,18 @@ export class Game {
   }
 
   /** Cast a spell; x, y: its target */
-  cast(spell, x, y) {
+  cast(spell, x, y, reagent = null) {
     this.path = [];
-    return this.send("cast", x == null ? { spell } : { spell, x, y });
+    const args = x == null ? { spell } : { spell, x, y };
+    if (reagent != null) args.reagent = reagent;
+    return this.send("cast", args);
   }
 
   /**
    * Aim a spell (select_field): the cursor starts on the nearest monster I can see in a straight
    * line, up to 5 tiles away (or next to me).
    */
-  startAiming(spell, kind) {
+  startAiming(spell, kind, reagent = null) {
     const { me, level } = this;
     let best = null;
     for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
@@ -311,7 +313,7 @@ export class Game {
         if (level.blocksSight(x, y)) break;
       }
     }
-    this.aim = { spell, kind, x: best ? best.x : me.x + (FACE_DIR[me.face]?.[0] ?? 0), y: best ? best.y : me.y + (FACE_DIR[me.face]?.[1] ?? 1) };
+    this.aim = { spell, kind, reagent, x: best ? best.x : me.x + (FACE_DIR[me.face]?.[0] ?? 0), y: best ? best.y : me.y + (FACE_DIR[me.face]?.[1] ?? 1) };
   }
 
   /** Move the aiming cursor, at most 5 tiles from me */
@@ -331,7 +333,7 @@ export class Game {
   fireAim() {
     const a = this.aim;
     this.aim = null;
-    if (a) this.cast(a.spell, a.x, a.y);
+    if (a) this.cast(a.spell, a.x, a.y, a.reagent);
   }
 
   /** End the turn, the remaining steps are lost (key X) */

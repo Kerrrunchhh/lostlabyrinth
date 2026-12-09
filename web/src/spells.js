@@ -8,12 +8,27 @@ import { t } from "./i18n.js";
 import { ITEMDATA } from "./data/items.js";
 import { SKILLS } from "./skills.js";
 import { SKILL_ID } from "./skills.js";
+import { ITEMS, itemName } from "./items.js";
 
 export const SPELLS = ITEMDATA.spells;
 
 const el = () => document.getElementById("spells");
 let sheetUrl = null;
 let selected = null;           // spell key under the cursor
+let reagentSlot = null;        // backpack slot chosen as the reagent (SacrificeItem)
+
+/** Backpack slots that could be sacrificed for this spell: [slot, item] (the server checks the value) */
+function reagentChoices(game, key) {
+  const r = game.me.spellbook[key]?.reagent;
+  if (!r) return null;
+  const [type] = r;
+  return (game.me.character.inventory ?? []).map((item, slot) => [slot, item]).filter(([, item]) => {
+    const p = ITEMS[item.id] ?? {};
+    if (item.duration > 0) return false;
+    if (type === null) return true;
+    return (p.type === "BOW" ? "WEAPON" : p.type) === type;
+  });
+}
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 
@@ -112,6 +127,7 @@ export function showSpells(game, open) {
     </table></div>
     <footer>
       <div class="desc">${sel ? `<b>${esc(spellName(selected))}</b>: ${esc(t(sel.hash + "_text"))}` : ""}</div>
+      ${reagentPicker(game)}
       <button id="spells-cast" ${!sel || blocked(game, selected) ? "disabled" : ""}>Zaubern</button>
     </footer>
     <p class="dim">↑↓ wählen, Enter zaubert, Z oder Esc schließt. Gezielte Zauber: Ziel mit den Pfeiltasten oder per Klick wählen.</p>`;
@@ -125,7 +141,22 @@ export function showSpells(game, open) {
     tr.ondblclick = () => cast(game, tr.dataset.key);
   });
   root.querySelector("#spells-cast").onclick = () => cast(game, selected);
+  const pick = root.querySelector("#spells-reagent");
+  if (pick) pick.onchange = () => { reagentSlot = pick.value === "" ? null : Number(pick.value); };
   root.querySelector("tr.sel")?.scrollIntoView({ block: "nearest" });
+}
+
+/** The item to sacrifice for a spell with a reagent (Opfer: value at least ...) */
+function reagentPicker(game) {
+  const choices = reagentChoices(game, selected);
+  if (!choices) return "";
+  const [, min] = game.me.spellbook[selected].reagent;
+  if (!choices.some(([slot]) => slot === reagentSlot)) reagentSlot = choices[0]?.[0] ?? null;
+  const known = game.me.known ?? {};
+  const options = choices.map(([slot, item]) =>
+    `<option value="${slot}" ${slot === reagentSlot ? "selected" : ""}>${esc(itemName(item.id, known))}${item.amount > 1 ? ` (${item.amount})` : ""}</option>`).join("");
+  return `<label class="reagent">Opfer${min ? ` (Wert ≥ ${min})` : ""}: ${options
+    ? `<select id="spells-reagent">${options}</select>` : "<i>nichts Passendes im Rucksack</i>"}</label>`;
 }
 
 /** Cast the spell, or start aiming if it needs a target */
@@ -133,8 +164,9 @@ function cast(game, key) {
   if (!key || blocked(game, key)) return;
   showSpells(game, false);
   const b = game.me.spellbook[key];
-  if (b.target) game.startAiming(key, b.target);
-  else game.cast(key);
+  const reagent = b.reagent ? reagentSlot : null;
+  if (b.target) game.startAiming(key, b.target, reagent);
+  else game.cast(key, null, null, reagent);
 }
 
 /** Keys while the book is open */

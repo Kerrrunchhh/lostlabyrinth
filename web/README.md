@@ -55,6 +55,7 @@ einmalig als Admin ausführen (phpMyAdmin → Datenbank `lostlaby` → SQL), in 
 | `004_items.sql` | Tabelle `floor_items`, Monster-Beute (`monsters.container`, `monsters.item`), `events.msg` länger (255) |
 | `005_rooms.sql` | Spalte `levels.meta` (Räume, Auslöser, Händler mit Waren als JSON) |
 | `006_monster_spells.sql` | Spalten `monsters.duration` (Blindheit) und `monsters.fear` (Furcht) |
+| `007_extinct.sql` | Spalte `games.extinct` (durch Genozid ausgerottete Monster) |
 
 Neue Installationen brauchen nur `schema.sql`, das ist immer auf dem neuesten Stand.
 
@@ -209,12 +210,19 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Fallen entfernen (im großen Umkreis), Versteinern, Vakuum, Ewiger Winter (töten ein Monster, Eisblock bleibt),
    Wegblasen, Desintegration und Desintegrationsfeld (zerstören auch Wände, nicht die Außenmauer), Felsbrocken
    zerschlagen (Steine, Stahlkugeln oder ein Edelstein), Hurrikan (Windschaden im Quadrat).
-   Noch nicht: Armageddon (braucht Reagenzien), Wasser-/Lavazauber (Wasserwandeln, Wasser gefrieren, Regen, Lava zu
+   Noch nicht: Wasser-/Lavazauber (Wasserwandeln, Wasser gefrieren, Regen, Lava zu
    Stein – es gibt noch kein Wasser), Federfall, Erde spüren, Schatz ausgraben, Stein zu Fleisch, Ruf der Sirene;
    der Hurrikan wirbelt noch nichts durcheinander, Windmeister wirkt nur auf den Zaubernden.
+   Etappe 7: Reagenzien: Zauber mit Opfer fragen im Zauberbuch nach dem Gegenstand (passender Typ, Mindestwert;
+   herbeigezauberte Dinge zählen nicht, der Geldbeutel zahlt mit Gold); das Opfer verschwindet nur bei Erfolg.
+   Armageddon (Feuer) und Pestilenz (Gift) über die ganze Ebene, Energie der Steine (volles Mana), Schwerter zu
+   Pflugscharen (Waffe wird Essen, je wertvoller, desto besser), Seelenwanderung (Leben und Mana tauschen), Tod
+   betrügen (schwarzer Edelstein wird Herzstein, der einmal vor dem Tod rettet), Wiedergeburt, Nexus (neuer Nexus mit
+   zwei Ladungen), Genozid (eine Monsterart verschwindet von allen Ebenen und taucht nie wieder auf; nicht für
+   Einzigartige, Bosse, Untote, Engel, Dämonen, Konstrukte).
    Noch nicht: die übrigen Zauber der Schulen (Zeitstopp, Zeit zurückdrehen, Alternative Zeitlinie, Zeitriss,
-   Ätherisch, Anker, Zeitraub, ...), Zauberweben,
-   Schriftrollen/Freie Magie, Reagenzien, Meta-Magie, Beschwörungen, Verwandlungen, Zauber auf andere Spieler
+   Ätherisch, Anker, Zeitraub, ...), Dschinn beschwören, Zauberweben,
+   Schriftrollen/Freie Magie, Meta-Magie, Beschwörungen, Verwandlungen, Zauber auf andere Spieler
 9. Fernkampf, Flüsse
 10. Weitere Biome, Weltkarte, Städte, Extended-Inhalte
 11. Konten/Highscores, Sound & Musik

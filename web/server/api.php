@@ -15,7 +15,8 @@
 //   buy      {slot: merchant slot}                     -> {ok}   (standing on a trader)
 //   sell     {slot: backpack index}                    -> {ok}
 //   advance  {stat: 1..10}                             -> {ok}   (level up: attack, dexterity, ... circle; no turn needed)
-//   cast     {spell: key, x?, y?}                      -> {ok}   (x, y: target tile of bolts and other aimed spells)
+//   cast     {spell: key, x?, y?, reagent?}            -> {ok}   (x, y: target tile of bolts and other aimed spells;
+//                                                                 reagent: backpack slot of the item to sacrifice)
 
 declare(strict_types=1);
 
@@ -72,7 +73,8 @@ try {
             GameService::advance($token, $int('stat'));
             reply(['ok' => true]);
         case 'cast':
-            GameService::cast($token, (string)($in['spell'] ?? ''), isset($in['x']) ? $int('x') : null, isset($in['y']) ? $int('y') : null);
+            GameService::cast($token, (string)($in['spell'] ?? ''), isset($in['x']) ? $int('x') : null, isset($in['y']) ? $int('y') : null,
+                isset($in['reagent']) ? $int('reagent') : null);
             reply(['ok' => true]);
         case 'sell':
             GameService::sell($token, $int('slot'));
