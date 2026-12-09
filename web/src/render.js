@@ -140,7 +140,10 @@ export class Renderer {
       const sprite = info && monsterSprite(info);
       const sx = VIEW.x + (m.x - player.x + HALF - 2) * TILE + offX;
       const sy = VIEW.y + (m.y - player.y + HALF - 2) * TILE + offY;
-      if (sprite) ctx.drawImage(sprite, 0, 0, TILE, TILE, sx, sy + game.hopOffset(m.x, m.y, now), TILE, TILE);
+      // a giant (dragon, hydra, greater demon) for now fits into its one tile
+      const big = info && (info.size[0] > 1 || info.size[1] > 1);
+      if (sprite && big) ctx.drawImage(sprite, sx, sy + game.hopOffset(m.x, m.y, now), TILE, TILE);
+      else if (sprite) ctx.drawImage(sprite, 0, 0, TILE, TILE, sx, sy + game.hopOffset(m.x, m.y, now), TILE, TILE);
       if (info && m.hp < info.life) {
         ctx.fillStyle = "#300";
         ctx.fillRect(sx + 2, sy + TILE - 4, TILE - 4, 3);

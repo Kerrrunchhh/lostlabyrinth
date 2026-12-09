@@ -1930,4 +1930,48 @@ check('companions: hired from a teacher tile for gold; the doppelganger copies i
     (new ReflectionMethod(GameService::class, 'killCreatures'))->invoke(null, $s['me']);
 });
 
+check('the staff: its room on the level it is due, piece 1 found there, a boss leaves his piece, nine win the game', function () {
+    $g = GameService::create('Stabsucher');
+    GameService::createCharacter($g['token'], 2, []);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$g['token']])->fetchColumn();
+    q('UPDATE games SET staff = ? WHERE id = ?', [json_encode(['number' => 0, 'next' => 6, 'found' => [], 'won' => false]), $gameId]);
+    $load = new ReflectionMethod(GameService::class, 'loadLevel');
+    for ($depth = 4; $depth <= 9; $depth++) {
+        $level = $load->invoke(null, $gameId, $depth);
+        $staff = json_decode(q('SELECT staff FROM games WHERE id = ?', [$gameId])->fetchColumn(), true);
+        if ($staff['number'] === 1) break;
+    }
+    ok($staff['number'] === 1 && $depth >= 6, 'no staff room: ' . json_encode($staff));
+    $room = array_values(array_filter($level->rooms, fn($r) => $r['type'] === 'staff_piece'))[0] ?? null;
+    ok($room !== null, 'the staff piece room is missing');
+    ok($staff['next'] >= 20 && $staff['next'] <= 29, 'next piece on level ' . $staff['next']);
+
+    // exploring the room: piece 1 lies there
+    Rooms::explore($level, $room, $depth);
+    $at = null;
+    for ($i = 0; $i < count($level->fg); $i++) if ($level->fg[$i] === F('STAFFPIECE')) $at = $i;
+    ok($at !== null && $level->stat1[$at] === 1, 'piece 1 not in the room');
+
+    // picking it up (on level 1 for the test): found for the party
+    $s = st($g['token']);
+    $p = me($s);
+    $l1 = serverLevel($s['level']['id']);
+    $l1->setTile($p['x'], $p['y'], $l1->floorType, F('STAFFPIECE'), 1);
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l1->packTiles(), $s['level']['id']]);
+    q('DELETE FROM floor_items WHERE game_id = ? AND depth = 1 AND x = ? AND y = ?', [$gameId, $p['x'], $p['y']]);
+    GameService::activate($g['token']);
+    ok(st($g['token'])['staff']['found'] === [1], 'not found: ' . json_encode(st($g['token'])['staff']));
+
+    // a boss room's trigger places its piece when the boss dies
+    $lv = new Level(20, 30);
+    $lv->triggers = [['x' => 5, 'y' => 5, 'tx' => 6, 'ty' => 6, 'signal' => Rooms::SIGNAL_MONSTER_DIES, 'action' => Rooms::ACTION_PLACE_STAFF_PIECE + 4, 'once' => 1]];
+    $what = Rooms::resolve($lv, Rooms::SIGNAL_MONSTER_DIES, 5, 5);
+    ok($lv->getFg(6, 6) === F('STAFFPIECE') && $lv->getStat1(6, 6) === 4 && $what, 'the boss left no piece');
+
+    expectError(fn() => GameService::assemble($g['token']), 'fehlen');
+    q('UPDATE games SET staff = ? WHERE id = ?', [json_encode(['number' => 9, 'next' => 99, 'found' => range(1, 9), 'won' => false]), $gameId]);
+    GameService::assemble($g['token']);
+    ok(st($g['token'])['staff']['won'] === true, 'not won');
+});
+
 exit($fail ? 1 : 0);

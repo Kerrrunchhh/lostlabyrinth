@@ -144,6 +144,17 @@ function run(game) {
   $("dead-load").onclick = () => showSaves(game);
   game.onChange(showDeath);
   showDeath();
+  // the staff put together: the game is won (PlayerWinGame)
+  const victory = $("victory");
+  const showVictory = () => {
+    if (!game.staff?.won || !victory.hidden || victory.dataset.seen) return;
+    victory.dataset.seen = "1";
+    victory.hidden = false;
+    playMusic("archonsoflight");
+  };
+  $("victory-ok").onclick = () => { victory.hidden = true; };
+  game.onChange(showVictory);
+  showVictory();
   game.onChange(() => { if (inventoryOpen()) showInventory(game); });
   game.onChange(() => { if (shopOpen()) showShop(game); });
   game.onChange(() => { if (spellsOpen()) showSpells(game); });

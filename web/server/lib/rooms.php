@@ -24,6 +24,8 @@ final class Rooms
     public const SIGNAL_ON_ENTER = 2;
     public const ACTION_PLACE_EXIT = 1;
     public const ACTION_TELEPORT_HERE = 2;
+    /** #TRIGGER_ACTION_PLACE_STAFF_PIECE (+ the piece's number, set when the room is laid out) */
+    public const ACTION_PLACE_STAFF_PIECE = 3;
 
     private const SPECIAL_RANDOM_MONSTER = 1;
     private const SPECIAL_RANDOM_TRAP = 2;
@@ -63,13 +65,18 @@ final class Rooms
      * GenerateLabyrinth, "Now generate the rooms": from level 4 on, 1 room (2 from size 50, 3 from size 100),
      * each a random type allowed on this level.
      */
-    public static function place(Level $level): void
+    public static function place(Level $level, ?string $staffRoom = null): void
     {
         if ($level->depth <= 3 || !self::$table) return;
         $count = $level->size < self::TWO_ROOMS_BORDER ? 1 : ($level->size < self::THREE_ROOMS_BORDER ? 2 : 3);
         for ($nr = 1; $nr <= $count; $nr++) {
             $room = self::placeRoom($level, $nr);
             if (!$room) break;
+            if ($nr === 1 && $staffRoom) {                  // the next staff piece room (placed on purpose)
+                $room['type'] = $staffRoom;
+                $level->rooms[] = $room;
+                continue;
+            }
             do {
                 $name = self::$table[rnd(count(self::$table) - 1)];
             } while (self::$rooms[$name]['minlevel'] > $level->depth);
@@ -114,6 +121,13 @@ final class Rooms
         $level->items = array_values(array_filter($level->items,
             fn($it) => $it['x'] <= $x || $it['x'] > $x + $S || $it['y'] <= $y || $it['y'] > $y + $S));
         return ['nr' => $nr, 'type' => '', 'x' => $x + 1, 'y' => $y + 1, 'visions' => true];
+    }
+
+    /** The room holding staff piece number n (map.txt: staff_piece = n) */
+    public static function staffRoom(int $n): ?string
+    {
+        foreach (self::$rooms as $name => $room) if ($room['staffPiece'] === $n) return $name;
+        return null;
     }
 
     /** The room a question mark tile belongs to (stat2 = room number) */
@@ -168,6 +182,7 @@ final class Rooms
                 }
 
                 if ($fg === F('GAMBLER')) $s1 = $depth * 7 + rnd($depth * 6);
+                if ($fg === F('STAFFPIECE')) $s1 = $tpl['staffPiece'];       // InsertMap: the piece's number
 
                 // chests hold their item in stat1
                 if ($fg && Fields::prop($fg, 'hasTreasure')) {
@@ -210,8 +225,9 @@ final class Rooms
             if ($tr['signal'] === self::SIGNAL_ON_ENTER) {
                 $out['enter'] = ['x' => $rx + $tr['tx'], 'y' => $ry + $tr['ty']];
             } elseif ($tr['signal'] === self::SIGNAL_MONSTER_DIES) {
+                $action = $tr['action'] === self::ACTION_PLACE_STAFF_PIECE ? $tr['action'] + $tpl['staffPiece'] : $tr['action'];
                 $level->triggers[] = ['x' => $rx + $tr['x'], 'y' => $ry + $tr['y'], 'tx' => $rx + $tr['tx'], 'ty' => $ry + $tr['ty'],
-                                      'signal' => $tr['signal'], 'action' => $tr['action'], 'once' => $tr['once']];
+                                      'signal' => $tr['signal'], 'action' => $action, 'once' => $tr['once']];
             }
         }
 
@@ -262,17 +278,20 @@ final class Rooms
     }
 
     /**
-     * ResolveTrigger: a monster died at x,y. Opens the way out of boss rooms.
-     * @return bool something happened
+     * ResolveTrigger: a monster died at x,y. Opens the way out of boss rooms, places their staff piece.
+     * @return string[] what happened, for the message log
      */
-    public static function resolve(Level $level, int $signal, int $x, int $y): bool
+    public static function resolve(Level $level, int $signal, int $x, int $y): array
     {
-        $hit = false;
+        $hit = [];
         foreach ($level->triggers as $n => $tr) {
             if ($tr['x'] !== $x || $tr['y'] !== $y || $tr['signal'] !== $signal) continue;
             if ($tr['action'] === self::ACTION_PLACE_EXIT) {
                 $level->setTile($tr['tx'], $tr['ty'], $level->floorType, F('OPEN_DOOR'));
-                $hit = true;
+                $hit[] = 'Ein Ausgang öffnet sich!';
+            } elseif ($tr['action'] > self::ACTION_PLACE_STAFF_PIECE && $tr['action'] <= self::ACTION_PLACE_STAFF_PIECE + 9) {
+                $level->setTile($tr['tx'], $tr['ty'], $level->getBg($tr['tx'], $tr['ty']), F('STAFFPIECE'), $tr['action'] - self::ACTION_PLACE_STAFF_PIECE);
+                $hit[] = 'Ein Teil des Stabes erscheint!';
             }
             if ($tr['once']) unset($level->triggers[$n]);
         }

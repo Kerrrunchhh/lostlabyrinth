@@ -29,7 +29,7 @@ final class Saves
 
     public static function snapshot(int $gameId): array
     {
-        $game = q('SELECT turn, turn_player, extinct FROM games WHERE id = ?', [$gameId])->fetch();
+        $game = q('SELECT turn, turn_player, extinct, staff FROM games WHERE id = ?', [$gameId])->fetch();
         $players = q('SELECT id, owner_id, creature, token, name, seat, depth, x, y, face, appearance, gold, character_data FROM players WHERE game_id = ? ORDER BY seat',
             [$gameId])->fetchAll();
         $levels = q('SELECT depth, size, floor_type, wall_type, entrance_x, entrance_y, exit_x, exit_y, tiles, meta
@@ -65,8 +65,8 @@ final class Saves
         if ((int)$row['format'] !== self::FORMAT) throw new GameError('Spielstand einer älteren Version');
         $snap = json_decode(gzuncompress($row['data']), true, 512, JSON_THROW_ON_ERROR);
 
-        q('UPDATE games SET turn = ?, turn_player = ?, extinct = ? WHERE id = ?',
-            [$snap['game']['turn'], $snap['game']['turn_player'], $snap['game']['extinct'], $gameId]);
+        q('UPDATE games SET turn = ?, turn_player = ?, extinct = ?, staff = ? WHERE id = ?',
+            [$snap['game']['turn'], $snap['game']['turn_player'], $snap['game']['extinct'], $snap['game']['staff'] ?? null, $gameId]);
         foreach (['monsters', 'floor_items', 'levels'] as $t) q("DELETE FROM $t WHERE game_id = ?", [$gameId]);
         foreach ($snap['levels'] as $l) {
             q('INSERT INTO levels (game_id, depth, size, floor_type, wall_type, entrance_x, entrance_y, exit_x, exit_y, tiles, meta)

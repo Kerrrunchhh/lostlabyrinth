@@ -71,7 +71,7 @@ check('exploring copies the room: boss, door trigger, enter position', function 
 
     // the king dies: the door opens
     ok(!Rooms::resolve($level, Rooms::SIGNAL_MONSTER_DIES, 5, 6), 'an orc');
-    ok(Rooms::resolve($level, Rooms::SIGNAL_MONSTER_DIES, 7, 6), 'the king');
+    ok((bool)Rooms::resolve($level, Rooms::SIGNAL_MONSTER_DIES, 7, 6), 'the king');
     ok($level->getFg(7, 5) === F('OPEN_DOOR'), 'door');
     ok(!$level->triggers, 'one time trigger');
 });

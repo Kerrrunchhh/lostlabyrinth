@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS games (
   turn_player   INT UNSIGNED NULL,                     -- players.id whose turn it is
   turn          INT UNSIGNED NOT NULL DEFAULT 0,
   extinct       TEXT         NULL,                     -- JSON list of monster kinds wiped out by genocide
+  staff         TEXT         NULL,                     -- JSON: the staff of the last covenant {number, next, found, won}
   created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

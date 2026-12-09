@@ -102,7 +102,8 @@ export class Game {
     this.monsters = s.monsters ?? [];
     this.items = s.items ?? [];
     this.shop = s.shop ?? null;
-    this.trainer = s.trainer ?? null;     // standing on a teacher: {which, cost, value, done, refused}
+    this.trainer = s.trainer ?? null;
+    this.staff = s.staff ?? { found: [], won: false };   // the staff of the last covenant: pieces found, won     // standing on a teacher: {which, cost, value, done, refused}
     for (const e of s.events) this.addEvent(e);
     // a spell is still flying: the monsters stay as they were (alive, unhurt) until it strikes; the level may
     // have changed with it (a spark sets the tile on fire), only not to another level

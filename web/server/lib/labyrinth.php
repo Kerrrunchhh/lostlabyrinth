@@ -195,7 +195,8 @@ function generate_maze(Level $level): void
  * Size: "The Labyrinth" starts at 10 (laby.pb) and grows by 1 per level (levels.pbi).
  * @param int $gameSeed decides on which of the first nine levels the small traders stand
  */
-function generate_labyrinth(int $depth, int $seed, int $gameSeed = 0): Level
+/** @param ?string $staffRoom the staff piece room to place on this level (no river then) */
+function generate_labyrinth(int $depth, int $seed, int $gameSeed = 0, ?string $staffRoom = null): Level
 {
     $smallTraders = small_traders_code($gameSeed);
     rng_seed($seed);
@@ -220,10 +221,10 @@ function generate_labyrinth(int $depth, int $seed, int $gameSeed = 0): Level
 
     // a river from level 10 on (25 %), of lava below level 100 in two of three cases; no rooms then
     $river = 0;
-    if ($depth >= 10 && rnd(3) === 0) $river = $depth > 100 && rnd(2) ? 2 : 1;
+    if ($depth >= 10 && rnd(3) === 0 && !$staffRoom) $river = $depth > 100 && rnd(2) ? 2 : 1;
 
     generate_maze($level);
-    if (!$river) Rooms::place($level);
+    if (!$river) Rooms::place($level, $staffRoom);
     else generate_river($level, $river === 2);
 
     $level->setTile($level->entrance['x'], $level->entrance['y'], $level->floorType, F('STAIRS_UP'));

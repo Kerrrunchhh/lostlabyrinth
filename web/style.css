@@ -969,3 +969,61 @@ main {
 #trainer button:disabled {
   opacity: 0.4;
 }
+
+/* the staff of the last covenant in the backpack */
+#inventory .staff {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+}
+
+#inventory .staff-slot {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #6b5a3a;
+  background: #1a1610;
+}
+
+#inventory .staff-slot .icon {
+  width: 32px;
+  height: 32px;
+}
+
+#inventory .staff button {
+  margin-top: 4px;
+  font-size: 11px;
+  writing-mode: vertical-rl;
+}
+
+/* victory */
+#victory {
+  position: absolute;
+  left: 100px;
+  top: 120px;
+  width: 440px;
+  padding: 20px;
+  background: rgba(20, 16, 10, 0.97);
+  border: 2px solid #ffd700;
+  color: #eee;
+  text-align: center;
+  z-index: 7;
+}
+
+#victory[hidden] {
+  display: none;
+}
+
+#victory h2 {
+  margin: 0 0 8px;
+  font: bold 24px serif;
+  color: #ffd700;
+}
+
+#victory button {
+  padding: 6px 16px;
+  background: #6b5a3a;
+  color: #fff;
+  border: 0;
+  cursor: pointer;
+}

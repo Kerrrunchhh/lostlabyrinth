@@ -60,6 +60,7 @@ einmalig als Admin ausführen (phpMyAdmin → Datenbank `lostlaby` → SQL), in 
 | `009_saves.sql` | Tabelle `saves` (Spielstände: zehn Speicherplätze pro Spiel) |
 | `010_monster_flags.sql` | Spalte `monsters.flags` (schon bestohlene Monster) |
 | `011_creatures.sql` | Spalten `players.owner_id`, `players.creature` (beschworene Kreaturen, Gefährten) |
+| `012_staff.sql` | Spalte `games.staff` (Stab des letzten Bundes: nächstes Teil, gefundene Teile, gewonnen) |
 
 Neue Installationen brauchen nur `schema.sql`, das ist immer auf dem neuesten Stand.
 
@@ -421,6 +422,13 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Stärke, Schritte, Wahrnehmung und Glück. Zauber der Beschwörer-Schule: Kreatur verstärken 1–4 (immer nur einer;
    die eigene Kreatur bekommt die Stufe auf Angriff und Schaden, Stufe − 1 auf die Schritte), Kreatur heilen und
    Kreatur entgiften (nur auf Kreaturen), Runen entfernen (im Quadrat 2 × Erfolg × Kraft × Weben).
+   Etappe 30 – Der Stab des letzten Bundes (das Spielziel): neun Teile; das nächste liegt auf Ebene 10–19, jedes
+   weitere 10–19 Ebenen tiefer (`Game\NextStaffPiece`). Auf dieser Ebene steht statt eines zufälligen Raums der
+   Stabteil-Raum (dort kein Fluss): Teil 1 und 4 liegen im Raum, die übrigen erscheinen, wenn ihr Boss stirbt
+   (Goblinkönig, Großdämon, Spinnenkönigin, Feuerdämon, Herr der Untoten, Hydra, Großer Drache). Gefundene Teile
+   gelten für die ganze Gruppe und stehen im Rucksack; mit allen neun lässt sich der Stab zusammensetzen – gewonnen
+   (für alle, weiterspielen geht). Notlösung: Großdämon, Hydra und Großer Drache sind noch Ein-Feld-Monster
+   (ihr Bild verkleinert); richtige Riesen auf mehreren Feldern folgen. Noch nicht: Highscore.
 10. ✅ Speichern und Laden (`save_games.pbi`): Esc öffnet zehn Speicherplätze pro Spiel mit Namen, Ebene, Zug und Datum;
    Umschalt+Q schnellspeichert auf Platz 10. Ein Spielstand ist ein Abbild des ganzen Spiels auf dem Server (alle
    Charaktere, Ebenen, Monster, Gegenstände, Zugfolge); Speichern braucht keinen Zug, Laden setzt das Spiel für alle

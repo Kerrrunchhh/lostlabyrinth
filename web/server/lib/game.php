@@ -335,6 +335,7 @@ final class GameService
             'items' => $items,
             'shop' => $shop,
             'trainer' => $trainer ?? null,
+            'staff' => ($st = json_decode((string)($game['staff'] ?? ''), true)) ? ['found' => $st['found'], 'won' => $st['won']] : ['found' => [], 'won' => false],
             'events' => array_reverse(array_map(fn($e) => [
                 'id' => (int)$e['id'], 'player' => $e['player_id'] === null ? null : (int)$e['player_id'],
                 'msg' => $e['msg'], 'arg' => $e['arg'], 'color' => $e['color'],
@@ -1083,6 +1084,19 @@ final class GameService
             case F('FOUNTAIN_BLUE'):
             case F('FOUNTAIN_RED'):
                 return self::fountain($me, $level, $gameId);
+
+            case F('STAFFPIECE'):
+                // a piece of the staff (PlayerActivateTile): found for the whole party
+                $staff = self::staff($gameId);
+                $piece = $level->stat1[$i];
+                if ($piece >= 1 && $piece <= 9 && !in_array($piece, $staff['found'], true)) {
+                    $staff['found'][] = $piece;
+                    sort($staff['found']);
+                    q('UPDATE games SET staff = ? WHERE id = ?', [json_encode($staff), $gameId]);
+                }
+                $level->clearTile($me['x'], $me['y']);
+                self::event($gameId, $me['id'], 'MESSAGE_0238', null, 'YELLOW');
+                return !$swift;
 
             case F('AMBOSS'):
                 // the anvil of the forge mends everything; one time in five it breaks (PlayerCheckSpecialField)
@@ -1847,6 +1861,45 @@ final class GameService
     }
 
     /**
+     * The staff of the last covenant (Game\NextStaffPiece, StaffPieceNumber, StaffPiecesFound): number of pieces
+     * placed so far, the level of the next one (10..19 at first, then 10..19 more each), the pieces found, won
+     */
+    private static function staff(int $gameId): array
+    {
+        $staff = json_decode((string)q('SELECT staff FROM games WHERE id = ?', [$gameId])->fetchColumn(), true);
+        if (!$staff) {
+            $staff = ['number' => 0, 'next' => 10 + random_int(0, 9), 'found' => [], 'won' => false];
+            q('UPDATE games SET staff = ? WHERE id = ?', [json_encode($staff), $gameId]);
+        }
+        return $staff;
+    }
+
+    /**
+     * Put the staff together (the backpack screen, all nine pieces found): the game is won for everyone
+     * (PlayerWinGame). No turn needed.
+     */
+    public static function assemble(string $token): void
+    {
+        db()->beginTransaction();
+        try {
+            $me = self::player($token);
+            q('SELECT id FROM games WHERE id = ? FOR UPDATE', [$me['game_id']]);
+            $staff = self::staff($me['game_id']);
+            if (count($staff['found']) < 9) throw new GameError('Noch fehlen Teile des Stabes');
+            if (!$staff['won']) {
+                $staff['won'] = true;
+                q('UPDATE games SET staff = ? WHERE id = ?', [json_encode($staff), $me['game_id']]);
+                self::event($me['game_id'], $me['id'], 'Der Stab des letzten Bundes ist vollständig – das Labyrinth ist bezwungen!', null, 'YELLOW');
+                self::bumpVersion($me['game_id']);
+            }
+            db()->commit();
+        } catch (Throwable $e) {
+            db()->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
      * Hire the companion one stands on (gefaehrte): he becomes the player's creature (replacing one he had) next
      * to him, the tile is empty afterwards. Not for outcasts nor under the curse of Nosferatu. One turn.
      */
@@ -2076,8 +2129,8 @@ final class GameService
             $me['character']['life'] = min(Character::maxLife($me['character']), $me['character']['life'] + 1);
         }
         q('DELETE FROM monsters WHERE id = ?', [$mon['id']]);
-        if (Rooms::resolve($level, Rooms::SIGNAL_MONSTER_DIES, $mon['x'], $mon['y'])) {
-            self::event($gameId, $me['id'], 'Ein Ausgang öffnet sich!', null, 'YELLOW');
+        foreach (Rooms::resolve($level, Rooms::SIGNAL_MONSTER_DIES, $mon['x'], $mon['y']) as $what) {
+            self::event($gameId, $me['id'], $what, null, 'YELLOW');
         }
         // MonsterDropTreasure: the loot decided when it was spawned
         $item = (int)($mon['item'] ?? 0);
@@ -2892,7 +2945,15 @@ final class GameService
         $row = q('SELECT * FROM levels WHERE game_id = ? AND depth = ?', [$gameId, $depth])->fetch();
         if (!$row) {
             $seed = (int)q('SELECT seed FROM games WHERE id = ?', [$gameId])->fetchColumn();
-            $level = generate_labyrinth($depth, $seed + $depth * 7919, $seed);
+            // the next staff piece: its room on the level it is due (GenerateLabyrinth, "Force a staff piece")
+            $staff = self::staff($gameId);
+            $staffRoom = $depth >= $staff['next'] && $staff['number'] < 9 ? Rooms::staffRoom($staff['number'] + 1) : null;
+            $level = generate_labyrinth($depth, $seed + $depth * 7919, $seed, $staffRoom);
+            if ($staffRoom && in_array($staffRoom, array_column($level->rooms, 'type'), true)) {
+                $staff['number']++;
+                $staff['next'] = 10 + random_int(0, 9) + 10 * $staff['number'];
+                q('UPDATE games SET staff = ? WHERE id = ?', [json_encode($staff), $gameId]);
+            }
             mt_srand(); // back to unpredictable randomness for gameplay
             q(
                 'INSERT INTO levels (game_id, depth, size, floor_type, wall_type, entrance_x, entrance_y, exit_x, exit_y, tiles, meta)

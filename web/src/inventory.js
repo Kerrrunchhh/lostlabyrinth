@@ -19,6 +19,23 @@ const SLOTS = [
 const SLOT_NAMES = { HELMET: "Helm", MASK: "Maske", NECKLACE: "Amulett", ARMOR: "Rüstung", BOW: "Bogen", AMMUNITION: "Munition",
   BELT: "Gürtel", GLOVE: "Handschuhe", WEAPON: "Waffe", SHIELD: "Schild", RING: "Ring", BOOTS: "Stiefel" };
 
+/**
+ * The staff of the last covenant (DrawInventory: nine slots, the pieces found by the party); with all nine it
+ * can be put together, which wins the game
+ */
+function staffBar(game) {
+  const found = new Set(game.staff?.found ?? []);
+  const slots = Array.from({ length: 9 }, (_, n) => {
+    const id = ITEMS.find?.((p) => p?.key === `STAFF_LAST_COVENANT_${n + 1}`)?.id ?? 403 + n;
+    const icon = itemIcon(id);
+    return `<div class="staff-slot" title="Teil ${n + 1}">${found.has(n + 1)
+      ? `<div class="icon" style="background:url(${sheetUrl}) -${icon.x}px -${icon.y}px"></div>` : ""}</div>`;
+  }).join("");
+  const done = found.size === 9;
+  return `<div class="staff" title="Der Stab des letzten Bundes: ${found.size} von 9 Teilen">${slots}
+    ${done && !game.staff?.won ? `<button id="staff-assemble" type="button">Stab zusammensetzen</button>` : ""}</div>`;
+}
+
 function doll(inv, known, scrolls) {
   const worn = {};
   inv.forEach((item, slot) => {
@@ -90,6 +107,7 @@ export function showInventory(game, open) {
     </header>
     ${status ? `<div>${status}</div>` : ""}
     <div class="inv-body">
+      ${staffBar(game)}
       ${doll(inv, known, c.scrolls ?? [])}
       <div class="list"><table>${rows || "<tr><td><i>leer</i></td></tr>"}</table></div>
     </div>
@@ -106,6 +124,11 @@ export function showInventory(game, open) {
       await game.send("equip", { slot: Number(p.dataset.slot) });
       showInventory(game);
     };
+  });
+
+  root.querySelector("#staff-assemble")?.addEventListener("click", async () => {
+    await game.sendAnytime("assemble");
+    showInventory(game);
   });
 
   root.querySelectorAll("button[data-act]").forEach((b) => {
