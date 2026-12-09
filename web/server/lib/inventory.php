@@ -43,7 +43,7 @@ final class Inventory
     {
         return $a['id'] === $b['id'] && Items::get($a['id'])['stackable']
             && $a['status'] === $b['status'] && $a['power'] === $b['power'] && $a['durability'] === $b['durability']
-            && ($a['duration'] ?? 0) === ($b['duration'] ?? 0);
+            && ($a['duration'] ?? 0) === ($b['duration'] ?? 0) && ($a['enchantments'] ?? null) === ($b['enchantments'] ?? null);
     }
 
     /**

@@ -4,6 +4,8 @@
 import { SKILLS, SKILL_ID } from "./skills.js";
 import { t } from "./i18n.js";
 import { api } from "./net.js";
+import { ITEMS, itemName } from "./items.js";
+import { SPELLS, spellName } from "./spells.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -33,6 +35,11 @@ const ACTIVE = [
   ["MYSTISCHE_ATTACKE", "monster", "bannender Schaden auf ein Monster in gerader Linie, kostet 1 Leben"],
   ["DIPLOMACY", "near", "besticht ein Monster neben dir (Mensch, Drache, Dämon, Engel, Untoter)"],
   ["PICK_POCKETS", "near", "bestiehlt einen Menschen neben dir, der nicht alarmiert ist"],
+  ["ALCHEMIE", "craft", "Pilz wird zu einem Trank, oder zwei Tränke mischen"],
+  ["THAUMATURGIE", "craft", "Edelstein wird zu einem Zauberstab"],
+  ["ARCANE_WRITINGS", "craft", "einen eigenen Zauber als Schriftrolle aufschreiben (Zirkel × 15 Gold + Mana)"],
+  ["SCHMIEDEKUNST", "craft", "eine Waffe mit einem Edelstein verzaubern"],
+  ["PFEILMACHER", "craft", "Munition mit einem Edelstein verzaubern"],
 ];
 
 export const skillsOpen = () => !$("skills").hidden;
@@ -68,6 +75,7 @@ export function showSkills(game) {
     info.textContent = text;
     b.append(name, info);
     b.onclick = () => {
+      if (target === "craft") return showCraft(game, key);
       closeSkills();
       game.useSkill(key, target);
     };
@@ -111,11 +119,80 @@ export function showSkills(game) {
   box.hidden = false;
 }
 
+// ---- crafting: pick the items (activate_skills.pbi: select_inventory, MixPotion, CraftScroll, EnchantWeapon) ----
+
+/** A list of choices in the skill window; back returns to the skills */
+function choose(game, title, choices, pick) {
+  const box = $("skills");
+  const h = document.createElement("header");
+  const head = document.createElement("h2");
+  head.textContent = title;
+  const back = document.createElement("button");
+  back.type = "button";
+  back.textContent = "Zurück";
+  back.onclick = () => showSkills(game);
+  h.append(head, back);
+  const list = document.createElement("div");
+  list.className = "styles";
+  for (const [label, info, value] of choices) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "skill-row";
+    const name = document.createElement("b");
+    name.textContent = label;
+    const small = document.createElement("small");
+    small.textContent = info;
+    b.append(name, small);
+    b.onclick = () => pick(value);
+    list.append(b);
+  }
+  const none = document.createElement("p");
+  none.textContent = choices.length ? "" : "Nichts Passendes im Rucksack.";
+  box.replaceChildren(h, list, none);
+}
+
+function showCraft(game, skill) {
+  const c = game.me.character;
+  const inv = c.inventory ?? [];
+  const known = game.me.known ?? {};
+  const name = (item) => itemName(item.id, known, item, c.scrolls ?? []) + (item.amount > 1 ? ` (${item.amount})` : "");
+  const slots = (types) => inv.map((item, n) => [item, n]).filter(([item]) => types.includes(ITEMS[item.id]?.type));
+  const send = (data) => {
+    closeSkills();
+    game.send("craft", { skill, ...data });
+  };
+  const gemsFor = (slot) => choose(game, "Welcher Edelstein?", slots(["EMERALD"]).map(([g, n]) => [name(g), "", n]),
+    (gem) => send({ slot, with: gem }));
+
+  if (skill === "ALCHEMIE") {
+    return choose(game, "Was brauen oder mischen?", slots(["MUSHROOM", "POTION"]).map(([item, n]) =>
+      [name(item), ITEMS[item.id].type === "MUSHROOM" ? "zu einem Trank brauen" : "mit einem anderen Trank mischen", n]), (slot) => {
+      if (ITEMS[inv[slot].id].type === "MUSHROOM") return send({ slot });
+      const others = slots(["POTION"]).filter(([item, n]) => n !== slot && item.id !== inv[slot].id);
+      choose(game, `${name(inv[slot])} mischen mit …`, others.map(([item, n]) => [name(item), "", n]), (w) => send({ slot, with: w }));
+    });
+  }
+  if (skill === "THAUMATURGIE") {
+    return choose(game, t("MESSAGE_0604"), slots(["EMERALD"]).map(([g, n]) => [name(g), "wird ein Zauberstab", n]), (slot) => send({ slot }));
+  }
+  if (skill === "ARCANE_WRITINGS") {
+    const book = game.me.spellbook ?? {};
+    const list = Object.keys(book).filter((k) => SPELLS[k].level >= 1 && SPELLS[k].level <= 15 && SPELLS[k].school !== "BARD")
+      .sort((a, b) => SPELLS[a].level - SPELLS[b].level || spellName(a).localeCompare(spellName(b)));
+    return choose(game, "Welchen Zauber aufschreiben?", list.map((k) =>
+      [spellName(k), `Zirkel ${SPELLS[k].level} · ${SPELLS[k].level * 15} Gold · ${book[k].cost} Mana`, k]), (spell) => send({ spell }));
+  }
+  const types = skill === "SCHMIEDEKUNST" ? ["WEAPON"] : ["AMMUNITION"];
+  const fresh = slots(types).filter(([item]) => (item.enchantments ?? ITEMS[item.id].enchantments ?? 0) <= (ITEMS[item.id].enchantments ?? 0));
+  return choose(game, t("MESSAGE_0565"), fresh.map(([item, n]) => [name(item), "", n]), gemsFor);
+}
+
 /** Keys while the window is open: 1..9 pick, Esc or K closes */
 export function skillsKey(game, code) {
   if (code === "Escape" || code === "KeyK") return closeSkills();
   const n = /^(Digit|Numpad)([1-9])$/.exec(code)?.[2];
   const pick = n && activeSkills(game)[Number(n) - 1];
+  if (pick?.[1] === "craft") return showCraft(game, pick[0]);
   if (pick) {
     closeSkills();
     game.useSkill(pick[0], pick[1]);

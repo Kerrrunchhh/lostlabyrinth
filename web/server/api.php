@@ -18,6 +18,8 @@
 //   cast     {spell: key, x?, y?, reagent?}            -> {ok}   (x, y: target tile of bolts and other aimed spells;
 //                                                                 reagent: backpack slot of the item to sacrifice)
 //   skill    {skill, x?, y?, confirm?}                 -> {ok, cost?}   (ActivateSkill; a bribe without confirm: its price)
+//   craft    {skill, slot?, with?, spell?}             -> {ok}   (alchemy, thaumaturgy, arcane writings, enchanting)
+//   weave    {level?: 1..9, reset?: OFF|TURN|USE}       -> {ok}   (spell weaving, no turn needed)
 //   style    {style: NORMAL, OFFENSIVE, ...}           -> {ok}   (fighting technique, no turn needed)
 //   sneak    {}                                        -> {ok}   (sneaking on / off, no turn needed)
 //   games    {tokens: {code: token}}                   -> {games: [...]}   (lobby: games to continue)
@@ -96,6 +98,13 @@ try {
         case 'skill':
             reply(['ok' => true] + GameService::skill($token, (string)($in['skill'] ?? ''), isset($in['x']) ? $int('x') : null,
                 isset($in['y']) ? $int('y') : null, !empty($in['confirm'])));
+        case 'craft':
+            GameService::craft($token, (string)($in['skill'] ?? ''), isset($in['slot']) ? $int('slot') : null,
+                isset($in['with']) ? $int('with') : null, isset($in['spell']) ? (string)$in['spell'] : null);
+            reply(['ok' => true]);
+        case 'weave':
+            GameService::setWeaving($token, isset($in['level']) ? $int('level') : null, isset($in['reset']) ? (string)$in['reset'] : null);
+            reply(['ok' => true]);
         case 'style':
             GameService::setStyle($token, (string)($in['style'] ?? ''));
             reply(['ok' => true]);

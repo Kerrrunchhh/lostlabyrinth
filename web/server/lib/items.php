@@ -119,6 +119,12 @@ final class Items
         return $pool[rnd(count($pool) - 1)]['id'];
     }
 
+    /** RandomPotionItems: the potions in the order of the random table (by minimum level) */
+    public static function potionList(): array
+    {
+        return array_column(self::$tables['POTION'] ?? [], 'id');
+    }
+
     /** GenerateRandomItem */
     public static function randomOfType(string $type, bool $allowMagic, int $level): int
     {

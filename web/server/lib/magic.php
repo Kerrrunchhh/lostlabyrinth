@@ -322,7 +322,19 @@ final class Magic
         $cost = $s['cost'];
         if (self::has($c, 'ALTE_MAGIE') && $cost > 1) $cost--;
         if (self::has($c, 'BESCHWOERER') && ($s['summoning'] ?? 0) > 0) $cost = intdiv($cost + 1, 2);
+        // spell weaving: every step above 1 costs one mana more (weavable spells only)
+        if (($s['weavable'] ?? 0) && self::has($c, 'ZAUBERWEBEN')) $cost += self::weaving($c) - 1;
         return $cost;
+    }
+
+    /**
+     * PlayerGetSpellWeaving: 1..9, chosen by who knows spell weaving (always 1 for item spells and
+     * without the skill); it multiplies duration, damage and area of most spells
+     */
+    public static function weaving(array $c): int
+    {
+        if (self::$itemSpell !== 0 || !self::has($c, 'ZAUBERWEBEN')) return 1;
+        return max(1, min(9, (int)($c['spellweaving'] ?? 1)));
     }
 
     /** SoftLimit: above the limit values grow ever slower */
@@ -526,7 +538,8 @@ final class Magic
      */
     private static function enchant(array &$c, string $key, int $special, int $power, int $source = 0): void
     {
-        $duration = self::spell($key)['duration'];
+        $w = self::weaving($c);
+        $duration = self::spell($key)['duration'] * $w;           // every enchantment lasts (weaving) times as long
         if (isset(Character::SHAPES[$key])) {               // a shape (check_spells.pbi): one at a time
             self::addEnchantment($c, $key, 1, $duration * $power * $special, $source);
             $c['life'] = max(1, min(Character::maxLife($c), $c['life']));
@@ -539,7 +552,7 @@ final class Magic
             self::addEnchantment($c, $key, 3 + intdiv($p, 4), $duration * $p, $source);
         } elseif ($key === 'SHIELD') {
             $p = $special * $power;
-            self::addEnchantment($c, $key, rnd(3) + $p * 2, $duration * $p, $source);
+            self::addEnchantment($c, $key, rnd(3) + $p * 2 * $w, $duration * $p, $source);
         } elseif ($key === 'WHITE_PROTECTION') {
             self::addEnchantment($c, $key, rnd(4), $duration * $special * $power, $source);
         } elseif ($key === 'TRAP_ALERT') {                  // +10 per point to find traps
@@ -555,19 +568,19 @@ final class Magic
             self::addEnchantment($c, $key, $p, $duration * $p, $source);
         } elseif ($key === 'VAMPIRIC_AURA') {               // a kill within (power) steps heals 1
             $p = $special * $power;
-            self::addEnchantment($c, $key, $p + 1, $duration * $p, $source);
+            self::addEnchantment($c, $key, $p + $w, $duration * $p, $source);
         } elseif ($key === 'PRECISION') {                   // + attack
             $p = $special * $power;
             self::addEnchantment($c, $key, 5 + intdiv($p, 2), $duration * $p, $source);
         } elseif (isset(self::AURA[$key])) {               // the power does not grow with a special success
             self::addEnchantment($c, $key, 1 + intdiv($power, 4), $duration * $special * $power, $source);
         } elseif ($key === 'STONESKIN') {                   // + armour (min: half of it), lasting regardless of success
-            self::addEnchantment($c, $key, 1 + intdiv($special * $power, 2) + 1, $duration * $power, $source);
+            self::addEnchantment($c, $key, 1 + intdiv($special * $power, 2) + $w, $duration * $power, $source);
         } elseif ($key === 'BLESSINGS_OF_THE_STARS') {      // + 1 per 5 points to luck, power, dexterity, speed, strength, perception
             $p = $special * $power;
             self::addEnchantment($c, $key, 1 + intdiv($p, 5), $duration * $p, $source);
         } elseif ($key === 'CHRONOSHIELD') {                // chance in percent to undo the damage of a turn
-            self::addEnchantment($c, $key, 20 + $power + 1 + $special * 10, $special * $duration * $power, $source);
+            self::addEnchantment($c, $key, 20 + $power + $w + $special * 10, $special * $duration * $power, $source);
         } else {
             $p = $special * $power;
             self::addEnchantment($c, $key, $p, $duration * $p, $source);
@@ -603,6 +616,14 @@ final class Magic
      * GetCastSuccess: training (+5 per cast up to 100), success roll, botch and special success.
      * @return int 0 failed, 1 success, 2 special success
      */
+    /** GetCastSuccess from outside (arcane writings): 0 failed, 1 success, 2 special success; events into $events */
+    public static function trySpell(array &$c, string $key, array &$events): int
+    {
+        return self::castSuccess($c, $key, function (string $msg, $arg = null, string $color = 'WHITE') use (&$events) {
+            $events[] = [$msg, is_array($arg) ? Combat::args($arg) : $arg, $color];
+        });
+    }
+
     private static function castSuccess(array &$c, string $key, callable $say): int
     {
         if (self::$forced !== null) return 1;               // chaos: always works, no training
@@ -657,8 +678,8 @@ final class Magic
         $max = match ($s['maxDamage'] ?? 0) {
             1 => $p + 2, 2 => $p * 2, 3 => $p * 2 + 2, 4 => $p * 2 + 4, 5 => $p * 3, 6 => $p * 4, 7 => $p * 6, default => $p,
         };
-        $min *= $special;
-        $max *= $special;
+        $min *= $special * self::weaving($c);
+        $max *= $special * self::weaving($c);
         return $min + rnd(max(0, $max - $min));
     }
 
@@ -766,8 +787,8 @@ final class Magic
                 $say($problem, null, 'RED');
                 return $out;
             }
-            $item = $c['inventory'][$reagent];
-            self::$sacrifice = [$reagent, $item, Merchants::value($item, true, $effects)];
+            $offer = $c['inventory'][$reagent];
+            self::$sacrifice = [$reagent, $offer, Merchants::value($offer, true, $effects)];
         }
 
         $special = self::effect($me, $key, $target, $level, $monsters, $effects, $say, $out);
@@ -775,18 +796,20 @@ final class Magic
         if ($special < 0) return $out;                     // aborted: no target
         if ($key !== 'INVISIBILITY') self::disruptInvisibility($c);   // invisibility shall not start disrupted
         if ($special > 0 && self::$sacrifice) {             // the reagent is gone (the money bag pays with gold)
-            [$slot, $item] = self::$sacrifice;
-            if (Items::get($item['id'])['key'] === 'BEUTEL') {
+            [$slot, $offer] = self::$sacrifice;
+            if (Items::get($offer['id'])['key'] === 'BEUTEL') {
                 $me['gold'] -= self::reagent($key)[1];
                 $out['events'][] = ['−' . self::reagent($key)[1] . ' +MESSAGE_0156', null, 'YELLOW'];
             } else {
                 Inventory::removeOne($c, $slot);
-                $out['events'][] = [Items::get($item['id'])['hash'] . '_name+MESSAGE_0257', null, 'BLUE'];
+                $out['events'][] = [Items::get($offer['id'])['hash'] . '_name+MESSAGE_0257', null, 'BLUE'];
             }
         }
 
         $out['cast'] = true;
         if (!$item) $c['mana'] -= self::cost($c, $key);
+        // weaving back to 1 after a weavable spell, if so chosen (#WEAVING_RESET_AFTER_USE)
+        if (!$item && ($s['weavable'] ?? 0) && ($c['weaveReset'] ?? 'OFF') === 'USE') $c['spellweaving'] = 1;
         if ($special > 0) {
             $c['spellsCast'] = ($c['spellsCast'] ?? 0) + 1;
             if ($s['maxCast'] ?? 0) $c['castCount']["$key:$depth"] = ($c['castCount']["$key:$depth"] ?? 0) + 1;
@@ -862,7 +885,7 @@ final class Magic
         if ($key === 'BANISH_FIRE') {
             $special = self::castSuccess($c, $key, $say);
             if ($special) {
-                $r = self::power($c, $key) * $special * 2;
+                $r = self::power($c, $key) * $special * 2 * self::weaving($c);
                 $say('#s', $named(['area' => [$me['x'], $me['y'], $depth, $s['icon'] ?? 0, min(5, $r)]]), 'CYAN');
                 for ($x = max(0, $me['x'] - $r); $x <= min($level->size, $me['x'] + $r); $x++) {
                     for ($y = max(0, $me['y'] - $r); $y <= min($level->size, $me['y'] + $r); $y++) {
@@ -883,7 +906,7 @@ final class Magic
             }
             $special = self::castSuccess($c, $key, $say);
             if (!$special) return 0;
-            $p = self::power($c, $key) * $special;
+            $p = self::power($c, $key) * $special * self::weaving($c);
             $item = Items::spawn(Items::id(self::CONJURE[$key]));
             if ($key === 'MAGIC_ARROWS') $item['amount'] = Items::get($item['id'])['a1'] + $p;
             $item['duration'] = max(1, (int)($s['duration'] * $p * self::durationFactor($c)));
@@ -899,7 +922,7 @@ final class Magic
             $special = self::castSuccess($c, $key, $say);
             if ($special) {
                 $say('#s', $named(['area' => [$me['x'], $me['y'], $depth, $s['icon'] ?? 0]]), 'CYAN');
-                foreach (self::circle(144 + $special * self::power($c, $key) * 48) as [$dx, $dy]) {
+                foreach (self::circle(144 + $special * self::power($c, $key) * self::weaving($c) * 48) as [$dx, $dy]) {
                     [$x, $y] = [$me['x'] + $dx, $me['y'] + $dy];
                     if ($level->inBounds($x, $y) && Traps::isTrap($level->fg[$level->idx($x, $y)])) $level->clearTile($x, $y);
                 }
@@ -1039,7 +1062,7 @@ final class Magic
             $special = self::castSuccess($c, $key, $say);
             if (!$special) return 0;
             $say('#s', $named(['area' => [$me['x'], $me['y'], $depth, $s['icon'] ?? 0, 3]]), 'CYAN');
-            foreach (self::circle(12 + $special * self::power($c, $key) * 12) as [$dx, $dy]) {
+            foreach (self::circle(12 + $special * self::power($c, $key) * self::weaving($c) * 12) as [$dx, $dy]) {
                 $k = ($me['x'] + $dx) . ',' . ($me['y'] + $dy);
                 if (!isset($monsters[$k]) || !empty($monsters[$k]['dead']) || $monsters[$k]['status'] !== Monsters::STATUS_ALERT) continue;
                 if (Combat::resistsMagic($monsters[$k])) continue;
@@ -1077,7 +1100,7 @@ final class Magic
         if ($key === 'CALL_OF_THE_SIREN') {
             $special = self::castSuccess($c, $key, $say);
             if (!$special) return 0;
-            $count = 12 + $special * self::power($c, $key) * 8;
+            $count = 12 + $special * self::power($c, $key) * self::weaving($c) * 8;
             $say('#s', $named(['area' => [$me['x'], $me['y'], $depth, $s['icon'] ?? 0, 3]]), 'CYAN');
             foreach (self::circle($count) as [$dx, $dy]) {
                 $k = ($me['x'] + $dx) . ',' . ($me['y'] + $dy);
@@ -1124,7 +1147,7 @@ final class Magic
             $what = '';
             if ($key === 'HEAL_OTHERS') {                           // HealPlayer
                 $before = $t['life'];
-                $t['life'] = max($t['life'], min(Character::maxLife($t), $t['life'] + rnd(3) + $power * 2));
+                $t['life'] = max($t['life'], min(Character::maxLife($t), $t['life'] + rnd(3) + $power * 2 * self::weaving($c)));
                 $what = ': +' . ($t['life'] - $before);
             } elseif ($key === 'REMOVE_OTHERS_POISON') {
                 $t['poison'] = self::hasSchool($c, 'WHITE') ? 0 : max(0, ($t['poison'] ?? 0) - $power);
@@ -1158,7 +1181,7 @@ final class Magic
         if ($key === 'HEAL' || $key === 'EASE_PAIN') {
             $special = self::castSuccess($c, $key, $say);
             if ($special) {
-                $gain = rnd(3) + $special * self::power($c, $key) * ($key === 'HEAL' ? 2 : 3);
+                $gain = rnd(3) + $special * self::power($c, $key) * self::weaving($c) * ($key === 'HEAL' ? 2 : 3);
                 $before = $c['life'];
                 if ($c['life'] < Character::maxLife($c)) $c['life'] = min(Character::maxLife($c), $c['life'] + $gain);
                 $say('#s: +#x', $named($fx($me['x'], $me['y']) + ['x' => (string)($c['life'] - $before)]), 'GREEN');
@@ -1171,7 +1194,7 @@ final class Magic
             $special = self::castSuccess($c, $key, $say);
             if ($special) {
                 $found = 0;
-                foreach (self::circle(12 + $special * self::power($c, $key) * 12) as [$dx, $dy]) {
+                foreach (self::circle(12 + $special * self::power($c, $key) * self::weaving($c) * 12) as [$dx, $dy]) {
                     $x = $me['x'] + $dx;
                     $y = $me['y'] + $dy;
                     if (!$level->inBounds($x, $y)) continue;
@@ -1213,7 +1236,7 @@ final class Magic
             $special = self::castSuccess($c, $key, $say);
             if (!$special) return 0;
             $say('#s', $named(['area' => [$me['x'], $me['y'], $depth, $s['icon'] ?? 0]]), 'CYAN');
-            $power = $special * self::power($c, $key);
+            $power = $special * self::power($c, $key) * self::weaving($c);
             $min = $power * match ($s['minDamage'] ?? 0) { 2 => 2, 3 => 3, default => 1 };
             $max = $power * match ($s['maxDamage'] ?? 0) { 2 => 3, 3 => 4, default => 2 };
             $r = $whole ? $level->size : 5;                 // armageddon: the whole level
@@ -1267,7 +1290,7 @@ final class Magic
             if (abs($tx - $me['x']) > 5 || abs($ty - $me['y']) > 5 || !$level->inBounds($tx, $ty)) return -1;
             $special = self::castSuccess($c, $key, $say);
             if ($special) {
-                $size = min(4, intdiv(2 + self::power($c, $key), 4));
+                $size = min(4, intdiv(2 * self::weaving($c) + self::power($c, $key), 4));
                 $say('#s', $named(['area' => [$tx, $ty, $depth, $s['icon'] ?? 0, $size]]), 'CYAN');
                 for ($ox = -$size; $ox <= $size; $ox++) for ($oy = -$size; $oy <= $size; $oy++) {
                     self::damageTile($me, $level, $monsters, $tx + $ox, $ty + $oy, self::boltDamage($c, $key, $special), 'AIR', true, $out);
@@ -1478,11 +1501,11 @@ final class Magic
                 else $m['status'] = Monsters::STATUS_ASLEEP;
             } elseif ($key === 'BLIND') {
                 $m['status'] = Monsters::STATUS_BLIND;
-                $m['duration'] = min(100, $special * self::power($c, $key) * $s['duration']);
+                $m['duration'] = min(100, $special * self::power($c, $key) * self::weaving($c) * $s['duration']);
             } elseif (Monsters::hasTrait($def, 'FEARIMMUNE')) {
                 $say('MESSAGE_0269', null, 'BLUE');
             } else {
-                $m['fear'] = 2 + self::power($c, $key) * $special;
+                $m['fear'] = 2 + self::power($c, $key) * $special * self::weaving($c);
             }
             $say('#s', $named($fx($tx, $ty)), 'CYAN');
             $out['hits'][] = [$k, ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false, 'hit' => true]];
@@ -1533,7 +1556,7 @@ final class Magic
                     $out['hits'][] = [$k, $r];
                 }
             } elseif ($key === 'POISON_BOLT') {                   // MonsterAddPoison
-                $amount = $special * self::power($c, $key) * $s['duration'] + 5;
+                $amount = $special * self::power($c, $key) * $s['duration'] * self::weaving($c) + 5;
                 $resist = $def['resist']['poison'];
                 if ($resist >= 100) {
                     $say('MESSAGE_0456', null, 'GREEN');
@@ -1543,7 +1566,7 @@ final class Magic
                     $out['hits'][] = [$k, ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false, 'hit' => true]];
                 }
             } else {                                            // steal water: true damage, twice as much to drink
-                $damage = rnd($special * self::power($c, $key) + 1) + 1;
+                $damage = (rnd($special * self::power($c, $key) + 1) + 1) * self::weaving($c);
                 $hp = $m['hp'];
                 unset($m);
                 self::hitMonster($me, $monsters, $k, $damage, 'TRUE', $out);
@@ -1556,7 +1579,7 @@ final class Magic
         if ($key === 'CLOUD_OF_DEATH') {
             $special = self::castSuccess($c, $key, $say);
             if (!$special) return 0;
-            $limit = $special * self::power($c, $key) * 3;
+            $limit = $special * self::power($c, $key) * 3 * self::weaving($c);
             $say('#s', $named(['area' => [$tx, $ty, $depth, $s['icon'] ?? 0, 1]]), 'CYAN');
             for ($ox = -1; $ox <= 1; $ox++) for ($oy = -1; $oy <= 1; $oy++) {
                 $k = ($tx + $ox) . ',' . ($ty + $oy);
@@ -1574,7 +1597,7 @@ final class Magic
         if ($key === 'NEUTRALIZE_POISON') {
             $special = self::castSuccess($c, $key, $say);
             if (!$special) return 0;
-            $count = 5 + self::power($c, $key) * $special * 2;
+            $count = 5 + self::power($c, $key) * $special * 2 * self::weaving($c);
             $say('#s', $named(['area' => [$tx, $ty, $depth, $s['icon'] ?? 0, 2]]), 'CYAN');
             foreach (self::circle(12 * $count) as [$dx, $dy]) {
                 [$x, $y] = [$tx + $dx, $ty + $dy];
@@ -1622,7 +1645,7 @@ final class Magic
             $special = self::castSuccess($c, $key, $say);
             if ($special) {
                 $p = $special * self::power($c, $key);
-                $damage = rnd($p) + $p;
+                $damage = (rnd($p) + $p) * self::weaving($c);
                 $def = Monsters::get($mon['kind']);
                 $say('#s', $named(['bolt' => [$tx, $ty, $me['x'], $me['y'], $depth, $s['icon'] ?? 0]]), 'CYAN');
                 if (!Monsters::hasType($def, 'UNDEAD') && !Monsters::hasType($def, 'CONSTRUCT') && !Monsters::hasType($def, 'GHOST')) {
@@ -1667,7 +1690,7 @@ final class Magic
             if ($special) {
                 $p = $special * self::power($c, $key);
                 $say('#s', $named($fx($tx, $ty)), 'CYAN');
-                if (!self::resisted($mon, $say)) self::hitMonster($me, $monsters, "$tx,$ty", rnd($p * 2) + $p, 'MAGIC', $out);
+                if (!self::resisted($mon, $say)) self::hitMonster($me, $monsters, "$tx,$ty", (rnd($p * 2) + $p) * self::weaving($c), 'MAGIC', $out);
             }
             return $special;
         }
@@ -1783,7 +1806,7 @@ final class Magic
                 return $special;
             }
             if (self::resisted($mon, $say)) return $special;
-            $dist = (intdiv(self::power($c, $key), 4) + 4) * $special;
+            $dist = (intdiv(self::power($c, $key), 4) + 4 * self::weaving($c)) * $special;
             $angle = deg2rad(rnd(359));
             [$cx, $cy] = [$tx + (int)($dist * cos($angle)), $ty + (int)($dist * sin($angle))];
             foreach (self::circle(200) as [$ox, $oy]) {
@@ -1809,7 +1832,7 @@ final class Magic
                 $say('#s', $named($fx($tx, $ty)), 'CYAN');
                 if ($mon) {
                     if (Monsters::hasTrait(Monsters::get($mon['kind']), 'DRY')) $say('MESSAGE_0268', null, 'BLUE');
-                    elseif (!self::resisted($mon, $say)) self::hitMonster($me, $monsters, "$tx,$ty", rnd($p) + $p * 2, 'TRUE', $out);
+                    elseif (!self::resisted($mon, $say)) self::hitMonster($me, $monsters, "$tx,$ty", (rnd($p) + $p * 2) * self::weaving($c), 'TRUE', $out);
                 }
                 $i = $level->idx($tx, $ty);
                 $bg = $level->bg[$i];
@@ -1938,7 +1961,7 @@ final class Magic
             $special = self::castSuccess($c, $key, $say);
             if ($special) {
                 $say('#s', $named($fx($me['x'], $me['y'])), 'YELLOW');
-                $power = $special * (1 + intdiv(self::power($c, $key), 2) + 1);
+                $power = $special * (1 + intdiv(self::power($c, $key), 2) + self::weaving($c));
                 $gain = 4;
                 for ($i = 1; $i <= $power; $i++) {
                     $found = null;
@@ -1965,7 +1988,7 @@ final class Magic
                 for ($i = 0, $n = count($level->fg); $i < $n; $i++) {
                     if (in_array($level->fg[$i], $fires, true)) $level->fg[$i] = 0;
                 }
-                $count = $special * self::power($c, $key) * 5;
+                $count = $special * self::power($c, $key) * 5 * self::weaving($c);
                 for ($i = 0; $i < $count; $i++) {
                     for ($try = 1; $try <= 1000; $try++) {
                         $x = rnd($level->size - 3) + 2;
@@ -2005,7 +2028,7 @@ final class Magic
             $special = self::castSuccess($c, $key, $say);
             if ($special) {
                 $say('#s', $named(['area' => [$me['x'], $me['y'], $depth, $s['icon'] ?? 0, 3]]), 'CYAN');
-                foreach (self::circle(20 + $special * self::power($c, $key) * 8) as [$dx, $dy]) {
+                foreach (self::circle(20 + $special * self::power($c, $key) * self::weaving($c) * 8) as [$dx, $dy]) {
                     $k = ($me['x'] + $dx) . ',' . ($me['y'] + $dy);
                     if (!isset($monsters[$k]) || !Monsters::hasType(Monsters::get($monsters[$k]['kind']), 'UNDEAD')) continue;
                     $r = Combat::slay($c, $monsters[$k], $depth);
@@ -2049,7 +2072,7 @@ final class Magic
             $special = self::castSuccess($c, $key, $say);
             if ($special) {
                 $say('#s', $named($fx($tx, $ty)), 'CYAN');
-                foreach (self::circle(self::power($c, $key) * 4 * $special) as [$dx, $dy]) {
+                foreach (self::circle(self::power($c, $key) * 4 * self::weaving($c) * $special) as [$dx, $dy]) {
                     if ($level->inBounds($tx + $dx, $ty + $dy) && $level->getBg($tx + $dx, $ty + $dy) === F('WATER')) {
                         $level->setTile($tx + $dx, $ty + $dy, F('FROZEN_WATER'), $level->getFg($tx + $dx, $ty + $dy));
                     }
@@ -2067,7 +2090,7 @@ final class Magic
             $special = self::castSuccess($c, $key, $say);
             if ($special) {
                 $say('#s', $named($fx($tx, $ty)), 'CYAN');
-                foreach (self::circle((self::power($c, $key) * 2 + 4) * $special) as [$dx, $dy]) {
+                foreach (self::circle((self::power($c, $key) * 2 + 4 * self::weaving($c)) * $special) as [$dx, $dy]) {
                     if ($level->inBounds($tx + $dx, $ty + $dy) && $level->getBg($tx + $dx, $ty + $dy) === F('LAVA')) {
                         $level->setTile($tx + $dx, $ty + $dy, F('CAVE2_EMPTY'), $level->getFg($tx + $dx, $ty + $dy));
                     }

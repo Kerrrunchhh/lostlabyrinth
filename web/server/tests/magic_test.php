@@ -1260,5 +1260,45 @@ check('skills as spells: first aid, leylines (no turn, once per level), the vamp
     ok(!Magic::canCast(mage([])['character'], 'FIRST_AID'), 'first aid without the skill');
 });
 
+check('spell weaving: + (level - 1) mana for weavable spells, durations and damage x level, reset after use', function () use ($goblin) {
+    rng_seed(61);
+    $me = master(['FEUERMAGIE', 'ZAUBERWEBEN']);
+    $c = &$me['character'];
+    $level = room();
+    $mons = [];
+    $base = Magic::cost($c, 'FIRESHIELD');
+    $c['spellweaving'] = 4;
+    ok(Magic::weaving($c) === 4 && Magic::cost($c, 'FIRESHIELD') === $base + 3, 'cost ' . Magic::cost($c, 'FIRESHIELD'));
+    $plain = master(['FEUERMAGIE']);
+    $plain['character']['spellweaving'] = 4;
+    ok(Magic::weaving($plain['character']) === 1, 'weaving without the skill');
+
+    castUntil($me, 'FIRESHIELD', null, $level, $mons, fn($c) => Magic::enchantment($c, 'FIRESHIELD') > 0);
+    $woven = array_values(array_filter($c['enchantments'], fn($e) => $e['spell'] === 'FIRESHIELD'))[0]['duration'];
+    castUntil($plain, 'FIRESHIELD', null, $level, $mons, fn($c) => Magic::enchantment($c, 'FIRESHIELD') > 0);
+    $once = array_values(array_filter($plain['character']['enchantments'], fn($e) => $e['spell'] === 'FIRESHIELD'))[0]['duration'];
+    ok($woven >= 4 * $once / 2 && $woven % 4 === 0, "duration $woven vs $once");
+
+    // fireballs: 4 times the damage on average
+    [$sumWoven, $sumPlain] = [0, 0];
+    for ($i = 0; $i < 40; $i++) {
+        $c['mana'] = 500;
+        $plain['character']['mana'] = 500;
+        $m1 = ['6,5' => $goblin(6, 5, 100000)];
+        $m2 = ['6,5' => $goblin(6, 5, 100000)];
+        Magic::cast($me, 'FIREBALL', [6, 5], $level, $m1, []);
+        Magic::cast($plain, 'FIREBALL', [6, 5], $level, $m2, []);
+        $sumWoven += 100000 - $m1['6,5']['hp'];
+        $sumPlain += 100000 - $m2['6,5']['hp'];
+    }
+    ok($sumWoven > 2.5 * $sumPlain, "fireball damage $sumWoven vs $sumPlain");
+
+    // reset after use: back to 1 after a weavable spell
+    $c['weaveReset'] = 'USE';
+    $c['spellweaving'] = 3;
+    castUntil($me, 'FIRESHIELD', null, $level, $mons, fn($c) => ($c['spellweaving'] ?? 1) === 1);
+    ok($c['spellweaving'] === 1, 'not reset');
+});
+
 echo $fail ? "\n$fail FAILED\n" : "\nall passed\n";
 exit($fail ? 1 : 0);

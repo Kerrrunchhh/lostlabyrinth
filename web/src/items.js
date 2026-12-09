@@ -49,10 +49,23 @@ export function equippable(item) {
 }
 
 /** Short details: weapon and armour values, charges, burn time */
+/** #ENCHANT_* bits (constants.pbi) and how the item description names them */
+const ENCHANT_NAMES = [
+  [1 << 0, "magisch"], [1 << 1, "Frostaura"], [1 << 2, "Gift"], [1 << 3, "Dämonentöter"], [1 << 4, "Drachentöter"],
+  [1 << 5, "durchschlagend"], [1 << 6, "Licht"], [1 << 7, "Blitz"], [1 << 8, "vampirisch"], [1 << 9, "Feueraura"],
+  [1 << 10, "trifft immer"], [1 << 11, "Feuer"], [1 << 12, "Kälte"], [1 << 13, "explodiert"], [1 << 14, "Eisstrahl"],
+];
+
+export function enchantNames(bits) {
+  return ENCHANT_NAMES.filter(([b]) => bits & b).map(([, n]) => n);
+}
+
 export function itemDetails(item) {
   const p = ITEMS[item.id];
   if (!p) return "";
   const parts = [];
+  const ench = item.enchantments ?? p.enchantments ?? 0;
+  if (ench && ["WEAPON", "AMMUNITION", "BOW"].includes(p.type)) parts.push(enchantNames(ench).join(", "));
   if (p.type === "WEAPON") parts.push(`Angriff ${p.a1 >= 0 ? "+" : ""}${p.a1}, Schaden ${p.a2}, Krit ${p.a3}%${p.a4 === 2 ? ", zweihändig" : ""}`);
   if (["ARMOR", "SHIELD", "HELMET", "GLOVE", "BOOTS", "MASK"].includes(p.type)) parts.push(`Rüstung ${p.a2}-${p.a3}${p.a1 ? `, Behinderung ${p.a1}` : ""}`);
   if (p.type === "BOW") parts.push(`Fernkampf: Angriff +${p.a1}, Schaden ${p.a2}, Krit ${p.a3}% (Taste F)`);

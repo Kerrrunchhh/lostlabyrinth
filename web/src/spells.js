@@ -132,11 +132,12 @@ export function showSpells(game, open) {
       ${rows || `<tr><td colspan="5"><i>Du kennst keine Zauber.</i></td></tr>`}
     </table></div>
     <footer>
-      <div class="desc">${sel ? `<b>${esc(spellName(selected))}</b>: ${esc(t(sel.hash + "_text"))}` : ""}</div>
+      <div class="desc">${sel ? `<b>${esc(spellName(selected))}</b>: ${esc(t(sel.hash + "_text"))}${weaves(game) && sel.weavable ? ` <span class="dim">(webbar)</span>` : ""}` : ""}</div>
+      ${weavingPanel(game)}
       ${reagentPicker(game)}
       <button id="spells-cast" ${!sel || blocked(game, selected) ? "disabled" : ""}>Zaubern</button>
     </footer>
-    <p class="dim">↑↓ wählen, Enter zaubert, 1–0 legt den Zauber auf die Schnellleiste (noch einmal: entfernt), Z oder Esc schließt. Gezielte Zauber: Ziel mit den Pfeiltasten oder per Klick wählen.</p>`;
+    <p class="dim">↑↓ wählen, Enter zaubert, 1–0 legt den Zauber auf die Schnellleiste (noch einmal: entfernt), ${weaves(game) ? "+/− oder Ziffernblock 1–9: Zauberweben, " : ""}Z oder Esc schließt. Gezielte Zauber: Ziel mit den Pfeiltasten oder per Klick wählen.</p>`;
   root.hidden = false;
 
   root.querySelectorAll("tr[data-key]").forEach((tr) => {
@@ -147,9 +148,35 @@ export function showSpells(game, open) {
     tr.ondblclick = () => cast(game, tr.dataset.key);
   });
   root.querySelector("#spells-cast").onclick = () => cast(game, selected);
+  root.querySelector("#weave-down")?.addEventListener("click", () => setWeaving(game, weaving(game) - 1));
+  root.querySelector("#weave-up")?.addEventListener("click", () => setWeaving(game, weaving(game) + 1));
+  root.querySelector("#weave-reset")?.addEventListener("click", () => {
+    const next = { OFF: "TURN", TURN: "USE", USE: "OFF" }[game.me.character.weaveReset ?? "OFF"];
+    game.sendAnytime("weave", { reset: next }).then(() => showSpells(game));
+  });
   const pick = root.querySelector("#spells-reagent");
   if (pick) pick.onchange = () => { reagentSlot = pick.value === "" ? null : Number(pick.value); };
   root.querySelector("tr.sel")?.scrollIntoView({ block: "nearest" });
+}
+
+// ---- spell weaving (magic.pbi: spellweaving): 1..9, multiplies most spells, + (level - 1) mana ----------
+
+const weaves = (game) => game.me.character?.skills.includes(SKILL_ID.ZAUBERWEBEN);
+const weaving = (game) => Math.max(1, Math.min(9, game.me.character?.spellweaving ?? 1));
+const RESET_TEXT = { OFF: "MESSAGE_0959", TURN: "MESSAGE_0272", USE: "MESSAGE_0282" };
+
+function setWeaving(game, level) {
+  if (level < 1 || level > 9 || level === weaving(game)) return;
+  game.sendAnytime("weave", { level }).then(() => showSpells(game));
+}
+
+function weavingPanel(game) {
+  if (!weaves(game)) return "";
+  const w = weaving(game);
+  return `<div class="weaving">${esc(t("SKILL_Spellweaving_name"))}: <button id="weave-down" ${w <= 1 ? "disabled" : ""}>−</button>
+    <b>${w}</b> <button id="weave-up" ${w >= 9 ? "disabled" : ""}>+</button>
+    <span class="dim">(Zauberkraft ${w * game.me.character.power})</span>
+    <button id="weave-reset">${esc(t("MESSAGE_0271"))} ${esc(t(RESET_TEXT[game.me.character.weaveReset ?? "OFF"]))}</button></div>`;
 }
 
 /** The item to sacrifice for a spell with a reagent (Opfer: value at least ...) */
@@ -221,6 +248,9 @@ export function spellsKey(game, code) {
   else if (code === "Enter" || code === "NumpadEnter" || code === "Space") return cast(game, selected);
   else if (code === "Escape" || code === "KeyZ" || code === "KeyY") return showSpells(game, false);
   else if (quickbarKey(code) && selected) return game.sendAnytime("quickbar", { slot: quickbarKey(code), spell: selected });
+  else if (weaves(game) && (code === "NumpadAdd" || code === "Equal" || code === "BracketRight")) return setWeaving(game, weaving(game) + 1);
+  else if (weaves(game) && (code === "NumpadSubtract" || code === "Minus" || code === "Slash")) return setWeaving(game, weaving(game) - 1);
+  else if (weaves(game) && /^Numpad[1-9]$/.test(code)) return setWeaving(game, Number(code.slice(6)));
   else return;
   showSpells(game);
 }

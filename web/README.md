@@ -347,8 +347,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    2 × mit Feilschen; es wird für immer Freund), Diebstahl (einmal pro Mensch, der nicht alarmiert ist: Geschick × 8
    + Glück × 6 %, schlafend + 30, blind + 50, höchstens 90 %; Beute nach Stufe und Schatz-Merkmalen; erwischt wird
    er alarmiert). Der Nexus gibt jetzt beim Beenden einer Gestalt das Leben richtig zurück.
-   Noch nicht: Klettern (es gibt noch keine Schächte), Zauberweben, Schmiedekunst/Pfeilmacher,
-   Alchemie, Thaumaturgie, Giftkenntnis, Arkane Schriften, Trunkener Meister.
+   Noch nicht: Klettern (es gibt noch keine Schächte), Giftkenntnis (im Original abgeschaltet), Trunkener Meister.
    Etappe 19 – Kampftechniken (im Fenster K, ohne Zug) mit der Waffe, die sie brauchen (sonst gilt „normal“):
    offensiv (halber Angriff, Schaden + Angriff/5), defensiv (halber Angriff, Ausweichen gegen Schläge + Angriff/2),
    durchschlagender Hammer (halber Angriff, Rüstung zählt nicht), Aufspießen (Stangenwaffe: halber Angriff, doppelte
@@ -358,6 +357,21 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Rundfeger (Stangenwaffe: Angriff −20, trifft alle ringsum), rücksichtsloser Angriff (Axt: doppelte Trefferchance,
    auch für die Monster im Nahkampf). Dazu die Fertigkeiten Rundschlag (trifft alle Monster ringsum, auch diagonal)
    und Flinke Attacke (ein zweiter Schlag); Eile gibt wie bisher einen weiteren.
+   Etappe 20 – Zauberweben (im Zauberbuch: −/+ oder Ziffernblock 1–9, nur mit der Fertigkeit, ohne Zug): die Stufe
+   1–9 vervielfacht bei den webbaren Zaubern Dauer, Schaden, Heilung und Reichweite wie in `check_spells.pbi`
+   (Verzauberungen, Blitze, Flächenzauber, Heilen, Blenden, Furcht, Giftpfeil, Lebensentzug, Geistesblitz,
+   Austrocknen, Regen, Exorzismus, Fallen zeigen/entfernen, Beruhigen, Ruf der Sirene, Wasser gefrieren, …; bei
+   Steinhaut, Vampiraura, Chronoschild, Sternengeld, Lava zu Stein, Wegblasen und Hurrikan wird sie addiert) und
+   kostet Stufe − 1 Mana mehr. Gegenstände zaubern immer mit Stufe 1. „Weben zurücksetzen“: aus, am Zugende oder
+   nach Verwendung. Nebenbei behoben: Zauber mit Opfergabe kosteten kein Mana.
+   Etappe 21 – Herstellen (im Fenster K, ein Zug): Alchemie braut aus einem Pilz einen zufälligen Trank oder mischt
+   zwei Tränke verschiedener Wirkung (der Trank an Stelle (A + B) mod (n − 2) der Trankliste ohne die beiden;
+   Heldentum und Göttlichkeit explodieren mit 2 Feuerschaden), Thaumaturgie macht aus einem Edelstein einen
+   zufälligen Zauberstab, Arkane Schriften schreibt einen eigenen Zauber (Zirkel 1–15, keine Lieder) für
+   Zirkel × 15 Gold und sein Mana auf eine Rolle (Zauberwurf; Stufe 1 + Zirkel/2 + 0..Zirkel/3, × Erfolg),
+   Schmiedekunst und Pfeilmacher verzaubern eine noch nicht verzauberte Waffe bzw. Munition mit einem Edelstein
+   (für Munition: Feueraura → explodierend, Licht → trifft immer, Frostaura → Eisstrahl). Verzauberungen stehen in
+   der Beschreibung des Gegenstands; auf Munition wirken sie schon, auf Nahkampfwaffen noch nicht.
 10. ✅ Speichern und Laden (`save_games.pbi`): Esc öffnet zehn Speicherplätze pro Spiel mit Namen, Ebene, Zug und Datum;
    Umschalt+Q schnellspeichert auf Platz 10. Ein Spielstand ist ein Abbild des ganzen Spiels auf dem Server (alle
    Charaktere, Ebenen, Monster, Gegenstände, Zugfolge); Speichern braucht keinen Zug, Laden setzt das Spiel für alle

@@ -1568,4 +1568,86 @@ check('whirlwind attack hits all monsters around; fighting styles need the skill
         [$gameId, $p['depth'], $p['x'] - 2, $p['x'] + 2, $p['y'] - 2, $p['y'] + 2]);
 });
 
+check('spell weaving: set without a turn, only with the skill; back to 1 at the end of the turn if so chosen', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $c = me($s)['character'];
+    $c['skills'] = array_values(array_diff($c['skills'], [Skills::id('ZAUBERWEBEN')]));
+    $c['dead'] = false;
+    $c['life'] = $c['maxLife'] = 99;
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+    expectError(fn() => GameService::setWeaving($a['token'], 3, null), 'Zauberweben');
+    $c['skills'][] = Skills::id('ZAUBERWEBEN');
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+    $turn = st($a['token'])['turnPlayer'];
+    GameService::setWeaving($a['token'], 12, 'TURN');
+    $c = me(st($a['token']))['character'];
+    ok($c['spellweaving'] === 9 && $c['weaveReset'] === 'TURN' && st($a['token'])['turnPlayer'] === $turn, 'not set: ' . json_encode([$c['spellweaving'], $c['weaveReset']]));
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    GameService::skip($a['token']);
+    ok(me(st($a['token']))['character']['spellweaving'] === 1, 'not reset at the end of the turn');
+    GameService::setWeaving($a['token'], null, 'OFF');
+});
+
+check('crafting: alchemy (brew, mix), thaumaturgy, arcane writings, fletching with a gem', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $setup = function (array $items, array $skills) use ($a, $s, $gameId) {
+        $c = me(st($a['token']))['character'];
+        $c['dead'] = false;
+        $c['life'] = $c['maxLife'] = 99;
+        $c['speed'] = 5;
+        $c['curses'] = [];
+        $c['mana'] = $c['maxMana'] = 200;
+        $c['inventory'] = array_map(fn($k) => Items::spawn(Items::id($k)), $items);
+        $c['skills'] = array_values(array_unique([...$c['skills'], ...array_map(fn($k) => Skills::id($k), $skills)]));
+        $c['spellsKnown']['MOONLIGHT'] = 100;
+        q('UPDATE players SET gold = 1000, character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    };
+    $inv = fn() => array_map(fn($i) => Items::get($i['id']), me(st($a['token']))['character']['inventory']);
+    $mushroom = array_values(array_filter(Items::$data['items'], fn($i) => $i['type'] === 'MUSHROOM'))[0]['key'];
+    $gem = 'EDELSTEIN_ROT';
+
+    $setup([$mushroom], ['ALCHEMIE']);
+    GameService::craft($a['token'], 'ALCHEMIE', 0, null, null);
+    ok(array_column($inv(), 'type') === ['POTION'], 'no potion brewed: ' . json_encode(array_column($inv(), 'key')));
+
+    // mixing: the table position (A + B) mod (n - 2), skipping both
+    $effects = Items::effects((int)q('SELECT seed FROM games WHERE id = ?', [$gameId])->fetchColumn());
+    $list = Items::potionList();
+    [$pa, $pb] = [null, null];
+    foreach ($list as $x) foreach ($list as $y) {
+        if ($pa === null && $x !== $y && ($effects[$x] ?? null) !== ($effects[$y] ?? null)) {
+            $rest = array_values(array_filter($list, fn($id) => $id !== $x && $id !== $y));
+            $r = $rest[($x + $y) % (count($list) - 2)];
+            if (!in_array($effects[$r] ?? null, ['HEROISM', 'DIVINITY'], true)) [$pa, $pb, $want] = [$x, $y, $r];
+        }
+    }
+    $setup([Items::get($pa)['key'], Items::get($pb)['key']], ['ALCHEMIE']);
+    GameService::craft($a['token'], 'ALCHEMIE', 0, 1, null);
+    $got = array_column(me(st($a['token']))['character']['inventory'], 'id');
+    ok($got === [$want], 'mixed ' . json_encode($got) . ' expected ' . $want);
+
+    $setup([$gem], ['THAUMATURGIE']);
+    GameService::craft($a['token'], 'THAUMATURGIE', 0, null, null);
+    ok(count($inv()) === 1 && $inv()[0]['type'] === 'BASTON', 'no wand: ' . json_encode(array_column($inv(), 'type')));
+
+    $setup([], ['ARCANE_WRITINGS']);
+    for ($n = 0; $n < 20 && !$inv(); $n++) {
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+        GameService::craft($a['token'], 'ARCANE_WRITINGS', null, null, 'MOONLIGHT');
+    }
+    $scroll = me(st($a['token']))['character']['inventory'][0] ?? null;
+    ok($scroll && Items::scrollKey($scroll) === 'MOONLIGHT' && ($scroll['power'] & 256), 'no scroll: ' . json_encode($scroll));
+    ok(me(st($a['token']))['gold'] <= 1000 - 15, 'no gold paid');
+
+    $setup(['PFEIL', $gem], ['PFEILMACHER']);
+    GameService::craft($a['token'], 'PFEILMACHER', 0, 1, null);
+    $arrows = me(st($a['token']))['character']['inventory'];
+    ok(count($arrows) === 1 && ($arrows[0]['enchantments'] & Ranged::FIRE) && ($arrows[0]['enchantments'] & Ranged::MAGIC), 'arrows: ' . json_encode($arrows));
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    expectError(fn() => GameService::craft($a['token'], 'SCHMIEDEKUNST', 0, null, null), 'Fertigkeit');
+});
+
 exit($fail ? 1 : 0);

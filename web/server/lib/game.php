@@ -1496,6 +1496,151 @@ final class GameService
         return $out;
     }
 
+    /** Gems for weapons, and what they give ammunition instead (EnchantWeapon) */
+    private const AMMO_GEM = [512 => Ranged::EXPLODING, 64 => Ranged::TRUESTRIKE, 2 => Ranged::ICERAY];
+
+    /**
+     * The crafting skills (activate_skills.pbi), each one turn when it works:
+     *  ALCHEMIE        slot: a mushroom becomes a random potion (alchemie); or a potion mixed with the potion
+     *                  in slot $with (MixPotion: the potion (A + B) mod (n - 2) of the table, skipping both;
+     *                  heroism and divinity explode, 2 fire damage)
+     *  THAUMATURGIE    slot: a gem becomes a random wand or staff (CraftWand)
+     *  ARCANE_WRITINGS $spell: a castable spell of circle 1..15 (no songs) becomes a scroll for circle x 15 gold
+     *                  and the spell's mana (CraftScroll)
+     *  SCHMIEDEKUNST / PFEILMACHER  slot: a weapon / ammunition not enchanted yet, $with: the gem to sacrifice
+     *                  (EnchantWeapon; for ammunition fire aura -> exploding, light -> true strike, frost aura -> ice ray)
+     */
+    public static function craft(string $token, string $skill, ?int $slot, ?int $with, ?string $spell): void
+    {
+        self::action($token, function (array &$me, Level $level, int $gameId) use ($skill, $slot, $with, $spell): bool {
+            $c = &$me['character'];
+            if (!Combat::has($c, $skill)) throw new GameError('Diese Fertigkeit hast du nicht');
+            $inv = $c['inventory'] ?? [];
+            $item = $slot !== null ? ($inv[$slot] ?? null) : null;
+            $type = $item ? Items::get($item['id'])['type'] : null;
+            $say = fn(string $msg, ?string $arg = null, string $color = 'WHITE') => self::event($gameId, $me['id'], $msg, $arg, $color);
+
+            if ($skill === 'ALCHEMIE') {
+                if ($type === 'MUSHROOM') {
+                    Inventory::removeOne($c, $slot);
+                    self::giveItem($me, $gameId, Items::spawn(Items::randomOfType('POTION', true, 1)));
+                    return true;
+                }
+                $other = $with !== null ? ($inv[$with] ?? null) : null;
+                if ($type !== 'POTION' || !$other || $with === $slot || Items::get($other['id'])['type'] !== 'POTION') {
+                    $say('MESSAGE_0727', null, 'RED');
+                    return false;
+                }
+                $effects = Items::effects(self::seed($gameId));
+                if (($effects[$item['id']] ?? null) === ($effects[$other['id']] ?? null)) {
+                    $say('MESSAGE_0727', null, 'RED');
+                    return false;
+                }
+                $list = Items::potionList();
+                $n = ($item['id'] + $other['id']) % (count($list) - 2);
+                $rest = array_values(array_filter($list, fn($id) => $id !== $item['id'] && $id !== $other['id']));
+                $new = $rest[$n] ?? $rest[0];
+                foreach ([max($slot, $with), min($slot, $with)] as $s) Inventory::removeOne($c, $s);
+                if (in_array($effects[$new] ?? null, ['HEROISM', 'DIVINITY'], true)) {
+                    $say('MESSAGE_0732', null, 'RED');
+                    self::hurt($me, $gameId, 2, 'FIRE', 'MESSAGE_0732');
+                    self::checkDeath($me, $gameId);
+                } else {
+                    self::giveItem($me, $gameId, Items::spawn($new));
+                }
+                return true;
+            }
+
+            if ($skill === 'THAUMATURGIE') {
+                if ($type !== 'EMERALD') {
+                    $say('MESSAGE_0605', null, 'RED');
+                    return false;
+                }
+                Inventory::removeOne($c, $slot);
+                self::giveItem($me, $gameId, Items::spawn(Items::randomOfType('BASTON', true, 150)));
+                return true;
+            }
+
+            if ($skill === 'ARCANE_WRITINGS') {
+                $s = $spell !== null ? (Magic::all()[$spell] ?? null) : null;
+                if (!$s || $s['level'] < 1 || $s['level'] > 15 || ($s['school'] ?? null) === 'BARD' || !Magic::canCast($c, $spell)) {
+                    throw new GameError('Diesen Zauber kannst du nicht aufschreiben');
+                }
+                $price = $s['level'] * 15;
+                $mana = Magic::cost($c, $spell);
+                if ($me['gold'] < $price) throw new GameError("Nicht genug Gold ($price nötig)");
+                if ($c['mana'] < $mana) throw new GameError('Nicht genug Mana');
+                if (count($inv) >= Inventory::size($c)) throw new GameError('Dein Rucksack ist voll');
+                $me['gold'] -= $price;
+                $c['mana'] -= $mana;
+                $events = [];
+                $success = Magic::trySpell($c, $spell, $events);
+                foreach ($events as [$msg, $arg, $color]) $say($msg, $arg, $color);
+                if (!$success) {
+                    $say('MESSAGE_0758', null, 'RED');
+                    return true;
+                }
+                $power = 1 + (intdiv($s['level'], 2) + rnd(intdiv($s['level'], 3))) * $success;
+                $scroll = Items::spawn(Items::id('SCHRIFTROLLE'));
+                $scroll['status'] = $s['id'];
+                $scroll['power'] = $power | 256;                    // self-made
+                self::giveItem($me, $gameId, $scroll);
+                return true;
+            }
+
+            if ($skill === 'SCHMIEDEKUNST' || $skill === 'PFEILMACHER') {
+                $ammo = $type === 'AMMUNITION';
+                $base = $item ? (int)Items::get($item['id'])['enchantments'] : 0;
+                $ench = $item ? (int)($item['enchantments'] ?? $base) : 0;
+                $valid = ($type === 'WEAPON' && Combat::has($c, 'SCHMIEDEKUNST')) || ($ammo && Combat::has($c, 'PFEILMACHER'));
+                $gem = $with !== null ? ($inv[$with] ?? null) : null;
+                if (!$valid || $ench > $base || !$gem || Items::get($gem['id'])['type'] !== 'EMERALD') {
+                    $say('MESSAGE_1049', null, 'BLUE');
+                    return false;
+                }
+                $effect = (int)Items::get($gem['id'])['enchantments'];
+                if ($ammo) $effect = self::AMMO_GEM[$effect] ?? $effect;
+                if ($ench & $effect) {
+                    $say('MESSAGE_1049', null, 'BLUE');
+                    return false;
+                }
+                $c['inventory'][$slot]['enchantments'] = $ench | $effect | Ranged::MAGIC;
+                $c['inventory'][$slot]['equipped'] = false;
+                Inventory::removeOne($c, $with);
+                $say('MESSAGE_0567', null, 'CYAN');
+                return true;
+            }
+            throw new GameError('Unbekannte Fertigkeit');
+        });
+    }
+
+    /**
+     * Spell weaving (the spell book's weaving buttons): the level 1..9 and when it goes back to 1
+     * (OFF never, TURN at the end of the turn, USE after a weavable spell); only with the skill, no turn.
+     */
+    public static function setWeaving(string $token, ?int $level, ?string $reset): void
+    {
+        db()->beginTransaction();
+        try {
+            $me = self::player($token, true);
+            $c = &$me['character'];
+            if ($c === null || !empty($c['dead'])) throw new GameError('Kein lebender Charakter');
+            if (!Combat::has($c, 'ZAUBERWEBEN')) throw new GameError('Du beherrschst kein Zauberweben');
+            if ($level !== null) $c['spellweaving'] = max(1, min(9, $level));
+            if ($reset !== null) {
+                if (!in_array($reset, ['OFF', 'TURN', 'USE'], true)) throw new GameError('Ungültig');
+                $c['weaveReset'] = $reset;
+            }
+            unset($c);
+            q('UPDATE players SET character_data = ? WHERE id = ?', [json_encode($me['character']), $me['id']]);
+            self::bumpVersion($me['game_id']);
+            db()->commit();
+        } catch (Throwable $e) {
+            db()->rollBack();
+            throw $e;
+        }
+    }
+
     /**
      * Choose a fighting style (ActivateSkill #SKILL_FIGHTSTYLE_*): needs fighting techniques and the weapon
      * the style is made for; no turn needed.
@@ -1684,6 +1829,7 @@ final class GameService
         if (self::checkDeath($me, $gameId)) return;
         foreach (Inventory::endTurn($me['character'], $me['name']) as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
         Magic::tick($me['character']);
+        if (($me['character']['weaveReset'] ?? 'OFF') === 'TURN') $me['character']['spellweaving'] = 1;   // #WEAVING_RESET_END_TURN
         if (self::checkDeath($me, $gameId)) return;
         // chrono shield, last of all: the life lost since the end of the previous turn may come back
         $c = &$me['character'];

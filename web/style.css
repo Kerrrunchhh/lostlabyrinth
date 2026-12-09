@@ -920,3 +920,15 @@ main {
   border-color: #ffff55;
   background: #3a3220;
 }
+
+/* spell weaving in the spell book */
+#spells .weaving {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffff55;
+}
+
+#spells .weaving button {
+  padding: 1px 8px;
+}
