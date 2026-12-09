@@ -190,6 +190,18 @@ final class Monsters
         return [$container, $item];
     }
 
+    /**
+     * The tiles a monster covers: one, or for the giants (greater demon 3x2, hydra 4x3, great dragon 4x4) all of
+     * their body, from the stored top left tile (the mainmonster and its parts in the original)
+     */
+    public static function cells(array $mon): array
+    {
+        [$w, $h] = self::get($mon['kind'])['size'];
+        $out = [];
+        for ($dx = 0; $dx < $w; $dx++) for ($dy = 0; $dy < $h; $dy++) $out[] = [(int)$mon['x'] + $dx, (int)$mon['y'] + $dy];
+        return $out;
+    }
+
     /** TileIsFreeForMonster: water monsters only on water, land monsters never on it */
     public static function tileIsFree(Level $level, int $x, int $y, array $occupied, bool $water = false): bool
     {

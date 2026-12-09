@@ -682,7 +682,7 @@ final class GameService
         $shape = Character::shape($c);                                  // a shape has its own steps
         $enhanced = max(0, ($c['enhance'] ?? 0) - 1);                    // an enchanted creature: + level - 1 steps
         $base = ($shape ? Character::SHAPES[$shape]['speed'] : $c['maxSpeed']) * (Magic::enchantment($c, 'WINDMASTER') ? 2 : 1);     // windmaster doubles the base speed
-        $speed = $base + $enhanced + Inventory::bonus($c, 'speed') + Magic::enchantment($c, 'HELPFUL_WINDS') + Magic::enchantment($c, 'SONG_OF_TRAVELS')
+        $speed = $base + $enhanced + Inventory::bonus($c, 'speed') - ($c['disease'] ?? 0) + Magic::enchantment($c, 'HELPFUL_WINDS') + Magic::enchantment($c, 'SONG_OF_TRAVELS')
             + Magic::enchantment($c, 'BLESSINGS_OF_THE_STARS');
         if (!empty($c['sneaking'])) $speed -= intdiv($speed, 3);       // sneaking: a third fewer steps
         return max(1, $speed - Inventory::encumbrance($c));
@@ -810,8 +810,7 @@ final class GameService
         $i = $level->idx($x, $y);
 
         // walking into a monster attacks it (CheckMovement)
-        $mon = q('SELECT * FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ? FOR UPDATE',
-            [$gameId, $me['depth'], $x, $y])->fetch();
+        $mon = self::monsterAt($gameId, (int)$me['depth'], $x, $y, true);
         // a wolf meets a wolf, a bat a bat, a cat a feline: they become friends for ever (CheckMovement)
         if ($mon && (int)$mon['status'] !== Monsters::STATUS_FRIEND) {
             $def = Monsters::get($mon['kind']);
@@ -1174,6 +1173,7 @@ final class GameService
             $used = true;
             Magic::terminate($c, fn($e) => $e['source'] === 0);
             $c['poison'] = 0;
+            [$c['disease'], $c['diseaseTurns']] = [0, 0];
             Curses::remove($c);
             $c['mana'] = Character::maxMana($c);
         }
@@ -1342,9 +1342,9 @@ final class GameService
         if (Combat::has($me['character'], 'RUNDSCHLAG') || $style === 'SWEEPING_ATTACK') {
             $killed = false;
             foreach ([8, 4, 7, 3, 6, 2, 5, 1] as $n) {
-                $row = q('SELECT * FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?',
-                    [$gameId, $depth, $me['x'] + NEIGHBOUR[$n][0], $me['y'] + NEIGHBOUR[$n][1]])->fetch();
-                if (!$row || (int)$row['status'] === Monsters::STATUS_FRIEND) continue;
+                $row = self::monsterAt($gameId, $depth, $me['x'] + NEIGHBOUR[$n][0], $me['y'] + NEIGHBOUR[$n][1]);
+                if (!$row || (int)$row['status'] === Monsters::STATUS_FRIEND || isset($struck[(int)$row['id']])) continue;
+                $struck[(int)$row['id']] = true;            // a giant is hit once
                 $m = $int($row);
                 $dead = $blow($m);
                 if ($m['id'] === $mon['id']) [$mon, $killed] = [$m, $dead];
@@ -1580,7 +1580,7 @@ final class GameService
             if (!Combat::has($c, $skill)) throw new GameError('Diese Fertigkeit hast du nicht');
             if ($x === null || $y === null) throw new GameError('Kein Ziel');
             $depth = (int)$me['depth'];
-            $row = q('SELECT * FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ? FOR UPDATE', [$gameId, $depth, $x, $y])->fetch();
+            $row = self::monsterAt($gameId, $depth, $x, $y, true);
             $mon = null;
             if ($row) {
                 $mon = $row;
@@ -2053,13 +2053,40 @@ final class GameService
     }
 
     /** The spell itself, from the book or a scroll: monsters and other players loaded, the results stored */
-    private static function castWith(array &$me, Level $level, int $gameId, callable $cast): bool
+    /**
+     * The monsters of a level by "x,y"; a giant's other tiles point to the same entry (references), so a blow or
+     * spell at any part of it hits the whole monster
+     */
+    private static function loadMonsters(int $gameId, int $depth): array
     {
         $monsters = [];
-        foreach (q('SELECT * FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $me['depth']])->fetchAll() as $m) {
+        foreach (q('SELECT * FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $depth])->fetchAll() as $m) {
             foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop', 'duration', 'fear', 'poison'] as $k) $m[$k] = (int)($m[$k] ?? 0);
             $monsters["{$m['x']},{$m['y']}"] = $m;
         }
+        foreach (array_keys($monsters) as $k) {
+            foreach (Monsters::cells($monsters[$k]) as [$cx, $cy]) {
+                if ("$cx,$cy" !== $k && !isset($monsters["$cx,$cy"])) $monsters["$cx,$cy"] = &$monsters[$k];
+            }
+        }
+        return $monsters;
+    }
+
+    /** The monster covering a tile (a giant covers several), or null */
+    private static function monsterAt(int $gameId, int $depth, int $x, int $y, bool $lock = false): ?array
+    {
+        $rows = q('SELECT * FROM monsters WHERE game_id = ? AND depth = ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?' . ($lock ? ' FOR UPDATE' : ''),
+            [$gameId, $depth, $x - 3, $x, $y - 3, $y])->fetchAll();
+        foreach ($rows as $m) {
+            if ((int)$m['x'] === $x && (int)$m['y'] === $y) return $m;
+            foreach (Monsters::cells($m) as [$cx, $cy]) if ($cx === $x && $cy === $y) return $m;
+        }
+        return null;
+    }
+
+    private static function castWith(array &$me, Level $level, int $gameId, callable $cast): bool
+    {
+        $monsters = self::loadMonsters($gameId, (int)$me['depth']);
         // the other characters, for the spells on players (heal others, resurrection)
         Magic::$players = [];
         foreach (q('SELECT id, name, depth, x, y, character_data FROM players WHERE game_id = ? AND id <> ? AND character_data IS NOT NULL FOR UPDATE',
@@ -2227,18 +2254,17 @@ final class GameService
         $depth = (int)$me['depth'];
         $level = self::loadLevel($gameId, $depth);
         $levelBefore = $level->packTiles();
-        $monsters = [];
-        foreach (q('SELECT * FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $depth])->fetchAll() as $m) {
-            foreach (['id', 'x', 'y', 'hp', 'status', 'skilldrop', 'duration', 'fear', 'poison'] as $k) $m[$k] = (int)($m[$k] ?? 0);
-            $monsters["{$m['x']},{$m['y']}"] = $m;
-        }
-        $before = $monsters;
+        $monsters = self::loadMonsters($gameId, $depth);
+        $before = [];
+        foreach ($monsters as $k => $m) if ($k === "{$m['x']},{$m['y']}") $before[$k] = $m;   // copies, without the giants' parts
 
         // melee: the monsters next to the player hit, spellcasters cast instead half of the time
         $queue = [];
+        $acted = [];                                         // BigMonsterList: a giant strikes once
         for ($i = 1; $i <= 4 && empty($me['character']['dead']); $i++) {
             $k = ($me['x'] + NEIGHBOUR[$i][0]) . ',' . ($me['y'] + NEIGHBOUR[$i][1]);
-            if (!isset($monsters[$k])) continue;
+            if (!isset($monsters[$k]) || isset($acted[$monsters[$k]['id']])) continue;
+            $acted[$monsters[$k]['id']] = true;
             if (MonsterRanged::castsInstead($monsters[$k])) {
                 $queue[] = $k;
                 continue;
@@ -2284,6 +2310,10 @@ final class GameService
         foreach ([...$queue, ...MonsterRanged::attackers($me, $level, $monsters)] as $k) {
             if (!empty($me['character']['dead'])) break;
             if (!isset($monsters[$k]) || !empty($monsters[$k]['dead'])) continue;
+            if (!in_array($k, $queue, true)) {              // a giant seen along several tiles shoots once
+                if (isset($acted[$monsters[$k]['id']])) continue;
+                $acted[$monsters[$k]['id']] = true;
+            }
             foreach (MonsterRanged::attack($me, $k, $level, $monsters, $label) as [$msg, $arg, $color]) {
                 self::event($gameId, $me['id'], $msg, $arg, $color);
             }
@@ -2354,8 +2384,8 @@ final class GameService
             $occupied[$level->idx($x, $y)] = true;
             $watchers[] = [$x, $y, Character::vision($c)];
         }
-        foreach (q('SELECT x, y FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $depth])->fetchAll() as $m) {
-            $occupied[$level->idx((int)$m['x'], (int)$m['y'])] = true;
+        foreach (q('SELECT x, y, kind FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $depth])->fetchAll() as $m) {
+            foreach (Monsters::cells($m) as [$cx, $cy]) if ($level->inBounds($cx, $cy)) $occupied[$level->idx($cx, $cy)] = true;
         }
         $m = Monsters::spawnRandom($level, Monsters::random($depth), $occupied, $watchers, [], false);
         if ($m) self::insertMonster($gameId, $depth, $m);
@@ -2622,7 +2652,13 @@ final class GameService
                     self::event($gameId, $me['id'], 'MESSAGE_0832');
                 } else {
                     self::event($gameId, $me['id'], 'MESSAGE_0831', null, 'RED');
-                    self::hurt($me, $gameId, 1 + intdiv($depth * 100, 3500), 'NORMAL', $name, true);
+                    $done = self::hurt($me, $gameId, 1 + intdiv($depth * 100, 3500), 'NORMAL', $name, true);
+                    // deep down the nails carry a disease (poison resistance protects)
+                    if ($depth > 49 && $done > 0 && rnd(199) < $depth - 49 && rnd(99) + 1 >= Character::resist($c, 'POISON')) {
+                        $c['disease'] = ($c['disease'] ?? 0) + 1;
+                        $c['diseaseTurns'] = ($c['diseaseTurns'] ?? 0) + rnd(intdiv($depth, 3)) + 1;
+                        self::event($gameId, $me['id'], 'MESSAGE_0825+!', null, 'GREEN');
+                    }
                 }
                 break;
         }
@@ -2696,8 +2732,8 @@ final class GameService
     {
         if (!$monster && !$randomDepth) return false;
         $occupied = [];
-        foreach (q('SELECT x, y FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $me['depth']])->fetchAll() as $m) {
-            $occupied[$level->idx((int)$m['x'], (int)$m['y'])] = true;
+        foreach (q('SELECT x, y, kind FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $me['depth']])->fetchAll() as $m) {
+            foreach (Monsters::cells($m) as [$cx, $cy]) if ($level->inBounds($cx, $cy)) $occupied[$level->idx($cx, $cy)] = true;
         }
         foreach (q('SELECT x, y FROM players WHERE game_id = ? AND depth = ? AND ' . self::ALIVE, [$gameId, $me['depth']])->fetchAll() as $p) {
             $occupied[$level->idx((int)$p['x'], (int)$p['y'])] = true;
@@ -2918,8 +2954,8 @@ final class GameService
             [$gameId, $depth, $exceptId])->fetchAll() as $p) {
             $taken[$level->idx((int)$p['x'], (int)$p['y'])] = true;
         }
-        foreach (q('SELECT x, y FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $depth])->fetchAll() as $m) {
-            $taken[$level->idx((int)$m['x'], (int)$m['y'])] = true;
+        foreach (q('SELECT x, y, kind FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $depth])->fetchAll() as $m) {
+            foreach (Monsters::cells($m) as [$cx, $cy]) if ($level->inBounds($cx, $cy)) $taken[$level->idx($cx, $cy)] = true;
         }
         $queue = [[$x, $y]];
         $seen = [$level->idx($x, $y) => true];

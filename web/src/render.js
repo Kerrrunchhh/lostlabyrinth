@@ -8,7 +8,7 @@ import { HALF, MATRIX_SIZE } from "./los.js";
 import { itemIcon, needs } from "./items.js";
 import { ITEMDATA } from "./data/items.js";
 import { t } from "./i18n.js";
-import { HOP_MS, BOLT_MS, SPELL_FX_MS } from "./game.js";
+import { HOP_MS, BOLT_MS, SPELL_FX_MS, monsterSeen } from "./game.js";
 import { spellIcon, SPELLS, quickbar, quickbarBlocked, QUICKBAR } from "./spells.js";
 
 export const WIDTH = 640;
@@ -135,20 +135,20 @@ export class Renderer {
 
     // monsters I can see, with a health bar once hurt and "z" while asleep
     for (const m of game.drawnMonsters(now)) {
-      if (!game.isVisible(m.x, m.y)) continue;
+      if (!monsterSeen(game, m)) continue;
       const info = MONSTERS[m.kind];
       const sprite = info && monsterSprite(info);
       const sx = VIEW.x + (m.x - player.x + HALF - 2) * TILE + offX;
       const sy = VIEW.y + (m.y - player.y + HALF - 2) * TILE + offY;
-      // a giant (dragon, hydra, greater demon) for now fits into its one tile
-      const big = info && (info.size[0] > 1 || info.size[1] > 1);
-      if (sprite && big) ctx.drawImage(sprite, sx, sy + game.hopOffset(m.x, m.y, now), TILE, TILE);
-      else if (sprite) ctx.drawImage(sprite, 0, 0, TILE, TILE, sx, sy + game.hopOffset(m.x, m.y, now), TILE, TILE);
-      if (info && m.hp < info.life) {
+      // a giant (dragon, hydra, greater demon) covers its whole body from the top left tile
+      const [w, h] = info?.size ?? [1, 1];
+      if (sprite) ctx.drawImage(sprite, 0, 0, TILE * w, TILE * h, sx, sy + game.hopOffset(m.x, m.y, now), TILE * w, TILE * h);
+      if (info && m.hp < info.life) {                 // the health bar under the whole body
+        const bw = TILE * w - 4, by = sy + TILE * h - 4;
         ctx.fillStyle = "#300";
-        ctx.fillRect(sx + 2, sy + TILE - 4, TILE - 4, 3);
+        ctx.fillRect(sx + 2, by, bw, 3);
         ctx.fillStyle = "#e03030";
-        ctx.fillRect(sx + 2, sy + TILE - 4, Math.max(1, Math.round(((TILE - 4) * m.hp) / info.life)), 3);
+        ctx.fillRect(sx + 2, by, Math.max(1, Math.round((bw * m.hp) / info.life)), 3);
       }
       // asleep, blind, charmed (a friend), frightened
       const mark = m.status === 2 ? ["z", "#aaf"] : m.status === 3 ? ["×", "#bbb"] : m.status === 4 ? ["♥", "#5f5"] : m.fear > 0 ? ["!", "#fd4"] : null;

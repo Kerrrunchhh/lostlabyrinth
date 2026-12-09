@@ -16,6 +16,19 @@ import { eventSound, playMusic, playSound } from "./sound.js";
 /** Monsters::STATUS_FRIEND: charmed, walked past instead of attacked */
 export const MONSTER_FRIEND = 4;
 
+/** Does the monster cover the tile? A giant (greater demon 3x2, hydra 4x3, great dragon 4x4) covers several */
+export function covers(m, x, y) {
+  const [w, h] = MONSTERS[m.kind]?.size ?? [1, 1];
+  return x >= m.x && x < m.x + w && y >= m.y && y < m.y + h;
+}
+
+/** Can I see any tile of the monster? */
+export function monsterSeen(game, m) {
+  const [w, h] = MONSTERS[m.kind]?.size ?? [1, 1];
+  for (let dx = 0; dx < w; dx++) for (let dy = 0; dy < h; dy++) if (game.isVisible(m.x + dx, m.y + dy)) return true;
+  return false;
+}
+
 export const COLOR = {
   WHITE: "#ffffff", YELLOW: "#ffff55", GREY: "#aaaaaa", BLUE: "#7fb2ff", RED: "#ff5555", GREEN: "#66ff66",
   PURPLE: "#d080ff", CYAN: "#55ffff", ORANGE: "#ffa040",
@@ -480,7 +493,7 @@ export class Game {
 
   /** Monster on a tile that I can see, or undefined */
   visibleMonsterAt(x, y) {
-    return this.monsters.find((m) => m.x === x && m.y === y && this.isVisible(x, y));
+    return this.monsters.find((m) => covers(m, x, y) && this.isVisible(x, y));
   }
 
   /**
@@ -490,7 +503,7 @@ export class Game {
   planPath(tx, ty) {
     const level = this.level;
     if (!level.inBounds(tx, ty) || !level.explored[level.idx(tx, ty)]) return;
-    this.pathSeen = new Set(this.monsters.filter((m) => this.isVisible(m.x, m.y)).map((m) => m.id));
+    this.pathSeen = new Set(this.monsters.filter((m) => monsterSeen(this, m)).map((m) => m.id));
     const routable = (x, y) => {
       if (!level.explored[level.idx(x, y)]) return false;
       const mon = this.visibleMonsterAt(x, y);
@@ -512,7 +525,7 @@ export class Game {
     if (!this.path.length) return false;
     // stop walking when a new monster comes into sight (or steps into the way)
     const target = this.path.at(-1);
-    const surprise = this.monsters.some((m) => this.isVisible(m.x, m.y) && !this.pathSeen?.has(m.id) && m.status !== MONSTER_FRIEND);
+    const surprise = this.monsters.some((m) => monsterSeen(this, m) && !this.pathSeen?.has(m.id) && m.status !== MONSTER_FRIEND);
     const blocked = this.path.slice(0, -1).some((p) => this.visibleMonsterAt(p.x, p.y) && this.visibleMonsterAt(p.x, p.y).status !== MONSTER_FRIEND);
     if (surprise || blocked || (this.me.character?.dead)) { this.path = []; return false; }
     if (!target) return false;

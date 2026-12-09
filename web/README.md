@@ -153,15 +153,15 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Hinterhalte: nach 30 ruhigen Zügen steigt die Chance um 1 % pro Zug, dann taucht ein Hinterhalt-Monster
    neben dem Spieler auf (Gefahren spüren verhindert die Hälfte, das Lied der Einsamkeit hält den Zähler an);
    Monster mit „Verstärkung“ holen zu 60 % ein weiteres ihrer Art, wenn sie einen Schlag überleben.
-   Noch nicht: Gegenzauber, Unsichtbarkeit und Schleichen gegen Fernkampf, Gift/Krankheit im
-   Nahkampf, Diebstahl im Nahkampf, große Monster (2×2), Flucht, Hinterhalte an Grabsteinen, Kampfstile
+   Noch nicht: Gegenzauber, Diebstahl im Nahkampf, Flucht, Hinterhalte an Grabsteinen (Schleichen, Krankheit,
+   Riesen und Kampfstile kamen in späteren Etappen dazu)
 5. ✅ Gegenstände & Inventar: 349 Gegenstände aus `init_items.pbi`, Rucksack (40 Plätze), Startausrüstung je
    Fertigkeit, Waffen und Rüstung wirken im Kampf (Behinderung, Gewicht, Parieren mit Schild), Fackeln/Lampen/Kerzen
    brennen ab (Start im Dunkeln wie im Original), Essen, Trinken, Kräuter, Horn, Schlüssel; Tränke und Pilze
    wirken pro Spiel zufällig und sind erst nach dem Probieren bekannt; Hunger, Durst und Gift pro Zug;
    Truhen- und Schatzinhalte aus den Original-Schatztabellen, Pilze in Sackgassen, Monster-Beute (Gold, Truhen, Gegenstände).
    Noch nicht: die meisten Zauber-Wirkungen von Tränken/Pilzen (Eile, Verwandlungen, ...), Schriftrollen, Bücher,
-   Werkzeuge (Schaufel, Spitzhacke, Seil), Zauberstäbe, Sonderboni magischer Gegenstände, Abnutzung
+   Werkzeuge (Schaufel, Spitzhacke, Seil), Zauberstäbe (Sonderboni und Abnutzung: Etappen 23 und 24)
 
 6. ✅ Fallen wie im Original: ab Ebene 3 eine pro 30 freie Felder, unsichtbar bis entdeckt (Wahrnehmung, Fallenlehre,
    Gefahrenspüren), Ausweichen, Fallenkunde entschärft entdeckte Fallen. Speer-, Axt-, Pfeil- (mit Gift), Netz-, Alarm-
@@ -172,7 +172,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Gegenständen und Händlern; Boss-Räume ziehen den Entdecker hinein, der Ausgang öffnet sich, wenn der Boss stirbt.
    Kleine Händler (je einer in Ebene 1–3, 4–6, 7–9, danach seltener), große Händler mit Waren je nach Aussehen;
    Kaufen/Verkaufen mit Originalpreisen (halber Wert beim Verkauf, Feilschen −25 %), Verlassen beendet den Zug.
-   Noch nicht: Räume mit Riesenmonstern (Drache, Hydra, Großdämon), Stabteile, Gefährten, Spieler, Altäre,
+   Noch nicht: Spieler, Altäre,
    Amboss und andere Sonderfelder in Räumen, Wassermonster, Knochenlauerer, der wandernde Händler (Fertigkeit Händler)
    Heilige Orte und Brunnen wie im Original (Leertaste): auf jeder Ebene ein Nexus (Pentagramm: Mana voll, beendet
    eigene Zauber, 3 Ladungen) und ein Sanktum (Leben voll, Akolyth auch Mana und Gift weg, Göttinnen +2 einmal pro
@@ -238,7 +238,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Schwäche (Stärke 1), Manabrand. Das Sanktum des Akolythen nimmt alle Flüche. Zauber: Fluch brechen, Andere
    heilen, Gift anderer heilen, Flüche anderer brechen (Ziel: ein Mitspieler in gerader Linie), Wiederbelebung (alle
    toten Mitspieler, mit halbem Höchstleben).
-   Noch nicht: Hades (es gibt noch keine Knochen), Poseidon (kein Wasser), Gaia (kein Verschleiß), Krankheit.
+   (Hades, Poseidon, Gaia und die Krankheit kamen in den Etappen 13, 14, 24 und 32 dazu.)
    Etappe 9: Schwarze Magie: Verdorren (halbes Leben, bei 1 tot), Wort des Todes (bannt Menschen), Todeswolke (tötet
    im 3×3-Feld, was weniger als 3 × Zauberkraft Leben hat), Dunkles Mana (Knochen unter dem Zaubernden werden Mana),
    Vampirische Aura (ein Sieg in der Nähe heilt 1). Druidenmagie: Gift neutralisieren (Giftwolken um das Ziel
@@ -247,7 +247,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    1 + Gift/10 Leben, der Sieg zählt für den Zaubernden), Öffnen (verschlossene Türen außer verstärkten, blaue Truhen,
    Fallgitter), Wasser stehlen (Pflanzen verlieren Leben, man trinkt das Doppelte), Lebensbund (wer im Nahkampf trifft,
    erleidet denselben Schaden), Selbsthypnose (halber Hunger und Durst).
-   Noch nicht: Monsterauge (Monsterkunde-Anzeige), Beschwörungen der Schule (Skelett, Mumie, Todesritter, Dämon, ...).
+   Noch nicht: Monsterauge (Monsterkunde-Anzeige); die Beschwörungen kamen mit Etappe 27.
    Noch nicht: die übrigen Zauber der Schulen (Zeitstopp, Zeit zurückdrehen, Alternative Zeitlinie, Zeitriss,
    Ätherisch, Anker, Zeitraub, ...), Dschinn beschwören, Zauberweben,
    Meta-Magie, Beschwörungen, Verwandlungen
@@ -285,7 +285,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    ein Feld (noch einmal: entfernt, jeder Zauber nur auf einem Feld), im Spiel zaubert die Ziffer oder ein Klick
    darauf; blass = gerade nicht zauberbar (Mana, Grenze pro Ebene). Die Belegung gehört zum Charakter.
    Noch nicht: Fertigkeiten und Gegenstände auf der Leiste, die zehn umschaltbaren Reihen (Umschalt+F1–F10).
-   Noch nicht: Telekinese, Federfall, Stein zu Fleisch, Krankheit heilen, die Kartenkunde-Modi der Karte,
+   Noch nicht: Telekinese, Federfall, Stein zu Fleisch, die Kartenkunde-Modi der Karte,
    Ebenen wechseln auf der Karte.
 9. ⏳ Fernkampf der Spieler (Etappe 12): Taste F zielt mit Bogen, Armbrust oder Schleuder (Cursor wie beim Zaubern,
    F/Enter/Klick schießt, gerade Linie bis 5 Felder), Taste V den Arkanen Schuss (1 Mana statt Munition, Zaubermacht
@@ -308,7 +308,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    übers Wasser geht, steht halb im Wasser (nur die obere Hälfte der Figur ist zu sehen) und verliert ohne
    Schwimmen 1 Leben (Fluch des Poseidon: 2) und den Rest des Zuges. Lava verbrennt mit 3 (mit Hauch des Winters 5,
    sic), Fliegen schützt. Klick-Laufen meidet Lava und, ohne Schwimmen, Wasser.
-   Noch nicht: Treppe zum Stab-Stück (keine Flüsse dort).
+   (Auf der Ebene eines Stabteils gibt es keinen Fluss, siehe Etappe 30.)
    Etappe 14 – Knochen: jedes Labyrinth hat Ebene + 1 Skelette und Knochenhaufen, ein Viertel davon sind
    Knochenlauerer (Skelette, Ghule, Untote Ritter, ...), die sich erheben, wenn man darauftritt – der Schritt und
    der Rest des Zuges sind verloren. Das Lied des Todes hält sie liegen, unter dem Fluch des Hades stehen alle
@@ -322,7 +322,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    (Abweichung: der Freund nimmt dafür das eigene Feld ein, Wassermonster nur im Wasser). Am Zugende greift jeder
    Freund ein benachbartes feindliches Monster an (Angriff − Abwehr, 10–90 %; Schaden 1..Stärke − 0..Rüstung, giftige
    Monster vergiften); getötete Monster lassen ihre Beute fallen. Alarmfallen und das Schlaflied lassen Freunde in Ruhe.
-   Noch nicht: Beschwörungen (eigenes Begleiter-System des Originals), Bestechen, Wille der Peitsche.
+   (Beschwörungen: Etappe 27, Bestechen: Etappe 18.) Noch nicht: Wille der Peitsche (im Original ohne Wirkung).
    Etappe 16 – Gestaltwandel: Fledermaus- und Vogelgestalt (Schwarze Magie / Druiden, fliegen), Wolfs- (Druiden),
    Katzen- und Drachengestalt (Hexerei), auch als Tränke; immer nur eine Gestalt. Jede hat eigene Rüstung statt der
    getragenen (Fledermaus 0–4, Vogel 0–5, Katze/Wolf 1–6, Drache 3–12), feste Schritte (10, 14, 10, 10, 5; die
@@ -332,7 +332,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    aus `monsteranim.png` gezeichnet, das Huhn des Hühnerfluchs jetzt auch. Als Wolf, Fledermaus oder Katze werden
    Wölfe, Fledermäuse und Raubkatzen beim Hineinlaufen zu Freunden; die Katze trifft Ratten besser (+30, +3).
    Stärke und Geschick sind jetzt wie im Original weich begrenzt (`SoftLimit`: mindestens 1, über dem Maximum nur
-   langsam mehr, als Drache 20 mehr). Noch nicht: Fledermausgestalt der Vampire (Fertigkeit).
+   langsam mehr, als Drache 20 mehr). (Die Fledermausgestalt der Vampire kam mit Etappe 18.)
    Etappe 17 – Schleichen (Taste L; im Original S, das hier „nach unten“ ist): an und aus ohne Zug, nicht mit
    „Kann nicht schleichen“, kostet ein Drittel der Schritte, im Seitenpanel und im Charakterbogen angezeigt.
    Chance wie `PlayerGetSneakSkill`: mit Schleichen 25 % + 10 % je Geschick (höchstens 100 %), sonst 5 % je Geschick
@@ -405,7 +405,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    aktuellen Wert × 30 Gold (Leben/Mana: Wert durch Zuwachs pro Stufe; Schritte × 5, Zirkel × 50), mit Feilschen ein
    Viertel billiger; Schneller Lerner bekommt 2 Punkte. Jeder Lehrer trainiert jeden Spieler nur einmal, nicht
    Ausgestoßene und Verfluchte des Nosferatu; Magie-Werte nicht ohne Magie. Abweichung: Abbrechen kostet keinen Zug.
-   Noch nicht: Gefährten (Lehrer-Felder mit Gefährten), der hilfreiche Zauberer.
+   (Gefährten: Etappe 28.) Noch nicht: der hilfreiche Zauberer.
    Etappe 27 – Beschwörungen (`SummonCreature`): die Kreatur ist ein eigener Spieler in der Zugfolge direkt nach
    ihrem Beschwörer, den der Besitzer in ihrem Zug mit seinem Browser steuert (Ansicht, Werte, Zauberbuch der
    Kreatur). 16 Beschwörungen – Homunkulus, Vogel, Drache, Dschinn auf ein freies Feld; Skelett, Todesritter, Mumie
@@ -427,8 +427,18 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Stabteil-Raum (dort kein Fluss): Teil 1 und 4 liegen im Raum, die übrigen erscheinen, wenn ihr Boss stirbt
    (Goblinkönig, Großdämon, Spinnenkönigin, Feuerdämon, Herr der Untoten, Hydra, Großer Drache). Gefundene Teile
    gelten für die ganze Gruppe und stehen im Rucksack; mit allen neun lässt sich der Stab zusammensetzen – gewonnen
-   (für alle, weiterspielen geht). Notlösung: Großdämon, Hydra und Großer Drache sind noch Ein-Feld-Monster
-   (ihr Bild verkleinert); richtige Riesen auf mehreren Feldern folgen. Noch nicht: Highscore.
+   (für alle, weiterspielen geht). Noch nicht: Highscore.
+   Etappe 31 – Riesen: Großdämon (3×2), Hydra (4×3) und Großer Drache (4×4) belegen alle Felder ihres Körpers (das
+   Feld oben links ist gespeichert, die übrigen verweisen darauf wie `mainmonster` im Original): wer an irgendein Feld
+   läuft, greift an; Zauber treffen sie auf jedem Feld, Treffer auf den Körper aber jedes weitere Mal schwächer
+   (geteilt durch 1 + bisherige Körpertreffer, `AlreadyDamaged`); sie schlagen pro Zug nur einmal zu
+   (`BigMonsterList`), auch wenn mehrere Felder neben einem liegen. Gezeichnet über die ganze Größe, die Lebensleiste
+   darunter; neue Monster, Hinterhalte und Spieler landen nicht auf ihnen.
+   Etappe 32 – Krankheit (`krankheit`): ansteckende Monster übertragen sie mit ihren Treffern (20 % + Monsterstufe,
+   Giftresistenz schützt; +1 Stärke für 1–31 Züge), ab Ebene 50 auch die Nagelgrube. Die Stärke der Krankheit geht
+   von Geschick, Stärke, Angriff und Schritten ab; am Zugende 20 % Schaden (1..Stärke), 5 % Verschlimmerung, bis
+   die Züge um sind. Heile Krankheit (weiße Magie) und das Sanktum für Akolythen heilen sie; angezeigt neben Hunger,
+   Durst und Gift. Dazu sind veraltete „Noch nicht“-Vermerke dieser Liste aufgeräumt.
 10. ✅ Speichern und Laden (`save_games.pbi`): Esc öffnet zehn Speicherplätze pro Spiel mit Namen, Ebene, Zug und Datum;
    Umschalt+Q schnellspeichert auf Platz 10. Ein Spielstand ist ein Abbild des ganzen Spiels auf dem Server (alle
    Charaktere, Ebenen, Monster, Gegenstände, Zugfolge); Speichern braucht keinen Zug, Laden setzt das Spiel für alle

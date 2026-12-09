@@ -718,6 +718,14 @@ final class Inventory
         // curses: Tiamat, the mana burn, one turn less for each
         array_push($events, ...Curses::endTurn($c, $name));
 
+        // disease (after_turn.pbi): 20 % 1..strength damage, 5 % it grows worse, it lasts its turns
+        if (($c['disease'] ?? 0) > 0) {
+            if (rnd(99) + 1 <= 20) $hurt(rnd($c['disease']) + 1, 'MESSAGE_ROD_Disease', 'MESSAGE_DAMAGE_TYPE_POISON');
+            if (rnd(99) + 1 <= 5) $c['disease']++;
+            $c['diseaseTurns'] = ($c['diseaseTurns'] ?? 1) - 1;
+            if ($c['diseaseTurns'] <= 0) [$c['disease'], $c['diseaseTurns']] = [0, 0];
+        }
+
         // poison (lasts forever under the curse of Apophis)
         $poison = $c['poison'] ?? 0;
         if ($poison === 1) {

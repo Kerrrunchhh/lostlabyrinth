@@ -122,7 +122,7 @@ final class Magic
     private static int $itemSpell = 0;
 
     /** Spells without a target */
-    private const SELF = ['HEAL', 'EASE_PAIN', 'SHOW_TRAPS', 'IDENTIFY', 'SHIELD', 'WHITE_PROTECTION', 'CURE_POISON',
+    private const SELF = ['HEAL', 'EASE_PAIN', 'SHOW_TRAPS', 'IDENTIFY', 'SHIELD', 'WHITE_PROTECTION', 'CURE_POISON', 'HEAL_DISEASE',
         'TRUE_HEALING', 'REFRESH', 'INFERNO', 'BANISH_FIRE', 'MAGIC_APPLE', 'CHAOS',
         'ELDRITCH_SWORD', 'ELDRITCH_HAMMER', 'ELDRITCH_SPEAR', 'ELDRITCH_AXE', 'ELDRITCH_DAGGER', 'ELDRITCH_STAFF',
         'ELDRITCH_HALBERD', 'ELDRITCH_RAPIER', 'ELDRITCH_SHIELD', 'MAGICAL_ARMOR', 'MAGIC_BOW', 'MAGIC_ARROWS', 'REMOVE_TRAPS',
@@ -893,10 +893,12 @@ final class Magic
         }
 
         // ---- cure poison (white mages: all of it), true healing, refresh (a drink)
-        if ($key === 'CURE_POISON' || $key === 'TRUE_HEALING' || $key === 'REFRESH') {
+        if ($key === 'CURE_POISON' || $key === 'TRUE_HEALING' || $key === 'REFRESH' || $key === 'HEAL_DISEASE') {
             $special = self::castSuccess($c, $key, $say);
             if ($special) {
-                if ($key === 'CURE_POISON') {
+                if ($key === 'HEAL_DISEASE') {                     // the disease is gone
+                    [$c['disease'], $c['diseaseTurns']] = [0, 0];
+                } elseif ($key === 'CURE_POISON') {
                     $c['poison'] = self::hasSchool($c, 'WHITE') ? 0 : max(0, ($c['poison'] ?? 0) - $special * self::power($c, $key) * 2);
                 } elseif ($key === 'TRUE_HEALING') {
                     $c['life'] = max($c['life'], Character::maxLife($c));
@@ -1962,6 +1964,11 @@ final class Magic
 
     private static function hitMonster(array &$me, array &$monsters, string $k, int $amount, string $type, array &$out): void
     {
+        // a giant's body (not its main tile): each further hit this turn does less (AlreadyDamaged)
+        if ($k !== "{$monsters[$k]['x']},{$monsters[$k]['y']}") {
+            $amount = intdiv($amount, 1 + ($monsters[$k]['bodyHits'] ?? 0));
+            $monsters[$k]['bodyHits'] = ($monsters[$k]['bodyHits'] ?? 0) + 1;
+        }
         $r = Combat::damageMonster($me['character'], $me['name'], $monsters[$k], $amount, $type, (int)$me['depth']);
         foreach ($r['events'] as $e) $out['events'][] = $e;
         if ($r['killed']) $monsters[$k]['dead'] = true;

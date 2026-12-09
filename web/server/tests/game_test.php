@@ -1974,4 +1974,48 @@ check('the staff: its room on the level it is due, piece 1 found there, a boss l
     ok(st($g['token'])['staff']['won'] === true, 'not won');
 });
 
+check('giants: the great dragon covers 4x4 tiles; a blow at any part hits it; body hits do less', function () {
+    $g = GameService::create('Drachentöter');
+    GameService::createCharacter($g['token'], 4, []);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$g['token']])->fetchColumn();
+    $load = new ReflectionMethod(GameService::class, 'loadLevel');
+    $level = $load->invoke(null, $gameId, 12);                  // big enough
+    [$mx, $my] = [3, 3];
+    for ($x = $mx - 1; $x <= $mx + 5; $x++) for ($y = $my - 1; $y <= $my + 4; $y++) $level->setTile($x, $y, $level->floorType);
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$level->packTiles(), $level->id]);
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = 12', [$gameId]);
+    q('DELETE FROM floor_items WHERE game_id = ? AND depth = 12', [$gameId]);
+    q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status) VALUES (?, 12, ?, ?, ?, 9999, ?)',
+        [$gameId, $mx, $my, 'monsters-bosses/greatdragon/', Monsters::STATUS_NORMAL]);
+    $id = (int)db()->lastInsertId();
+
+    $at = new ReflectionMethod(GameService::class, 'monsterAt');
+    ok((int)$at->invoke(null, $gameId, 12, $mx + 3, $my + 3)['id'] === $id, 'not found on its far corner');
+    ok($at->invoke(null, $gameId, 12, $mx + 4, $my) === null, 'found beside it');
+    $monsters = (new ReflectionMethod(GameService::class, 'loadMonsters'))->invoke(null, $gameId, 12);
+    ok(count($monsters) === 16 && $monsters[($mx + 2) . ',' . ($my + 1)]['id'] === $id, 'not 16 tiles: ' . count($monsters));
+
+    // body hits do less: the same 40 damage on the main tile and two body tiles
+    $me = ['id' => 0, 'name' => 'Hero', 'x' => 0, 'y' => 0, 'depth' => 12, 'character' => Character::build([])];
+    $out = ['events' => [], 'hits' => []];
+    $hp = $monsters["$mx,$my"]['hp'];
+    Magic::damageTile($me, $level, $monsters, $mx + 1, $my, 40, 'TRUE', false, $out);
+    Magic::damageTile($me, $level, $monsters, $mx + 2, $my, 40, 'TRUE', false, $out);
+    ok($monsters["$mx,$my"]['hp'] === $hp - 40 - 20, 'body hits: ' . ($hp - $monsters["$mx,$my"]['hp']));
+
+    // walking into its right side attacks it
+    $c = me(st($g['token']))['character'];
+    $c['attack'] = 20;
+    $c['strength'] = 10;
+    $c['life'] = $c['maxLife'] = 999;
+    $c['speed'] = 5;
+    $c['enchantments'] = [['spell' => 'TRUE_STRIKE', 'power' => 1, 'duration' => 99, 'source' => 0]];
+    q('UPDATE players SET depth = 12, x = ?, y = ?, character_data = ? WHERE token = ?', [$mx + 4, $my + 1, json_encode($c), $g['token']]);
+    GameService::move($g['token'], 4);
+    $after = (int)q('SELECT hp FROM monsters WHERE id = ?', [$id])->fetchColumn();
+    ok($after < 9999, 'the dragon was not hit');
+    $me2 = me(st($g['token']));
+    ok($me2['x'] === $mx + 4, 'walked into the dragon');
+});
+
 exit($fail ? 1 : 0);

@@ -164,7 +164,7 @@ final class Character
         if (self::curse($c, 'DER_ARTEMIS') || self::curse($c, 'CHICKEN')) return 1;
         $shape = self::shape($c);
         // SoftLimit: at least 1, above the limit only slowly more
-        return Magic::softLimit($c['dexterity'] + ($shape ? self::SHAPES[$shape]['dex'] : 0)
+        return Magic::softLimit($c['dexterity'] - ($c['disease'] ?? 0) + ($shape ? self::SHAPES[$shape]['dex'] : 0)
             + self::ench($c, 'CONCENTRATION') + self::ench($c, 'BLESSINGS_OF_THE_STARS'), 1, max(4, $c['dexterityLimit'] ?? 99));
     }
 
@@ -174,7 +174,7 @@ final class Character
         if (self::curse($c, 'WEAKNESS') || self::curse($c, 'CHICKEN')) return 1;
         $shape = self::shape($c);
         // SoftLimit: at least 1, above the limit (+ 20 as a dragon) only slowly more
-        return Magic::softLimit($c['strength'] + Inventory::bonus($c, 'str') + ($shape ? self::SHAPES[$shape]['str'] : 0)
+        return Magic::softLimit($c['strength'] - ($c['disease'] ?? 0) + Inventory::bonus($c, 'str') + ($shape ? self::SHAPES[$shape]['str'] : 0)
             + self::ench($c, 'EARTHEN_STRENGTH') + self::ench($c, 'BLESSINGS_OF_THE_STARS'), 1,
             max(4, ($c['strengthLimit'] ?? 99) + ($shape === 'DRAGONSHAPE' ? 20 : 0)));
     }

@@ -84,6 +84,7 @@ final class Combat
         if (!self::has($c, 'KAMPF_IN_RUESTUNG')) $attack = intdiv($attack * (50 - Inventory::armour($c)[2]), 50);
         $attack += Magic::enchantment($c, 'SHOCK') * 10;              // the shock spell: + 10 per point
         $attack += ($c['enhance'] ?? 0) * 10;                          // a creature enchanted by its owner (get_enchant_creature)
+        $attack -= ($c['disease'] ?? 0) * 10;                          // a disease weakens the attack (krankheit)
         // fighting styles: offensive, defensive, impale and sunder halve it, swift blade and sweeping take 20
         $style = self::style($c);
         if (in_array($style, ['OFFENSIVE', 'DEFENSIVE', 'IMPALE_SPEAR', 'SUNDER_HAMMER'], true)) $attack = intdiv($attack, 2);
@@ -526,6 +527,13 @@ final class Combat
             self::args(['m' => '@' . $def['hash'], 'p' => $name, 'd' => (string)$amount] + ($at ? ['at' => [...$at, $amount]] : []) + $hop), 'RED']];
         array_push($events, ...Inventory::wearArmour($c, $def));      // DamagePlayerArmor
         // paralysing blows (only when they hurt): 20 % + the monster's level, magic resistance protects
+        // contagious monsters: 20 % + their level, poison resistance protects; one more point of disease for 1..31 turns
+        if ($amount > 0 && Monsters::hasTrait($def, 'CONTAGIOUS') && self::chance() >= Character::resist($c, 'POISON')
+            && 101 - self::chance() <= 20 + $def['minlevel']) {
+            $c['disease'] = ($c['disease'] ?? 0) + 1;
+            $c['diseaseTurns'] = ($c['diseaseTurns'] ?? 0) + rnd(30) + 1;
+            $events[] = ['MESSAGE_0825+!', null, 'GREEN'];
+        }
         if ($amount > 0 && Monsters::hasTrait($def, 'PARALYSIS') && self::chance() >= Character::resist($c, 'MAGIC')
             && 101 - self::chance() <= 20 + $def['minlevel']) {
             Curses::add($c, 'PARALYSE', rnd($def['damage'] + 1) + 2);

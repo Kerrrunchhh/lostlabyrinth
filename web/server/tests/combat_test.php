@@ -277,4 +277,34 @@ check('wear: hits wear the weapon, monsters wear the armour, sunderers more so; 
     ok(Merchants::repairCost($c['inventory'][1], []) >= 1, 'repair cost');
 });
 
+check('disease: contagious monsters pass it on, it weakens, hurts now and then, wears off; heal disease cures it', function () use ($S) {
+    rng_seed(101);
+    $c = Character::build([]);
+    $c['resistPoison'] = 0;
+    $c['life'] = $c['maxLife'] = 9999;
+    $base = [Character::strength($c), Character::dexterity($c), Combat::meleeAttack($c)];
+    // a contagious monster (20 % + its level): sooner or later
+    $kind = null;
+    foreach (Monsters::$byHash as $h => $m) if (Monsters::hasTrait($m, 'CONTAGIOUS')) { $kind = $h; break; }
+    ok($kind !== null, 'no contagious monster');
+    for ($i = 0; $i < 200 && empty($c['disease']); $i++) Combat::monsterAttack($c, 'Hero', ['kind' => $kind, 'status' => 1, 'hp' => 10]);
+    ok(($c['disease'] ?? 0) >= 1 && $c['diseaseTurns'] >= 1, 'not infected');
+    $c['disease'] = 2;
+    ok(Character::strength($c) === max(1, $base[0] - 2) && Combat::meleeAttack($c) === $base[2] - 20, 'no malus');
+    $c['diseaseTurns'] = 1;
+    Inventory::endTurn($c, 'Hero');
+    ok($c['disease'] === 0, 'still ill after its last turn');
+    $c['disease'] = 3;
+    $c['diseaseTurns'] = 50;
+    $me = ['id' => 0, 'name' => 'Hero', 'x' => 5, 'y' => 5, 'depth' => 1, 'character' => $c];
+    $me['character']['skills'][] = Skills::id('WEISSE_MAGIE');
+    $me['character']['circle'] = 15;
+    $me['character']['mana'] = $me['character']['maxMana'] = 500;
+    $me['character']['spellsKnown']['HEAL_DISEASE'] = 100;
+    $level = new Level(12, 1);
+    $mons = [];
+    for ($i = 0; $i < 30 && $me['character']['disease'] > 0; $i++) Magic::cast($me, 'HEAL_DISEASE', null, $level, $mons, []);
+    ok($me['character']['disease'] === 0, 'not cured');
+});
+
 exit($fail ? 1 : 0);
