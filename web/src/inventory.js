@@ -6,6 +6,37 @@ import { ITEMS, itemName, itemIcon, useLabel, equippable, itemDetails, needs } f
 
 const el = () => document.getElementById("inventory");
 let sheetUrl = null;
+let bodyUrl = null;
+
+// DrawInventoryCharacter: the adventurer (body.png at 80, -8) and the places of what he wears, from the
+// #POS_*_X/Y constants (y + 8 here, so the body starts at the top). Two weapons and three rings fill their
+// places in backpack order.
+const SLOTS = [
+  ["HELMET", 207, 2], ["MASK", 100, 39], ["NECKLACE", 225, 39], ["ARMOR", 150, 64], ["BOW", 297, 64],
+  ["AMMUNITION", 297, 104], ["BELT", 150, 114], ["GLOVE", 72, 159], ["WEAPON", 72, 194], ["WEAPON", 240, 184],
+  ["SHIELD", 280, 184], ["RING", 225, 231], ["RING", 260, 231], ["RING", 295, 231], ["BOOTS", 127, 284],
+];
+const SLOT_NAMES = { HELMET: "Helm", MASK: "Maske", NECKLACE: "Amulett", ARMOR: "Rüstung", BOW: "Bogen", AMMUNITION: "Munition",
+  BELT: "Gürtel", GLOVE: "Handschuhe", WEAPON: "Waffe", SHIELD: "Schild", RING: "Ring", BOOTS: "Stiefel" };
+
+function doll(inv, known, scrolls) {
+  const worn = {};
+  inv.forEach((item, slot) => {
+    const type = ITEMS[item.id]?.type;
+    if (item.equipped && type) (worn[type] ??= []).push(slot);
+  });
+  const used = {};
+  const places = SLOTS.map(([type, x, y]) => {
+    const n = used[type] = (used[type] ?? -1) + 1;
+    const slot = worn[type]?.[n];
+    const item = slot != null ? inv[slot] : null;
+    const icon = item ? itemIcon(item.id) : null;
+    const name = item ? itemName(item.id, known, item, scrolls) : SLOT_NAMES[type];
+    return `<div class="place${item ? " worn" : ""}" style="left:${x}px;top:${y + 8}px" title="${esc(name)}"
+      ${item ? `data-slot="${slot}"` : ""}>${icon ? `<div class="icon" style="background:url(${sheetUrl}) -${icon.x}px -${icon.y}px"></div>` : ""}</div>`;
+  }).join("");
+  return `<div class="doll"><img src="${bodyUrl}" alt="" style="left:80px;top:0">${places}</div>`;
+}
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 
@@ -21,6 +52,7 @@ export function showInventory(game, open) {
     return;
   }
   sheetUrl ??= images.items.toDataURL();
+  bodyUrl ??= images.body.toDataURL();
   const me = game.me;
   const c = me.character;
   const cb = me.combat ?? {};
@@ -55,9 +87,24 @@ export function showInventory(game, open) {
       <div>${[armour, weight, cb.encumbrance ? `<span style="color:#ff5555">Behinderung ${cb.encumbrance}</span>` : ""].filter(Boolean).join(" · ")}</div>
     </header>
     ${status ? `<div>${status}</div>` : ""}
-    <div class="list"><table>${rows || "<tr><td><i>leer</i></td></tr>"}</table></div>
-    <p class="dim">Anlegen kostet keinen Zug, Essen, Trinken, Lesen und Hinlegen schon. I oder Esc schließt.</p>`;
+    <div class="inv-body">
+      ${doll(inv, known, c.scrolls ?? [])}
+      <div class="list"><table>${rows || "<tr><td><i>leer</i></td></tr>"}</table></div>
+    </div>
+    <p class="dim">Anlegen kostet keinen Zug, Essen, Trinken, Lesen und Hinlegen schon. Doppelklick auf einen
+      Platz der Figur legt ab. I oder Esc schließt.</p>`;
   root.hidden = false;
+
+  // the adventurer: hovering shows the item in the list, a double click takes it off
+  root.querySelectorAll(".doll .place[data-slot]").forEach((p) => {
+    const row = root.querySelectorAll(".list tr")[Number(p.dataset.slot)];
+    p.onmouseenter = () => { row?.classList.add("hover"); row?.scrollIntoView({ block: "nearest" }); };
+    p.onmouseleave = () => row?.classList.remove("hover");
+    p.ondblclick = async () => {
+      await game.send("equip", { slot: Number(p.dataset.slot) });
+      showInventory(game);
+    };
+  });
 
   root.querySelectorAll("button[data-act]").forEach((b) => {
     b.onclick = async () => {

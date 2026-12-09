@@ -37,6 +37,7 @@ export async function loadAssets() {
     items: "../pb/tiles/items.png",
     spells: "../pb/tiles/spells.png",
     curses: "../pb/tiles/negative_effect.png",
+    body: "../pb/tiles/body.png",
   };
   await Promise.all(
     Object.entries(list).map(async ([name, src]) => (images[name] = await loadImage(src)))
@@ -46,6 +47,7 @@ export async function loadAssets() {
   images.items = keyBlack(images.items);
   images.spells = keyBlack(images.spells);
   images.curses = keyBlack(images.curses);
+  images.body = keyBlack(images.body);     // the adventurer of the backpack screen (DrawInventoryCharacter)
 }
 
 // Monster sprites: loaded on first use from pb/monsters*/<name>/<image>, scaled to 32x32 per tile

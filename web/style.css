@@ -341,9 +341,55 @@ main {
   color: #e8d8a8;
 }
 
+#inventory .inv-body {
+  flex: 1;
+  display: flex;
+  gap: 12px;
+  min-height: 0;
+}
+
 #inventory .list {
   flex: 1;
   overflow-y: auto;
+}
+
+/* the adventurer with what he wears (DrawInventoryCharacter) */
+#inventory .doll {
+  position: relative;
+  flex: none;
+  width: 330px;
+  height: 330px;
+  align-self: flex-start;
+}
+
+#inventory .doll img {
+  position: absolute;
+}
+
+#inventory .doll .place {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  box-sizing: border-box;
+  border: 1px solid #6b5a3a;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+#inventory .doll .place.worn {
+  border-color: #c8b888;
+  cursor: pointer;
+}
+
+#inventory .doll .place:hover {
+  border-color: #ffff55;
+}
+
+#inventory .doll .place .icon {
+  margin: 0;
+}
+
+#inventory tr.hover td {
+  background: rgba(255, 255, 85, 0.15);
 }
 
 #inventory table {

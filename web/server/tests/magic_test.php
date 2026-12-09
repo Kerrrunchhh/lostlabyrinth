@@ -961,6 +961,8 @@ check('scrolls: the spell without mana, schools or circle, always a plain succes
     $r = Magic::castScroll($me, scroll('EARTHEN_STRENGTH'), null, $level, $monsters, []);
     $e = array_values(array_filter($c['enchantments'] ?? [], fn($e) => $e['spell'] === 'EARTHEN_STRENGTH'))[0] ?? null;
     ok($r['special'] === 1 && $e && $e['source'] === -1, 'scroll enchantment from source -1: ' . json_encode($c['enchantments'] ?? []));
+    ok($e['power'] === 3 + intdiv(7, 4) && $e['duration'] === Magic::spell('EARTHEN_STRENGTH')['duration'] * 7,
+        "the scroll's own spell level 7: " . json_encode($e));
 
     $r = Magic::castScroll($me, scroll('SPARK'), [8, 8], $level, $monsters, []);   // not in a straight line
     ok($r['special'] <= 0, 'a spark without a target used the scroll up');

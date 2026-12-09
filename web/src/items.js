@@ -57,6 +57,7 @@ export function itemDetails(item) {
   if (["ARMOR", "SHIELD", "HELMET", "GLOVE", "BOOTS", "MASK"].includes(p.type)) parts.push(`Rüstung ${p.a2}-${p.a3}${p.a1 ? `, Behinderung ${p.a1}` : ""}`);
   if (p.type === "BOW") parts.push(`Fernkampf (noch nicht möglich)`);
   if (p.type === "LIGHT") parts.push(`brennt noch ${item.status} Runden`);
+  if (p.type === "SCROLL" && item.status > 0) parts.push(`Zauberstufe ${Math.max(1, (item.power ?? 0) & 255)}`);
   if (p.key === "WASSERSCHLAUCH") parts.push(`${item.status} Schlucke`);
   if (p.type === "FOOD" && p.a1) parts.push(`sättigt ${p.a1}`);
   if (item.duration > 0) parts.push(`herbeigezaubert, verschwindet in ${item.duration} Runden`); // MESSAGE_0526

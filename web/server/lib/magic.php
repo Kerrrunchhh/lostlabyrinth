@@ -672,16 +672,22 @@ final class Magic
     }
 
     /**
-     * Cast a spell from a scroll (UseItem #OBJECT_SCHRIFTROLLE): the caster's own spell power if it is
-     * higher than the scroll's (Max(-power, PlayerGetSpellPower): practically always), then no reagents.
+     * Cast a spell from a scroll (UseItem #OBJECT_SCHRIFTROLLE) with the scroll's own spell level (its power,
+     * 5-14 when found), no reagents. The original took Max(-power, PlayerGetSpellPower), which is practically
+     * always the reader's power; here the scroll's level counts, as wished.
      * The result has 'special' > 0 when the scroll is used up.
      */
     public static function castScroll(array &$me, array $scroll, ?array $target, Level $level, array &$monsters, array $effects, ?int $reagent = null): array
     {
         $key = Items::scrollKey($scroll);
         if ($key === null) throw new GameError('Diese Schriftrolle ist leer');
-        $power = max(-($scroll['power'] & 255), self::power($me['character'], $key));
-        return self::cast($me, $key, $target, $level, $monsters, $effects, $reagent, $power ?: -1);
+        return self::cast($me, $key, $target, $level, $monsters, $effects, $reagent, self::scrollLevel($scroll));
+    }
+
+    /** The built-in spell level of a scroll (its power, at least 1) */
+    public static function scrollLevel(array $scroll): int
+    {
+        return max(1, $scroll['power'] & 255);
     }
 
     private static function castNow(array &$me, string $key, ?array $target, Level $level, array &$monsters, array $effects, ?int $reagent): array

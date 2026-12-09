@@ -92,14 +92,17 @@ export class Game {
     this.players = s.players;
     this.me = s.players.find((p) => p.id === s.me);
 
+    const levelBefore = this.level;
     if (s.level) this.setLevel(s.level);
     const monstersBefore = this.monsters;
     this.monsters = s.monsters ?? [];
     this.items = s.items ?? [];
     this.shop = s.shop ?? null;
     for (const e of s.events) this.addEvent(e);
-    // a spell is still flying: the monsters stay as they were (alive, unhurt) until it strikes
-    if (this.fxFree > performance.now() && s.level == null) {
+    // a spell is still flying: the monsters stay as they were (alive, unhurt) until it strikes; the level may
+    // have changed with it (a spark sets the tile on fire), only not to another level
+    const sameLevel = s.level == null || (levelBefore && s.level.id === levelBefore.id);
+    if (this.fxFree > performance.now() && sameLevel) {
       this.monstersShown = monstersBefore;
       this.monstersUntil = this.fxFree;
     }

@@ -254,8 +254,9 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Fallen: Speer, Axt und Pfeil fliegen aus der angrenzenden Wand auf den Spieler (test_for_wall,
    animate_projectile), Netz- und Alarmfalle erscheinen kurz auf dem Feld des Spielers.
    Etappe 10 – Schriftrollen und Freie Magie: Schriftrollen lesen (Rucksack „Lesen“; Zauber mit Ziel werden
-   wie aus dem Zauberbuch gezielt) wirkt ihren Zauber ohne Mana, Schule oder Zirkel mit der eigenen
-   Zauberkraft, immer ein einfacher Erfolg (kein Patzer, kein besonderer Erfolg, Verzauberungen aus Quelle -1);
+   wie aus dem Zauberbuch gezielt) wirkt ihren Zauber ohne Mana, Schule oder Zirkel mit der eingebauten
+   Zauberstufe der Rolle (5-14, in den Details angezeigt; das Original nahm praktisch immer die Zauberkraft des
+   Lesers), immer ein einfacher Erfolg (kein Patzer, kein besonderer Erfolg, Verzauberungen aus Quelle -1);
    die Rolle ist verbraucht und ihre Sorte erkannt. Nicht für Analphabeten und „keine magischen Gegenstände“.
    Schriftrollenkunde: „Lernen“ (kein Zug) lehrt den Zauber einer Rolle bis zum eigenen Zirkel, ein Zauber je
    Zirkel. Freie Magie: bei der Erschaffung je Zirkel und bei jedem Zirkel-Aufstieg einen Zauber des Zirkels
@@ -272,6 +273,8 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    (+50 % Fallensuche), Unsichtbarkeit (Monster verlieren dich zu 80 %, eigene Angriffe wie gegen blinde
    Monster; Angreifen oder Zaubern stört sie einen Zug lang), Wasserwandeln (wirkt erst mit Wasserfeldern),
    Segen der Sterne (auch auf Stärke und Schritte).
+   Rucksack: links der Abenteurer (body.png) mit den angelegten Gegenständen auf ihren Plätzen wie in
+   DrawInventoryCharacter, Doppelklick legt ab. Monster, die ein Zauber tötet, verschwinden erst beim Einschlag.
    Noch nicht: Telekinese, Federfall, Stein zu Fleisch, Krankheit heilen, die Kartenkunde-Modi der Karte,
    Ebenen wechseln auf der Karte.
 9. Fernkampf, Flüsse
