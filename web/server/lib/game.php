@@ -534,7 +534,8 @@ final class GameService
     /** PlayerGetMaxSpeed: base speed with helpful winds and the song of travels, less the weight encumbrance */
     public static function maxSpeed(array $c): int
     {
-        return max(1, $c['maxSpeed'] + Magic::enchantment($c, 'HELPFUL_WINDS') + Magic::enchantment($c, 'SONG_OF_TRAVELS')
+        $base = $c['maxSpeed'] * (Magic::enchantment($c, 'WINDMASTER') ? 2 : 1);     // windmaster doubles the base speed
+        return max(1, $base + Magic::enchantment($c, 'HELPFUL_WINDS') + Magic::enchantment($c, 'SONG_OF_TRAVELS')
             - Inventory::encumbrance($c));
     }
 
@@ -663,9 +664,10 @@ final class GameService
         if ($level->fg[$here] === F('NET')) {
             $torch = array_values(array_filter(Inventory::equipped($me['character'], 'LIGHT'),
                 fn($l) => in_array(Items::get($l['id'])['key'], ['FACKEL1', 'FACKEL2', 'CANDLE'], true)));
-            if ($torch) {
+            $aura = Magic::enchantment($me['character'], 'FIREAURA') ? Magic::spell('FIREAURA')['hash'] . '_name' : null;
+            if ($torch || $aura) {                         // a torch or the aura of fire burns the web
                 $level->clearTile($me['x'], $me['y']);
-                self::event($gameId, $me['id'], 'MESSAGE_burn_web', Combat::args(['x' => '@' . Items::get($torch[0]['id'])['hash'] . '_name']));
+                self::event($gameId, $me['id'], 'MESSAGE_burn_web', Combat::args(['x' => '@' . ($aura ?? Items::get($torch[0]['id'])['hash'] . '_name')]));
             } elseif (rnd(99) + 1 < 10 + Character::dexterity($me['character']) * 5) {
                 self::event($gameId, $me['id'], 'MESSAGE_0860');
             } else {
@@ -689,7 +691,8 @@ final class GameService
 
             case F('ICE'):
                 // a block of ice: break it with an attack, or hurt yourself on it
-                if (rnd(99) + 1 < Combat::meleeAttack($me['character']) - intdiv((int)$me['depth'], 2)) {
+                if (rnd(99) + 1 < Combat::meleeAttack($me['character']) - intdiv((int)$me['depth'], 2)
+                    || Magic::enchantment($me['character'], 'FIREAURA')) {
                     $level->clearTile($x, $y);
                 } else {
                     self::event($gameId, $me['id'], 'MESSAGE_0003', null, 'BLUE');
@@ -1043,6 +1046,12 @@ final class GameService
             foreach ($r['hits'] as [$k, $hit]) {
                 if ($hit['hit']) self::monsterHit($me, $level, $gameId, $monsters[$k], $hit);
             }
+            foreach ($r['clearItems'] ?? [] as [$cx, $cy]) {    // disintegrated with the tile
+                q('DELETE FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $me['depth'], $cx, $cy]);
+            }
+            foreach ($r['items'] ?? [] as [$ix, $iy, $item]) {  // what a broken boulder leaves
+                if (!self::floorItem($gameId, $me['depth'], $ix, $iy)) self::putItem($gameId, $me['depth'], $ix, $iy, $item);
+            }
             if (!empty($r['moved'])) {                         // teleport, dimensional swap: not onto someone else
                 $at = self::freeSpot($level, $gameId, $me['id'], $me['x'], $me['y'], (int)$me['depth']);
                 [$me['x'], $me['y']] = [$at['x'], $at['y']];
@@ -1196,6 +1205,17 @@ final class GameService
             foreach (Combat::monsterAttack($me['character'], $me['name'], $monsters[$k], [$me['x'], $me['y'], $depth]) as [$msg, $arg, $color]) {
                 self::event($gameId, $me['id'], $msg, $arg, $color);
             }
+            // auras of fire and frost strike back at whoever attacks in melee
+            foreach (['FIREAURA' => 'FIRE', 'BREATH_OF_WINTER' => 'ICE'] as $aura => $type) {
+                $power = Magic::enchantment($me['character'], $aura);
+                if (!$power || !empty($monsters[$k]['dead']) || $monsters[$k]['status'] === Monsters::STATUS_ASLEEP || ($monsters[$k]['fear'] ?? 0) > 0) continue;
+                $r = Combat::damageMonster($me['character'], $me['name'], $monsters[$k], $power, $type, $depth);
+                foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
+                if ($r['killed']) {
+                    self::monsterHit($me, $level, $gameId, $monsters[$k], $r);
+                    $monsters[$k]['dead'] = true;
+                }
+            }
         }
 
         // ranged: shots, breath, gazes, spells and charges (MonsterDoRangedAttack)
@@ -1306,8 +1326,10 @@ final class GameService
         $dodgeDiff = $level->stat1[$i];
         $dodge = Traps::dodgeChance($c, $depth);
 
-        // the song of magic waltzes over rune traps: nothing happens, the trap is neither found nor gone
+        // the song of magic waltzes over rune traps, flying over pits and nets: nothing happens,
+        // the trap is neither found nor gone
         if (($flags & Traps::RUNETRAP) && Magic::enchantment($c, 'SONG_OF_MAGIC')) return false;
+        if (($flags & Traps::FLYOVER) && Magic::enchantment($c, 'FLY')) return false;
 
         if ($level->stat2[$i] < 0) {                       // already found
             $dodge += 30;
@@ -1470,8 +1492,9 @@ final class GameService
         $type = $level->fg[$i] ?: $level->bg[$i];
         if ($type === F('POISONEOUS')) {
             Inventory::addPoison($me['character'], $level->stat1[$i]);
-        } elseif ($type === F('FIRE2')) {
-            self::hurt($me, $gameId, $level->stat1[$i], 'FIRE', 'TILE_Fire_name');
+        } elseif ($type === F('FIRE2')) {                   // breath of winter: half the damage
+            $winter = Magic::enchantment($me['character'], 'BREATH_OF_WINTER');
+            self::hurt($me, $gameId, $winter ? 1 + intdiv($level->stat1[$i], 2) : $level->stat1[$i], 'FIRE', 'TILE_Fire_name');
             return true;
         }
         return false;

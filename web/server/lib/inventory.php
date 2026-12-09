@@ -203,7 +203,8 @@ final class Inventory
             $max += $broken ? 0 : ($half ? intdiv($p['a3'], 2) : $p['a3']);
             $enc += $p['a1'];
         }
-        return [$min, $max, $enc];
+        $stone = class_exists('Magic') ? Magic::enchantment($c, 'STONESKIN') : 0;   // stone skin: + power, min + half
+        return [$min + intdiv($stone, 2), $max + $stone, $enc];
     }
 
     /** PlayerGetEncumberance: every 10 kg above 10 kg, less half the strength */

@@ -203,6 +203,15 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Chronoschild (holt den Schaden eines Zuges mit seiner Chance zurück), Teleport (beliebiges Feld bis 5 weit),
    Dimensionstausch (Platz mit einem Monster tauschen), Ausgleich (doppelt so viel Schaden, wie man selbst Leben
    verloren hat). Noch nicht: Verzauberungen der herbeigezauberten Waffen, Eile auf andere Spieler.
+   Etappe 6: Elementarzauber: Steinhaut (Rüstung), Feueraura und Atem des Winters (schaden jedem Monster, das im
+   Nahkampf zuschlägt; die Feueraura verbrennt Netze und schmilzt Eisblöcke, der Atem des Winters halbiert Feuerschaden),
+   Seele des Feuers (Feuerzauber heilen 2), Fliegen (über Gruben und Netze), Windmeister (doppelte Grundgeschwindigkeit),
+   Fallen entfernen (im großen Umkreis), Versteinern, Vakuum, Ewiger Winter (töten ein Monster, Eisblock bleibt),
+   Wegblasen, Desintegration und Desintegrationsfeld (zerstören auch Wände, nicht die Außenmauer), Felsbrocken
+   zerschlagen (Steine, Stahlkugeln oder ein Edelstein), Hurrikan (Windschaden im Quadrat).
+   Noch nicht: Armageddon (braucht Reagenzien), Wasser-/Lavazauber (Wasserwandeln, Wasser gefrieren, Regen, Lava zu
+   Stein – es gibt noch kein Wasser), Federfall, Erde spüren, Schatz ausgraben, Stein zu Fleisch, Ruf der Sirene;
+   der Hurrikan wirbelt noch nichts durcheinander, Windmeister wirkt nur auf den Zaubernden.
    Noch nicht: die übrigen Zauber der Schulen (Zeitstopp, Zeit zurückdrehen, Alternative Zeitlinie, Zeitriss,
    Ätherisch, Anker, Zeitraub, ...), Zauberweben,
    Schriftrollen/Freie Magie, Reagenzien, Meta-Magie, Beschwörungen, Verwandlungen, Zauber auf andere Spieler

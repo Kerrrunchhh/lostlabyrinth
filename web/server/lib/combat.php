@@ -302,6 +302,15 @@ final class Combat
         return $out;
     }
 
+    /** KillMonster by a spell that kills outright (petrify, vacuum, eternal winter). @return array same as damageMonster */
+    public static function slay(array &$c, array &$mon, int $depth): array
+    {
+        $out = ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false, 'hit' => true];
+        $mon['hp'] = 0;
+        self::kill($c, $mon, Monsters::get($mon['kind']), $depth, $out);
+        return $out;
+    }
+
     /** CheckMonsterMagicResist: the monster shrugs the spell off (chance = its magic resistance) */
     public static function resistsMagic(array $mon): bool
     {

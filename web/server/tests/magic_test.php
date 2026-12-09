@@ -524,5 +524,66 @@ check('mental bolt, balance, teleport and dimensional swap', function () use ($g
     ok(!$r['cast'], 'too far');
 });
 
+check('elements: stone skin, auras, soul of fire, remove traps', function () use ($goblin) {
+    rng_seed(17);
+    $me = master(['ELEMENTARMAGIE']);
+    $c = &$me['character'];
+    $level = new Level(30, 1);
+    for ($x = 0; $x <= 30; $x++) for ($y = 0; $y <= 30; $y++) $level->setTile($x, $y, $x % 30 === 0 || $y % 30 === 0 ? F('WALL') : F('EMPTY'));
+    $mons = [];
+    $armour = Inventory::armour($c);
+    foreach (['STONESKIN', 'FIREAURA', 'BREATH_OF_WINTER', 'SOUL_OF_FIRE', 'FLY', 'WINDMASTER'] as $k) {
+        castUntil($me, $k, null, $level, $mons, fn($c) => Magic::enchantment($c, $k) > 0);
+    }
+    ok(Inventory::armour($c)[1] >= $armour[1] + 2 && Inventory::armour($c)[0] >= $armour[0] + 1, 'stone skin');
+    ok(Magic::enchantment($c, 'FIREAURA') >= 1 && Magic::enchantment($c, 'BREATH_OF_WINTER') >= 1, 'auras');
+    $c['life'] = 10;
+    castUntil($me, 'SPARK', [8, 5], $level, $mons, fn($c) => $c['life'] > 10);
+    ok($c['life'] === 12, 'soul of fire heals 2 after a fire spell, life ' . $c['life']);
+
+    $level->setTile(9, 9, F('EMPTY'), F('SPEARTRAP2'));
+    $level->setTile(25, 25, F('EMPTY'), F('SPEARTRAP2'));
+    castUntil($me, 'REMOVE_TRAPS', null, $level, $mons, fn() => true);
+    for ($i = 0; $i < 30 && $level->fg[$level->idx(9, 9)]; $i++) Magic::cast($me, 'REMOVE_TRAPS', null, $level, $mons, []);
+    ok($level->fg[$level->idx(9, 9)] === 0 && $level->fg[$level->idx(25, 25)] !== 0, 'traps near removed, far ones stay');
+    ok(!Magic::implemented('ARMAGEDDON'), 'armageddon needs reagents');
+});
+
+check('elements: petrify, vacuum, eternal winter, blow away, disintegration, boulders, hurricane', function () use ($goblin) {
+    rng_seed(18);
+    $me = master(['ELEMENTARMAGIE']);
+    $level = room();
+    $mons = ['8,5' => $goblin(8, 5, 500)];
+    castUntil($me, 'PETRIFY', [8, 5], $level, $mons, fn($c, $m) => !empty($m['8,5']['dead']));
+    $mons = ['8,5' => $goblin(8, 5, 500)];
+    castUntil($me, 'VACUUM', [8, 5], $level, $mons, fn($c, $m) => !empty($m['8,5']['dead']));
+    $mons = ['8,5' => $goblin(8, 5, 500)];
+    castUntil($me, 'ETERNAL_WINTER', [8, 5], $level, $mons, fn($c, $m) => !empty($m['8,5']['dead']));
+    ok($level->fg[$level->idx(8, 5)] === F('ICE'), 'a block of ice where the goblin stood');
+    $mons = ['5,8' => ['kind' => 'monsters/ambergolem/'] + $goblin(5, 8, 500)];
+    $r = castUntil($me, 'PETRIFY', [5, 8], $level, $mons, fn($c, $m) => true);
+
+    $level->clearTile(8, 5);
+    $mons = ['8,5' => $goblin(8, 5, 500)];
+    castUntil($me, 'BLOW_AWAY', [8, 5], $level, $mons, fn($c, $m) => !isset($m['8,5']));
+    $m = array_values($mons)[0];
+    ok(abs($m['x'] - 8) + abs($m['y'] - 5) >= 1 && !$level->isImpassable($m['x'], $m['y']), 'blown to a free tile');
+
+    // a wall two tiles away: disintegrated; the outer wall stays
+    $level->setTile(5, 3, F('WALL'));
+    castUntil($me, 'DISINTEGRATION', [5, 3], $level, $mons, fn() => !$level->isImpassable(5, 3));
+    $r = castUntil($me, 'DISINTEGRATION', [5, 0], $level, $mons, fn() => true);
+    ok($level->isImpassable(5, 0), 'outer wall disintegrated');
+
+    $level->setTile(3, 5, F('EMPTY'), F('ROCK'));
+    $r = castUntil($me, 'BREAK_BOWLDER', [3, 5], $level, $mons, fn() => $level->fg[$level->idx(3, 5)] === 0);
+    ok(count($r['items']) === 1 && $r['items'][0][0] === 3, 'something lies where the boulder was');
+    $r = Magic::cast($me, 'BREAK_BOWLDER', [3, 5], $level, $mons, []);
+    ok(!$r['cast'], 'no boulder');
+
+    $mons = ['9,9' => $goblin(9, 9, 500), '10,10' => $goblin(10, 10, 500)];
+    castUntil($me, 'HURRICANE', [9, 9], $level, $mons, fn($c, $m) => $m['9,9']['hp'] < 500);
+});
+
 echo $fail ? "\n$fail FAILED\n" : "\nall passed\n";
 exit($fail ? 1 : 0);

@@ -771,6 +771,43 @@ check('time and warlock magic: dimensional swap moves the monster, a conjured sw
     q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 99, "$.maxLife", 99) WHERE token = ?', [$a['token']]);
 });
 
+check('elements: an aura of fire burns an attacking goblin to death, a broken boulder leaves stones', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $l = serverLevel($s['level']['id']);
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND ABS(x - ?) + ABS(y - ?) <= 12', [$gameId, $p['depth'], $p['x'], $p['y']]);
+    $dir = freeDir($s, $l);
+    [$x, $y] = [$p['x'] + NEIGHBOUR[$dir][0], $p['y'] + NEIGHBOUR[$dir][1]];
+    q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, skilldrop) VALUES (?, ?, ?, ?, ?, 1, 1, 0)',
+        [$gameId, $p['depth'], $x, $y, 'monsters/goblin/']);
+    $aura = json_encode([['spell' => 'FIREAURA', 'power' => 5, 'duration' => 50, 'source' => 0]]);
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.enchantments", CAST(? AS JSON), "$.life", 999, "$.maxLife", 999,
+        "$.dead", false) WHERE token = ?', [$aura, $a['token']]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    GameService::skip($a['token']);
+    ok(!q('SELECT 1 FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y])->fetchColumn(),
+        'the goblin survived the aura');
+
+    // a boulder next to Alice
+    $level = serverLevel($s['level']['id']);
+    $level->setTile($x, $y, $level->getBg($x, $y), F('ROCK'));
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$level->packTiles(), $s['level']['id']]);
+    q('DELETE FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y]);
+    $known = json_encode(['BREAK_BOWLDER' => 100]);
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.circle", 15, "$.skills", JSON_ARRAY_APPEND(JSON_EXTRACT(character_data, "$.skills"), "$", CAST(? AS UNSIGNED)),
+        "$.spellsKnown", JSON_MERGE_PATCH(JSON_EXTRACT(character_data, "$.spellsKnown"), CAST(? AS JSON))) WHERE token = ?',
+        [Skills::id('ERDMAGIE'), $known, $a['token']]);
+    for ($i = 0; $i < 20 && serverLevel($s['level']['id'])->getFg($x, $y) === F('ROCK'); $i++) {
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+        q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 999, "$.mana", 500, "$.maxMana", 500) WHERE token = ?', [$a['token']]);
+        GameService::cast($a['token'], 'BREAK_BOWLDER', $x, $y);
+    }
+    ok(serverLevel($s['level']['id'])->getFg($x, $y) === 0, 'the boulder is still there');
+    ok((bool)q('SELECT 1 FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y])->fetchColumn(), 'nothing left behind');
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.enchantments", JSON_ARRAY(), "$.life", 99, "$.maxLife", 99) WHERE token = ?', [$a['token']]);
+});
+
 check('holy places: nexus refills mana, sanctum heals, both vanish; altar ignores the godless; fountain runs dry', function () use (&$a) {
     $s = st($a['token']);
     $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
