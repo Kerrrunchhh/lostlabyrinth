@@ -238,6 +238,63 @@ check('special levels: own floor, walls, music and monsters, bosses, no traps in
     ok(generate_labyrinth(9, 5, 7, null, LevelTypes::LABYRINTH, ['next' => 30, 'number' => 2])->fg[0] !== null, 'level 9');
 });
 
+check('outdoors: the desert (sand, palms of 2x2, cacti, its own monsters, corners) and the archipelago (islands in the sea)', function () {
+    $desert = ['vulture', 'giantsnake', 'giantant', 'giantscorpion', 'hornedlizard', 'sandman', 'djinn'];
+    for ($seed = 1; $seed <= 6; $seed++) {
+        $l = generate_labyrinth(15 + $seed * 7, $seed, 7, null, LevelTypes::DESERT, ['next' => 99, 'number' => 2]);
+        ok($l->music === 'anglozulu' && $l->floorType === F('SAND1') && $l->wallType === F('SAND_HILL'), 'desert style');
+        $corners = [[1, 1], [1, $l->size], [$l->size, 1], [$l->size, $l->size]];
+        ok(in_array([$l->entrance['x'], $l->entrance['y']], $corners, true) && in_array([$l->exit['x'], $l->exit['y']], $corners, true)
+            && $l->entrance !== $l->exit, 'entrance and exit not in two corners');
+        ok(reachable($l, $l->entrance, $l->exit), 'desert exit not reachable');
+        $palms = 0;
+        foreach ($l->bg as $i => $bg) {
+            ok(Fields::prop($bg, 'hash') === 'TILE_Sand', 'not sand: ' . Fields::prop($bg, 'hash'));
+            if ($l->fg[$i] === F('PALMTREE1')) {
+                $palms++;
+                [$x, $y] = [intdiv($i, $l->size + 1), $i % ($l->size + 1)];
+                ok($l->getFg($x + 1, $y) === F('PALMTREE2') && $l->getFg($x, $y + 1) === F('PALMTREE3') && $l->getFg($x + 1, $y + 1) === F('PALMTREE4'), 'a broken palm');
+            }
+        }
+        ok($palms > 0 && in_array(F('KAKTUS1'), $l->fg, true), 'no palms or cacti');
+        ok(!in_array(F('NEXUS'), $l->fg, true) && !$l->rooms && !$l->merchants && !in_array(F('TELEPORTER'), $l->fg, true), 'labyrinth things in the desert');
+        foreach ($l->monsters as $m) ok(in_array(basename($m['kind']), $desert, true), "not a desert monster: {$m['kind']}");
+        ok(count($l->monsters) > $l->size * $l->size / 15, 'few monsters in the desert');
+    }
+    $lurkers = $land = $treasure = 0;
+    for ($seed = 1; $seed <= 6; $seed++) {
+        $l = generate_labyrinth(20 + $seed * 9, $seed, 7, null, LevelTypes::ARCHIPEL, ['next' => 99, 'number' => 2]);
+        ok($l->music === 'ancientstories' && $l->floorType === F('GRASS') && $l->wallType === F('WATER'), 'archipelago style');
+        $e = $l->idx($l->entrance['x'], $l->entrance['y']);
+        $x = $l->idx($l->exit['x'], $l->exit['y']);
+        ok($l->bg[$e] === F('GRASS') && $l->fg[$e] === F('STAIRS_UP') && $l->bg[$x] === F('GRASS'), 'entrance or exit not on an island');
+        ok(abs($l->exit['x'] - $l->entrance['x']) + abs($l->exit['y'] - $l->entrance['y']) > intdiv($l->size, 2), 'the exit is too near');
+        ok(reachable($l, $l->entrance, $l->exit), 'archipelago exit not reachable (swimming)');
+        $water = count(array_filter($l->bg, fn($b) => Fields::prop($b, 'water')));
+        ok($water > count($l->bg) / 2 && in_array(F('ISLAND1'), $l->bg, true), 'not a sea with islands');
+        // an island's upper left corner has grass to its right and below
+        foreach ($l->bg as $i => $bg) if ($bg === F('ISLAND1')) {
+            [$ix, $iy] = [intdiv($i, $l->size + 1), $i % ($l->size + 1)];
+            ok($l->getBg($ix + 1, $iy + 1) === F('GRASS'), 'an island without grass');
+        }
+        foreach ($l->monsters as $m) {
+            ok(!Fields::prop($l->bg[$l->idx($m['x'], $m['y'])], 'water') || Monsters::hasType(Monsters::get($m['kind']), 'WATER'), "a land monster in the sea: {$m['kind']}");
+            if (!Monsters::hasType(Monsters::get($m['kind']), 'WATER')) $land++;
+        }
+        $lurkers += count(array_keys($l->fg, F('WATERMONSTER'), true));
+        $treasure += count(array_filter($l->bg, fn($b) => in_array($b, [F('WATER_CHEST'), F('WATER_GREEN_CHEST'), F('WATER_GOLD')], true)));
+    }
+    ok($lurkers > 3 * $land && $land > 0, "lurkers $lurkers, land monsters $land");
+    ok($treasure > 10, "treasure under water: $treasure");
+    // the exit of a level 10+ can lead into the desert or the archipelago
+    $seen = [];
+    for ($s = 0; $s < 400; $s++) {
+        rng_seed($s);
+        $seen[LevelTypes::next(12, 30, 2)] = true;
+    }
+    ok(isset($seen[LevelTypes::DESERT], $seen[LevelTypes::ARCHIPEL]) && !isset($seen[LevelTypes::CAVES]), 'types below: ' . json_encode(array_keys($seen)));
+});
+
 check('the labyrinth looks different every five levels (the same for all levels of a block)', function () {
     ok(LevelTypes::labyrinthTiles(3, 7) === [F('EMPTY'), F('WALL')], 'levels 1-4');
     ok(LevelTypes::labyrinthTiles(10, 7) === LevelTypes::labyrinthTiles(14, 7), 'a block differs');

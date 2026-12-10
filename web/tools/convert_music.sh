@@ -8,7 +8,7 @@ for f in archonsoflight.xm ballada.mod greatness.xm lastsun.xm creature.s3m; do
   ffmpeg -hide_banner -loglevel error -y -i "../pb/music/$f" -c:a libvorbis -q:a 1 "music/${f%.*}.ogg"
 done
 # the special levels (labyrinth.pbi: \Music of the level types; load_sounds.pbi, extended version)
-for f in cold.mod illusions.it forest.xm DarkStar.ogg Firesong.ogg HallsOfTheUndead.ogg Nerves.ogg OminousIntro.ogg dungeontheme.ogg; do
+for f in cold.mod illusions.it forest.xm DarkStar.ogg Firesong.ogg HallsOfTheUndead.ogg Nerves.ogg OminousIntro.ogg dungeontheme.ogg AngloZulu.ogg ancientstories.xm; do
   out=$(echo "${f%.*}" | tr 'A-Z' 'a-z')
   ffmpeg -hide_banner -loglevel error -y -i "../pb/music-extended/$f" -c:a libvorbis -q:a 1 "music/$out.ogg"
 done

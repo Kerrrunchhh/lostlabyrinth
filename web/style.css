@@ -1177,6 +1177,61 @@ main {
   opacity: 0.4;
 }
 
+/* the dialog of a tile: the genie's wishes, the wounded hero, the helpful wizard, the altar of the gods */
+#choice {
+  position: absolute;
+  left: 80px;
+  top: 90px;
+  width: 480px;
+  padding: 16px 20px;
+  background: rgba(20, 16, 10, 0.96);
+  border: 2px solid #6b5a3a;
+  color: #eee;
+  z-index: 6;
+}
+
+#choice[hidden] {
+  display: none;
+}
+
+#choice h2 {
+  margin: 0 0 8px;
+  font: bold 16px serif;
+  color: #e8d8a8;
+  text-align: center;
+}
+
+#choice p {
+  text-align: center;
+  color: #ffff60;
+}
+
+#choice-options button {
+  display: block;
+  width: 100%;
+  margin: 3px 0;
+  padding: 5px 10px;
+  text-align: left;
+  background: #2a2418;
+  color: #fff;
+  border: 1px solid #6b5a3a;
+  cursor: pointer;
+}
+
+#choice-options button:hover,
+#choice-options button:focus {
+  background: #6b5a3a;
+}
+
+#choice-no {
+  margin-top: 8px;
+  padding: 6px 14px;
+  background: #6b5a3a;
+  color: #fff;
+  border: 0;
+  cursor: pointer;
+}
+
 /* the staff of the last covenant in the backpack */
 #inventory .staff {
   display: flex;

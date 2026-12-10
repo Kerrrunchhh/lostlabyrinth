@@ -784,9 +784,11 @@ check('time and warlock magic: dimensional swap moves the monster, a conjured sw
     ok(count($sword()) === 1 && $sword()[0]['equipped'], 'no sword in hand');
     $slot = array_search(true, array_map(fn($i) => ($i['duration'] ?? 0) > 0, me(st($a['token']))['character']['inventory']), true);
     q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    // (the level may have put something on this tile already: count, do not just look)
+    $floor = fn() => (int)q('SELECT COUNT(*) FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y])->fetchColumn();
+    $before = $floor();
     GameService::drop($a['token'], $slot);
-    ok($sword() === [] && !q('SELECT 1 FROM floor_items WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y])->fetchColumn(),
-        'the sword did not vanish');
+    ok($sword() === [] && $floor() === $before, 'the sword did not vanish');
     q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND ABS(x - ?) + ABS(y - ?) <= 12', [$gameId, $p['depth'], $p['x'], $p['y']]);
     q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 99, "$.maxLife", 99) WHERE token = ?', [$a['token']]);
 });
@@ -2031,6 +2033,201 @@ check('special levels: the spider lair teleporter leads down into a spider lair 
     GameService::move($g['token'], $d);
     $p = me(st($g['token']));
     ok(abs($p['x'] - $far[0]) + abs($p['y'] - $far[1]) <= 1 && !($p['x'] === $tx && $p['y'] === $ty), "not teleported: {$p['x']},{$p['y']} (partner {$far[0]},{$far[1]})");
+});
+
+check('outdoors: down into the desert - daylight (seen afar, vampires weakened), a campfire burns', function () {
+    $g = GameService::create('Wüstenfuchs');
+    GameService::createCharacter($g['token'], 2, []);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$g['token']])->fetchColumn();
+    $s = st($g['token']);
+    $l1 = serverLevel($s['level']['id']);
+    $l1->setTile($l1->exit['x'], $l1->exit['y'], $l1->floorType, LevelTypes::exitTile(LevelTypes::DESERT), LevelTypes::DESERT);
+    q('UPDATE levels SET tiles = ?, version = version + 1 WHERE id = ?', [$l1->packTiles(), $s['level']['id']]);
+    q('UPDATE players SET x = ?, y = ? WHERE token = ?', [$l1->exit['x'], $l1->exit['y'], $g['token']]);
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = 1', [$gameId]);
+    GameService::activate($g['token']);
+    $s = st($g['token']);
+    $me = me($s);
+    ok($me['depth'] === 2 && $s['level']['type'] === LevelTypes::DESERT && $s['level']['outdoor'] === true && $s['level']['music'] === 'anglozulu', 'not in the desert');
+    $c = $me['character'];
+    ok(!empty($c['outdoor']), 'no daylight');
+    ok(Ranged::canSee($c, 6, 6) && Character::vision($c) > 200, 'daylight does not show the far corner');
+    $vampire = $c;
+    $vampire['skills'][] = Skills::id('VAMPIRISM');
+    $night = $vampire;
+    unset($night['outdoor']);
+    ok(Character::luck($vampire) === Character::luck($night) - 5 && Character::perception($vampire) === Character::perception($night) - 5
+        && GameService::maxSpeed($vampire) === GameService::maxSpeed($night) - 5 && Combat::meleeAttack($vampire) < Combat::meleeAttack($night), 'the vampire is not weakened');
+    ok(Character::luck($c) === Character::luck(array_diff_key($c, ['outdoor' => 1])), 'others are weakened');
+
+    // a campfire next to me: 1 fire damage on entering and 1 at the end of the turn (harmful_tile both times)
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = 2', [$gameId]);
+    $l2 = serverLevel($s['level']['id']);
+    $d = freeDir($s, $l2);
+    $l2->setTile($me['x'] + NEIGHBOUR[$d][0], $me['y'] + NEIGHBOUR[$d][1], $l2->floorType, F('CAMPFIRE'));
+    q('UPDATE levels SET tiles = ?, version = version + 1 WHERE id = ?', [$l2->packTiles(), $s['level']['id']]);
+    $c['levelUps'] = 0;
+    $c['life'] = $c['maxLife'] = 20;
+    $c['resistFire'] = 0;
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $g['token']]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    $turn = (int)$s['turn'];
+    GameService::move($g['token'], $d);
+    $s = st($g['token']);
+    ok(me($s)['character']['life'] === 18 && (int)$s['turn'] > $turn, 'the campfire: ' . me($s)['character']['life'] . ' turn ' . $s['turn']);
+
+    // back up the stairs: no daylight any more
+    $up = serverLevel($s['level']['id']);
+    q('UPDATE players SET x = ?, y = ? WHERE token = ?', [$up->entrance['x'], $up->entrance['y'], $g['token']]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    GameService::activate($g['token']);
+    $me = me(st($g['token']));
+    ok($me['depth'] === 1 && empty($me['character']['outdoor']), 'still daylight upstairs');
+});
+
+check('room things: the genie grants wishes (or turns them), the wounded hero, the helpful wizard, the altar of the gods', function () {
+    $g = GameService::create('Wunschkind');
+    GameService::createCharacter($g['token'], 2, []);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$g['token']])->fetchColumn();
+    $s = st($g['token']);
+    $p = me($s);
+    $levelId = $s['level']['id'];
+    // stand on a tile with this foreground, with these character values; then choose
+    $on = function (string $tile, int $stat1, array $set) use ($g, $gameId, $s, $p, $levelId): array {
+        $l = serverLevel($levelId);
+        $l->setTile($p['x'], $p['y'], $l->floorType, F($tile), $stat1);
+        q('UPDATE levels SET tiles = ?, version = version + 1 WHERE id = ?', [$l->packTiles(), $levelId]);
+        $c = me(st($g['token']))['character'];
+        $c = array_merge($c, ['dead' => false, 'levelUps' => 0, 'life' => 30, 'maxLife' => 30], $set);
+        q('UPDATE players SET x = ?, y = ?, character_data = ? WHERE token = ?', [$p['x'], $p['y'], json_encode($c), $g['token']]);
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+        return st($g['token']);
+    };
+    $choose = function (int $option) use ($g): array {
+        GameService::choose($g['token'], $option);
+        return st($g['token']);
+    };
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = 1', [$gameId]);
+
+    // the lamp: the dialog with eight wishes; lucky: full life and mana, the curse gone; the pedestal is empty then
+    $st = $on('PEDESTAL_MAGIC_LAMP', 0, ['luck' => 15, 'life' => 3, 'mana' => 0, 'curses' => [['curse' => 'DES_SETH', 'duration' => 50]]]);
+    ok(($st['choice']['kind'] ?? null) === 'lamp' && count($st['choice']['options']) === 8, 'no wishes: ' . json_encode($st['choice']));
+    $st = $choose(0);
+    $c = me($st)['character'];
+    ok($c['life'] === Character::maxLife($c) && $c['mana'] === Character::maxMana($c) && !Curses::has($c, 'DES_SETH'), 'the wish for life failed');
+    ok(serverLevel($levelId)->getFg($p['x'], $p['y']) === F('PEDESTAL_EMPTY') && $st['choice'] === null, 'the lamp is still there');
+    expectError(fn() => GameService::choose($g['token'], 0), 'niemand');
+    // unlucky: the wish for experience fills the room with monsters; for immortality: stone
+    $on('PEDESTAL_MAGIC_LAMP', 0, ['luck' => -12]);
+    $choose(2);
+    $n = (int)q('SELECT COUNT(*) FROM monsters WHERE game_id = ? AND depth = 1 AND ABS(x - ?) <= 3 AND ABS(y - ?) <= 4', [$gameId, $p['x'], $p['y']])->fetchColumn();
+    ok($n > 0, 'no monsters around');
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = 1', [$gameId]);
+    // lucky: all enemies dead; the genie freed leaves his lamp
+    $on('PEDESTAL_MAGIC_LAMP', 0, ['luck' => 15]);
+    q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, skilldrop) VALUES (?, 1, 1, 1, ?, 5, 0, 0)', [$gameId, 'monsters/goblin/']);
+    $choose(4);
+    ok(!q('SELECT 1 FROM monsters WHERE game_id = ? AND depth = 1', [$gameId])->fetchColumn(), 'monsters left');
+    $on('PEDESTAL_MAGIC_LAMP', 0, ['luck' => 15]);
+    $st = $choose(6);
+    ok(in_array(Items::id('WUNDERLAMPE'), array_column(array_filter($st['items'], fn($i) => $i['x'] === $p['x'] && $i['y'] === $p['y']), 'id'), true), 'no lamp to keep');
+    q('DELETE FROM floor_items WHERE game_id = ? AND depth = 1 AND x = ? AND y = ?', [$gameId, $p['x'], $p['y']]);
+    // unlucky: the way down becomes trapdoors around; freeing the genie walls me in with an angry djinn
+    $before = serverLevel($levelId);
+    $on('PEDESTAL_MAGIC_LAMP', 0, ['luck' => -12]);
+    $choose(3);
+    ok(count(array_keys(serverLevel($levelId)->fg, F('TRAPDOOR2'), true)) > 3, 'no trapdoors');
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$before->packTiles(), $levelId]);
+    $on('PEDESTAL_MAGIC_LAMP', 0, ['luck' => -12]);
+    $choose(6);
+    $l = serverLevel($levelId);
+    $djinn = q('SELECT x, y, status FROM monsters WHERE game_id = ? AND depth = 1 AND kind = ?', [$gameId, 'monsters/djinn/'])->fetch();
+    ok(($p['y'] - 1 < 0 || $l->getBg($p['x'], $p['y'] - 1) === F('WALL3')) && $djinn && (int)$djinn['status'] === Monsters::STATUS_ALERT, 'no walls or djinn');
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$before->packTiles(), $levelId]);
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = 1', [$gameId]);
+
+    // the wounded hero: five herbs save him, he gives a treasure and stays as a friend
+    $st = $on('WOUNDED_HERO1', 0, ['inventory' => [Items::spawn(Items::id('KRAEUTER'), 6)]]);
+    ok(($st['choice']['kind'] ?? null) === 'hero', 'no hero');
+    $st = $choose(2);
+    $inv = me($st)['character']['inventory'];
+    ok($inv[0]['id'] === Items::id('KRAEUTER') && $inv[0]['amount'] === 1 && count($inv) === 2, 'herbs or reward: ' . json_encode($inv));
+    ok(serverLevel($levelId)->getFg($p['x'], $p['y']) === F('WOUNDED_HERO2'), 'the hero is still wounded');
+    // without a healing potion: nothing
+    $on('WOUNDED_HERO1', 0, ['inventory' => []]);
+    $choose(0);
+    ok(serverLevel($levelId)->getFg($p['x'], $p['y']) === F('WOUNDED_HERO1'), 'saved without a potion');
+
+    // the helpful wizard (the mana teacher with stat1 2): not a teacher; destroys all traps and vanishes
+    $l = serverLevel($levelId);
+    $l->setTile($l->exit['x'], $l->exit['y'] - 1 >= 1 ? $l->exit['y'] - 1 : 1, $l->floorType, F('TRAPDOOR2'), 50);
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+    $st = $on('TRAINER8', 2, []);
+    ok(($st['choice']['kind'] ?? null) === 'wizard' && $st['trainer'] === null, 'the wizard is a teacher');
+    $choose(1);
+    $l = serverLevel($levelId);
+    ok(!in_array(F('TRAPDOOR2'), $l->fg, true) && $l->getFg($p['x'], $p['y']) === 0, 'traps left or the wizard stayed');
+
+    // the altar of the gods: the godless are not heard; a gift worth enough brings a level up
+    $on('ALTAR2', 1, ['inventory' => [Items::spawn(Items::id('WUNDERLAMPE'))]]);
+    $st = $choose(0);
+    ok(count(me($st)['character']['inventory']) === 1, 'the godless sacrificed');
+    $st = $on('ALTAR2', 1, ['inventory' => [Items::spawn(Items::id('WUNDERLAMPE'))], 'skills' => [Skills::id('GOTT_DES_KRIEGES')]]);
+    ok($st['choice']['items'] === true && $st['choice']['min'] === 7, 'altar dialog: ' . json_encode($st['choice']));
+    $st = $choose(0);
+    ok(me($st)['character']['inventory'] === [] && me($st)['character']['levelUps'] === 1 && serverLevel($levelId)->stat1[serverLevel($levelId)->idx($p['x'], $p['y'])] === 0, 'no level up');
+});
+
+check('room things: a fruit tree, a library searched when entered (once), a headstone, an ale keg', function () {
+    $g = GameService::create('Sammler');
+    GameService::createCharacter($g['token'], 2, []);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$g['token']])->fetchColumn();
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = 1', [$gameId]);
+    $s = st($g['token']);
+    $p = me($s);
+    $levelId = $s['level']['id'];
+    $l = serverLevel($levelId);
+    $d = freeDir($s, $l);
+    [$nx, $ny] = [$p['x'] + NEIGHBOUR[$d][0], $p['y'] + NEIGHBOUR[$d][1]];
+    $reset = function (array $set) use ($g, $gameId, $s, $p) {
+        $c = array_merge(me(st($g['token']))['character'], ['levelUps' => 0, 'inventory' => [], 'thirst' => 50], $set);
+        q('UPDATE players SET x = ?, y = ?, character_data = ? WHERE token = ?', [$p['x'], $p['y'], json_encode($c), $g['token']]);
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    };
+    $tile = function (int $x, int $y, int $bg, int $fg, int $s1 = 0) use ($levelId) {
+        $l = serverLevel($levelId);
+        $l->setTile($x, $y, $bg, $fg, $s1);
+        q('UPDATE levels SET tiles = ?, version = version + 1 WHERE id = ?', [$l->packTiles(), $levelId]);
+    };
+    // a fruit tree with all the luck: an apple, once
+    $tile($p['x'], $p['y'], $l->floorType, F('TREE3'));
+    $reset(['luck' => 20]);
+    GameService::activate($g['token']);
+    ok(array_column(me(st($g['token']))['character']['inventory'], 'id') === [Items::id('APFEL')], 'no apple');
+    $reset(['luck' => 20]);
+    GameService::activate($g['token']);
+    ok(me(st($g['token']))['character']['inventory'] === [], 'a second apple');
+    // a bookcase next to me: stepping on it searches it (a scroll with all the luck), then never again
+    $tile($p['x'], $p['y'], $l->floorType, 0);
+    $tile($nx, $ny, F('BOOKS2'), 0);
+    $reset(['luck' => 20]);
+    GameService::move($g['token'], $d);
+    ok(array_column(me(st($g['token']))['character']['inventory'], 'id') === [Items::id('SCHRIFTROLLE')], 'no scroll');
+    $reset(['luck' => 20]);
+    GameService::move($g['token'], $d);
+    ok(me(st($g['token']))['character']['inventory'] === [], 'searched twice');
+    // a headstone: searched once (stat1 1 -> 0)
+    $tile($nx, $ny, $l->floorType, F('HEADSTONE'), 1);
+    $reset([]);
+    GameService::move($g['token'], $d);
+    $l2 = serverLevel($levelId);
+    ok($l2->stat1[$l2->idx($nx, $ny)] === 0, 'the headstone was not searched');
+    // an ale keg: a drink, then it is empty (its stat1 is 0 in the tavern)
+    $tile($p['x'], $p['y'], $l->floorType, F('ALE_KEG'));
+    $reset([]);
+    GameService::activate($g['token']);
+    $c = me(st($g['token']))['character'];
+    ok($c['thirst'] < 50 && serverLevel($levelId)->getFg($p['x'], $p['y']) === 0, 'the keg: thirst ' . $c['thirst']);
 });
 
 check('giants: the great dragon covers 4x4 tiles; a blow at any part hits it; body hits do less', function () {

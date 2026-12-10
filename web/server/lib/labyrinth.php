@@ -11,6 +11,7 @@ require_once __DIR__ . '/traps.php';
 require_once __DIR__ . '/rooms.php';
 require_once __DIR__ . '/merchants.php';
 require_once __DIR__ . '/leveltypes.php';
+require_once __DIR__ . '/outdoor.php';
 
 /** PlaceDoor: tries to place a door/secret door/boulder at x,y */
 function place_door(int $x, int $y, Level $level, bool $blockerMode = false): bool
@@ -218,6 +219,14 @@ function generate_labyrinth(int $depth, int $seed, int $gameSeed = 0, ?string $s
     $level->music = LevelTypes::music($type);
     $labyrinth = $type === LevelTypes::LABYRINTH;
 
+    // the desert and the archipelago have generators of their own (CreateNewLevel), without traders or mazes
+    if (LevelTypes::outdoor($type)) {
+        if ($type === LevelTypes::DESERT) generate_desert($level);
+        else generate_archipelago($level);
+        $level->setTile($level->entrance['x'], $level->entrance['y'], $level->floorType, F('STAIRS_UP'));
+        return place_exit($level, $depth, $staff);
+    }
+
     // a small trader on this level? (CreateMerchant(..., #True) before the maze is dug; none in the lava cavern)
     $trader = null;
     if ($depth > 9 && $type !== LevelTypes::LAVA_CAVERN && rnd(99) < 33 - intdiv(($depth - 10) * 33, 90)) {
@@ -259,13 +268,20 @@ function generate_labyrinth(int $depth, int $seed, int $gameSeed = 0, ?string $s
     if (!$wild) place_shafts($level);
     place_graves($level);
     place_teleporters($level);
+    // a wounded hero (5 %, from level 8 on) who asks for help (wounded_hero)
+    if ($depth >= 8 && rnd(100) > 95 && ($spot = free_tile($level))) $level->setTile($spot[0], $spot[1], $level->floorType, F('WOUNDED_HERO1'));
     if ($trader) {
         $spot = free_tile($level);
         if ($spot) $level->setTile($spot[0], $spot[1], $level->floorType, $trader['face'], $level->addMerchant($trader));
     }
     place_monsters($level, $river === 1);
 
-    // the way down shows what the next level will be like (stat1: its type)
+    return place_exit($level, $depth, $staff);
+}
+
+/** The way down shows what the next level will be like (stat1: its type) */
+function place_exit(Level $level, int $depth, ?array $staff): Level
+{
     $next = $staff === null ? LevelTypes::LABYRINTH : LevelTypes::next($depth, (int)$staff['next'], (int)$staff['number']);
     $level->setTile($level->exit['x'], $level->exit['y'], $level->floorType, LevelTypes::exitTile($next), $next);
     return $level;
@@ -510,7 +526,12 @@ function place_graves(Level $level): void
 function place_grave(Level $level): void
 {
     $spot = free_tile($level);
-    if (!$spot) return;
+    if ($spot) grave_at($level, $spot[0], $spot[1]);
+}
+
+/** An unmarked grave on a tile: green chest (magic), chest (mundane) or gold; the ground stays */
+function grave_at(Level $level, int $x, int $y): void
+{
     if (rnd(99) < 50) {
         $treasure = Items::magicTreasure($level->depth);
         $container = rnd(99) < 20 ? F('GREENCHEST2') : F('GREENCHEST1');
@@ -521,7 +542,7 @@ function place_grave(Level $level): void
         $container = F('GOLD');
         $treasure = 0;
     }
-    $level->setTile($spot[0], $spot[1], $level->floorType, F('UNMARKED_GRAVE'), $container, $treasure);
+    $level->setTile($x, $y, $level->bg[$level->idx($x, $y)], F('UNMARKED_GRAVE'), $container, $treasure);
 }
 
 /**

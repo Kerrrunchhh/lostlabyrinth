@@ -11,6 +11,7 @@ import { showSheet } from "./sheet.js";
 import { showInventory, inventoryOpen } from "./inventory.js";
 import { openShop, closeShop, showShop, shopOpen } from "./shop.js";
 import { SKILL_ID } from "./skills.js";
+import { itemName } from "./items.js";
 import { showLevelUp, levelUpOpen, levelUpKey } from "./levelup.js";
 import { showSpells, spellsOpen, spellsKey, useQuickbar, quickbarKey, quickbar, spellName, quickbarBlocked } from "./spells.js";
 import { quickbarSlotAt } from "./render.js";
@@ -347,9 +348,40 @@ function run(game, mode = "multi") {
     trainer.hidden = false;
   };
 
+  // the dialog of a tile (people.pbi): a wish of the magic lamp, the wounded hero, the helpful wizard, a gift
+  // for the altar of the gods (an item of the backpack); 1..9 pick, Esc closes without a choice
+  const choiceBox = $("choice");
+  const closeChoice = () => { choiceBox.hidden = true; };
+  $("choice-no").onclick = closeChoice;
+  const choose = (option) => {
+    closeChoice();
+    game.send("choose", { option });
+  };
+  const showChoice = () => {
+    const ch = game.choice;
+    const c = game.me.character;
+    $("choice-title").textContent = t(ch.title);
+    const lines = ch.text.map((k) => t(k));
+    if (ch.items) lines.push(`Mindestwert: ${ch.min} Gold`);
+    $("choice-text").textContent = lines.join(" ");
+    const options = ch.items
+      ? (c.inventory ?? []).map((item, n) => [itemName(item.id, game.me.known ?? {}, item, c.scrolls ?? []) + (item.amount > 1 ? ` (${item.amount})` : ""), n])
+      : ch.options.map((k, n) => [t(k), n]);
+    $("choice-options").replaceChildren(...options.map(([label, n], k) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = k < 9 ? `${k + 1}. ${label}` : label;
+      b.onclick = () => choose(n);
+      return b;
+    }));
+    choiceBox.hidden = false;
+  };
+
   const activate = () => {
     const outcast = game.me.character?.skills.includes(SKILL_ID.AUSGESTOSSEN);
-    if (game.trainer && game.myTurn) {
+    if (game.choice && game.myTurn) {
+      showChoice();
+    } else if (game.trainer && game.myTurn) {
       showTrainer();
     } else if (game.shop && game.myTurn && !outcast) {
       showInventory(game, false);
@@ -389,6 +421,13 @@ function run(game, mode = "multi") {
   window.addEventListener("keydown", (e) => {
     unlockSound();
     if (!$("create").hidden) return; // typing into the creation screen
+    if (!choiceBox.hidden) {
+      if (e.code === "Escape") closeChoice();
+      const n = /^(Digit|Numpad)([1-9])$/.exec(e.code)?.[2];
+      if (n) choiceBox.querySelectorAll("#choice-options button")[Number(n) - 1]?.click();
+      e.preventDefault();
+      return;
+    }
     if (!trainer.hidden) {
       if (e.code === "Escape") closeTrainer();
       if (e.code === "Enter" || e.code === "NumpadEnter") $("trainer-yes").click();

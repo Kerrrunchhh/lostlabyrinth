@@ -506,8 +506,35 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    keine Fallen in Sumpf, Wald, Spinnenhöhle, Eishöhle und Illusionshalle. Teleporter ab Ebene 4 in 60 % der Ebenen
    paarweise (in der Halle der Illusionen sehr viele): darauf treten schickt zum Partner, mit Teleportschild nur per
    Leertaste. Das gewöhnliche Labyrinth wechselt alle fünf Ebenen sein Aussehen (Wände, Boden; im Spiel fest).
-   Abweichungen: Wüste und Archipel fehlen noch (deren Würfe ergeben ein Labyrinth), ebenso Rinnsale, Fallgitter,
-   Nagelgruben, Durchgangssperren und das Gefolge der Bosse.
+   Abweichungen: Rinnsale, Fallgitter, Nagelgruben, Durchgangssperren und das Gefolge der Bosse fehlen.
+   Etappe 40 – Wüste und Archipel (`desert.pbi` GenerateDesert, `archpielgo.pbi` GenerateArchpielgo, `World\Outdoor`):
+   Die Wüste ist offener Sand (vier Sorten) mit Palmen aus 2×2 Feldern, Kakteen, Skeletten (ein Viertel
+   Knochenlauerer) und Wüstenmonstern (Geier, Riesenskorpion, Sandmann …); Ein- und Ausgang liegen in zwei Ecken,
+   ist der Weg versperrt, entsteht die Wüste neu. Der Archipel ist ein Meer mit Inseln (60–80 % der 8×8-Zellen) voller
+   Truhen, Steinhaufen, Gräber, Knochen, Büsche, Lagerfeuer, Gold, Hütten und Mimics; unter Wasser Truhen, Skelette und
+   Gold; fünf Sechstel der Monster kommen aus dem Wasser (neun von zehn lauern unter der Oberfläche). Der Ausgang liegt
+   mindestens eine halbe Ebene vom Eingang entfernt. Beide liegen unter freiem Himmel: Tageslicht (in der Statusleiste),
+   die ganze Sicht ist hell, auch für Schüsse (außer für Kurzsichtige), und Vampire haben je 5 weniger Glück,
+   Zauberkraft, Geschick, Schritte, Stärke, Angriff und Wahrnehmung. Musik: Anglo Zulu und Ancient Stories. Feuer und
+   Lagerfeuer brennen jetzt beim Betreten und am Zugende mit 1 Schaden (nicht mit Hauch des Winters).
+   Abweichungen: Die Hitze- und Giftnebel-Ebenenmodifikatoren der Wüste fehlen (es gibt noch keine Ebenenmodifikatoren);
+   ein Mimic steht als Monster auf der Insel (das Original schreibt seine Nummer als Kachel ins Feld).
+   Etappe 41 – Dinge und Leute in den Räumen (`special_field.pbi` PlayerActivateTile und sonderfeld, `people.pbi`
+   magic_lamp, wounded_hero, helpful_wizard, `pick_inventory.pbi` altar): Leertaste öffnet auf dem Feld einen Dialog
+   (Ziffern wählen, Esc bricht ab). Die Wunderlampe auf dem Sockel: der Flaschengeist gewährt einen von acht Wünschen,
+   gut mit (45 + Glück × 4) %, sonst schlägt er um – volles Leben und Mana (oder Fluch der Vexx), Gold (oder
+   Golddrachen, Golems und Mimics), Erfahrung (oder Monster ringsum), die nächste Ebene (oder Falltüren), alle Feinde
+   tot (oder alle untot), Unsterblichkeit für 40 Züge (oder Versteinerung), Freiheit für den Geist (die Lampe zum
+   Behalten, oder Mauern und ein zorniger Dschinn), nichts; danach ist der Sockel leer. Der verwundete Held (ab
+   Ebene 8 zu 5 % auf einer Ebene) wird mit einem Heiltrank, „Andere heilen“ (2 Mana) oder fünf Heilkräutern gerettet
+   und schenkt einen Schatz. Der hilfreiche Zauberer (Zaubererraum) tötet alle Monster, zerstört alle Fallen, öffnet
+   alle Türen und grünen Truhen oder heilt vollständig und verschwindet. Der Altar der Götter nimmt von Gläubigen eine
+   Gabe im Wert von 7 Gold je Ebene (Begünstigte und Akolythen die Hälfte) für einen Stufenaufstieg. Obstbäume geben
+   einmal mit (20 + Glück × 5) % einen Apfel; Labortische einen Trank und Bücherregale eine Schriftrolle, wenn man
+   sie betritt (einmal; Fluch des Leprechaun: nichts); Grabsteine beim Betreten zu 30 % Untote, Gold oder einen
+   Gegenstand; das Bierfass einen Schluck, der Schalter öffnet die Türen am Ausgang.
+   Abweichungen: Den Altar der Götter bedient man mit der Leertaste statt beim Betreten; Betrunkenheit fehlt noch
+   (das Bierfass löscht nur den Durst); die Ankertore des Zaubers fehlen.
 12. ⏳ Sound & Musik (Etappe 29): Musik pro Ebene wie im Original (zufällig nach Tiefe: Ballada, Greatness, Last Sun,
    Creature; im Menü Archons of Light) – die Tracker-Module aus `pb/music` sind mit `tools/convert_music.sh`
    (ffmpeg mit libopenmpt) nach `web/music/*.ogg` umgewandelt, denn Browser spielen keine Module. Geräusche aus

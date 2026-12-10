@@ -24,6 +24,9 @@
 //   assemble {}                                        -> {ok}   (all nine staff pieces: the game is won)
 //   hire     {}                                        -> {ok}   (hire the companion one stands on, one turn)
 //   train    {}                                        -> {ok}   (be trained by the teacher one stands on, one turn)
+//   choose   {option}                                  -> {ok}   (the dialog of the tile one stands on: a wish of the
+//                                                                  magic lamp, helping the wounded hero, the helpful
+//                                                                  wizard, an inventory slot to sacrifice; one turn)
 //   repair   {slot}                                    -> {ok}   (crafting: mend a weapon or armour for gold, one turn)
 //   craft    {skill, slot?, with?, spell?}             -> {ok}   (alchemy, thaumaturgy, arcane writings, enchanting)
 //   weave    {level?: 1..9, reset?: OFF|TURN|USE}       -> {ok}   (spell weaving, no turn needed)
@@ -125,6 +128,9 @@ try {
             reply(['ok' => true]);
         case 'train':
             GameService::train($token);
+            reply(['ok' => true]);
+        case 'choose':
+            GameService::choose($token, $int('option'));
             reply(['ok' => true]);
         case 'repair':
             GameService::repair($token, $int('slot'));

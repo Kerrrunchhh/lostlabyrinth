@@ -332,6 +332,7 @@ final class GameService
             $levelOut = [
                 'id' => $level->id, 'version' => $level->version, 'depth' => $level->depth, 'size' => $level->size,
                 'floorType' => $level->floorType, 'wallType' => $level->wallType,
+                'type' => $level->type, 'outdoor' => LevelTypes::outdoor($level->type),
                 'music' => $level->music ?? Level::pickMusic($level->depth, ($level->id * 37) % ($level->depth * 10 + 1)),
             ] + $level->clientTiles();
         }
@@ -367,6 +368,8 @@ final class GameService
             }
             // standing on a teacher: what he teaches, its price, the current value, whether he trained me already
             $which = $here->fg[$i] - F('TRAINER1') + 1;
+            $choice = self::choiceHere($me, $here);
+            if ($choice) $which = 0;                                             // the helpful wizard is no teacher
             if ($which >= 1 && $which <= 10 && $here->stat1[$i] === -1) {          // a companion to hire (gefaehrte)
                 [$key, $price] = Creatures::COMPANIONS[$which];
                 $trainer = ['which' => $which, 'hire' => Creatures::get($key)['hash'] . '_name',
@@ -397,6 +400,7 @@ final class GameService
             'items' => $items,
             'shop' => $shop,
             'trainer' => $trainer ?? null,
+            'choice' => $choice ?? null,
             'staff' => ($st = json_decode((string)($game['staff'] ?? ''), true)) ? ['found' => $st['found'], 'won' => $st['won']] : ['found' => [], 'won' => false],
             'events' => array_reverse(array_map(fn($e) => [
                 'id' => (int)$e['id'], 'player' => $e['player_id'] === null ? null : (int)$e['player_id'],
@@ -840,6 +844,9 @@ final class GameService
         $c = &$me['character'];
         $depth = (int)$me['depth'];
         $c['inWater'] = false;                              // on the stairs
+        // under the open sky (World\Outdoor): daylight, see everything, vampires weakened
+        if (LevelTypes::outdoor($level->type)) $c['outdoor'] = true;
+        else unset($c['outdoor']);
         // a special level: its picture and text on every arrival (DisplaySpecialLevelText)
         $arrival = LevelTypes::isSpecial($level->type) ? LevelTypes::arrival($level->type) : null;
         if ($arrival && empty($c['creature'])) {
@@ -996,7 +1003,7 @@ final class GameService
         $enhanced = max(0, ($c['enhance'] ?? 0) - 1);                    // an enchanted creature: + level - 1 steps
         $base = ($shape ? Character::SHAPES[$shape]['speed'] : $c['maxSpeed']) * (Magic::enchantment($c, 'WINDMASTER') ? 2 : 1);     // windmaster doubles the base speed
         $speed = $base + $enhanced + Inventory::bonus($c, 'speed') - ($c['disease'] ?? 0) + Magic::enchantment($c, 'HELPFUL_WINDS') + Magic::enchantment($c, 'SONG_OF_TRAVELS')
-            + Magic::enchantment($c, 'BLESSINGS_OF_THE_STARS');
+            + Magic::enchantment($c, 'BLESSINGS_OF_THE_STARS') - Character::daylight($c);
         if (!empty($c['sneaking'])) $speed -= intdiv($speed, 3);       // sneaking: a third fewer steps
         return max(1, $speed - Inventory::encumbrance($c));
     }
@@ -1419,6 +1426,40 @@ final class GameService
                 self::event($gameId, $me['id'], 'MESSAGE_0238', null, 'YELLOW');
                 return !$swift;
 
+            case F('TREE3'): case F('TREE4'): case F('TREE5'): case F('TREE6'):
+                // a fruit tree: shaken once, (20 + luck x 5) % an apple
+                if ($level->stat1[$i] === 1) return false;
+                $level->stat1[$i] = 1;
+                if (rnd(99) + 1 < 20 + Character::luck($me['character']) * 5
+                    && Inventory::add($me['character'], Items::spawn(Items::id('APFEL'))) !== null) {
+                    self::event($gameId, $me['id'], 'MESSAGE_0311', null, 'YELLOW');
+                }
+                return true;
+
+            case F('SWITCH1'):
+                // a switch: opens the locked doors next to the way out (the last level link of the level)
+                self::event($gameId, $me['id'], 'MESSAGE_0389', null, 'WHITE');
+                $level->fg[$i] = F('SWITCH2');
+                $link = null;
+                for ($x = 1; $x <= $level->size; $x++) for ($y = 1; $y <= $level->size; $y++) {
+                    if (Fields::prop($level->getFg($x, $y), 'levelLink')) $link = [$x, $y];
+                }
+                if ($link) foreach ([[-1, 0], [1, 0], [0, -1], [0, 1]] as [$dx, $dy]) {
+                    if ($level->getFg($link[0] + $dx, $link[1] + $dy) === F('DOOR2')) $level->fg[$level->idx($link[0] + $dx, $link[1] + $dy)] = F('OPEN_DOOR');
+                }
+                return false;
+
+            case F('ALE_KEG'):
+                // an ale keg: a drink of ale (like a beer from the backpack), stat1 drinks left
+                Inventory::drink($me['character'], Items::get(Items::id('BIER'))['a1']);
+                self::event($gameId, $me['id'], 'ITEM_Beer_name', null, 'YELLOW');
+                if (--$level->stat1[$i] <= 0) $level->clearTile($me['x'], $me['y']);
+                return true;
+
+            case F('WOUNDED_HERO2'):
+                self::event($gameId, $me['id'], 'MESSAGE_0513', null, 'YELLOW');
+                return false;
+
             case F('AMBOSS'):
                 // the anvil of the forge mends everything; one time in five it breaks (PlayerCheckSpecialField)
                 foreach ($me['character']['inventory'] ?? [] as $n => $item) {
@@ -1450,6 +1491,378 @@ final class GameService
                 return false;
         }
         return false;
+    }
+
+    // ---- room people and things: the magic lamp, the wounded hero, the helpful wizard, the altar of the gods ----
+
+    /** The gods a character may worship (an altar of the gods hears only them) */
+    private const GODS = ['GOTT_DES_KRIEGES', 'GOTT_DES_TODES', 'GOETTIN_DER_WEISHEIT', 'GOETTIN_DER_HEILUNG', 'GOTT_DER_GEHEIMNISSE', 'GOTT_DES_REICHTUMS'];
+
+    /**
+     * The dialog of the tile one stands on (people.pbi, pick_inventory.pbi): the genie of the magic lamp
+     * (magic_lamp), the wounded hero (wounded_hero), the helpful wizard (helpful_wizard: the mana teacher with
+     * stat1 = 2), the altar of the gods (altar: an item to sacrifice). The browser shows it on Space and sends
+     * the choice (choose).
+     */
+    private static function choiceHere(array $me, Level $level): ?array
+    {
+        $c = $me['character'];
+        if ($c === null || !empty($c['creature'])) return null;
+        $i = $level->idx($me['x'], $me['y']);
+        $fg = $level->fg[$i];
+        if ($fg === F('PEDESTAL_MAGIC_LAMP')) {
+            return ['kind' => 'lamp', 'title' => 'MESSAGE_0989', 'text' => ['MESSAGE_0990', 'MESSAGE_1000'],
+                'options' => array_map(fn($n) => "WISH_$n", range(0, 7))];
+        }
+        if ($fg === F('WOUNDED_HERO1')) {
+            return ['kind' => 'hero', 'title' => 'MESSAGE_0508', 'text' => ['MESSAGE_0509'],
+                'options' => ['MESSAGE_0510', 'MESSAGE_0511', 'MESSAGE_0507', 'MESSAGE_0512']];
+        }
+        if ($fg === F('TRAINER8') && $level->stat1[$i] === 2) {
+            $refused = Combat::has($c, 'AUSGESTOSSEN') || Curses::has($c, 'NOSFERATU');
+            return ['kind' => 'wizard', 'title' => 'MESSAGE_0338', 'text' => [$refused ? 'MESSAGE_0327' : 'MESSAGE_0339'],
+                'options' => $refused ? [] : ['MESSAGE_0340', 'MESSAGE_0341', 'MESSAGE_0342', 'MESSAGE_0343']];
+        }
+        if ($fg === F('ALTAR2')) {
+            $godless = !array_filter(self::GODS, fn($g) => Combat::has($c, $g));
+            $text = $godless ? 'MESSAGE_0655' : ($level->stat1[$i] > 0 ? null : 'MESSAGE_0654');
+            return ['kind' => 'altar', 'title' => 'MESSAGE_0523', 'text' => $text ? [$text] : [], 'options' => [],
+                'items' => !$text, 'min' => self::sacrificeValue($c, (int)$me['depth'])];
+        }
+        return null;
+    }
+
+    /** altar: the least value of a gift, 7 gold per level (half for the favoured of the gods, half again for acolytes) */
+    private static function sacrificeValue(array $c, int $depth): int
+    {
+        $min = $depth * 7;
+        if (Combat::has($c, 'FAVOURED_OF_THE_GODS')) $min = intdiv($min, 2);
+        if (Combat::has($c, 'AKOLYTH')) $min = intdiv($min, 2);
+        return $min;
+    }
+
+    /**
+     * The choice in the dialog of the tile one stands on (choiceHere): a wish, how to help the hero, what the
+     * wizard shall do, which item to sacrifice (an inventory slot). One turn.
+     */
+    public static function choose(string $token, int $option): void
+    {
+        self::action($token, function (array &$me, Level $level, int $gameId) use ($option): bool {
+            $choice = self::choiceHere($me, $level);
+            if (!$choice) throw new GameError('Hier ist niemand');
+            if ($choice['kind'] === 'altar') return self::sacrifice($me, $level, $gameId, $option);
+            if ($option < 0 || $option >= count($choice['options'])) throw new GameError('Diese Wahl gibt es nicht');
+            return match ($choice['kind']) {
+                'lamp' => self::wish($me, $level, $gameId, $option),
+                'hero' => self::woundedHero($me, $level, $gameId, $option),
+                'wizard' => self::helpfulWizard($me, $level, $gameId, $option),
+            };
+        });
+    }
+
+    /**
+     * altar (pick_inventory.pbi): an item worth at least sacrificeValue is taken, the gods grant a level up and
+     * the altar has one gift less (stat1). Too little: not heard. The godless and an altar without gifts left: a word.
+     */
+    private static function sacrifice(array &$me, Level $level, int $gameId, int $slot): bool
+    {
+        $c = &$me['character'];
+        $i = $level->idx($me['x'], $me['y']);
+        if (!array_filter(self::GODS, fn($g) => Combat::has($c, $g))) {
+            self::event($gameId, $me['id'], 'MESSAGE_0655', null, 'TEAL');
+            return true;
+        }
+        if ($level->stat1[$i] <= 0) {
+            self::event($gameId, $me['id'], 'MESSAGE_0654', null, 'TEAL');
+            return true;
+        }
+        $item = $c['inventory'][$slot] ?? null;
+        if (!$item) throw new GameError('Kein Gegenstand');
+        $value = Merchants::value($item, Inventory::identified($c, $item), Items::effects(self::seed($gameId)));
+        if ($value >= self::sacrificeValue($c, (int)$me['depth'])) {
+            if ($item['equipped']) $c['inventory'][$slot]['equipped'] = false;
+            Inventory::removeOne($c, $slot);
+            self::event($gameId, $me['id'], 'MESSAGE_0012', self::glow($me, 'BLESSINGS_OF_THE_STARS'), 'TEAL');
+            self::levelUp($me, $gameId, true);
+            $level->stat1[$i]--;
+        } else {
+            self::event($gameId, $me['id'], 'MESSAGE_0013', null, 'RED');
+        }
+        return true;
+    }
+
+    /**
+     * wounded_hero: a healing potion (one that heals or truly heals), the spell "heal others" (2 mana) or five
+     * healing herbs save him: he thanks, stays as the friendly hero and gives an uncommon treasure (level + 5).
+     * "I cannot help you": nothing. The turn ends.
+     */
+    private static function woundedHero(array &$me, Level $level, int $gameId, int $option): bool
+    {
+        $c = &$me['character'];
+        $success = false;
+        if ($option === 0) {
+            $effects = Items::effects(self::seed($gameId));
+            foreach ($c['inventory'] ?? [] as $n => $item) {
+                if (Items::get($item['id'])['type'] === 'POTION' && in_array($effects[$item['id']] ?? null, ['HEAL', 'TRUE_HEALING'], true)) {
+                    Inventory::removeOne($c, $n);
+                    $success = true;
+                    break;
+                }
+            }
+            if (!$success) self::event($gameId, $me['id'], 'MESSAGE_0517', null, 'WHITE');
+        } elseif ($option === 1) {
+            if (!Magic::canCast($c, 'HEAL_OTHERS')) self::event($gameId, $me['id'], 'MESSAGE_0516', null, 'WHITE');
+            elseif ($c['mana'] < 2) self::event($gameId, $me['id'], 'MESSAGE_0194', null, 'WHITE');
+            else {
+                $c['mana'] -= 2;
+                $success = true;
+            }
+        } elseif ($option === 2) {
+            foreach ($c['inventory'] ?? [] as $n => $item) {
+                if ($item['id'] === Items::id('KRAEUTER') && $item['amount'] >= 5) {
+                    for ($k = 0; $k < 5; $k++) Inventory::removeOne($c, $n);
+                    $success = true;
+                    break;
+                }
+            }
+            if (!$success) self::event($gameId, $me['id'], 'MESSAGE_0502', null, 'RED');
+        }
+        if ($success) {
+            $c['inventory'] = array_values($c['inventory']);
+            self::event($gameId, $me['id'], 'MESSAGE_0514+ +MESSAGE_0515', self::glow($me, 'HEAL'), 'WHITE');
+            $level->fg[$level->idx($me['x'], $me['y'])] = F('WOUNDED_HERO2');
+            self::giveItem($me, $gameId, Items::spawn(Items::uncommonTreasure((int)$me['depth'] + 5)));
+        }
+        return true;
+    }
+
+    /**
+     * helpful_wizard: kills every monster of the level, destroys every trap, opens the locked doors and green
+     * chests, or heals completely (life, mana, curses, poison, disease) - then he vanishes. Not for outcasts.
+     */
+    private static function helpfulWizard(array &$me, Level $level, int $gameId, int $option): bool
+    {
+        $c = &$me['character'];
+        $depth = (int)$me['depth'];
+        $level->clearTile($me['x'], $me['y']);
+        switch ($option) {
+            case 0:
+                q('DELETE FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $depth]);
+                self::event($gameId, $me['id'], 'MESSAGE_1047', null, 'WHITE');
+                break;
+            case 1:
+                for ($x = 1; $x <= $level->size; $x++) for ($y = 1; $y <= $level->size; $y++) {
+                    if (Fields::prop($level->getFg($x, $y), 'isTrap')) $level->clearTile($x, $y);
+                }
+                self::event($gameId, $me['id'], 'MESSAGE_1046', null, 'WHITE');
+                break;
+            case 2:
+                for ($x = 1; $x <= $level->size; $x++) for ($y = 1; $y <= $level->size; $y++) {
+                    $k = $level->idx($x, $y);
+                    if ($level->fg[$k] === F('GREENCHEST1')) $level->fg[$k] = F('GREENCHEST2');
+                    if ($level->fg[$k] === F('DOOR2')) $level->fg[$k] = F('DOOR1');
+                }
+                self::event($gameId, $me['id'], 'MESSAGE_1048', null, 'WHITE');
+                break;
+            default:
+                self::restore($c);
+                self::event($gameId, $me['id'], 'MESSAGE_0046', self::glow($me, 'HEAL'), 'WHITE');
+        }
+        self::event($gameId, $me['id'], 'MESSAGE_0344', null, 'WHITE');
+        return true;
+    }
+
+    /** Full life and mana, no curses, poison or disease (the wizard's healing, the first wish) */
+    private static function restore(array &$c): void
+    {
+        Curses::remove($c);
+        $c['poison'] = 0;
+        $c['disease'] = $c['diseaseTurns'] = 0;
+        $c['life'] = Character::maxLife($c);
+        $c['mana'] = Character::maxMana($c);
+    }
+
+    /**
+     * magic_lamp: the genie grants a wish - for good with (45 + luck x 4) %, else it turns against the wisher.
+     * The lamp is gone from its pedestal. 0 life and mana (or the curse of Vexx), 1 gold and valuables (or golden
+     * dragons, golems and mimics around), 2 experience (or monsters around), 3 the way down (or trapdoors around),
+     * 4 all enemies dead (or all of them undead), 5 immortality for 40 turns (or turned to stone), 6 freedom for
+     * the genie (the lamp to keep, or walls and an angry djinn), 7 nothing.
+     */
+    private static function wish(array &$me, Level $level, int $gameId, int $wish): bool
+    {
+        $c = &$me['character'];
+        $depth = (int)$me['depth'];
+        [$x, $y] = [$me['x'], $me['y']];
+        $good = 45 + Character::luck($c) * 4 > rnd(99) + 1;
+        $level->fg[$level->idx($x, $y)] = F('PEDESTAL_EMPTY');
+        self::event($gameId, $me['id'], "WISH_$wish", Combat::args(['fx' => [$x, $y, $depth, Magic::spell('SUMMON_DJINNI')['icon'] ?? 0]]), 'CYAN');
+        if ($wish === 7) return true;
+
+        // who and what is where: monsters (all their tiles) and players
+        $occupied = [];
+        $monsters = q('SELECT id, x, y, kind FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $depth])->fetchAll();
+        foreach ($monsters as $m) foreach (Monsters::cells($m) as [$cx, $cy]) if ($level->inBounds($cx, $cy)) $occupied[$level->idx($cx, $cy)] = true;
+        foreach (q('SELECT x, y FROM players WHERE game_id = ? AND depth = ? AND ' . self::ALIVE, [$gameId, $depth])->fetchAll() as $p) {
+            $occupied[$level->idx((int)$p['x'], (int)$p['y'])] = true;
+        }
+        $empty = fn(int $tx, int $ty) => $level->inBounds($tx, $ty) && !$level->fg[$level->idx($tx, $ty)]
+            && !Fields::prop($level->bg[$level->idx($tx, $ty)], 'blockWalk') && !isset($occupied[$level->idx($tx, $ty)]);
+        $spawn = function (?array $m, int $tx, int $ty, int $status, ?int $hp = null) use ($level, $gameId, $depth, &$occupied, $empty) {
+            if (!$m || isset(Monsters::$extinct[$m['hash']])) return;
+            foreach (Monsters::cells(['kind' => $m['hash'], 'x' => $tx, 'y' => $ty]) as [$cx, $cy]) if (!$empty($cx, $cy)) return;
+            self::insertMonster($gameId, $depth, ['kind' => $m['hash'], 'x' => $tx, 'y' => $ty, 'hp' => $hp ?? $m['life'],
+                'status' => $status, 'skilldrop' => Monsters::LATE_SPAWN]);
+            foreach (Monsters::cells(['kind' => $m['hash'], 'x' => $tx, 'y' => $ty]) as [$cx, $cy]) $occupied[$level->idx($cx, $cy)] = true;
+        };
+        // the room before the pedestal: x - 2 .. x + 3, y - 1 .. y + 4 (not the wisher's tile)
+        $around = [];
+        for ($i = -2; $i <= 3; $i++) for ($j = -1; $j <= 4; $j++) if ($i || $j) $around[] = [$x + $i, $y + $j];
+
+        switch ($wish) {
+            case 0:
+                if ($good) {
+                    self::restore($c);
+                    $c['hunger'] = $c['thirst'] = 0;
+                } else {
+                    Curses::add($c, 'VEXX', max(40, $depth));
+                    self::event($gameId, $me['id'], Curses::name('VEXX'), null, 'RED');
+                }
+                break;
+            case 1:
+                if ($good) {
+                    for ($i = -2; $i <= 3; $i++) for ($j = -1; $j <= 4; $j++) {
+                        if ($empty($x + $i, $y + $j + 1)) $level->fg[$level->idx($x + $i, $y + $j + 1)] = F('GOLD');
+                    }
+                } else {
+                    foreach ([[1, 0], [-1, 0], [1, 1], [-1, 1]] as [$dx, $dy]) if ($level->inBounds($x + $dx, $y + $dy)) $level->clearTile($x + $dx, $y + $dy);
+                    foreach ($around as [$tx, $ty]) {
+                        switch (rnd(5)) {
+                            case 0: $spawn(Monsters::find('monsters/goldendragon/'), $tx, $ty, Monsters::STATUS_NORMAL); break;
+                            case 1: $spawn(Monsters::find('monsters/crystalgolem/'), $tx, $ty, Monsters::STATUS_NORMAL); break;
+                            case 2: $spawn(Monsters::find('monsters/mimic/'), $tx, $ty, Monsters::STATUS_NORMAL); break;
+                            case 3: if ($empty($tx, $ty)) $level->fg[$level->idx($tx, $ty)] = F('GOLD'); break;
+                            case 4: $spawn(Monsters::find('monsters/ambergolem/'), $tx, $ty, Monsters::STATUS_NORMAL); break;
+                        }
+                    }
+                }
+                break;
+            case 2:
+                if ($good) self::levelUp($me, $gameId, true);
+                else foreach ($around as [$tx, $ty]) $spawn(Monsters::random($depth), $tx, $ty, Monsters::STATUS_NORMAL);
+                break;
+            case 3:
+                if ($good) {
+                    [$me['x'], $me['y']] = [$level->exit['x'], $level->exit['y']];
+                } else {
+                    // trapdoors on the open tiles around (walls stay)
+                    foreach ($around as [$tx, $ty]) {
+                        if ($level->inBounds($tx, $ty) && !$level->isImpassable($tx, $ty) && !isset($occupied[$level->idx($tx, $ty)])) {
+                            $level->setTile($tx, $ty, $level->floorType, F('TRAPDOOR2'), rnd(99));
+                        }
+                    }
+                }
+                break;
+            case 4:
+                if ($good) {
+                    q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND status <> ?', [$gameId, $depth, Monsters::STATUS_FRIEND]);
+                } else {
+                    foreach ($monsters as $m) {
+                        if (Monsters::hasType(Monsters::get($m['kind']), 'UNDEAD')) continue;
+                        $u = Monsters::random($depth, false, false, false, 'UNDEAD');
+                        if ($u) q('UPDATE monsters SET kind = ?, hp = ? WHERE id = ?', [$u['hash'], $u['life'], $m['id']]);
+                    }
+                }
+                break;
+            case 5:
+                if ($good) {
+                    Magic::addEnchantment($c, 'INVULNERABILITY', 1, 40, -1);
+                    Magic::addEnchantment($c, 'WARD_AGAINST_MAGIC', 20, 40, -1);
+                } else {
+                    self::petrify($me, $gameId);
+                }
+                break;
+            case 6:
+                if ($good) {
+                    self::putItem($gameId, $depth, $x, $y, Items::spawn(Items::id('WUNDERLAMPE')));
+                } else {
+                    // walls around the room, and the djinn in it
+                    for ($i = 1; $i <= 5; $i++) {
+                        foreach ([[$x + $i - 3, $y - 1], [$x - 2, $y + $i - 2], [$x + 2, $y + $i - 2], [$x + $i - 3, $y + 4]] as [$wx, $wy]) {
+                            if (!$level->inBounds($wx, $wy)) continue;
+                            $level->setTile($wx, $wy, F('WALL3'));
+                            q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $depth, $wx, $wy]);
+                            unset($occupied[$level->idx($wx, $wy)]);
+                        }
+                    }
+                    $djinn = Monsters::find('monsters/djinn/');
+                    if ($djinn) {
+                        q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $depth, $x, $y + 2]);
+                        unset($occupied[$level->idx($x, $y + 2)]);
+                        if ($level->inBounds($x, $y + 2)) $level->setTile($x, $y + 2, $level->floorType);
+                        $spawn($djinn, $x, $y + 2, Monsters::STATUS_ALERT, max($djinn['life'], $depth * 4));
+                    }
+                }
+                break;
+        }
+        return true;
+    }
+
+    /** PetrifyPlayer: stone skin against it (sense of earth, the protection spell), the gods' favour, luck - or stone */
+    private static function petrify(array &$me, int $gameId): void
+    {
+        $c = &$me['character'];
+        if (Magic::enchantment($c, 'PROTECTION_PETRIFY') || Inventory::has($c, 'ERDE_SPUEREN')) {
+            self::event($gameId, $me['id'], 'MESSAGE_0266', null, 'GREY');
+        } elseif (Inventory::has($c, 'FAVOURED_OF_THE_GODS') && rnd(1)) {
+            self::event($gameId, $me['id'], 'MESSAGE_0429+ (+SKILL_Favoured_of_the_Gods_name+)', null, 'YELLOW');
+        } elseif (rnd(99) + 1 <= min(Character::luck($c) * 10, 90)) {
+            self::event($gameId, $me['id'], 'MESSAGE_0429', null, 'RED');
+        } else {
+            self::event($gameId, $me['id'], 'SPELL_Petrify_name+!', null, 'RED');
+            $c['life'] = 0;
+        }
+    }
+
+    /**
+     * sonderfeld: a headstone (stat1 = 1: not yet searched) holds for 30 % an ambush of the undead, gold or an
+     * item; a laboratory a potion and a bookcase a scroll, (20 + luck x 5) % (searched once, stat1 = 1; with room
+     * in the backpack; the leprechaun's curse finds nothing). Each search ends the turn.
+     */
+    private static function search(array &$me, Level $level, int $gameId, int $type): bool
+    {
+        $c = &$me['character'];
+        $i = $level->idx($me['x'], $me['y']);
+        $depth = (int)$me['depth'];
+        if ($type === F('HEADSTONE')) {
+            if ($level->stat1[$i] !== 1) return false;
+            $level->stat1[$i] = 0;
+            if (rnd(99) + 1 >= 30) {
+                self::event($gameId, $me['id'], 'MESSAGE_0445', null, 'WHITE');
+                return true;
+            }
+            $r = rnd(7);
+            if ($r <= 2) {
+                self::event($gameId, $me['id'], 'MESSAGE_0004', null, 'RED');
+                self::ambush($me, $level, $gameId, Monsters::random($depth, false, false, false, 'UNDEAD'));
+            } elseif ($r <= 4) {
+                self::findGold($me, $gameId);
+            } elseif (count($c['inventory'] ?? []) < Inventory::size($c)) {
+                self::giveItem($me, $gameId, Items::spawn(Items::mundaneTreasure($depth)));
+            }
+            return true;
+        }
+        if ($level->stat1[$i] === 1 || count($c['inventory'] ?? []) >= Inventory::size($c)) return false;
+        if (Curses::has($c, 'DES_LEPRECHAUN')) {
+            self::event($gameId, $me['id'], 'MESSAGE_0007', null, 'GREY');
+            return true;
+        }
+        $level->stat1[$i] = 1;
+        if (rnd(99) + 1 < 20 + Character::luck($c) * 5) {
+            $id = $type === F('LABORATORY2') ? Items::randomOfType('POTION', true, $depth) : Items::id('SCHRIFTROLLE');
+            self::giveItem($me, $gameId, Items::spawn($id));
+        }
+        return true;
     }
 
     // ---- holy places and fountains (PlayerActivateTile, special_field.pbi) ------------------------
@@ -3242,7 +3655,7 @@ final class GameService
     }
 
     /**
-     * Fire and poison clouds hurt whoever stands in them, on entering and at the end of the turn (harmful_tile).
+     * Fire, campfires and poison clouds hurt whoever stands in them, on entering and at the end of the turn (harmful_tile).
      * @return bool turn ends
      */
     private static function harmfulTile(array &$me, Level $level, int $gameId): bool
@@ -3251,6 +3664,9 @@ final class GameService
         $type = $level->fg[$i] ?: $level->bg[$i];
         if ($type === F('POISONEOUS')) {
             Inventory::addPoison($me['character'], $level->stat1[$i]);
+        } elseif ($type === F('FIRE1') || $type === F('CAMPFIRE')) {   // a small fire: 1, nothing with breath of winter
+            if (!Magic::enchantment($me['character'], 'BREATH_OF_WINTER')) self::hurt($me, $gameId, 1, 'FIRE', 'TILE_Fire_name');
+            return true;
         } elseif ($type === F('FIRE2')) {                   // breath of winter: half the damage
             $winter = Magic::enchantment($me['character'], 'BREATH_OF_WINTER');
             self::hurt($me, $gameId, $winter ? 1 + intdiv($level->stat1[$i], 2) : $level->stat1[$i], 'FIRE', 'TILE_Fire_name');
@@ -3278,6 +3694,9 @@ final class GameService
         $i = $level->idx($me['x'], $me['y']);
         $type = $level->fg[$i] ?: $level->bg[$i];
         $ends = false;
+        if (in_array($type, [F('HEADSTONE'), F('LABORATORY2'), F('BOOKS2')], true) && !Magic::enchantment($c, 'ETHERALNESS')) {
+            return self::search($me, $level, $gameId, $type);
+        }
         if ($type === F('TELEPORTER')) {                  // to its partner, unless shielded (then Space)
             if (Magic::enchantment($c, 'TELEPORT_SHIELD')) self::event($gameId, $me['id'], 'MESSAGE_1050', null, 'PURPLE');
             else self::teleporter($me, $level, $gameId);

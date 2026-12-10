@@ -124,5 +124,6 @@ export function needs(c) {
   else if (d >= d1) out.push([t("MESSAGE_0094"), "#7fb2ff"]);
   if (c.poison > 0) out.push([`${t("MESSAGE_0645")}${c.poison}`, "#40ff40"]);
   if (c.disease > 0) out.push([`${t("MESSAGE_0825")} ${c.disease}`, "#40ff40"]);   // the disease and its strength
+  if (c.outdoor) out.push([t("MESSAGE_0458"), "#ffff40"]);   // daylight (no light needed, vampires weakened)
   return out;
 }

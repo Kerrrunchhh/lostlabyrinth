@@ -70,7 +70,7 @@ final class Ranged
     private static function basic(array $c, bool $throw): array
     {
         $dex = Character::dexterity($c);
-        $attack = 4 + $c['attack'] + Magic::enchantment($c, 'PRECISION') + Magic::enchantment($c, 'SONG_OF_BATTLES');
+        $attack = 4 + $c['attack'] + Magic::enchantment($c, 'PRECISION') + Magic::enchantment($c, 'SONG_OF_BATTLES') - Character::daylight($c);
         $min = $max = 0;
         if (self::has($c, $throw ? 'WURFWAFFEN' : 'BOGENSCHIESSEN')) { $attack += 2; $min += 2; $max += 2; }
         $crit = Character::luck($c) + $dex;
@@ -238,7 +238,7 @@ final class Ranged
         $shape = Character::shape($c);
         $area = $shape ? Character::SHAPES[$shape]['sight'] : sqrt(Inventory::light($c) + Magic::light($c) ** 2) + 0.8;
         $sight = (int)floor(($area + Magic::enchantment($c, 'SONG_OF_HOPE')) * 24 + Character::perception($c) * 4);
-        if (self::has($c, 'NACHTSICHT')) $sight = (int)floor(32 * sqrt(2 * (7 - 1.5) ** 2)) + 1;
+        if (self::has($c, 'NACHTSICHT') || !empty($c['outdoor'])) $sight = (int)floor(32 * sqrt(2 * (7 - 1.5) ** 2)) + 1;
         if (self::has($c, 'KURZSICHTIG')) $sight = intdiv($sight, 2);
         return max(20, $sight);
     }
@@ -252,6 +252,7 @@ final class Ranged
     {
         if (abs($dx) > 6 || abs($dy) > 6) return false;
         if (Magic::enchantment($c, 'TRUE_LIGHT') || Magic::enchantment($c, 'AURORA')) return true;
+        if (!empty($c['outdoor']) && !self::has($c, 'KURZSICHTIG')) return true;     // daylight: all is seen (AlwaysVisible)
         if ($dx === 0 && $dy === 0) return true;
         $sight = self::vision($c);
         $pp = 7 * 32 - 16;                                        // the centre of my tile in the 13x13 view

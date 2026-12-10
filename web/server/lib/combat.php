@@ -77,7 +77,7 @@ final class Combat
     {
         if (Curses::has($c, 'DES_ARES')) return 10;                  // the curse of Ares: 10 %
         // precision and the song of battles add to the attack
-        $rating = $c['attack'] + Magic::enchantment($c, 'PRECISION') + Magic::enchantment($c, 'SONG_OF_BATTLES');
+        $rating = $c['attack'] + Magic::enchantment($c, 'PRECISION') + Magic::enchantment($c, 'SONG_OF_BATTLES') - Character::daylight($c);
         if (self::has($c, 'DUELIST')) $rating += intdiv(Character::dexterity($c), 2);
         if (self::has($c, 'BATTLELUST')) $rating += intdiv(Character::strength($c), 2);
         $attack = 40 + $rating * 10 + self::weaponSum($c, 'attack') * 10;

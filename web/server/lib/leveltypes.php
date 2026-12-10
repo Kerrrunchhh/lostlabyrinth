@@ -25,8 +25,8 @@ final class LevelTypes
     public const CAVES = 12;
     public const LABYRINTH = 13;
 
-    /** Types the web version can build yet (desert and archipelago have their own generators, still to come) */
-    public const BUILT = [1, 2, 3, 4, 5, 6, 7, 8, 11];
+    /** The special types that occur (all but the caves, "they are broken") */
+    public const BUILT = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 
     /**
      * floor, wall, music (web/music), exit tile of the level above (GetExitTileID), arrival picture (pb/tiles)
@@ -41,8 +41,8 @@ final class LevelTypes
         self::FOREST => ['GRASS', 'FOREST_WALL', 'forest', 'TELEPORTER_FOREST', 'fsi8', ['MESSAGE_0201', 'MESSAGE_0202']],
         self::HALL_OF_ILLUSIONS => ['STARS2', 'MOON', 'illusions', 'TELEPORTER_HALL_ILLUSIONS', 'fsi13', ['MESSAGE_0292', 'MESSAGE_0293', 'MESSAGE_0294']],
         self::SPIDERLAIR => ['CAVE2_EMPTY', 'CAVE2_WALL', 'nerves', 'TELEPORTER_SPIDERLAIR', 'fsi11', ['MESSAGE_0295', 'MESSAGE_0296', 'MESSAGE_0297']],
-        self::DESERT => [null, null, null, 'TELEPORTER_DESERT', 'fsi20', ['MESSAGE_0488', 'MESSAGE_0489', 'MESSAGE_0490']],
-        self::ARCHIPEL => [null, null, null, 'TELEPORTER_ARCHIPELAGO', 'fsi19', ['MESSAGE_0491', 'MESSAGE_0492', 'MESSAGE_0493']],
+        self::DESERT => ['SAND1', 'SAND_HILL', 'anglozulu', 'TELEPORTER_DESERT', 'fsi20', ['MESSAGE_0488', 'MESSAGE_0489', 'MESSAGE_0490']],
+        self::ARCHIPEL => ['GRASS', 'WATER', 'ancientstories', 'TELEPORTER_ARCHIPELAGO', 'fsi19', ['MESSAGE_0491', 'MESSAGE_0492', 'MESSAGE_0493']],
         self::SWAMP => ['SWAMP1', 'SWAMP2', 'ominousintro', 'TELEPORTER_SWAMP', 'fsi18', ['MESSAGE_0504', 'MESSAGE_0505', 'MESSAGE_0506']],
         self::CAVES => ['CAVE2_EMPTY', 'CAVE2_WALL', 'dungeontheme', 'TELEPORTER_CAVES', null, []],
     ];
@@ -109,13 +109,18 @@ final class LevelTypes
     /**
      * CreateNewLevel, "Determine what the next level will be like": from level 10 on 20 % a special level
      * (1 + Random(#NR_OF_LEVELTYPES - 2): all but the caves, "they are broken"), unless the next staff piece is due
-     * here or above. Types not built yet (desert, archipelago) stay a labyrinth for now.
+     * here or above.
      */
     public static function next(int $depth, int $staffNext, int $staffNumber): int
     {
         if ($depth < 10 || !($depth < $staffNext || $staffNumber > 8) || rnd(99) >= 20) return self::LABYRINTH;
-        $type = 1 + rnd(10);
-        return in_array($type, self::BUILT, true) ? $type : self::LABYRINTH;
+        return 1 + rnd(10);
+    }
+
+    /** World\Outdoor: the desert and the archipelago lie under the open sky (daylight) */
+    public static function outdoor(int $type): bool
+    {
+        return $type === self::DESERT || $type === self::ARCHIPEL;
     }
 
     /**

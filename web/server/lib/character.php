@@ -72,6 +72,15 @@ final class Character
         return class_exists('Magic') ? Magic::enchantment($c, $spell) : 0;
     }
 
+    /**
+     * Vampire weakness in daylight (attributes.pbi): a vampire on an outdoor level (desert, archipelago) has
+     * 5 less luck, spell power, dexterity, steps, strength, attack and perception.
+     */
+    public static function daylight(array $c): int
+    {
+        return !empty($c['outdoor']) && self::has($c, 'VAMPIRISM') ? 5 : 0;
+    }
+
     /** PlayerHasCurse (init_curses.pbi): turns left, 0 if not cursed */
     private static function has(array $c, string $skill): bool
     {
@@ -87,7 +96,7 @@ final class Character
     public static function luck(array $c): int
     {
         return $c['luck'] + Inventory::bonus($c, 'luck') + self::ench($c, 'LUCK_SPELL') + self::ench($c, 'BLESSINGS_OF_THE_STARS')
-            - (self::curse($c, 'FORTUNA') ? 10 : 0);
+            - (self::curse($c, 'FORTUNA') ? 10 : 0) - self::daylight($c);
     }
 
     /**
@@ -165,7 +174,7 @@ final class Character
         $shape = self::shape($c);
         // SoftLimit: at least 1, above the limit only slowly more
         return Magic::softLimit($c['dexterity'] - ($c['disease'] ?? 0) + ($shape ? self::SHAPES[$shape]['dex'] : 0)
-            + self::ench($c, 'CONCENTRATION') + self::ench($c, 'BLESSINGS_OF_THE_STARS'), 1, max(4, $c['dexterityLimit'] ?? 99));
+            + self::ench($c, 'CONCENTRATION') + self::ench($c, 'BLESSINGS_OF_THE_STARS') - self::daylight($c), 1, max(4, $c['dexterityLimit'] ?? 99));
     }
 
     /** PlayerGetStrength: earthen strength on top; 1 when weakened or a chicken */
@@ -175,7 +184,7 @@ final class Character
         $shape = self::shape($c);
         // SoftLimit: at least 1, above the limit (+ 20 as a dragon) only slowly more
         return Magic::softLimit($c['strength'] - ($c['disease'] ?? 0) + Inventory::bonus($c, 'str') + ($shape ? self::SHAPES[$shape]['str'] : 0)
-            + self::ench($c, 'EARTHEN_STRENGTH') + self::ench($c, 'BLESSINGS_OF_THE_STARS'), 1,
+            + self::ench($c, 'EARTHEN_STRENGTH') + self::ench($c, 'BLESSINGS_OF_THE_STARS') - self::daylight($c), 1,
             max(4, ($c['strengthLimit'] ?? 99) + ($shape === 'DRAGONSHAPE' ? 20 : 0)));
     }
 
@@ -199,7 +208,8 @@ final class Character
     /** PlayerGetPerception: witch sight and blessings of the stars on top */
     public static function perception(array $c): int
     {
-        return $c['perception'] + Inventory::bonus($c, 'perception') + self::ench($c, 'WITCH_SIGHT') + self::ench($c, 'BLESSINGS_OF_THE_STARS');
+        return $c['perception'] + Inventory::bonus($c, 'perception') + self::ench($c, 'WITCH_SIGHT') + self::ench($c, 'BLESSINGS_OF_THE_STARS')
+            - self::daylight($c);
     }
 
     /**
@@ -229,7 +239,8 @@ final class Character
         $hope = class_exists('Magic') ? Magic::enchantment($c, 'SONG_OF_HOPE') : 0;     // the song of hope: +1 area
         $shape = self::shape($c);                         // a shape sees as far as its kind, whatever the light
         $sight = (int)floor((($shape ? self::SHAPES[$shape]['sight'] : sqrt($light) + 0.8) + $hope) * 24 + self::perception($c) * 4);
-        if (in_array(Skills::id('NACHTSICHT'), $c['skills'], true)) $sight = (int)floor(32 * sqrt(2 * 5.5 ** 2)) + 1;
+        // night vision, and the daylight outdoors: just enough to see every tile of the view
+        if (in_array(Skills::id('NACHTSICHT'), $c['skills'], true) || !empty($c['outdoor'])) $sight = (int)floor(32 * sqrt(2 * 5.5 ** 2)) + 1;
         if (in_array(Skills::id('KURZSICHTIG'), $c['skills'], true)) $sight = intdiv($sight, 2);
         return max(20, $sight);
     }

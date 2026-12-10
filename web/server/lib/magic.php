@@ -362,7 +362,8 @@ final class Magic
         if (self::$itemSpell) return abs(self::$itemSpell);
         if (self::$forced !== null) return self::$forced;
         if (Curses::has($c, 'DER_HEKATE')) return 1;                   // the curse of Hekate
-        $power = $c['power'] + Inventory::bonus($c, 'power') + self::enchantment($c, 'MIGHT') + self::enchantment($c, 'BLESSINGS_OF_THE_STARS');
+        $power = $c['power'] + Inventory::bonus($c, 'power') + self::enchantment($c, 'MIGHT') + self::enchantment($c, 'BLESSINGS_OF_THE_STARS')
+            - Character::daylight($c);
         $blood = 0;
         $scale = intdiv($c['maxLife'] * 2, 3);
         if (self::has($c, 'BLUTMAGIE') && $scale > 0 && $c['life'] <= $scale) $blood = 1 + intdiv(($scale - $c['life']) * 10, $scale);

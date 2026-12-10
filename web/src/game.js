@@ -116,6 +116,7 @@ export class Game {
     this.items = s.items ?? [];
     this.shop = s.shop ?? null;
     this.trainer = s.trainer ?? null;
+    this.choice = s.choice ?? null;     // the dialog of the tile I stand on (lamp, wounded hero, wizard, altar)
     this.staff = s.staff ?? { found: [], won: false };   // the staff of the last covenant: pieces found, won     // standing on a teacher: {which, cost, value, done, refused}
     for (const e of s.events) this.addEvent(e);
     // a spell is still flying: the monsters stay as they were (alive, unhurt) until it strikes; the level may
@@ -134,6 +135,8 @@ export class Game {
     const level = new Level({ size: data.size, dungeonLevel: data.depth, floorType: data.floorType, wallType: data.wallType });
     level.id = data.id;
     level.version = data.version;
+    level.type = data.type;
+    level.outdoor = !!data.outdoor;     // desert and archipelago: daylight
     level.bg.set(b64ToBytes(data.bg));
     level.fg.set(b64ToBytes(data.fg));
     // automap is per browser and level
@@ -248,8 +251,8 @@ export class Game {
     // a shape sees as far as its kind (bat 8, bird 7, cat 6, wolf 5, dragon 4), whatever the light
     const area = c.shapeSight ?? Math.sqrt(c.light) + 0.8;
     let sight = Math.floor((area + (c.bonus?.area ?? 0)) * 24 + (c.perception + (c.bonus?.perception ?? 0)) * 4);
-    // night vision: just enough to see every tile of the view (attributes.pbi)
-    if (c.skills.includes(SKILL_ID.NACHTSICHT)) sight = Math.floor(32 * Math.sqrt(2 * (HALF - 1.5) ** 2)) + 1;
+    // night vision and the daylight outdoors: just enough to see every tile of the view (attributes.pbi)
+    if (c.skills.includes(SKILL_ID.NACHTSICHT) || this.level?.outdoor) sight = Math.floor(32 * Math.sqrt(2 * (HALF - 1.5) ** 2)) + 1;
     if (c.skills.includes(SKILL_ID.KURZSICHTIG)) sight = Math.floor(sight / 2); // short sighted halves vision
     return Math.max(20, sight);
   }
@@ -258,7 +261,8 @@ export class Game {
     const { level, me } = this;
     if (!level || !me || !me.hasCharacter) return;
     const trueLight = (me.character?.enchantments ?? []).some((e) => e.spell === "TRUE_LIGHT" || e.spell === "AURORA");
-    this.visibility = computeVisibility(level, me.x, me.y, this.vision(), level.outdoor, trueLight);
+    this.visibility = computeVisibility(level, me.x, me.y, this.vision(),
+      level.outdoor && !me.character.skills.includes(SKILL_ID.KURZSICHTIG), trueLight);   // AlwaysVisible outdoors
     let changed = false;
     for (let mx = 1; mx <= 13; mx++)
       for (let my = 1; my <= 13; my++) {
