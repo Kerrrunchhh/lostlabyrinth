@@ -1923,6 +1923,18 @@ check('creatures: a skeleton from bones takes the turn after its summoner, is st
     ok($s2['me'] === (int)$row['id'] && !empty(me($s2)['character']['creature']), 'Alice does not steer the skeleton');
     ok(me($s2)['shape'] === 6, 'not drawn as a skeleton');
 
+    // the skeleton walks over Alice: no figure blocks a creature
+    $al = q('SELECT x, y FROM players WHERE id = ?', [$s['me']])->fetch();
+    $dir = array_search([(int)$al['x'] - $x, (int)$al['y'] - $y], [1 => [0, -1], 2 => [1, 0], 3 => [0, 1], 4 => [-1, 0]], true);
+    if ($dir) {
+        q('UPDATE players SET character_data = JSON_SET(character_data, "$.speed", 5) WHERE id = ?', [$row['id']]);
+        GameService::move($a['token'], $dir);
+        $sk = q('SELECT x, y FROM players WHERE id = ?', [$row['id']])->fetch();
+        ok([(int)$sk['x'], (int)$sk['y']] === [(int)$al['x'], (int)$al['y']], 'the skeleton did not walk onto Alice: ' . json_encode($sk));
+        q('UPDATE players SET x = ?, y = ? WHERE id = ?', [$x, $y, $row['id']]);
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$row['id'], $gameId]);
+    }
+
     // the skeleton sets itself free: its turn is over, it is dead
     GameService::skill($a['token'], 'DISMISS', null, null);
     $c = json_decode(q('SELECT character_data FROM players WHERE id = ?', [$row['id']])->fetchColumn(), true);

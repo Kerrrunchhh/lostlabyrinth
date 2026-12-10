@@ -554,6 +554,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Das Log beginnt mit dem Charakter (keine Meldungen des toten, auch nicht nach dem Neuladen). Beschworene Kreaturen:
    Die Ansicht wechselt erst zur Kreatur (und nach ihrem Zug zurück), wenn Zauberbild, Geschoss, Hüpfer und
    Schadensanzeige zu Ende gezeigt sind; so lange nimmt das Spiel keine Eingabe an.
+   Beschworene Kreaturen laufen über Spielfiguren hinweg (im Original blockieren sich Figuren gar nicht).
 12. ⏳ Sound & Musik (Etappe 29): Musik pro Ebene wie im Original (zufällig nach Tiefe: Ballada, Greatness, Last Sun,
    Creature; im Menü Archons of Light) – die Tracker-Module aus `pb/music` sind mit `tools/convert_music.sh`
    (ffmpeg mit libopenmpt) nach `web/music/*.ogg` umgewandelt, denn Browser spielen keine Module. Geräusche aus

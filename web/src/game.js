@@ -116,7 +116,8 @@ export class Game {
     // the hops of this state have been shown around the one who acted (else the view jumps away from them)
     const next = s.players.find((p) => p.id === s.me);
     const switching = before && next && next.id !== before.id && s.players.some((p) => p.id === before.id);
-    this.me = switching ? s.players.find((p) => p.id === before.id) : next;
+    // (the server sends the full sheet only for the one who acts now: the rest stays as it was until the switch)
+    this.me = switching ? { ...this.me, ...s.players.find((p) => p.id === before.id) } : next;
 
     const levelBefore = this.level;
     if (s.level) this.setLevel(s.level);

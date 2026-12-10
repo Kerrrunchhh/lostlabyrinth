@@ -1191,8 +1191,9 @@ final class GameService
         }
         if ($mon) return self::attackMonster($me, $level, $gameId, $mon);
 
-        // other players block the way
-        $other = q('SELECT 1 FROM players WHERE game_id = ? AND depth = ? AND x = ? AND y = ? AND id <> ? AND ' . self::ALIVE,
+        // other players block the way; summoned creatures walk over them (in the original no figure blocks
+        // another: CheckMovement only looks for monsters)
+        $other = ($me['owner_id'] ?? null) === null && q('SELECT 1 FROM players WHERE game_id = ? AND depth = ? AND x = ? AND y = ? AND id <> ? AND ' . self::ALIVE,
             [$gameId, $me['depth'], $x, $y, $me['id']])->fetchColumn();
         if ($other) return false;
 
