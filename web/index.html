@@ -9,6 +9,11 @@
 </head>
 <body>
   <main>
+    <!-- portrait on a phone: the map is the 640x480 picture of the original, turned sideways it is much bigger -->
+    <p class="rotate-hint">Tipp: Gerät quer halten – die Karte wird größer.</p>
+    <div class="playfield">
+    <!-- touch screens: buttons for the keys (src/touch.js), left the directions, right the commands -->
+    <nav id="touch-pad" class="touchbar" aria-label="Richtungen"></nav>
     <div class="stage">
       <canvas id="screen" width="640" height="480"></canvas>
 
@@ -59,6 +64,13 @@
           </select>
         </label>
         <label>Sprache <select id="set-lang"></select></label>
+        <label>Touch-Bedienung
+          <select id="set-touch">
+            <option value="auto">automatisch (bei Touchscreen)</option>
+            <option value="on">immer an</option>
+            <option value="off">aus</option>
+          </select>
+        </label>
         <p class="dim">Die Sprache gilt für Meldungen, Gegenstände, Monster, Zauber und Fertigkeiten; die Bedienoberfläche
           der Web-Version ist deutsch. Alles wird in diesem Browser gespeichert.</p>
         <button type="button" id="settings-close">Fertig</button>
@@ -168,7 +180,10 @@
         <button id="dead-menu" type="button">Hauptmenü</button>
       </section>
     </div>
-    <p class="help">Bewegen: Pfeiltasten / WASD &middot; Klick: hinlaufen &middot; In ein Monster laufen: angreifen &middot; Leertaste: Feld benutzen (aufheben, Truhe, Treppe, Händler) &middot; I: Rucksack &middot; Z: Zaubern &middot; 1–0: Schnellleiste &middot; F: Schießen &middot; M: Karte &middot; C: Charakterbogen &middot; K: Fertigkeiten &middot; L: Schleichen &middot; T: Ton &middot; X: Zug beenden &middot; Esc: Speichern/Laden/Hauptmenü &middot; Umschalt+Q: Schnellspeichern</p>
+    <nav id="touch-actions" class="touchbar" aria-label="Befehle"></nav>
+    </div>
+    <p class="help touch-help">Tippen: hinlaufen / angreifen &middot; Auf die eigene Figur tippen oder ●: Feld benutzen &middot; Lange drücken: Feld ansehen &middot; Schnellleiste antippen: Zauber</p>
+    <p class="help key-help">Bewegen: Pfeiltasten / WASD &middot; Klick: hinlaufen &middot; In ein Monster laufen: angreifen &middot; Leertaste: Feld benutzen (aufheben, Truhe, Treppe, Händler) &middot; I: Rucksack &middot; Z: Zaubern &middot; 1–0: Schnellleiste &middot; F: Schießen &middot; M: Karte &middot; C: Charakterbogen &middot; K: Fertigkeiten &middot; L: Schleichen &middot; T: Ton &middot; X: Zug beenden &middot; Esc: Speichern/Laden/Hauptmenü &middot; Umschalt+Q: Schnellspeichern</p>
     <p id="share" class="help" hidden>Mitspieler einladen: <span id="share-link"></span></p>
   </main>
   <script type="module" src="src/main.js"></script>

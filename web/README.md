@@ -607,3 +607,13 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Wer von einem Monster erschlagen wird, kommt jetzt ebenfalls auf die Liste (der Schlag markierte den Charakter
    schon als tot, der Eintrag fehlte bisher); ein wiederbelebter Charakter kann beim nächsten Tod erneut eingetragen
    werden. Ein ausverkaufter Händler bleibt wie im Original stehen, der Handelsbildschirm sagt jetzt „ausverkauft“.
+14. ⏳ Handy und Tablet (Etappe 45, Bedienung per Touch; das Original kennt nur Maus und Tastatur): Auf Touchscreens
+   (`pointer: coarse`, in den Einstellungen auch fest an oder aus, `?touch=1` zum Testen) stehen links ein
+   Steuerkreuz mit ● (Leertaste) und rechts Knöpfe für Rucksack, Zaubern, Schießen, arkanen Schuss (nur wer ihn hat),
+   Karte, Charakter, Fertigkeiten, Schleichen (leuchtet, wenn an), Zug beenden und Menü/Esc; im Hochformat stehen
+   sie unter der Karte, auf dem Handy mit dem Tipp, das Gerät quer zu halten. Jeder Knopf schickt dieselbe Taste
+   wie die Tastatur (`src/touch.js`), daher verhalten sich Karte, Zielen, Automap, Zauberbuch, Händler und Dialoge
+   genau wie bei der Taste; ein gehaltener Pfeil läuft weiter. Langer Druck auf ein Feld zeigt seinen Namen (wie das
+   Ruhen der Maus), Vorlagen und Fertigkeiten der Charaktererstellung erklären sich beim Antippen, Doppeltippen
+   zoomt nicht. Noch nicht: Fenster (Rucksack, Händler, Zauber, Charakterbogen …) für kleine Bildschirme
+   (Etappe B), Start als App ohne Browserleisten (Etappe C).

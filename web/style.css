@@ -29,6 +29,155 @@ main {
   font-size: 13px;
 }
 
+/* touch screens (class "touch" on <html>, src/touch.js): buttons beside the map instead of the key help */
+html {
+  touch-action: manipulation;          /* no zooming by a double tap */
+}
+
+.playfield {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.touchbar, .rotate-hint, .touch-help {
+  display: none;
+}
+
+.touch .key-help {
+  display: none;
+}
+
+.touch body.playing .touchbar {
+  display: grid;
+}
+
+.touch body.playing .touch-help {
+  display: block;
+  font-size: 12px;
+}
+
+.touch #screen {
+  --bars: 2 * 144px + 12px;
+  width: min(100vw - (var(--bars)), calc((100dvh - 56px) * 4 / 3));
+  touch-action: none;                  /* the map gets taps, long presses and no scrolling */
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.touch body:not(.playing) #screen {
+  width: min(100vw, calc((100dvh - 24px) * 4 / 3));
+}
+
+.touchbar {
+  width: 144px;
+  gap: 6px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.touchbar button {
+  margin: 0;
+  padding: 0;
+  border: 1px solid #6b5a3a;
+  border-radius: 8px;
+  background: rgba(40, 32, 20, 0.92);
+  color: #e8d8a8;
+  font: inherit;
+  touch-action: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.touchbar button.down {
+  background: #6b5a3a;
+}
+
+.touchbar button.on {
+  border-color: #ffff55;
+  color: #ffff55;
+}
+
+.touchbar button[hidden] {
+  display: none;
+}
+
+.touchbar .sym {
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+.touchbar .lbl {
+  font-size: 10px;
+  line-height: 1.1;
+}
+
+#touch-pad {
+  grid-template-columns: repeat(3, 1fr);
+  align-content: center;
+}
+
+#touch-pad button {
+  aspect-ratio: 1;
+  min-height: 0;
+}
+
+#touch-pad .use {
+  border-radius: 50%;
+}
+
+#touch-actions {
+  grid-template-columns: repeat(2, 1fr);
+  align-content: center;
+}
+
+/* portrait (tablet upright, phone): the map on top, the bars below it side by side */
+@media (orientation: portrait) {
+  .touch body.playing .playfield {
+    flex-wrap: wrap;
+  }
+
+  .touch body.playing .stage {
+    order: -1;
+    flex-basis: 100%;
+    display: flex;
+    justify-content: center;
+  }
+
+  .touch #screen {
+    width: min(100vw, calc((100dvh - 240px) * 4 / 3));
+  }
+
+  .touch body.playing main {
+    justify-content: flex-start;
+    padding-top: 8px;
+  }
+
+  .touch #touch-pad {
+    width: 144px;
+  }
+
+  .touch #touch-actions {
+    width: min(100vw - 164px, 360px);
+    grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  }
+}
+
+/* phones upright: a hint to turn the device */
+@media (orientation: portrait) and (max-width: 600px) {
+  .touch body.playing .rotate-hint {
+    display: block;
+    margin: 0;
+    font-size: 12px;
+    color: #c8b070;
+  }
+}
+
 .error {
   color: #f66;
   white-space: pre-wrap;

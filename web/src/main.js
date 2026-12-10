@@ -19,6 +19,7 @@ import { showSaves, savesOpen, closeSaves, quicksave } from "./saves.js";
 import { showSkills, skillsOpen, skillsKey } from "./skillbar.js";
 import { unlockSound, cycleSound, playMusic, playSound, soundSettings, setSoundSettings } from "./sound.js";
 import { showHighscores, highscoresOpen, closeHighscores } from "./highscores.js";
+import { applyTouch, initTouchBars, longPress, touchSetting, setTouchSetting } from "./touch.js";
 
 let stepMs = Number(localStorage.getItem("lostlaby:speed")) || 110;   // duration of one step animation (settings)
 const POLL_MS = 1000;    // how often to ask the server for changes
@@ -35,6 +36,7 @@ const $ = (id) => document.getElementById(id);
 
 async function start() {
   const params = new URLSearchParams(location.search);
+  applyTouch();                            // phones and tablets: touch bars and layout (touch.js)
   // sound needs a first key or click (browser autoplay); the menu has its own music (#MUSIC_ARCHONS)
   window.addEventListener("pointerdown", unlockSound);
   window.addEventListener("keydown", unlockSound);
@@ -204,6 +206,8 @@ function showSettings() {
     show();
   };
   for (const id of ["set-sound", "set-music", "set-effects", "set-speed"]) $(id).oninput = save;
+  $("set-touch").value = touchSetting();
+  $("set-touch").onchange = () => setTouchSetting($("set-touch").value);
   lang.onchange = () => setLanguage(lang.value);
   $("settings-close").onclick = () => { box.hidden = true; };
   box.hidden = false;
@@ -570,7 +574,26 @@ function run(game, mode = "multi") {
     const r = canvas.getBoundingClientRect();
     return { x: ((e.clientX - r.left) * canvas.width) / r.width, y: ((e.clientY - r.top) * canvas.height) / r.height };
   };
+  // what resting the mouse on a field or a quick bar slot shows (also by a long press on touch screens)
+  const hoverAt = (p) => {
+    const tile = renderer.screenToTile(game, p.x, p.y);
+    hoverText = tile && game.isVisible(tile.x, tile.y) ? game.tileName(tile.x, tile.y) : "";
+    // a quick bar slot: the spell, its cost or why it cannot be cast (DescribeSpell)
+    game.quickbarHover = quickbarSlotAt(p.x, p.y);
+    const key = game.quickbarHover && game.me ? quickbar(game)[game.quickbarHover - 1] : null;
+    if (key) {
+      const why = quickbarBlocked(game, key);
+      hoverText = `${spellName(key)}${game.me.spellbook?.[key] ? ` (${game.me.spellbook[key].cost} Mana)` : ""}${why ? ` – ${why}` : ""}`;
+    }
+    return tile;
+  };
+  const press = longPress(canvas, (x, y) => {
+    hoverAt(toCanvas({ clientX: x, clientY: y }));
+    navigator.vibrate?.(15);
+  });
+  initTouchBars(game);
   canvas.addEventListener("click", (e) => {
+    if (press.swallowClick()) return;    // the long press only looked
     if (game.automap) {                  // a click closes the automap
       game.automap = null;
       return;
@@ -593,16 +616,7 @@ function run(game, mode = "multi") {
     else game.planPath(tile.x, tile.y);
   });
   canvas.addEventListener("mousemove", (e) => {
-    const p = toCanvas(e);
-    const tile = renderer.screenToTile(game, p.x, p.y);
-    hoverText = tile && game.isVisible(tile.x, tile.y) ? game.tileName(tile.x, tile.y) : "";
-    // a quick bar slot: the spell, its cost or why it cannot be cast (DescribeSpell)
-    game.quickbarHover = quickbarSlotAt(p.x, p.y);
-    const key = game.quickbarHover && game.me ? quickbar(game)[game.quickbarHover - 1] : null;
-    if (key) {
-      const why = quickbarBlocked(game, key);
-      hoverText = `${spellName(key)}${game.me.spellbook?.[key] ? ` (${game.me.spellbook[key].cost} Mana)` : ""}${why ? ` – ${why}` : ""}`;
-    }
+    const tile = hoverAt(toCanvas(e));
     if (tile && game.aim) { game.aim.x = tile.x; game.aim.y = tile.y; }
   });
 

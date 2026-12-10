@@ -56,6 +56,7 @@ export function characterScreen(name, taken, submit) {
     b.textContent = t(template.name).replace(/\*$/, "");
     b.addEventListener("mouseenter", () => showInfo(b.textContent, t(template.description)));
     b.addEventListener("click", () => {
+      showInfo(b.textContent, t(template.description));     // touch screens have no hovering
       selected.clear();
       for (const id of template.skills) selected.add(id);
       render();
@@ -95,7 +96,7 @@ export function characterScreen(name, taken, submit) {
       row.querySelector(".name").textContent = skillName(s.id);
       row.querySelector(".cost").textContent = s.cost > 0 ? s.cost : s.cost < 0 ? `+${-s.cost}` : "0";
       row.addEventListener("mouseenter", () => showInfo(skillName(s.id), skillText(s.id), s.id));
-      row.addEventListener("click", () => toggle(s.id));
+      row.addEventListener("click", () => { showInfo(skillName(s.id), skillText(s.id), s.id); toggle(s.id); });
       col.append(row);
       rows.set(s.id, row);
     }

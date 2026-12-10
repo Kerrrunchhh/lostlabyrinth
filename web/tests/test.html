@@ -8,6 +8,7 @@ import { Level } from "../src/level.js";
 import { computeVisibility } from "../src/los.js";
 import { parseLanguage, loadLanguage } from "../src/i18n.js";
 import { ITEMS, itemExplain, isMagic } from "../src/items.js";
+import { pressKey, touchEnabled } from "../src/touch.js";
 import { TEMPLATES, SKILL_ID, STARTING_POINTS, blockedReason, canRemove, isValid, pointsLeft } from "../src/skills.js";
 import { Game, SPELL_FX_MS } from "../src/game.js";
 
@@ -82,6 +83,24 @@ const switchTest = (async () => {
 })();
 
 await switchTest;
+
+// touch buttons send the same keys as the keyboard (touch.js), so every screen reacts as to the key
+check("touch: a button is a key press (keydown + keyup), ?touch overrides", () => {
+  const seen = [];
+  const log = (e) => seen.push(`${e.type}:${e.code}:${e.shiftKey}`);
+  window.addEventListener("keydown", log);
+  window.addEventListener("keyup", log);
+  pressKey("KeyI");
+  pressKey("KeyQ", { shift: true });
+  window.removeEventListener("keydown", log);
+  window.removeEventListener("keyup", log);
+  assert(seen.join() === "keydown:KeyI:false,keyup:KeyI:false,keydown:KeyQ:true,keyup:KeyQ:true", seen.join());
+  history.replaceState(null, "", "?touch=1");
+  assert(touchEnabled(), "?touch=1");
+  history.replaceState(null, "", "?touch=0");
+  assert(!touchEnabled(), "?touch=0");
+  history.replaceState(null, "", location.pathname);
+});
 
 // magic items are explained like the tooltip of the original (DisplayItemTooltip, inventory.pbi)
 await loadLanguage("german", "../../pb/languages");
