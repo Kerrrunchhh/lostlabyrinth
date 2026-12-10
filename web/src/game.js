@@ -39,6 +39,7 @@ export const HOP_MS = 260;
 /** Flight of a bolt spell; spell pictures stay a bit longer */
 export const BOLT_MS = 250;
 export const SPELL_FX_MS = 900;
+export const LIGHT_GROW_MS = 700;   // a light source lit: the light spreads out
 
 /**
  * Animations on a tile (frames in a sheet, played in order): the heal rings, the dark vortex of drain life and
@@ -301,7 +302,7 @@ export class Game {
           begin += animMs(name);
         }
         if (names.some((n) => ["drain", "whirlwind", "swing"].includes(n))) this.fxFree = begin;
-        if (e.player === this.me?.id && names.some((n) => ["eat", "drink", "heal"].includes(n))) this.consumed = true;
+        if (e.player === this.me?.id && names.some((n) => ["eat", "drink", "heal"].includes(n))) this.closeBackpack = true;
       }
       // damage splash on the map (DisplayDamage), together with the hop of the attacker
       const at = named.at;
@@ -346,8 +347,20 @@ export class Game {
     const { level, me } = this;
     if (!level || !me || !me.hasCharacter) return;
     const trueLight = (me.character?.enchantments ?? []).some((e) => e.spell === "TRUE_LIGHT" || e.spell === "AURORA");
-    this.visibility = computeVisibility(level, me.x, me.y, this.vision(),
-      level.outdoor && !me.character.skills.includes(SKILL_ID.KURZSICHTIG), trueLight);   // AlwaysVisible outdoors
+    const outdoor = level.outdoor && !me.character.skills.includes(SKILL_ID.KURZSICHTIG);   // AlwaysVisible outdoors
+    const sight = this.vision();
+    // a light source lit (torch, lamp, light spell) where I stand: the light grows, the field gets brighter
+    const here = `${level.id}:${me.id}:${me.x},${me.y}`;
+    if (this.lastSight && this.lastSight.here === here && sight > this.lastSight.sight && !outdoor) {
+      this.lightGrow = { from: this.lightNow(performance.now()) ?? this.lastSight.sight, to: sight, start: performance.now(), trueLight };
+      this.closeBackpack = true;            // lit from the backpack: close it, so the light is seen
+    } else if (!this.lastSight || this.lastSight.here !== here) {
+      this.lightGrow = null;
+    }
+    this.lastSight = { here, sight };
+    this.visibility = computeVisibility(level, me.x, me.y, sight, outdoor, trueLight);
+    // the tiles of the full light are explored at once; the view follows the growing light (lightStep)
+    if (this.lightGrow) this.lightStep(performance.now());
     let changed = false;
     for (let mx = 1; mx <= 13; mx++)
       for (let my = 1; my <= 13; my++) {
@@ -370,6 +383,23 @@ export class Game {
         }
       }
     if (changed) this.saveExplored();
+  }
+
+  /** The sight of the growing light at this moment, null if it does not grow */
+  lightNow(now) {
+    const g = this.lightGrow;
+    if (!g) return null;
+    const k = Math.min(1, (now - g.start) / LIGHT_GROW_MS);
+    return g.from + (g.to - g.from) * (1 - (1 - k) ** 2);
+  }
+
+  /** Called every frame: the view while the light grows (a new LOS for its radius), the full one at the end */
+  lightStep(now) {
+    const sight = this.lightNow(now);
+    if (sight == null || !this.level || !this.me) return;
+    const done = now - this.lightGrow.start >= LIGHT_GROW_MS;
+    this.visibility = computeVisibility(this.level, this.me.x, this.me.y, done ? this.lightGrow.to : Math.round(sight), false, this.lightGrow.trueLight);
+    if (done) this.lightGrow = null;
   }
 
   isVisible(wx, wy) {

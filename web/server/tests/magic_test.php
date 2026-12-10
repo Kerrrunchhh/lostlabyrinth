@@ -282,6 +282,10 @@ check('spell pictures: bolts fly as their projectile, heal and drain play animat
     $r = castUntil($me, 'HEAL', null, $level, $mons, fn($c) => $c['life'] > 1);
     $anim = $find($r, 'anim');
     ok($anim && $anim[3] === 'heal' && $anim[0] === 5, 'heal: the rings on me: ' . json_encode($args($r)));
+    $me['character']['life'] = 1;
+    $me['character']['learned']['EASE_PAIN'] = 1;
+    $r = castUntil($me, 'EASE_PAIN', null, $level, $mons, fn($c) => $c['life'] > 1);
+    ok(($find($r, 'anim')[3] ?? '') === 'heal', 'ease pain: the rings too: ' . json_encode($args($r)));
 });
 
 check('protection and strengthening spells raise resistances and attributes', function () {

@@ -110,7 +110,10 @@ check('no actions before the character exists, appearance unique', function () u
     expectError(fn() => GameService::move($a['token'], 1), 'Charakter');
     expectError(fn() => GameService::createCharacter($a['token'], 3, [Skills::id('NO_MAGIC'), Skills::id('MANA')]), 'schließen sich aus');
     GameService::createCharacter($a['token'], 3, Skills::$data['templates'][0]['skills']); // warrior
-    expectError(fn() => GameService::createCharacter($a['token'], 4, []), 'existiert schon');
+    $before = me(st($a['token']));
+    GameService::createCharacter($a['token'], 4, []);   // a second click: the adventurer goes on, nothing new
+    $after = me(st($a['token']));
+    ok($after['appearance'] === $before['appearance'] && $after['character']['skills'] === $before['character']['skills'], 'the existing adventurer was replaced');
     expectError(fn() => GameService::createCharacter($b['token'], 3, []), 'spielt schon jemand');
 
     $s = st($a['token']);

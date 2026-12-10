@@ -63,7 +63,7 @@ final class Magic
      * life (sog), the whirlwind (the tornado of the bottom row)
      */
     private const ANIM = [
-        'HEAL' => 'heal', 'HEAL_OTHERS' => 'heal', 'HEAL_CREATURE' => 'heal', 'CURE_CREATURE_POISON' => 'heal',
+        'HEAL' => 'heal', 'EASE_PAIN' => 'heal', 'TRUE_HEALING' => 'heal', 'HEAL_OTHERS' => 'heal', 'HEAL_CREATURE' => 'heal', 'CURE_CREATURE_POISON' => 'heal',
         'REMOVE_OTHERS_POISON' => 'heal', 'BREAK_OTHERS_CURSES' => 'heal', 'DRAIN_LIFE' => 'drain', 'WHIRLWIND' => 'whirlwind', 'DEAD_MANS_GOLD' => 'skull',
     ];
 

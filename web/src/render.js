@@ -132,6 +132,7 @@ export class Renderer {
 
   drawMap(game, anim) {
     const { ctx } = this;
+    game.lightStep(performance.now());   // a light source just lit: the field gets brighter
     const { level, player, visibility } = game;
 
     // camera follows the player: during a step, offset towards the previous tile

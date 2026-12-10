@@ -433,7 +433,11 @@ final class GameService
             $me = self::player($token, false, false);
             $game = q('SELECT id, waiting FROM games WHERE id = ? FOR UPDATE', [$me['game_id']])->fetch();
             if ($game['waiting']) throw new GameError('Das Spiel hat noch nicht begonnen');
-            if ($me['character'] !== null && empty($me['character']['dead'])) throw new GameError('Charakter existiert schon');
+            // the adventurer exists already (a second click, another tab): just go on playing with it
+            if ($me['character'] !== null && empty($me['character']['dead'])) {
+                db()->rollBack();
+                return;
+            }
             if ($me['character'] !== null) {     // died: a new character starts from the beginning
                 $me['depth'] = 1;
                 q('UPDATE players SET depth = 1, gold = 0 WHERE id = ?', [$me['id']]);

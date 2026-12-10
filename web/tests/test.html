@@ -11,7 +11,7 @@ import { ITEMS, itemExplain, isMagic } from "../src/items.js";
 import { pressKey, touchEnabled } from "../src/touch.js";
 import { Renderer, VIEW, BAR, quickbarSlotAt } from "../src/render.js";
 import { TEMPLATES, SKILL_ID, STARTING_POINTS, blockedReason, canRemove, isValid, pointsLeft } from "../src/skills.js";
-import { Game, SPELL_FX_MS, ANIMS, animMs } from "../src/game.js";
+import { Game, SPELL_FX_MS, ANIMS, animMs, LIGHT_GROW_MS } from "../src/game.js";
 
 const results = [];
 const check = (name, fn) => {
@@ -93,7 +93,7 @@ check("animations: eat then heal in a row, my backpack closes; bolts fly as thei
   const [eat, heal] = game.spellFx;
   assert(eat?.kind === "anim" && eat.name === "eat" && heal?.name === "heal", JSON.stringify(game.spellFx));
   assert(heal.start === eat.start + animMs("eat") && eat.dur === animMs("eat"), "heal does not follow the eating");
-  assert(game.consumed, "the backpack is not told to close");
+  assert(game.closeBackpack, "the backpack is not told to close");
   assert(game.animEnd() >= heal.start + animMs("heal"), "animEnd ignores the animation");
   for (const [k, a] of Object.entries(ANIMS)) assert(a.frames.length && animMs(k) > 0, k);
   game.spellFx = [];
@@ -101,9 +101,34 @@ check("animations: eat then heal in a row, my backpack closes; bolts fly as thei
   const pic = game.spellFx[0]?.pic;
   assert(pic?.sheet === "projectiles" && pic.sx === 32 && pic.sy === 192, JSON.stringify(game.spellFx));
   game.spellFx = [];
-  game.consumed = false;
+  game.closeBackpack = false;
   game.addEvent({ player: 2, msg: "", arg: JSON.stringify({ anim: [5, 5, 1, "drain"] }), color: "WHITE" });
-  assert(game.fxFree >= game.spellFx[0].start + animMs("drain") && !game.consumed, "drain: damage must wait, nothing closes");
+  assert(game.fxFree >= game.spellFx[0].start + animMs("drain") && !game.closeBackpack, "drain: damage must wait, nothing closes");
+});
+
+check("light: a lit torch makes the field brighter step by step, walking does not animate", () => {
+  const game = new Game("TEST", "token");
+  const level = new Level({ size: 40 });
+  level.bg.fill(level.floorType);
+  level.id = 1;
+  game.level = level;
+  const lit = (v) => game.visibility ? [...Array(13)].reduce((n, _, x) => n + [...Array(13)].filter((_, y) => game.visibility.get(x + 1, y + 1) === 3).length, 0) : 0;
+  game.me = { id: 1, x: 20, y: 20, depth: 1, hasCharacter: true, character: { light: 1, perception: 3, skills: [], enchantments: [] } };
+  game.updateVisibility();
+  const dark = lit();
+  game.me.character.light = 9;                 // the torch burns
+  game.updateVisibility();
+  assert(game.lightGrow && lit() === dark, `the light jumped at once: ${dark} -> ${lit()}`);
+  assert(game.closeBackpack, "the backpack stays over the map");
+  const t0 = game.lightGrow.start;
+  game.lightStep(t0 + LIGHT_GROW_MS / 2);
+  const half = lit();
+  game.lightStep(t0 + LIGHT_GROW_MS);
+  const full = lit();
+  assert(dark < half && half < full && !game.lightGrow, `no growing light: ${dark} ${half} ${full}`);
+  game.me = { ...game.me, x: 21, character: { ...game.me.character, light: 16 } };
+  game.updateVisibility();
+  assert(!game.lightGrow, "a step with more light animates");
 });
 
 // touch buttons send the same keys as the keyboard (touch.js), so every screen reacts as to the key

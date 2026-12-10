@@ -639,11 +639,16 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Touch-Leisten sind hochkant niedriger (vier Spalten), der Hinweis „Gerät quer halten“ ist entfallen.
    Etappe 48 – Animationen aus den Original-Grafiken: Funke, Feuerpfeil, Feuerball, Drachenfeuer, Frostpfeil,
    Giftpfeil, Arkaner Pfeil, Blenden und Blitz fliegen als ihr Bild aus `projektile.png` (die Geschosstypen aus
-   `magic.pbi`; Schlafpuder gibt es im Web noch nicht). Aus `animationen.png`: die Heilringe (Heilen, Andere heilen,
-   Kreatur heilen, Gift/Flüche anderer entfernen, heilende Monster), der dunkle Sog beim Lebensentzug (auch der der
+   `magic.pbi`; Schlafpuder gibt es im Web noch nicht). Aus `animationen.png`: die Heilringe (Heilen, Schmerzen lindern, Wahre Heilung,
+   Andere heilen, Kreatur heilen, Gift/Flüche anderer entfernen, heilende Monster), der dunkle Sog beim Lebensentzug (auch der der
    Monster, wie `sog()`; der Schaden erscheint danach) und der Wirbelsturm (die untere Reihe; das Original nahm die
    zweite). Rundschlag zeigt den Schwung aus `swing.png`, wenn mehr als ein Monster daneben steht (`movement.pbi`).
    Essen und Trinken haben ein eigenes Bild aus `fx.png` (Brot bzw. Tropfen; im Original nur `gulp.wav`), Heiltränke,
    Heilpilze, Heilkräuter, das Horn und Blut für Vampire danach die Heilringe; der Rucksack schließt sich dafür,
    damit man sieht, was passiert. Totengold zeigt den grünen Totenkopf aus `fx.png` über den Knochen
    (8 Bilder, zweimal, wie in `check_spells.pbi`).
+   Wird eine Lichtquelle entzündet (Fackel, Laterne, Lichtzauber), wächst das Licht auf dem Spielfeld in 0,7 s vom
+   alten zum neuen Radius; der Rucksack schließt sich dafür. Beim Laufen ändert sich das Licht wie bisher sofort.
+   Charaktererstellung: Gibt es den Abenteurer schon (zweiter Klick auf „Abenteuer starten“, zweiter Tab), geht
+   das Spiel einfach mit ihm weiter statt mit der Meldung „Charakter existiert schon“; der Knopf ist gesperrt,
+   solange die Anfrage läuft.

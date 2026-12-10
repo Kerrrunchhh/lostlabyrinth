@@ -366,8 +366,8 @@ function run(game, mode = "multi") {
   game.onChange(showVictory);
   showVictory();
   game.onChange(() => {
-    // I ate or drank: the backpack closes, so the animation on the map is seen
-    if (game.consumed) { game.consumed = false; if (inventoryOpen()) showInventory(game, false); return; }
+    // I ate, drank or lit a light: the backpack closes, so the animation on the map is seen
+    if (game.closeBackpack) { game.closeBackpack = false; if (inventoryOpen()) showInventory(game, false); return; }
     if (inventoryOpen()) showInventory(game);
   });
   game.onChange(() => { if (shopOpen()) showShop(game); });

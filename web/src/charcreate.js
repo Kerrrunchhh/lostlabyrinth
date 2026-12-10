@@ -145,12 +145,14 @@ export function characterScreen(name, taken, submit) {
   return new Promise((resolve) => {
     $("create-start").onclick = async () => {
       $("create-error").textContent = "";
+      $("create-start").disabled = true;      // one adventurer per click, not two requests
       try {
         await submit({ appearance, skills: [...selected] });
         root.hidden = true;
         resolve();
       } catch (err) {
         $("create-error").textContent = err.message;
+        $("create-start").disabled = !isValid(selected);
       }
     };
   });
