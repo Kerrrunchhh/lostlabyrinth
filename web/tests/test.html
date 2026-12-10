@@ -9,6 +9,7 @@ import { computeVisibility } from "../src/los.js";
 import { parseLanguage, loadLanguage } from "../src/i18n.js";
 import { ITEMS, itemExplain, isMagic } from "../src/items.js";
 import { pressKey, touchEnabled } from "../src/touch.js";
+import { Renderer, VIEW, BAR, quickbarSlotAt } from "../src/render.js";
 import { TEMPLATES, SKILL_ID, STARTING_POINTS, blockedReason, canRemove, isValid, pointsLeft } from "../src/skills.js";
 import { Game, SPELL_FX_MS } from "../src/game.js";
 
@@ -100,6 +101,21 @@ check("touch: a button is a key press (keydown + keyup), ?touch overrides", () =
   history.replaceState(null, "", "?touch=0");
   assert(!touchEnabled(), "?touch=0");
   history.replaceState(null, "", location.pathname);
+});
+
+// phones upright: the map as wide as the screen; map and quick bar move, clicks must follow them
+check("render: portrait layout moves map and quick bar, landscape is the original's", () => {
+  const r = new Renderer(document.createElement("canvas"));
+  assert(r.canvas.width === 640 && r.canvas.height === 480 && VIEW.x === 16 && BAR.y === 446, "landscape");
+  r.setPortrait(true);
+  assert(r.portrait && r.canvas.width === 368 && r.canvas.height === 480, `portrait canvas ${r.canvas.width}x${r.canvas.height}`);
+  assert(VIEW.x === 8 && VIEW.x + VIEW.size === 360, "map should fill the width");
+  assert(BAR.y >= VIEW.y + VIEW.size && BAR.y + 32 <= 480, "quick bar below the map");
+  assert(quickbarSlotAt(BAR.x + 1, BAR.y + 1) === 1 && quickbarSlotAt(BAR.x + 9 * 32 + 1, BAR.y + 1) === 10, "quick bar slots");
+  const tile = r.screenToTile({ player: { x: 20, y: 20 } }, VIEW.x + 5 * 32 + 3, VIEW.y + 5 * 32 + 3);
+  assert(tile && tile.x === 20 && tile.y === 20, "centre of the map is the player: " + JSON.stringify(tile));
+  r.setPortrait(false);
+  assert(r.canvas.width === 640 && VIEW.x === 16 && BAR.y === 446 && quickbarSlotAt(BAR.x + 1, BAR.y + 1) === 1, "back to landscape");
 });
 
 // magic items are explained like the tooltip of the original (DisplayItemTooltip, inventory.pbi)

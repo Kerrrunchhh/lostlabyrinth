@@ -3,6 +3,8 @@
 // aiming, automap, spells, skills, shop, dialogs - reacts exactly as to the key, and nothing is implemented twice.
 // The original has no touch input; its keys are those of the help line (and of the "Bewegen: ..." text below the map).
 
+import { canFullscreen, toggleFullscreen } from "./pwa.js";
+
 const MODE_KEY = "lostlaby:touch";
 
 /** auto (touch screen detected), on, off - stored in this browser; ?touch=1 / ?touch=0 overrides it (for tests) */
@@ -57,6 +59,7 @@ const ACTIONS = [
   ["KeyL", "👣", "Schleichen", "L: Schleichen an/aus"],
   ["KeyX", "⏭️", "Zug Ende", "X: Zug beenden"],
   ["Escape", "☰", "Menü", "Esc: Menü / schließen"],
+  ["fullscreen", "⛶", "Vollbild", "Vollbild an/aus (ohne Browserleisten)"],   // not a key (pwa.js)
 ];
 
 function button(code, symbol, label, title) {
@@ -85,6 +88,9 @@ export function initTouchBars(game) {
     return b;
   }));
   actions.replaceChildren(...ACTIONS.map((a) => button(...a)));
+  const full = actions.querySelector('[data-key="fullscreen"]');
+  full.hidden = !canFullscreen();
+  full.addEventListener("click", () => toggleFullscreen());
 
   // a tap is one key press; holding a direction repeats it (the step happens on keyup, as with the keyboard)
   let repeat = 0;
@@ -97,6 +103,7 @@ export function initTouchBars(game) {
       b.setPointerCapture?.(e.pointerId);
       b.classList.add("down");
       const code = b.dataset.key;
+      if (code === "fullscreen") return;  // on click: only a finished tap allows full screen (user activation)
       pressKey(code);
       if (code.startsWith("Arrow")) {
         stop();

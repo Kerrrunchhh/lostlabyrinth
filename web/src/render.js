@@ -12,20 +12,35 @@ import { SKILL_ID } from "./skills.js";
 import { HOP_MS, BOLT_MS, SPELL_FX_MS, SPLASH_MS, monsterSeen } from "./game.js";
 import { spellIcon, SPELLS, quickbar, quickbarBlocked, QUICKBAR } from "./spells.js";
 
-export const WIDTH = 640;
-export const HEIGHT = 480;
 export const TILE = 32;
+export const WIDTH = 640;               // the original's screen (landscape)
+export const HEIGHT = 480;
 
-// Visible map: matrix columns/rows 2..12 (11x11 tiles), as in the original (x*32-64).
+// Visible map: matrix columns/rows 2..12 (11x11 tiles), as in the original (x*32-64). VIEW and BAR are changed in
+// place by Renderer.setPortrait(), so whoever imported them sees the current layout.
 export const VIEW = { x: 16, y: 16, tiles: 11 };
 VIEW.size = VIEW.tiles * TILE;
+// the quick bar under the messages (RenderQuickbar: 10 slots of 32 px, y 447)
+export const BAR = { x: VIEW.x + (VIEW.size - QUICKBAR * TILE) / 2, y: 446 };
+
+/**
+ * The two layouts. Landscape is the original's: map left, sidebar right, messages and quick bar below the map.
+ * Portrait (phones held upright, no counterpart in the original): the map as wide as the screen, below it the
+ * quick bar, the values in two columns and the last messages; whose turn it is and what a long press looks at
+ * are written on the map.
+ */
+const LAYOUTS = {
+  landscape: { w: WIDTH, h: HEIGHT, view: { x: 16, y: 16 }, bar: { y: 446 } },
+  portrait: { w: VIEW.size + 16, h: 480, view: { x: 8, y: 8 }, bar: { y: VIEW.size + 12 } },
+};
+let L = LAYOUTS.landscape;
 
 const SIDEBAR_X = VIEW.x + VIEW.size + 16;
 // below the players: hunger, thirst and the active spells and curses (where the small map used to be)
 const PANEL = { y: 214, size: 176 };
 const LOG = { x: 16, y: VIEW.y + VIEW.size + 8, lines: 4 };
-// the quick bar under the messages (RenderQuickbar: 10 slots of 32 px, y 447)
-export const BAR = { x: VIEW.x + (VIEW.size - QUICKBAR * TILE) / 2, y: 446 };
+// portrait: the two columns of values under the quick bar, then three lines of messages
+const PORTRAIT = { left: 8, right: 190, y: VIEW.size + 58, line: 14, logY: VIEW.size + 99, logLine: 13, logLines: 3 };
 
 /** Quick bar slot (1..10) under a canvas point, or 0 */
 export function quickbarSlotAt(px, py) {
@@ -35,15 +50,47 @@ export function quickbarSlotAt(px, py) {
 
 // how long a damage splash stays on the map
 
+/** Sneaking, the active enchantments and the curses with their pictures and turns left (GenerateEffectList) */
+function effectList(c) {
+  return [
+    // sneaking (GenerateEffectList: picture 40 of the negative effects)
+    ...(c.sneaking ? [{ sheet: images.curses, x: 0, y: 4 * 34, size: 32, name: t("MESSAGE_0078"), turns: "", color: "#969696" }] : []),
+    ...(c.enchantments ?? []).map((e) => ({
+      sheet: images.spells, ...spellIcon(SPELLS[e.spell]?.icon ?? 0), size: TILE,
+      name: t((SPELLS[e.spell]?.hash ?? "") + "_name"), turns: e.duration < 0 ? "∞" : String(e.duration), color: "#55ffff",
+    })),
+    ...(c.curses ?? []).map((k) => ({
+      sheet: images.curses, x: (k.icon % 10) * 34, y: Math.floor(k.icon / 10) * 34, size: 32,
+      name: t(k.hash + "_name"), turns: String(k.duration), color: "#aaaaaa",
+    })),
+  ];
+}
+
 // darkness overlay per visibility level 0..3
 const SHADE = [1, 0.6, 0.3, 0];
 
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
-    canvas.width = WIDTH;
-    canvas.height = HEIGHT;
-    this.ctx = canvas.getContext("2d");
+    this.setPortrait(false);
+  }
+
+  get portrait() {
+    return L === LAYOUTS.portrait;
+  }
+
+  /** Switch between the original's landscape screen and the upright phone layout (resizes the canvas) */
+  setPortrait(on) {
+    L = on ? LAYOUTS.portrait : LAYOUTS.landscape;
+    VIEW.x = L.view.x;
+    VIEW.y = L.view.y;
+    BAR.x = VIEW.x + (VIEW.size - QUICKBAR * TILE) / 2;
+    BAR.y = L.bar.y;
+    if (this.canvas.width !== L.w || this.canvas.height !== L.h || !this.ctx) {
+      this.canvas.width = L.w;              // (resizing clears the canvas and its settings)
+      this.canvas.height = L.h;
+      this.ctx = this.canvas.getContext("2d");
+    }
     this.ctx.imageSmoothingEnabled = false;
   }
 
@@ -66,16 +113,20 @@ export class Renderer {
   render(game, anim, hover) {
     const { ctx } = this;
     ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.fillRect(0, 0, L.w, L.h);
     if (game.automap) {
       this.drawAutomap(game);
       return;
     }
 
     this.drawMap(game, anim);
-    this.drawSidebar(game);
-    this.drawEffects(game);
-    this.drawLog(game, hover);
+    if (this.portrait) {
+      this.drawPortraitPanel(game, hover);
+    } else {
+      this.drawSidebar(game);
+      this.drawEffects(game);
+      this.drawLog(game, hover);
+    }
     this.drawQuickbar(game);
   }
 
@@ -280,7 +331,7 @@ export class Renderer {
     const { ctx } = this;
     const { level } = game;
     const { mode, cx, cy } = game.automap;
-    const S = 16, cols = WIDTH / S, rows = Math.floor((HEIGHT - 32) / S);
+    const S = 16, cols = Math.floor(L.w / S), rows = Math.floor((L.h - 32) / S);
     // a level that fits stays in the middle; a bigger one scrolls only up to its edges, so the arrow keys
     // visibly move the map (the figures stay on their tiles)
     const origin = (c, n) => {
@@ -340,14 +391,15 @@ export class Renderer {
     }
     const title = { 3: "SPELL_Starsight_name", 4: "SPELL_Sense_Earth_name", 5: "SPELL_Find_Nexus_name", 6: "SPELL_Find_Sanctum_name" }[mode];
     ctx.fillStyle = "#0a0805";
-    ctx.fillRect(0, rows * S, WIDTH, HEIGHT - rows * S);
+    ctx.fillRect(0, rows * S, L.w, L.h - rows * S);
     ctx.font = "13px sans-serif";
     ctx.fillStyle = "#e8d8a8";
     ctx.textAlign = "left";
     ctx.fillText(`Ebene ${game.me.depth}${title ? " · " + t(title) : ""}`, 8, rows * S + 20);
     ctx.fillStyle = "#888";
     ctx.textAlign = "right";
-    ctx.fillText("Pfeiltasten verschieben · Enter: zu mir · M, Esc oder Klick schließt", WIDTH - 8, rows * S + 20);
+    ctx.fillText(this.portrait ? "Pfeile verschieben · Tippen oder ● schließt"
+      : "Pfeiltasten verschieben · Enter: zu mir · M, Esc oder Klick schließt", L.w - 8, rows * S + 20);
     ctx.textAlign = "left";
   }
 
@@ -406,11 +458,11 @@ export class Renderer {
     }
   }
 
-  drawBar(label, value, max, color, y) {
+  drawBar(label, value, max, color, y, left = SIDEBAR_X, labelW = 72, w = 138) {
     const { ctx } = this;
-    const x = SIDEBAR_X + 72, w = 138, h = 10;
+    const x = left + labelW, h = 10;
     ctx.fillStyle = "#aaa";
-    ctx.fillText(label, SIDEBAR_X, y);
+    ctx.fillText(label, left, y);
     ctx.fillStyle = "#222";
     ctx.fillRect(x, y - 9, w, h);
     if (max > 0) {
@@ -418,9 +470,10 @@ export class Renderer {
       ctx.fillRect(x, y - 9, Math.round((w * Math.min(max, Math.max(0, value))) / max), h);
     }
     ctx.fillStyle = "#fff";
+    const font = ctx.font;
     ctx.font = "11px monospace";
     ctx.fillText(max > 0 ? `${value}/${max}` : "-", x + 4, y);
-    ctx.font = "13px monospace";
+    ctx.font = font;
   }
 
   /**
@@ -445,18 +498,7 @@ export class Renderer {
     }
     if (x > SIDEBAR_X) y += 15;
 
-    const list = [
-      // sneaking (GenerateEffectList: picture 40 of the negative effects)
-      ...(c.sneaking ? [{ sheet: images.curses, x: 0, y: 4 * 34, size: 32, name: t("MESSAGE_0078"), turns: "", color: "#969696" }] : []),
-      ...(c.enchantments ?? []).map((e) => ({
-        sheet: images.spells, ...spellIcon(SPELLS[e.spell]?.icon ?? 0), size: TILE,
-        name: t((SPELLS[e.spell]?.hash ?? "") + "_name"), turns: e.duration < 0 ? "∞" : String(e.duration), color: "#55ffff",
-      })),
-      ...(c.curses ?? []).map((k) => ({
-        sheet: images.curses, x: (k.icon % 10) * 34, y: Math.floor(k.icon / 10) * 34, size: 32,
-        name: t(k.hash + "_name"), turns: String(k.duration), color: "#aaaaaa",
-      })),
-    ];
+    const list = effectList(c);
     const room = Math.floor((PANEL.y + PANEL.size - y) / 17);
     const shown = list.length > room ? room - 1 : list.length;
     list.slice(0, shown).forEach((e, n) => {
@@ -474,6 +516,67 @@ export class Renderer {
       ctx.fillText(`+${list.length - shown} weitere`, SIDEBAR_X + 22, y + shown * 17 + 12);
     }
     ctx.font = "13px monospace";
+  }
+
+  /**
+   * Portrait: under the quick bar the values in two columns - left life, mana and steps, right hunger, thirst,
+   * gold, hunger/poison stages and the effects as small pictures with their turns -, then the last three
+   * messages. Whose turn it is and what a long press looks at go on a dark strip over the top and bottom of the map.
+   */
+  drawPortraitPanel(game, hover) {
+    const { ctx } = this;
+    const c = game.me.character;
+    const P = PORTRAIT;
+    ctx.font = "11px monospace";
+    this.drawBar("Leben", c.life, c.maxLifeNow ?? c.maxLife, "#d03030", P.y, P.left, 56, 112);
+    this.drawBar("Mana", c.mana, c.maxManaNow ?? c.maxMana, "#3060e0", P.y + P.line, P.left, 56, 112);
+    this.drawBar("Schritte", c.speed, game.me.combat?.maxSpeed ?? c.maxSpeed, "#ef832c", P.y + 2 * P.line, P.left, 56, 112);
+    const [, , , starve] = ITEMDATA.starving;
+    const [, , parch] = ITEMDATA.dehydration;
+    this.drawBar("Hunger", c.hunger ?? 0, starve, "#c88000", P.y, P.right, 50, 120);
+    this.drawBar("Durst", c.thirst ?? 0, parch, "#3aa0d0", P.y + P.line, P.right, 50, 120);
+
+    // third line on the right: gold, the stages (hungry, poisoned ...), then the effects as pictures
+    let x = P.right;
+    const y = P.y + 2 * P.line;
+    ctx.fillStyle = "#ffff55";
+    const gold = `${game.player.gold} Gold`;
+    ctx.fillText(gold, x, y);
+    x += ctx.measureText(gold).width + 6;
+    for (const [text, color] of needs(c)) {
+      if (x + ctx.measureText(text).width > L.w - 4) break;
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y);
+      x += ctx.measureText(text).width + 6;
+    }
+    ctx.font = "9px monospace";
+    for (const e of effectList(c)) {
+      if (x + 16 > L.w - 4) break;
+      ctx.drawImage(e.sheet, e.x, e.y, e.size, e.size, x, y - 11, 14, 14);
+      if (e.turns) {
+        ctx.fillStyle = "#fff";
+        ctx.fillText(e.turns, x + 1, y + 1);
+      }
+      x += 16;
+    }
+
+    // the last messages
+    ctx.font = "11px monospace";
+    game.messages.slice(-P.logLines).forEach((m, n) => {
+      ctx.fillStyle = m.color;
+      ctx.fillText(m.text, P.left, P.logY + n * P.logLine, L.w - 2 * P.left);
+    });
+
+    // on the map: whose turn it is (top), what a long press or the mouse looks at (bottom)
+    const strip = (text, sy, color) => {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+      ctx.fillRect(VIEW.x, sy, VIEW.size, 16);
+      ctx.fillStyle = color;
+      ctx.fillText(text, VIEW.x + 4, sy + 12, VIEW.size - 8);
+    };
+    ctx.font = "12px monospace";
+    if (!game.myTurn) strip(`${game.playerName(game.turnPlayer)} ist am Zug ...`, VIEW.y, "#ffff55");
+    if (hover) strip(hover, VIEW.y + VIEW.size - 16, "#ddd");
   }
 
   /**

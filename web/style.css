@@ -41,7 +41,7 @@ html {
   gap: 6px;
 }
 
-.touchbar, .rotate-hint, .touch-help {
+.touchbar, .touch-help {
   display: none;
 }
 
@@ -214,14 +214,43 @@ html {
   }
 }
 
-/* phones upright: a hint to turn the device */
-@media (orientation: portrait) and (max-width: 600px) {
-  .touch body.playing .rotate-hint {
-    display: block;
-    margin: 0;
-    font-size: 12px;
-    color: #c8b070;
-  }
+/* phones upright: the canvas has its own layout (Renderer.setPortrait: 368x500, the map as wide as the screen) */
+.portrait-view #screen {
+  aspect-ratio: 368 / 480;
+  width: min(100vw, calc((100dvh - 40px) * 368 / 480));
+}
+
+.touch.portrait-view #screen {
+  width: min(100vw, calc((100dvh - 158px) * 368 / 480));
+}
+
+/* upright the bars are lower (3 rows of commands) and the touch help gives way to the map */
+.touch.portrait-view body.playing .touch-help {
+  display: none;
+}
+
+.touch.portrait-view body.playing main {
+  padding-bottom: 150px;
+  box-sizing: border-box;              /* the room for the bars is part of the screen height, no scrolling */
+}
+
+.touch.portrait-view #touch-pad {
+  width: 132px;
+}
+
+.touch.portrait-view #touch-actions {
+  width: calc(100vw - 150px);
+  max-width: 360px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.touch.portrait-view .touchbar button {
+  min-height: 42px;
+}
+
+.touch.portrait-view .touchbar .sym {
+  font-size: 17px;
 }
 
 .error {

@@ -20,6 +20,7 @@ import { showSkills, skillsOpen, skillsKey } from "./skillbar.js";
 import { unlockSound, cycleSound, playMusic, playSound, soundSettings, setSoundSettings } from "./sound.js";
 import { showHighscores, highscoresOpen, closeHighscores } from "./highscores.js";
 import { applyTouch, initTouchBars, longPress, touchSetting, setTouchSetting } from "./touch.js";
+import { initInstall } from "./pwa.js";
 
 let stepMs = Number(localStorage.getItem("lostlaby:speed")) || 110;   // duration of one step animation (settings)
 const POLL_MS = 1000;    // how often to ask the server for changes
@@ -107,6 +108,7 @@ function lobby(prefillCode) {
   const form = $("lobby");
   $("lobby-highscores").onclick = () => showHighscores();
   $("lobby-settings").onclick = () => showSettings();
+  initInstall((text) => { $("lobby-hint").textContent = text; $("lobby-hint").hidden = false; });   // as an app (pwa.js)
   const current = localStorage.getItem("lostlaby:lang") || "german";
   $("lobby-langs").replaceChildren(...Object.entries(LANGUAGES).map(([key, name]) => {
     const b = document.createElement("button");
@@ -286,6 +288,14 @@ function waitingRoom(session, room) {
 function run(game, mode = "multi") {
   const canvas = $("screen");
   const renderer = new Renderer(canvas);
+  // phones held upright: the map as wide as the screen, the values below it (render.js); switches when turned
+  const upright = matchMedia("(orientation: portrait) and (max-width: 700px)");
+  const applyLayout = () => {
+    renderer.setPortrait(upright.matches);
+    document.documentElement.classList.toggle("portrait-view", upright.matches);
+  };
+  applyLayout();
+  upright.addEventListener("change", applyLayout);
   $("share").hidden = mode === "single";       // a single player game cannot be joined
   $("share-link").textContent = location.href;
 

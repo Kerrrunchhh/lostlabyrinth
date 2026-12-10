@@ -624,4 +624,16 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Menü = Esc). Rucksack quer ohne die Figur (die Liste zeigt „angelegt“ und hat „Ablegen“), hochkant die Figur über
    der Liste; Händler mit kleineren Feldern, hochkant beide Raster übereinander; Startseite und
    Charaktererstellung hochkant einspaltig, die Erklärung der angetippten Fertigkeit über der Liste.
-   Noch nicht: Start als App ohne Browserleisten (Etappe C).
+   Etappe 47 – als App: `manifest.webmanifest` (Vollbild, Icons aus dem Original-Icon `pb/laby.ico`, erzeugt mit
+   `tools/make_icons.py`) – vom Startbildschirm gestartet läuft das Spiel ohne Browserleisten. Die Startseite hat
+   „Als App installieren“, wo der Browser es anbietet (Chrome, Edge, Samsung Internet); auf iPhone und iPad erklärt
+   der Knopf den Weg über „Teilen → Zum Home-Bildschirm“ (dort hat die App eine eigene Spieleliste). Im Browser
+   schaltet „⛶ Vollbild“ in der Touch-Leiste die Browserleisten ab (nicht auf dem iPhone, Safari kann das für
+   Seiten nicht). Kein Service Worker: der Client soll immer frisch vom Server kommen (Cache-Control: no-cache), und
+   ohne Server geht das Spiel ohnehin nicht. nginx: `deploy/lostlabyrinth.nginx.conf` liefert `.webmanifest` mit
+   dem richtigen Typ aus (bei schon eingerichteten Servern die Datei neu kopieren).
+   Handy hochkant: eigenes Bildlayout (`Renderer.setPortrait`, 368×480 statt 640×480, schaltet beim Drehen um) –
+   die Karte (11×11 Felder) so breit wie der Bildschirm, darunter Schnellleiste, links Leben/Mana/Schritte, rechts
+   Hunger/Durst, Gold, Hunger- und Giftstufe und die Effekte als kleine Bilder mit Restdauer, dann die letzten drei
+   Meldungen; wer am Zug ist und was ein langer Druck ansieht, stehen auf einem Streifen über der Karte. Die
+   Touch-Leisten sind hochkant niedriger (vier Spalten), der Hinweis „Gerät quer halten“ ist entfallen.
