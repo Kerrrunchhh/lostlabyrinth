@@ -2,11 +2,25 @@
 // The server checks the same rules again (server/lib/character.php) - this is only for the UI.
 
 import { SKILLDATA } from "./data/skills.js";
+import { t } from "./i18n.js";
 
 export const STARTING_POINTS = SKILLDATA.startingPoints;
 export const SKILLS = new Map(SKILLDATA.skills.map((s) => [s.id, s]));
 export const SKILL_ID = SKILLDATA.id;
 export const TEMPLATES = SKILLDATA.templates;
+
+/** School name (GetSchoolName): basic magic has its own text, the others are named after their skill */
+const SCHOOL_SKILL = {
+  EARTH: "ERDMAGIE", FIRE: "FEUERMAGIE", WATER: "WASSERMAGIE", AIR: "LUFTMAGIE", BLACK: "SCHWARZE_MAGIE",
+  DRUID: "DRUIDENMAGIE", STAR: "STERNENMAGIE", WHITE: "WEISSE_MAGIE", BARD: "ZAUBERLIEDER", ILLUSION: "ILLUSIONSMAGIE",
+  HIGH: "HOHE_MAGIE", WITCH: "HEXEREI", WARLOCK: "WARLOCK", TIME: "TIME_MAGIC", SUMMON: "BESCHWOERER",
+  FREE: "FREIE_MAGIE", SCROLL: "SCROLLORE",
+};
+export function schoolName(school) {
+  if (school === "BASIC") return t("MESSAGE_0885");
+  const skill = SKILLS.get(SKILL_ID[SCHOOL_SKILL[school]]);
+  return skill ? t(skill.hash + "_name") : school ?? "";
+}
 
 // group id -> language key of the group name (GetSkillTypeString) and colour (GetSkillColor)
 export const GROUPS = [

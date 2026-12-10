@@ -8,8 +8,8 @@ const EXTRA = {
   english: { MESSAGE_DAMAGE_SUFFERED: "#p takes #d damage from #m" },
 };
 
-export async function loadLanguage(lang) {
-  const res = await fetch(`../pb/languages/${lang}/language.txt`);
+export async function loadLanguage(lang, base = "../pb/languages") {
+  const res = await fetch(`${base}/${lang}/language.txt`);
   if (!res.ok) throw new Error(`language ${lang} not found`);
   table = { ...(EXTRA[lang] ?? EXTRA.english), ...parseLanguage(await res.text()) };
 }

@@ -7,7 +7,7 @@ import { images } from "./assets.js";
 import { t } from "./i18n.js";
 import { ITEMDATA } from "./data/items.js";
 import { SKILLS } from "./skills.js";
-import { SKILL_ID } from "./skills.js";
+import { SKILL_ID, schoolName } from "./skills.js";
 import { ITEMS, itemName } from "./items.js";
 
 export const SPELLS = ITEMDATA.spells;
@@ -32,18 +32,7 @@ function reagentChoices(game, key) {
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 
-/** School name (GetSchoolName): basic magic has its own text, the others are named after their skill */
-const SCHOOL_SKILL = {
-  EARTH: "ERDMAGIE", FIRE: "FEUERMAGIE", WATER: "WASSERMAGIE", AIR: "LUFTMAGIE", BLACK: "SCHWARZE_MAGIE",
-  DRUID: "DRUIDENMAGIE", STAR: "STERNENMAGIE", WHITE: "WEISSE_MAGIE", BARD: "ZAUBERLIEDER", ILLUSION: "ILLUSIONSMAGIE",
-  HIGH: "HOHE_MAGIE", WITCH: "HEXEREI", WARLOCK: "WARLOCK", TIME: "TIME_MAGIC", SUMMON: "BESCHWOERER",
-  FREE: "FREIE_MAGIE", SCROLL: "SCROLLORE",
-};
-export function schoolName(school) {
-  if (school === "BASIC") return t("MESSAGE_0885");
-  const skill = SKILLS.get(SKILL_ID[SCHOOL_SKILL[school]]);
-  return skill ? t(skill.hash + "_name") : school ?? "";
-}
+export { schoolName };
 
 /** Position of a spell icon in spells.png: 16 per row, 34 px apart */
 export function spellIcon(icon) {

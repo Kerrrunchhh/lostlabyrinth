@@ -217,7 +217,8 @@ def main():
     OUT_JSON.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
     client = {
         "items": {i["id"]: {k: i[k] for k in ["key", "hash", "type", "use", "class", "weight", "a1", "a2", "a3", "a4",
-                                              "stackable", "quality", "durability"] if k in i} for i in items},
+                                              "stackable", "quality", "durability"] if k in i}
+                      | {k: i[k] for k in ["magic", "enchantments"] if i.get(k)} for i in items},
         "spells": data["spells"],
         "starving": data["starving"],
         "dehydration": data["dehydration"],

@@ -124,6 +124,7 @@ async function act(game, action, data, close = false) {
   }
   if (close) closeSaves();
   else showSaves(game);
+  if (action === "load") game.messages = [];   // a loaded game, a new log
   game.version = 0;   // everything again (levels, the dead alive)
   await game.poll();
 }

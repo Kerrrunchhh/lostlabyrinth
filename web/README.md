@@ -510,7 +510,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    keine Fallen in Sumpf, Wald, Spinnenhöhle, Eishöhle und Illusionshalle. Teleporter ab Ebene 4 in 60 % der Ebenen
    paarweise (in der Halle der Illusionen sehr viele): darauf treten schickt zum Partner, mit Teleportschild nur per
    Leertaste. Das gewöhnliche Labyrinth wechselt alle fünf Ebenen sein Aussehen (Wände, Boden; im Spiel fest).
-   Abweichungen: Das Gefolge der Bosse fehlt (Fallgatter, Nagelgruben, Durchgangssperren: Etappe 43).
+   (Fallgatter, Nagelgruben, Durchgangssperren: Etappe 43; Nachschub nach Ebenentyp: Etappe 44.)
    Etappe 40 – Wüste und Archipel (`desert.pbi` GenerateDesert, `archpielgo.pbi` GenerateArchpielgo, `World\Outdoor`):
    Die Wüste ist offener Sand (vier Sorten) mit Palmen aus 2×2 Feldern, Kakteen, Skeletten (ein Viertel
    Knochenlauerer) und Wüstenmonstern (Geier, Riesenskorpion, Sandmann …); Ein- und Ausgang liegen in zwei Ecken,
@@ -551,7 +551,8 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Illusionshalle), und ab Ebene 100 führen immer mehr Fallgruben zum Eingang statt tiefer.
    Korrektur: Nach dem Tod des einzigen Charakters spielte der neue in den alten, schon geplünderten Ebenen weiter
    (z. B. fehlte die mittlere grüne Truhe) und sah die Automap des Vorgängers – jetzt neue Welt und Karte je Charakter.
-   Das Log beginnt mit dem Charakter (keine Meldungen des toten, auch nicht nach dem Neuladen). Beschworene Kreaturen:
+   Das Log beginnt mit dem Charakter (keine Meldungen des toten, auch nicht nach dem Neuladen) und nach dem Laden
+   eines Spielstands neu (nichts aus der verworfenen Zeit). Beschworene Kreaturen:
    Die Ansicht wechselt erst zur Kreatur (und nach ihrem Zug zurück), wenn Zauberbild, Geschoss, Hüpfer und
    Schadensanzeige zu Ende gezeigt sind; so lange nimmt das Spiel keine Eingabe an.
    Beschworene Kreaturen laufen über Spielfiguren hinweg und Spieler über Kreaturen (im Original blockieren sich
@@ -569,6 +570,21 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Ebenentypen: Alle im Original erreichbaren sind damit da – die Höhlen sind dort abgeschaltet („they are broken“),
    das Gitter-Verlies (`GenerateGridDungeon`) wird nie aufgerufen, Weltkarte und Stadt gibt es nur mit einem
    Debug-Schalter.
+   Etappe 44 – Nachschub nach Ebenentyp (`after_turn.pbi`, `GenerateSpecialMonster`): die Monster, die nach einem Zug
+   auftauchen, sind die der Ebene – Spinnen in der Spinnenhöhle, Untote in der Halle der Toten, Wassermonster im
+   Archipel usw. (bisher überall gewöhnliche). Dazu der Ruf der Anführer: lebt ein Spinnen-, Goblin- oder
+   Untoten-Anführer auf der Ebene, kommt nach jedem Zug mit 50 % einer seiner Art dazu (das Original gibt dort
+   versehentlich die Adresse der Ebene als Tiefe weiter; hier die Tiefe). Im Original hat allerdings keines dieser
+   Monster das Merkmal „Anführer“ – auch nicht Spinnenkönigin, Goblinkönig und Herr der Untoten (Anführer sind nur
+   Cherub, Dämonenprinz und Rattenkönig) –, der Ruf bleibt also dort wie hier ohne Wirkung; ein „Gefolge der Bosse“
+   gibt es nicht.
+   Gegenstände erklärt (`DisplayItemTooltip`, `DescribeItemSpell`, `GetEnchantmentDescription` in `inventory.pbi`):
+   Rucksack und Händler zeigen unter dem Namen, was ein Gegenstand tut – die Verzauberungen von Waffen, Munition und
+   Bögen mit den Texten des Originals („+7 gegen Dämonen“, „Feuerschaden“ …), bei erkannten Tränken, Pilzen,
+   Schriftrollen und Zauberstäben den Zauber mit Beschreibung, Schule und Zirkel (sonst „Unbekannt“), beim Stab
+   dazu sein Alter, bei Heilkräutern, Horn, Crysolit und Blut die Wirkung (mit Heilkunde, Zauberei, Vampirismus wie
+   im Original) und den eigenen Beschreibungstext des Gegenstands mit Stärke („+3 Schleichen“), Ladungen oder
+   Restdauer. Magische Gegenstände haben einen grünen Namen; angelegte zeigen die Erklärung als Hinweis an der Figur.
 12. ⏳ Sound & Musik (Etappe 29): Musik pro Ebene wie im Original (zufällig nach Tiefe: Ballada, Greatness, Last Sun,
    Creature; im Menü Archons of Light) – die Tracker-Module aus `pb/music` sind mit `tools/convert_music.sh`
    (ffmpeg mit libopenmpt) nach `web/music/*.ogg` umgewandelt, denn Browser spielen keine Module. Geräusche aus

@@ -158,6 +158,14 @@ check('turn order: Bob cannot move first, Alice walks her steps, then Bob', func
         $dir = freeDir($s, $l);
     }
     ok($dir > 0, 'no free direction at the entrance');
+    // (nothing in the way that a step would only bump into: a door, a chest, a monster)
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    [$tx, $ty] = [me($s)['x'] + NEIGHBOUR[$dir][0], me($s)['y'] + NEIGHBOUR[$dir][1]];
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = 1 AND x = ? AND y = ?', [$gameId, $tx, $ty]);
+    if ($l->getFg($tx, $ty)) {
+        $l->fg[$l->idx($tx, $ty)] = 0;
+        q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $s['level']['id']]);
+    }
     GameService::move($a['token'], $dir);
     $s2 = st($a['token']);
     ok(me($s2)['x'] !== me($s)['x'] || me($s2)['y'] !== me($s)['y'], 'Alice did not move');
@@ -1302,8 +1310,11 @@ check('save games: a slot keeps the whole game, loading puts it back for everyon
     q('INSERT INTO floor_items (game_id, depth, x, y, item) VALUES (?, 77, 1, 1, ?)', [$gameId, '{"id":1,"amount":1}']);
     $oldLevel = (int)q('SELECT id FROM levels WHERE game_id = ? AND depth = ?', [$gameId, $before['depth']])->fetchColumn();
     ok(me(st($a['token']))['dead'], 'not dead');
+    q('INSERT INTO events (game_id, player_id, msg) VALUES (?, NULL, ?)', [$gameId, 'thrown away']);
 
     GameService::loadGame($a['token'], 2);
+    // a new log: nothing of the time thrown away, also after reloading the page
+    ok(!in_array('thrown away', array_column(st($a['token'])['events'], 'msg'), true), 'the log of the time thrown away');
     $s2 = st($a['token']);
     $after = me($s2);
     ok(!$after['dead'] && $after['gold'] === $before['gold'] && $after['x'] === $before['x'] && $after['y'] === $before['y'], 'not restored: ' . json_encode([$after['gold'], $after['x']]));
@@ -2196,7 +2207,8 @@ check('room things: the genie grants wishes (or turns them), the wounded hero, t
     $on('PEDESTAL_MAGIC_LAMP', 0, ['luck' => 15]);
     q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, skilldrop) VALUES (?, 1, 1, 1, ?, 5, 0, 0)', [$gameId, 'monsters/goblin/']);
     $choose(4);
-    ok(!q('SELECT 1 FROM monsters WHERE game_id = ? AND depth = 1', [$gameId])->fetchColumn(), 'monsters left');
+    // (a new one may turn up at the end of the turn: only the goblin counts)
+    ok(!q('SELECT 1 FROM monsters WHERE game_id = ? AND depth = 1 AND x = 1 AND y = 1', [$gameId])->fetchColumn(), 'monsters left');
     $on('PEDESTAL_MAGIC_LAMP', 0, ['luck' => 15]);
     $st = $choose(6);
     ok(in_array(Items::id('WUNDERLAMPE'), array_column(array_filter($st['items'], fn($i) => $i['x'] === $p['x'] && $i['y'] === $p['y']), 'id'), true), 'no lamp to keep');
@@ -2300,6 +2312,29 @@ check('room things: a fruit tree, a library searched when entered (once), a head
     GameService::activate($g['token']);
     $c = me(st($g['token']))['character'];
     ok($c['thirst'] < 50 && serverLevel($levelId)->getFg($p['x'], $p['y']) === 0, 'the keg: thirst ' . $c['thirst']);
+});
+
+check('new monsters after a turn are of the level\'s kind (GenerateSpecialMonster): spiders in the spider lair', function () {
+    $g = GameService::create('Nachschub');
+    GameService::createCharacter($g['token'], 2, []);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$g['token']])->fetchColumn();
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = 1', [$gameId]);
+    $s = st($g['token']);
+    $levelId = $s['level']['id'];
+    $l = serverLevel($levelId);
+    $l->type = LevelTypes::SPIDERLAIR;
+    $l->mods = [LevelMods::MONSTERS];                 // + 10 % a turn
+    q('UPDATE levels SET meta = ? WHERE id = ?', [$l->packMeta(), $levelId]);
+    for ($n = 0; $n < 80 && !q('SELECT COUNT(*) FROM monsters WHERE game_id = ? AND depth = 1', [$gameId])->fetchColumn(); $n++) {
+        q('UPDATE players SET character_data = JSON_SET(character_data, "$.levelUps", 0, "$.life", 99, "$.maxLife", 99) WHERE token = ?', [$g['token']]);
+        GameService::skip($g['token']);
+    }
+    $kinds = q('SELECT kind FROM monsters WHERE game_id = ? AND depth = 1', [$gameId])->fetchAll(PDO::FETCH_COLUMN);
+    ok($kinds !== [], 'nothing spawned in 80 turns');
+    $lair = ['giantspider', 'jumpingspider', 'tarantula', 'giantbirdspider', 'giantcrossspider'];   // GenerateSpecialMonster
+    foreach ($kinds as $k) ok(in_array(basename($k), $lair, true), "not from the spider lair: $k");
+    ok(LevelTypes::hasOwnMonsters(LevelTypes::ARCHIPEL) && Monsters::hasType(LevelTypes::monster(LevelTypes::ARCHIPEL, 20), 'WATER'), 'archipelago');
+    ok(!LevelTypes::hasOwnMonsters(LevelTypes::LABYRINTH), 'the labyrinth has monsters of its own');
 });
 
 check('portcullis: lifted by the strong (turn over, no step), not with paws; drops behind who walks through', function () {

@@ -2,7 +2,7 @@
 // Buying and selling take no turn; leaving the merchant ends it (as in the original).
 
 import { images } from "./assets.js";
-import { itemName, itemIcon, itemDetails } from "./items.js";
+import { itemName, itemIcon, itemDetails, itemExplain, isMagic } from "./items.js";
 import { t } from "./i18n.js";
 
 const el = () => document.getElementById("shop");
@@ -61,18 +61,26 @@ export function showShop(game) {
   let right = "";
   inv.forEach((item, slot) => { right += cell(item, "sell", slot, item.equipped ? " worn" : ""); });
 
+  // what the item does (DisplayItemTooltip), one line
+  const explain = (item) => {
+    const lines = itemExplain(item, known, me.character.scrolls ?? [], me.character.skills ?? []);
+    return lines.length ? `<span class="explain">${esc(lines.join(" · "))}</span><br>` : "";
+  };
+
   // what is selected: name, details, price
   let info = `<span class="dim">Ware oder eigenen Gegenstand anklicken.</span>`;
   let buy = false, sell = false;
   if (selected?.side === "buy" && wares.get(selected.slot)) {
     const w = wares.get(selected.slot);
     buy = w.price <= me.gold;
-    info = `<b>${esc(label(w.label))}</b> <span class="dim">${esc(itemDetails(w))}</span><br>
+    info = `<b class="${isMagic(w) ? "magic" : ""}">${esc(label(w.label))}</b> <span class="dim">${esc(itemDetails(w))}</span><br>
+      ${explain(w)}
       <span style="color:${buy ? "#aaa" : "#ff5555"}">${esc(t("MESSAGE_0101"))} ${w.price}${esc(t("MESSAGE_0008"))}</span>`;
   } else if (selected?.side === "sell" && inv[selected.slot]) {
     const item = inv[selected.slot];
     sell = true;
-    info = `<b>${esc(itemName(item.id, known, item, me.character.scrolls ?? []))}</b> <span class="dim">${esc(itemDetails(item))}</span><br>
+    info = `<b class="${isMagic(item) ? "magic" : ""}">${esc(itemName(item.id, known, item, me.character.scrolls ?? []))}</b> <span class="dim">${esc(itemDetails(item))}</span><br>
+      ${explain(item)}
       <span style="color:#aaa">${esc(t("MESSAGE_0587"))}${shop.sell[selected.slot] ?? 0} ${esc(t("MESSAGE_0008"))}</span>`;
   } else {
     selected = null;

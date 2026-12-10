@@ -385,7 +385,7 @@ final class GameService
         }
 
         // the log of a character starts with it: nothing from before a death or of the world before
-        $run = q("SELECT COALESCE(JSON_EXTRACT(character_data, '$.firstEvent'), 0) AS firstEvent,
+        $run = q("SELECT COALESCE(JSON_UNQUOTE(JSON_EXTRACT(character_data, '$.firstEvent')), 0) AS firstEvent,
                          JSON_UNQUOTE(JSON_EXTRACT(character_data, '$.started')) AS started FROM players WHERE id = ?", [$person])->fetch();
         $firstEvent = (int)$run['firstEvent'];
         $events = q(
@@ -3231,8 +3231,20 @@ final class GameService
 
         self::duplicate($gameId, $depth, $level, $me);
 
-        // 1 % + 1 % per 7 levels a new monster after each turn; + 10 % with the level modifier "many monsters"
-        if (1 + intdiv($depth, 7) + (LevelMods::has($level, LevelMods::MONSTERS) ? 10 : 0) < rnd(99) + 1) return;
+        // 1 % + 1 % per 7 levels a new monster after each turn (+ 10 % with the level modifier "many monsters"), of the
+        // level's kind (GenerateSpecialMonster); then the leaders call their followers: while a spider, goblinoid or
+        // undead leader lives here, with 50 % each a spider, goblinoid or undead (the original passes the level's
+        // address as its depth there, a slip: here the depth)
+        $calls = [];
+        if (1 + intdiv($depth, 7) + (LevelMods::has($level, LevelMods::MONSTERS) ? 10 : 0) >= rnd(99) + 1) {
+            $calls[] = LevelTypes::hasOwnMonsters($level->type) ? LevelTypes::monster($level->type, $depth) : Monsters::random($depth);
+        }
+        $leaders = Monsters::leaders(q('SELECT kind FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $depth])->fetchAll());
+        foreach (['SPIDER' => LevelTypes::SPIDERLAIR, 'GOBLINOID' => LevelTypes::GOBLIN_LAIR, 'UNDEAD' => LevelTypes::HALL_OF_THE_DEAD] as $kin => $lair) {
+            if (isset($leaders[$kin]) && rnd(1)) $calls[] = LevelTypes::monster($lair, $depth);
+        }
+        $calls = array_filter($calls);
+        if (!$calls) return;
         $occupied = [];
         $watchers = [];
         foreach (q('SELECT id, x, y, character_data FROM players WHERE game_id = ? AND depth = ? AND ' . self::ALIVE, [$gameId, $depth])->fetchAll() as $p) {
@@ -3245,9 +3257,13 @@ final class GameService
         foreach (q('SELECT x, y, kind FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $depth])->fetchAll() as $m) {
             foreach (Monsters::cells($m) as [$cx, $cy]) if ($level->inBounds($cx, $cy)) $occupied[$level->idx($cx, $cy)] = true;
         }
-        $m = Monsters::spawnRandom($level, Monsters::random($depth), $occupied, $watchers, [], false);
-        if ($m && LevelMods::has($level, LevelMods::ALERTED_MONSTERS)) $m['status'] = Monsters::STATUS_ALERT;
-        if ($m) self::insertMonster($gameId, $depth, $m);
+        foreach ($calls as $kind) {
+            $m = Monsters::spawnRandom($level, $kind, $occupied, $watchers, [], false);
+            if (!$m) continue;
+            if (LevelMods::has($level, LevelMods::ALERTED_MONSTERS)) $m['status'] = Monsters::STATUS_ALERT;
+            self::insertMonster($gameId, $depth, $m);
+            foreach (Monsters::cells($m) as [$cx, $cy]) if ($level->inBounds($cx, $cy)) $occupied[$level->idx($cx, $cy)] = true;
+        }
     }
 
     /**

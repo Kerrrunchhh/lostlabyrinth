@@ -2,6 +2,7 @@
 
 import { ITEMDATA } from "./data/items.js";
 import { t } from "./i18n.js";
+import { SKILLS, SKILL_ID, schoolName } from "./skills.js";
 
 export const ITEMS = ITEMDATA.items;
 
@@ -55,12 +56,12 @@ export function equippable(item) {
   return !!p && p.type !== "LIGHT" && (p.use === "EQUIP" || p.key === "BESEN" || ["RING", "NECKLACE", "MASK", "BELT"].includes(p.type));
 }
 
-/** Short details: weapon and armour values, charges, burn time */
-/** #ENCHANT_* bits (constants.pbi) and how the item description names them */
-const ENCHANT_NAMES = [
-  [1 << 0, "magisch"], [1 << 1, "Frostaura"], [1 << 2, "Gift"], [1 << 3, "Dämonentöter"], [1 << 4, "Drachentöter"],
-  [1 << 5, "durchschlagend"], [1 << 6, "Licht"], [1 << 7, "Blitz"], [1 << 8, "vampirisch"], [1 << 9, "Feueraura"],
-  [1 << 10, "trifft immer"], [1 << 11, "Feuer"], [1 << 12, "Kälte"], [1 << 13, "explodiert"], [1 << 14, "Eisstrahl"],
+/** #ENCHANT_* bits (constants.pbi) and how the tooltip names them (GetEnchantmentDescription, inventory.pbi) */
+const ENCHANT_TEXTS = [
+  [1 << 0, "MESSAGE_1059"], [1 << 12, "MESSAGE_1060"], [1 << 3, "MESSAGE_1061"], [1 << 4, "MESSAGE_1062"],
+  [1 << 11, "MESSAGE_1063"], [1 << 6, "MESSAGE_1064"], [1 << 7, "MESSAGE_1065"], [1 << 5, "MESSAGE_1066"],
+  [1 << 2, "MESSAGE_1067"], [1 << 8, "MESSAGE_1068"], [1 << 9, "MESSAGE_1069"], [1 << 1, "MESSAGE_1070"],
+  [1 << 13, "MESSAGE_1071"], [1 << 14, "MESSAGE_1072"], [1 << 10, "MESSAGE_1073"],
 ];
 
 /** What worn items give (PlayerEquipItem; P = power level, Q = 10 x power level), as on the server (Inventory::BONUS) */
@@ -82,17 +83,96 @@ const WORN_BONUS = {
 };
 
 export function enchantNames(bits) {
-  return ENCHANT_NAMES.filter(([b]) => bits & b).map(([, n]) => n);
+  return ENCHANT_TEXTS.filter(([b]) => bits & b).map(([, key]) => t(key));
 }
+
+/** Translated text or "" when the language has none (t() falls back to the key) */
+const text = (key) => { const s = t(key); return s === key ? "" : s; };
+
+/**
+ * The item's own description line from the tooltip (DisplayItemTooltip, inventory.pbi): ITEM_x_text, with the power
+ * in front for #QUALITY_LOW/HIGH ("+2" + " Stärke"), the charges for #QUALITY_CHARGED and the remaining time for
+ * #QUALITY_DURATION (unless endless, attri1 = 0)
+ */
+export function itemText(item) {
+  const p = ITEMS[item.id];
+  let d = p?.hash ? text(p.hash + "_text") : "";
+  if (!d) return "";
+  if (p.quality === "LOW" || p.quality === "HIGH") d = `+${item.power ?? 0}${d}`;
+  else if (p.quality === "CHARGED") d += `, ${t("MESSAGE_0548")}${item.status ?? 0}`;
+  else if (p.quality === "DURATION" && p.a1 > 0) d += `, ${t("MESSAGE_0526")}${item.status ?? 0}`;
+  return d;
+}
+
+/** Is the item magical (its name is drawn green in the tooltip: item\magisch or enchantments) */
+export function isMagic(item) {
+  const p = ITEMS[item.id];
+  return !!p && !!(p.magic || item.enchantments || p.enchantments);
+}
+
+/**
+ * Spell description of an identified item (DescribeItemSpell, inventory.pbi): the spell's text and, unless basic
+ * magic, its school and circle; "Unbekannt" (MESSAGE_0553) while not identified
+ */
+function describeSpell(spell, identified, withSchool) {
+  if (!identified) return [t("MESSAGE_0553")];
+  if (!spell) return [];
+  const out = [text(spell.hash + "_text")].filter(Boolean);
+  if (withSchool && spell.school !== "BASIC") out.push(`${schoolName(spell.school)} ${spell.level}`);
+  return out;
+}
+
+/**
+ * What the tooltip of the original explains about an item beyond its numbers (DisplayItemTooltip, inventory.pbi),
+ * as lines: weapon enchantments, the spell of potions, mushrooms, scrolls and wands, what herbs, crysolit and blood
+ * do, and the item's own description. known: potion/mushroom id -> spell name key (null: no effect), scrolls: known
+ * scroll spell ids, skills: the character's skill ids
+ */
+export function itemExplain(item, known = {}, scrolls = [], skills = []) {
+  const p = ITEMS[item.id];
+  if (!p) return [];
+  const has = (key) => skills.includes(SKILL_ID[key]);
+  const out = [];
+  const ench = item.enchantments ?? p.enchantments ?? 0;
+  if (ench && ["WEAPON", "AMMUNITION", "BOW"].includes(p.type)) out.push(...enchantNames(ench));
+  const byName = (key) => key && Object.values(ITEMDATA.spells).find((s) => s.hash + "_name" === key);
+  const identified = Object.prototype.hasOwnProperty.call(known, item.id);
+  if (p.type === "MUSHROOM") {
+    if (has("VAMPIRISM")) out.push(t("MESSAGE_0124"));
+    else out.push(...describeSpell(byName(known[item.id]), identified, false));
+  }
+  if (p.type === "POTION") out.push(...describeSpell(byName(known[item.id]), identified, true));
+  if (p.type === "SCROLL" && !has("ILLITERATE") && item.status > 0)
+    out.push(...describeSpell(SPELL_BY_ID[item.status], scrolls.includes(item.status), true));
+  if (p.type === "BASTON") {
+    const spell = SPELL_BY_ID[p.a1];
+    if (spell) out.push(`${text("WAND_QUALITY_" + (item.power ?? 1))}${t(spell.hash + "_name")}`, ...describeSpell(spell, true, true));
+  }
+  if (p.key === "MEDUSAHAUPT") out.push(...describeSpell(SPELL_BY_ID[p.a1], true, false));
+  if (p.key === "KRAEUTER" || p.key === "HORN") {
+    if (has("VAMPIRISM")) out.push(t("MESSAGE_0987"));
+    else if (has("HEILKUNDE")) out.push(`${t("MESSAGE_0531").replace("1-6", "2-12")} (${skillName("HEILKUNDE")}!)`);
+    else out.push(t("MESSAGE_0531"));
+  }
+  if (p.key === "CRYSOLIT") {
+    out.push(has("SORCERY") ? `${t("MESSAGE_0610").replace("1-6", "2-12")} (${skillName("SORCERY")}!)` : t("MESSAGE_0610"));
+  }
+  if (p.key === "BLOOD" && has("VAMPIRISM")) out.push(t("MESSAGE_0531").replace("1-6", "10-15"));
+  const own = itemText(item);
+  if (own) out.push(own);
+  return out;
+}
+
+const skillName = (key) => t((SKILLS.get(SKILL_ID[key])?.hash ?? "") + "_name");
+
+/** Short details: weapon and armour values, light, food, weight */
 
 export function itemDetails(item) {
   const p = ITEMS[item.id];
   if (!p) return "";
   const parts = [];
   const bonus = WORN_BONUS[p.key];
-  if (bonus) parts.push(bonus.replaceAll("P", String(item.power ?? 0)).replaceAll("Q", String((item.power ?? 0) * 10)));
-  const ench = item.enchantments ?? p.enchantments ?? 0;
-  if (ench && ["WEAPON", "AMMUNITION", "BOW"].includes(p.type)) parts.push(enchantNames(ench).join(", "));
+  if (bonus && !itemText(item)) parts.push(bonus.replaceAll("P", String(item.power ?? 0)).replaceAll("Q", String((item.power ?? 0) * 10)));
   if (p.type === "WEAPON") parts.push(`Angriff ${p.a1 >= 0 ? "+" : ""}${p.a1}, Schaden ${p.a2}, Krit ${p.a3}%${p.a4 === 2 ? ", zweihändig" : ""}`);
   if (["ARMOR", "SHIELD", "HELMET", "GLOVE", "BOOTS", "MASK"].includes(p.type)) parts.push(`Rüstung ${p.a2}-${p.a3}${p.a1 ? `, Behinderung ${p.a1}` : ""}`);
   if (p.type === "BOW") parts.push(`Fernkampf: Angriff +${p.a1}, Schaden ${p.a2}, Krit ${p.a3}% (Taste F)`);

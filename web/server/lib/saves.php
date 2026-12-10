@@ -100,6 +100,9 @@ final class Saves
             q('UPDATE players SET depth = ?, x = ?, y = ?, face = ?, appearance = ?, gold = ?, character_data = ? WHERE id = ? AND game_id = ?',
                 [$p['depth'], $p['x'], $p['y'], $p['face'], $p['appearance'], $p['gold'], $p['character_data'], $p['id'], $gameId]);
         }
+        // the log starts again with the loaded game: nothing of the time that was thrown away (GameService::state)
+        q("UPDATE players SET character_data = JSON_SET(character_data, '$.firstEvent', CAST(? AS UNSIGNED)) WHERE game_id = ? AND character_data IS NOT NULL",
+            [(int)q('SELECT COALESCE(MAX(id), 0) FROM events WHERE game_id = ?', [$gameId])->fetchColumn(), $gameId]);
         return $row['name'];
     }
 }

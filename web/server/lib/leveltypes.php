@@ -123,6 +123,12 @@ final class LevelTypes
         return $type === self::DESERT || $type === self::ARCHIPEL;
     }
 
+    /** Does GenerateSpecialMonster have a case of its own for the type (else it is any land monster)? */
+    public static function hasOwnMonsters(int $type): bool
+    {
+        return isset(self::MONSTERS[$type]) || in_array($type, [self::HALL_OF_THE_DEAD, self::GOBLIN_LAIR, self::ARCHIPEL], true);
+    }
+
     /**
      * GenerateSpecialMonster for the types with their own monsters; the hall of the dead and the goblin lair
      * take any undead or goblinoid up to the level (RandomUndeadMonsters, RandomGoblinoidMonsters: no leaders).
@@ -130,6 +136,7 @@ final class LevelTypes
      */
     public static function monster(int $type, int $depth): ?array
     {
+        if ($type === self::ARCHIPEL) return Monsters::random($depth, false, true);   // GenerateSpecialMonster: a water monster
         if ($type === self::HALL_OF_THE_DEAD) return Monsters::random($depth, false, false, false, 'UNDEAD');
         if ($type === self::GOBLIN_LAIR) return Monsters::random($depth, false, false, false, 'GOBLINOID');
         if (!isset(self::MONSTERS[$type])) return null;

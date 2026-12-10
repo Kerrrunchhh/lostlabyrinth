@@ -6,7 +6,8 @@
 <script type="module">
 import { Level } from "../src/level.js";
 import { computeVisibility } from "../src/los.js";
-import { parseLanguage } from "../src/i18n.js";
+import { parseLanguage, loadLanguage } from "../src/i18n.js";
+import { ITEMS, itemExplain, isMagic } from "../src/items.js";
 import { TEMPLATES, SKILL_ID, STARTING_POINTS, blockedReason, canRemove, isValid, pointsLeft } from "../src/skills.js";
 import { Game, SPELL_FX_MS } from "../src/game.js";
 
@@ -81,6 +82,31 @@ const switchTest = (async () => {
 })();
 
 await switchTest;
+
+// magic items are explained like the tooltip of the original (DisplayItemTooltip, inventory.pbi)
+await loadLanguage("german", "../../pb/languages");
+check("items: magic items explained (enchantments, spells, descriptions)", () => {
+  const id = (key) => Number(Object.keys(ITEMS).find((k) => ITEMS[k].key === key));
+  const sword = { id: id("LONGSWORD"), enchantments: (1 << 3) | (1 << 11), amount: 1 };
+  const lines = itemExplain(sword);
+  assert(isMagic(sword) && !isMagic({ id: id("LONGSWORD") }), "enchanted sword not magic");
+  assert(lines.includes("+7 gegen Dämonen") && lines.includes("Feuerschaden"), "enchantments: " + lines);
+  const ring = { id: id("RING_KLEIN1"), power: 3, amount: 1 };   // Ring of Shadows: "+3 Schleichen"
+  assert(itemExplain(ring).includes("+3 Schleichen"), "ring: " + itemExplain(ring));
+  const wand = { id: id("ZAUBERSTAB_ORANGE"), power: 2, amount: 1 };
+  const w = itemExplain(wand);
+  assert(w[0].startsWith("(Alter) ") && w.length >= 3, "wand: " + w);
+  const potion = { id: 75, amount: 1 };
+  assert(itemExplain(potion).includes("Unbekannt"), "unknown potion: " + itemExplain(potion));
+  const healed = itemExplain(potion, { 75: "SPELL_Heal_name" });
+  assert(healed.length >= 1 && !healed.includes("Unbekannt") && !healed[0].startsWith("SPELL_"), "known potion: " + healed);
+  const scroll = { id: id("SCHRIFTROLLE"), status: 1, amount: 1 };
+  assert(itemExplain(scroll).includes("Unbekannt") && !itemExplain(scroll, {}, [1]).includes("Unbekannt"), "scroll");
+  const herbs = { id: id("KRAEUTER"), amount: 1 };
+  assert(itemExplain(herbs).includes("Heilen 1-6 Lebenspunkte"), "herbs: " + itemExplain(herbs));
+  assert(itemExplain(herbs, {}, [], [SKILL_ID.VAMPIRISM])[0].startsWith("Vampire"), "vampire herbs");
+});
+
 document.getElementById("out").textContent = results.join("\n");
 </script>
 </body>

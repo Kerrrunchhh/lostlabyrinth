@@ -2,7 +2,7 @@
 // Equipping takes no turn; using and dropping usually end it (the server decides).
 
 import { images } from "./assets.js";
-import { ITEMS, itemName, itemIcon, useLabel, equippable, itemDetails, needs } from "./items.js";
+import { ITEMS, itemName, itemIcon, useLabel, equippable, itemDetails, itemExplain, isMagic, needs } from "./items.js";
 
 const el = () => document.getElementById("inventory");
 let sheetUrl = null;
@@ -36,7 +36,7 @@ function staffBar(game) {
     ${done && !game.staff?.won ? `<button id="staff-assemble" type="button">Stab zusammensetzen</button>` : ""}</div>`;
 }
 
-function doll(inv, known, scrolls) {
+function doll(inv, known, scrolls, skills) {
   const worn = {};
   inv.forEach((item, slot) => {
     const type = ITEMS[item.id]?.type;
@@ -48,7 +48,8 @@ function doll(inv, known, scrolls) {
     const slot = worn[type]?.[n];
     const item = slot != null ? inv[slot] : null;
     const icon = item ? itemIcon(item.id) : null;
-    const name = item ? itemName(item.id, known, item, scrolls) : SLOT_NAMES[type];
+    const name = item ? [itemName(item.id, known, item, scrolls), ...itemExplain(item, known, scrolls, skills)].join("\n")
+      : SLOT_NAMES[type];
     return `<div class="place${item ? " worn" : ""}" style="left:${x}px;top:${y + 8}px" title="${esc(name)}"
       ${item ? `data-slot="${slot}"` : ""}>${icon ? `<div class="icon" style="background:url(${sheetUrl}) -${icon.x}px -${icon.y}px"></div>` : ""}</div>`;
   }).join("");
@@ -102,7 +103,8 @@ export function showInventory(game, open) {
     buttons.push(`<button data-act="drop" data-slot="${slot}" class="dim-btn">Hinlegen</button>`);
     return `<tr class="${item.equipped ? "equipped" : ""}">
       <td><div class="icon" style="background:url(${sheetUrl}) -${icon.x}px -${icon.y}px"></div></td>
-      <td><b>${item.amount > 1 ? item.amount + " × " : ""}${esc(itemName(item.id, known, item, c.scrolls ?? []))}</b>${item.equipped ? ' <span class="tag">angelegt</span>' : ""}
+      <td><b class="${isMagic(item) ? "magic" : ""}">${item.amount > 1 ? item.amount + " × " : ""}${esc(itemName(item.id, known, item, c.scrolls ?? []))}</b>${item.equipped ? ' <span class="tag">angelegt</span>' : ""}
+        ${itemExplain(item, known, c.scrolls ?? [], c.skills ?? []).map((line) => `<div class="explain">${esc(line)}</div>`).join("")}
         <div class="dim">${esc(itemDetails(item))}</div></td>
       <td class="acts">${buttons.join("")}</td></tr>`;
   }).join("");
@@ -119,7 +121,7 @@ export function showInventory(game, open) {
     ${status ? `<div>${status}</div>` : ""}
     <div class="inv-body">
       ${staffBar(game)}
-      ${doll(inv, known, c.scrolls ?? [])}
+      ${doll(inv, known, c.scrolls ?? [], c.skills ?? [])}
       <div class="list"><table>${rows || "<tr><td><i>leer</i></td></tr>"}</table></div>
     </div>
     <p class="dim">Anlegen kostet keinen Zug, Essen, Trinken, Lesen und Hinlegen schon. Doppelklick auf einen

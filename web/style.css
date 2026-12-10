@@ -663,6 +663,16 @@ main {
   font-size: 11px;
 }
 
+/* magical items: green name like the tooltip of the original (DisplayItemTooltip), what they do in light blue */
+#inventory b.magic, #shop b.magic {
+  color: #55ff55;
+}
+
+#inventory .explain, #shop .explain {
+  color: #a0b4ff;
+  font-size: 12px;
+}
+
 #inventory .dim, #inventory p {
   color: #888;
   font-size: 11px;
