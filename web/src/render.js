@@ -9,7 +9,7 @@ import { itemIcon, needs } from "./items.js";
 import { ITEMDATA } from "./data/items.js";
 import { t } from "./i18n.js";
 import { SKILL_ID } from "./skills.js";
-import { HOP_MS, BOLT_MS, SPELL_FX_MS, monsterSeen } from "./game.js";
+import { HOP_MS, BOLT_MS, SPELL_FX_MS, SPLASH_MS, monsterSeen } from "./game.js";
 import { spellIcon, SPELLS, quickbar, quickbarBlocked, QUICKBAR } from "./spells.js";
 
 export const WIDTH = 640;
@@ -34,7 +34,6 @@ export function quickbarSlotAt(px, py) {
 }
 
 // how long a damage splash stays on the map
-const SPLASH_MS = 700;
 
 // darkness overlay per visibility level 0..3
 const SHADE = [1, 0.6, 0.3, 0];

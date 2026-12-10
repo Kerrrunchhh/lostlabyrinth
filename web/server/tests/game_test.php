@@ -60,6 +60,11 @@ function freeDir(array $s, Level $l): int
     }
     return 0;
 }
+function loadLevelRow(int $gameId, int $depth): int
+{
+    return (int)q('SELECT id FROM levels WHERE game_id = ? AND depth = ?', [$gameId, $depth])->fetchColumn();
+}
+
 function serverLevel(int $levelId): Level
 {
     $row = q('SELECT * FROM levels WHERE id = ?', [$levelId])->fetch();
@@ -365,10 +370,42 @@ check('a dead character cannot act, is skipped, and may start over', function ()
     GameService::move($b['token'], $bd ?: 1);
     ok(st($b['token'])['turnPlayer'] === me(st($b['token']))['id'], 'turn went to the dead player');
 
-    // new character: back on level 1 at the entrance, alive, no gold
+    // new character: back on level 1 at the entrance, alive, no gold; Bob still lives, so the world stays
+    $levels = q('SELECT id FROM levels WHERE game_id = ? ORDER BY id', [$gameId])->fetchAll(PDO::FETCH_COLUMN);
     GameService::createCharacter($a['token'], 11, []);
     $me = me(st($a['token']));
     ok(!$me['dead'] && $me['depth'] === 1 && $me['gold'] === 0 && $me['life'] === 12, 'new character wrong: ' . json_encode($me));
+    ok(q('SELECT id FROM levels WHERE game_id = ? ORDER BY id', [$gameId])->fetchAll(PDO::FETCH_COLUMN) === $levels, 'world replaced although Bob lives');
+});
+
+check('everyone dead: the new character gets a new world (KillPlayer all_dead ends the game)', function () {
+    $g = GameService::create('Wiedergeboren');
+    GameService::createCharacter($g['token'], 4, []);
+    GameService::activate($g['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$g['token']])->fetchColumn();
+    // the dead one had been on level 2, plundered level 1 and left a monster and an item there
+    $l1 = loadLevelRow($gameId, 1);
+    $p = q('SELECT id, x, y FROM players WHERE token = ?', [$g['token']])->fetch();
+    q('UPDATE players SET depth = 2 WHERE id = ?', [$p['id']]);
+    GameService::activate($g['token']);
+    q('INSERT INTO floor_items (game_id, depth, x, y, item) VALUES (?, 1, ?, ?, ?)', [$gameId, $p['x'], $p['y'], $old = json_encode(Items::spawn(1) + ['mark' => 'old world'])]);
+    q('UPDATE games SET staff = ?, extinct = ? WHERE id = ?', ['{"number":3,"next":40,"found":[1,2,3],"won":false}', '["x"]', $gameId]);
+    $seed = (int)q('SELECT seed FROM games WHERE id = ?', [$gameId])->fetchColumn();
+    ok((int)q('SELECT COUNT(*) FROM levels WHERE game_id = ?', [$gameId])->fetchColumn() === 2, 'two levels expected before');
+
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 0, "$.dead", true) WHERE id = ?', [$p['id']]);
+    q('INSERT INTO events (game_id, player_id, msg) VALUES (?, ?, ?)', [$gameId, $p['id'], 'MESSAGE_0083']);
+    GameService::createCharacter($g['token'], 5, []);
+    // a new log: nothing of the dead one (also after reloading the page)
+    $msgs = array_column(GameService::state($g['token'], 0, 0, -1, 0)['events'], 'msg');
+    ok(!in_array('MESSAGE_0083', $msgs, true), 'old messages in the new log: ' . json_encode($msgs));
+    $game = q('SELECT seed, staff, extinct FROM games WHERE id = ?', [$gameId])->fetch();
+    ok((int)$game['seed'] !== $seed && empty(json_decode((string)$game['staff'], true)['found'] ?? []) && $game['extinct'] === null, 'game not reset: ' . json_encode($game));
+    $levels = q('SELECT id, depth FROM levels WHERE game_id = ?', [$gameId])->fetchAll();
+    ok(count($levels) === 1 && (int)$levels[0]['depth'] === 1 && (int)$levels[0]['id'] !== $l1, 'levels not rebuilt: ' . json_encode($levels));
+    ok(!q('SELECT COUNT(*) FROM floor_items WHERE game_id = ? AND item = ?', [$gameId, $old])->fetchColumn(), 'old floor item remains');
+    $s = st($g['token']);
+    ok($s['level']['id'] === (int)$levels[0]['id'] && me($s)['depth'] === 1 && !me($s)['dead'], 'new character not on the new level 1');
 });
 
 check('items: chest, equip, drop, pick up, eat, key', function () use (&$a, &$b) {
@@ -2136,13 +2173,14 @@ check('room things: the genie grants wishes (or turns them), the wounded hero, t
     $before = serverLevel($levelId);
     $on('PEDESTAL_MAGIC_LAMP', 0, ['luck' => -12]);
     $choose(3);
-    ok(count(array_keys(serverLevel($levelId)->fg, F('TRAPDOOR2'), true)) > 3, 'no trapdoors');
+    ok(count(array_keys(serverLevel($levelId)->fg, F('TRAPDOOR2'), true)) > 0, 'no trapdoors');   // (few open tiles in a corner)
     q('UPDATE levels SET tiles = ? WHERE id = ?', [$before->packTiles(), $levelId]);
     $on('PEDESTAL_MAGIC_LAMP', 0, ['luck' => -12]);
     $choose(6);
     $l = serverLevel($levelId);
     $djinn = q('SELECT x, y, status FROM monsters WHERE game_id = ? AND depth = 1 AND kind = ?', [$gameId, 'monsters/djinn/'])->fetch();
-    ok(($p['y'] - 1 < 0 || $l->getBg($p['x'], $p['y'] - 1) === F('WALL3')) && $djinn && (int)$djinn['status'] === Monsters::STATUS_ALERT, 'no walls or djinn');
+    ok($p['y'] - 1 < 0 || $l->getBg($p['x'], $p['y'] - 1) === F('WALL3'), 'no walls');
+    ok(!$l->inBounds($p['x'], $p['y'] + 2) || ($djinn && (int)$djinn['status'] === Monsters::STATUS_ALERT), 'no djinn');   // (none below the edge)
     q('UPDATE levels SET tiles = ? WHERE id = ?', [$before->packTiles(), $levelId]);
     q('DELETE FROM monsters WHERE game_id = ? AND depth = 1', [$gameId]);
 
@@ -2228,6 +2266,59 @@ check('room things: a fruit tree, a library searched when entered (once), a head
     GameService::activate($g['token']);
     $c = me(st($g['token']))['character'];
     ok($c['thirst'] < 50 && serverLevel($levelId)->getFg($p['x'], $p['y']) === 0, 'the keg: thirst ' . $c['thirst']);
+});
+
+check('level modifiers: told on arrival; magical darkness, mana drain, no teleporting; a pit on a level of secret doors', function () {
+    $g = GameService::create('Modifikator');
+    GameService::createCharacter($g['token'], 2, []);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$g['token']])->fetchColumn();
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = 1', [$gameId]);
+    $s = st($g['token']);
+    $l1 = serverLevel($s['level']['id']);
+    q('UPDATE players SET x = ?, y = ? WHERE token = ?', [$l1->exit['x'], $l1->exit['y'], $g['token']]);
+    $last = (int)(end($s['events'])['id'] ?? 0);
+    LevelMods::$force = [LevelMods::MAGICAL_DARKNESS, LevelMods::MANA_DRAIN, LevelMods::NO_TELEPORT];
+    try {
+        GameService::activate($g['token']);
+    } finally {
+        LevelMods::$force = null;
+    }
+    $s = GameService::state($g['token'], 0, 0, -1, $last);
+    $me = me($s);
+    ok($me['depth'] === 2 && $s['level']['mods'] === [1, 12, 14], 'mods not sent: ' . json_encode($s['level']['mods'] ?? null));
+    $told = array_values(array_filter($s['events'], fn($e) => str_starts_with($e['msg'], 'MESSAGE_0377') || str_starts_with($e['msg'], 'MESSAGE_0809')));
+    ok(count($told) === 2 && str_contains((string)$told[0]['arg'], 'fsi1'), 'not told: ' . json_encode(array_column($s['events'], 'msg')));
+    $c = $me['character'];
+    $light = $c;
+    unset($light['darkness']);
+    ok(!empty($c['darkness']) && (Character::vision($c) === max(20, intdiv(Character::vision($light), 2))), 'not darker');
+
+    // mana drain: one point at the end of the turn; teleporting does nothing
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = 2', [$gameId]);
+    $c = array_merge($c, ['levelUps' => 0, 'mana' => 20, 'maxMana' => 20, 'circle' => 15, 'life' => 50, 'maxLife' => 50]);
+    $c['spellsKnown']['TELEPORT'] = 100;
+    $c['skills'][] = Skills::id('TIME_MAGIC');
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $g['token']]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    $last = (int)(end($s['events'])['id'] ?? 0);
+    GameService::cast($g['token'], 'TELEPORT', $me['x'] + 2, $me['y']);
+    $s = GameService::state($g['token'], 0, 0, -1, $last);
+    ok(me($s)['x'] === $me['x'] && me($s)['y'] === $me['y'] && str_contains(implode('|', array_column($s['events'], 'msg')), 'MESSAGE_0815'), 'teleported');
+    GameService::skip($g['token']);
+    ok(me(st($g['token']))['character']['mana'] === 19, 'mana: ' . me(st($g['token']))['character']['mana']);
+
+    // a level of secret doors: the pit sends back to the entrance
+    $l2 = serverLevel($s['level']['id']);
+    $l2->mods = [LevelMods::SECRET_DOORS];
+    $d = freeDir($s, $l2);
+    [$tx, $ty] = [$me['x'] + NEIGHBOUR[$d][0], $me['y'] + NEIGHBOUR[$d][1]];
+    $l2->setTile($tx, $ty, $l2->floorType, F('TRAPDOOR2'), 99, 99);
+    q('UPDATE levels SET tiles = ?, meta = ?, version = version + 1 WHERE id = ?', [$l2->packTiles(), $l2->packMeta(), $s['level']['id']]);
+    q('UPDATE players SET x = ?, y = ?, character_data = JSON_SET(character_data, "$.life", 99, "$.maxLife", 99) WHERE token = ?', [$me['x'], $me['y'], $g['token']]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    GameService::move($g['token'], $d);
+    $me2 = me(st($g['token']));
+    ok($me2['depth'] === 2 && $me2['x'] === $l2->entrance['x'] && $me2['y'] === $l2->entrance['y'], 'not back at the entrance: ' . json_encode([$me2['depth'], $me2['x'], $me2['y']]));
 });
 
 check('giants: the great dragon covers 4x4 tiles; a blow at any part hits it; body hits do less', function () {

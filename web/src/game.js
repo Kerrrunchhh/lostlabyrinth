@@ -31,7 +31,7 @@ export function monsterSeen(game, m) {
 
 export const COLOR = {
   WHITE: "#ffffff", YELLOW: "#ffff55", GREY: "#aaaaaa", BLUE: "#7fb2ff", RED: "#ff5555", GREEN: "#66ff66",
-  PURPLE: "#d080ff", CYAN: "#55ffff", ORANGE: "#ffa040",
+  PURPLE: "#d080ff", CYAN: "#55ffff", ORANGE: "#ffa040", PINK: "#ffa0a0",
 };
 
 /** Duration of one hop on the map */
@@ -39,6 +39,8 @@ export const HOP_MS = 260;
 /** Flight of a bolt spell; spell pictures stay a bit longer */
 export const BOLT_MS = 250;
 export const SPELL_FX_MS = 900;
+/** A damage splash on the map (DisplayDamage) */
+export const SPLASH_MS = 700;
 
 /** Direction a figure faces (face 0 up, 1 right, 2 down, 3 left) */
 const FACE_DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -72,6 +74,7 @@ export class Game {
     this.monstersUntil = 0;
     this.path = [];          // queued click-to-move steps
     this.busy = false;       // an action is on its way to the server
+    this.switchTimer = 0;    // the view goes over to my creature (or back) once the animations are over
     this.listeners = [];
   }
 
@@ -93,6 +96,7 @@ export class Game {
 
   /** Fetch the state from the server; cheap when nothing changed. */
   async poll() {
+    if (this.switchTimer) return;      // first the switch to my creature (or back)
     const s = await api("state", {
       since: this.version,
       levelId: this.level?.id ?? 0,
@@ -107,10 +111,16 @@ export class Game {
     this.turn = s.turn;
     this.turnPlayer = s.turnPlayer;
     this.players = s.players;
-    this.me = s.players.find((p) => p.id === s.me);
+    this.run = s.run ?? "";             // my character (not my creature): the automap belongs to it
+    // whom I steer: myself or, in its turn, my summoned creature. The switch waits until the spell, the blow or
+    // the hops of this state have been shown around the one who acted (else the view jumps away from them)
+    const next = s.players.find((p) => p.id === s.me);
+    const switching = before && next && next.id !== before.id && s.players.some((p) => p.id === before.id);
+    this.me = switching ? s.players.find((p) => p.id === before.id) : next;
 
     const levelBefore = this.level;
     if (s.level) this.setLevel(s.level);
+    else if (this.level && this.level.exploredKey !== this.mapKey()) this.loadExplored();   // a new character here
     const monstersBefore = this.monsters;
     this.monsters = s.monsters ?? [];
     this.items = s.items ?? [];
@@ -129,6 +139,29 @@ export class Game {
 
     this.updateVisibility();
     for (const fn of this.listeners) fn(before);
+    if (switching) this.switchTo(next.id, before);
+  }
+
+  /** The end of the animations under way (spell pictures, bolts, hops, damage splashes) */
+  animEnd() {
+    let end = Math.max(this.fxFree, this.hopFree);
+    for (const f of this.spellFx) end = Math.max(end, f.start + SPELL_FX_MS);
+    for (const sp of this.splashes) end = Math.max(end, sp.start + SPLASH_MS);
+    for (const h of this.hops) end = Math.max(end, h.start + HOP_MS);
+    return end;
+  }
+
+  /** Steer the player (my creature or me again) once the animations are over; no input and no polls meanwhile */
+  switchTo(id, before) {
+    const go = () => {
+      this.switchTimer = 0;
+      this.me = this.players.find((p) => p.id === id) ?? this.me;
+      this.updateVisibility();
+      for (const fn of this.listeners) fn(before);
+    };
+    const wait = this.animEnd() - performance.now();
+    if (wait <= 0) go();
+    else this.switchTimer = setTimeout(go, wait + 50);
   }
 
   setLevel(data) {
@@ -137,15 +170,32 @@ export class Game {
     level.version = data.version;
     level.type = data.type;
     level.outdoor = !!data.outdoor;     // desert and archipelago: daylight
+    level.mods = data.mods ?? [];       // the level modifiers (LevelMods)
     level.bg.set(b64ToBytes(data.bg));
     level.fg.set(b64ToBytes(data.fg));
-    // automap is per browser and level
-    level.exploredKey = `lostlaby:map:${this.code}:${data.depth}`;
-    const saved = localStorage.getItem(level.exploredKey);
-    if (saved) level.explored.set(b64ToBytes(saved).subarray(0, level.explored.length));
     this.level = level;
+    this.loadExplored();
     playMusic(data.music ?? "ballada");                                // LabyPlayMusic(*NextLevel\Music)
     this.path = [];
+  }
+
+  /**
+   * The automap is kept per browser, character and level: a new character after a death starts with an
+   * empty map, also on a level the one before had explored (or a new world: new level ids).
+   */
+  mapKey() {
+    return `lostlaby:map:${this.code}:${this.run}:${this.level?.id}`;
+  }
+
+  loadExplored() {
+    const { level } = this;
+    level.exploredKey = this.mapKey();
+    // the maps of an earlier character of this game (and of the time before maps were per character) go
+    const game = `lostlaby:map:${this.code}:`, mine = `${game}${this.run}:`;
+    for (const k of Object.keys(localStorage)) if (k.startsWith(game) && !k.startsWith(mine)) localStorage.removeItem(k);
+    level.explored.fill(0);
+    const saved = localStorage.getItem(level.exploredKey);
+    if (saved) level.explored.set(b64ToBytes(saved).subarray(0, level.explored.length));
   }
 
   saveExplored() {
@@ -254,6 +304,7 @@ export class Game {
     // night vision and the daylight outdoors: just enough to see every tile of the view (attributes.pbi)
     if (c.skills.includes(SKILL_ID.NACHTSICHT) || this.level?.outdoor) sight = Math.floor(32 * Math.sqrt(2 * (HALF - 1.5) ** 2)) + 1;
     if (c.skills.includes(SKILL_ID.KURZSICHTIG)) sight = Math.floor(sight / 2); // short sighted halves vision
+    if (this.level?.mods?.includes(1)) sight = Math.floor(sight / 2);          // the level modifier magical darkness
     return Math.max(20, sight);
   }
 
@@ -305,7 +356,7 @@ export class Game {
   // ---- actions -------------------------------------------------------------------------
 
   async send(action, data = {}) {
-    if (this.busy) return;
+    if (this.busy || this.switchTimer) return;
     if (!this.myTurn) {
       this.message(`${this.playerName(this.turnPlayer)} ist am Zug`, COLOR.GREY);
       this.path = [];

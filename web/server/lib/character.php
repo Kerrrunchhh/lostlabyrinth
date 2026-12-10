@@ -242,6 +242,7 @@ final class Character
         // night vision, and the daylight outdoors: just enough to see every tile of the view
         if (in_array(Skills::id('NACHTSICHT'), $c['skills'], true) || !empty($c['outdoor'])) $sight = (int)floor(32 * sqrt(2 * 5.5 ** 2)) + 1;
         if (in_array(Skills::id('KURZSICHTIG'), $c['skills'], true)) $sight = intdiv($sight, 2);
+        if (!empty($c['darkness'])) $sight = intdiv($sight, 2);       // the level modifier magical darkness
         return max(20, $sight);
     }
 

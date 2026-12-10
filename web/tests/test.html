@@ -8,6 +8,7 @@ import { Level } from "../src/level.js";
 import { computeVisibility } from "../src/los.js";
 import { parseLanguage } from "../src/i18n.js";
 import { TEMPLATES, SKILL_ID, STARTING_POINTS, blockedReason, canRemove, isValid, pointsLeft } from "../src/skills.js";
+import { Game, SPELL_FX_MS } from "../src/game.js";
 
 const results = [];
 const check = (name, fn) => {
@@ -55,6 +56,31 @@ check("skills: exclusive, points and requirements block", () => {
   assert(pointsLeft(new Set()) === STARTING_POINTS, "start points");
 });
 
+// the view goes over to my summoned creature (and back) only when the spell or the blow has been shown
+const switchTest = (async () => {
+  const name = "creature turn: the switch waits for the animations, no input meanwhile";
+  try {
+    const game = new Game("TEST", "token");
+    game.players = [{ id: 1, x: 5, y: 5, depth: 1 }, { id: 2, owner: 1, x: 6, y: 5, depth: 1 }];
+    game.me = game.players[0];
+    game.turnPlayer = 2;
+    const seen = [];
+    game.onChange((before) => seen.push([before.id, game.me.id]));
+    game.spellFx.push({ kind: "tile", x: 6, y: 5, icon: 1, start: performance.now() });
+    game.switchTo(2, { id: 1 });
+    assert(game.me.id === 1 && game.switchTimer, "switched before the spell picture was over");
+    await game.send("move", { dir: 1 });                       // blocked silently: no "ist am Zug" message
+    assert(!game.messages.length, "input during the switch: " + JSON.stringify(game.messages));
+    await new Promise((r) => setTimeout(r, SPELL_FX_MS + 200));
+    assert(game.me.id === 2 && !game.switchTimer && game.myTurn, "not switched to the creature afterwards");
+    assert(seen.length === 1 && seen[0][0] === 1 && seen[0][1] === 2, "listeners: " + JSON.stringify(seen));
+    game.switchTo(1, { id: 2 });                                // nothing under way: at once
+    assert(game.me.id === 1 && !game.switchTimer, "no animation, but the switch waited");
+    results.push(`PASS ${name}`);
+  } catch (e) { results.push(`FAIL ${name}: ${e.message}`); }
+})();
+
+await switchTest;
 document.getElementById("out").textContent = results.join("\n");
 </script>
 </body>

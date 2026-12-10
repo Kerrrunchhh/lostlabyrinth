@@ -332,7 +332,7 @@ final class GameService
             $levelOut = [
                 'id' => $level->id, 'version' => $level->version, 'depth' => $level->depth, 'size' => $level->size,
                 'floorType' => $level->floorType, 'wallType' => $level->wallType,
-                'type' => $level->type, 'outdoor' => LevelTypes::outdoor($level->type),
+                'type' => $level->type, 'outdoor' => LevelTypes::outdoor($level->type), 'mods' => $level->mods,
                 'music' => $level->music ?? Level::pickMusic($level->depth, ($level->id * 37) % ($level->depth * 10 + 1)),
             ] + $level->clientTiles();
         }
@@ -383,9 +383,13 @@ final class GameService
             }
         }
 
+        // the log of a character starts with it: nothing from before a death or of the world before
+        $run = q("SELECT COALESCE(JSON_EXTRACT(character_data, '$.firstEvent'), 0) AS firstEvent,
+                         JSON_UNQUOTE(JSON_EXTRACT(character_data, '$.started')) AS started FROM players WHERE id = ?", [$person])->fetch();
+        $firstEvent = (int)$run['firstEvent'];
         $events = q(
             'SELECT id, player_id, msg, arg, color FROM events WHERE game_id = ? AND id > ? ORDER BY id DESC LIMIT 50',
-            [$game['id'], $eventAfter]
+            [$game['id'], max($eventAfter, $firstEvent)]
         )->fetchAll();
 
         return [
@@ -394,6 +398,7 @@ final class GameService
             'turn' => (int)$game['turn'],
             'turnPlayer' => (int)$game['turn_player'],
             'me' => (int)$me['id'],
+            'run' => $run['started'] ?? '',          // my character's run (also while I steer my creature): its automap
             'players' => $players,
             'level' => $levelOut,
             'monsters' => $monsters,
@@ -431,6 +436,11 @@ final class GameService
             if ($me['character'] !== null) {     // died: a new character starts from the beginning
                 $me['depth'] = 1;
                 q('UPDATE players SET depth = 1, gold = 0 WHERE id = ?', [$me['id']]);
+                // nobody else alive: in the original the game is over (KillPlayer, all_dead), so the new
+                // character gets a new world instead of the levels the dead one had already plundered
+                $alive = q('SELECT COUNT(*) FROM players WHERE game_id = ? AND owner_id IS NULL AND id <> ? AND ' . self::ALIVE,
+                    [$game['id'], $me['id']])->fetchColumn();
+                if (!$alive) self::newWorld((int)$game['id']);
             }
 
             // every playing piece only once per game (SelectApperance: UsedPieces)
@@ -445,6 +455,7 @@ final class GameService
             $character['explored'] = [(int)$me['depth']];
             $character['spellsKnown'] = Magic::initialKnown($character);
             $character['started'] = date('Y-m-d H:i:s');   // the run, for the high score list
+            $character['firstEvent'] = (int)q('SELECT COALESCE(MAX(id), 0) FROM events WHERE game_id = ?', [$game['id']])->fetchColumn();
             Score::event($character, 'NEW_LEVEL');          // the first level counts too
             q('UPDATE players SET appearance = ?, character_data = ?, x = ?, y = ? WHERE id = ?',
                 [$appearance, json_encode($character), $spot['x'], $spot['y'], $me['id']]);
@@ -847,11 +858,18 @@ final class GameService
         // under the open sky (World\Outdoor): daylight, see everything, vampires weakened
         if (LevelTypes::outdoor($level->type)) $c['outdoor'] = true;
         else unset($c['outdoor']);
+        if (LevelMods::has($level, LevelMods::MAGICAL_DARKNESS)) $c['darkness'] = true;
+        else unset($c['darkness']);
         // a special level: its picture and text on every arrival (DisplaySpecialLevelText)
         $arrival = LevelTypes::isSpecial($level->type) ? LevelTypes::arrival($level->type) : null;
         if ($arrival && empty($c['creature'])) {
             // the whole text as the log line and the title of the picture screen ('@': no text below it)
             self::event($gameId, $me['id'], implode('+ +', $arrival['text']), Combat::args(['pic' => $arrival['pic'], 'text' => '@']), 'CYAN');
+        }
+        // the level modifiers, on every arrival (levelmodtext: on the picture of a shadowy hall)
+        if (empty($c['creature'])) foreach ($level->mods as $mod) {
+            if (!isset(LevelMods::TEXT[$mod])) continue;
+            self::event($gameId, $me['id'], implode('+ +', LevelMods::TEXT[$mod]), Combat::args(['pic' => '../pb/tiles/fsi1.jpg', 'text' => '@']), 'PINK');
         }
         if (in_array($depth, $c['explored'] ?? [], true)) return;
         $c['explored'][] = $depth;
@@ -1210,7 +1228,7 @@ final class GameService
                 $hash = Monsters::byNumber($level->stat1[$i]);
                 $def = $hash ? Monsters::find($hash) : null;
                 if (!$def || !Monsters::hasType($def, 'WATER')) $def = Monsters::random($level->depth, false, true);   // fix invalid monsters
-                $status = $level->stat2[$i];
+                $status = LevelMods::has($level, LevelMods::ALERTED_MONSTERS) ? Monsters::STATUS_ALERT : $level->stat2[$i];
                 $level->fg[$i] = 0;
                 $level->stat1[$i] = $level->stat2[$i] = 0;
                 if ($def) {
@@ -1277,7 +1295,8 @@ final class GameService
                 $level->stat1[$i] = $level->stat2[$i] = 0;
                 [$container, $item] = $loot ? Monsters::treasure($def) : [0, 0];
                 self::insertMonster($gameId, (int)$me['depth'], ['kind' => $def['hash'], 'x' => $x, 'y' => $y, 'hp' => $def['life'],
-                    'status' => Monsters::STATUS_NORMAL, 'skilldrop' => $loot ? rnd(999) : Monsters::LATE_SPAWN,
+                    'status' => LevelMods::has($level, LevelMods::ALERTED_MONSTERS) ? Monsters::STATUS_ALERT : Monsters::STATUS_NORMAL,
+                    'skilldrop' => $loot ? rnd(999) : Monsters::LATE_SPAWN,
                     'container' => $container, 'item' => $item]);
                 self::event($gameId, $me['id'], $def['hash'] . '+ erhebt sich aus den Knochen!',
                     Combat::args(['hop' => [$x, $y, (int)$me['depth']]]), 'RED');
@@ -2997,8 +3016,11 @@ final class GameService
         self::checkAmbush($me, $gameId);
         self::monsterTurn($me, $gameId);
         if (self::checkDeath($me, $gameId)) return;
-        self::harmfulTile($me, self::loadLevel($gameId, (int)$me['depth']), $gameId);
+        $level = self::loadLevel($gameId, (int)$me['depth']);
+        self::harmfulTile($me, $level, $gameId);
         if (self::checkDeath($me, $gameId)) return;
+        // the level modifier "mana drain" (MANASCHWUND): one point of mana a turn
+        if (LevelMods::has($level, LevelMods::MANA_DRAIN) && $me['character']['mana'] > 0) $me['character']['mana']--;
         foreach (Inventory::endTurn($me['character'], $me['name']) as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
         Magic::tick($me['character']);
         if (($me['character']['weaveReset'] ?? 'OFF') === 'TURN') $me['character']['spellweaving'] = 1;   // #WEAVING_RESET_END_TURN
@@ -3191,7 +3213,8 @@ final class GameService
 
         self::duplicate($gameId, $depth, $level, $me);
 
-        if (1 + intdiv($depth, 7) < rnd(99) + 1) return;
+        // 1 % + 1 % per 7 levels a new monster after each turn; + 10 % with the level modifier "many monsters"
+        if (1 + intdiv($depth, 7) + (LevelMods::has($level, LevelMods::MONSTERS) ? 10 : 0) < rnd(99) + 1) return;
         $occupied = [];
         $watchers = [];
         foreach (q('SELECT id, x, y, character_data FROM players WHERE game_id = ? AND depth = ? AND ' . self::ALIVE, [$gameId, $depth])->fetchAll() as $p) {
@@ -3205,6 +3228,7 @@ final class GameService
             foreach (Monsters::cells($m) as [$cx, $cy]) if ($level->inBounds($cx, $cy)) $occupied[$level->idx($cx, $cy)] = true;
         }
         $m = Monsters::spawnRandom($level, Monsters::random($depth), $occupied, $watchers, [], false);
+        if ($m && LevelMods::has($level, LevelMods::ALERTED_MONSTERS)) $m['status'] = Monsters::STATUS_ALERT;
         if ($m) self::insertMonster($gameId, $depth, $m);
     }
 
@@ -3522,6 +3546,7 @@ final class GameService
 
         self::score($me, 'TRAP_TRIGGERED');
         $chance = fn() => rnd(99) + 1;
+        $fierce = LevelMods::has($level, LevelMods::FIERCE_TRAPS) ? 2 : 1;     // the level modifier: twice the harm
         switch ($tile) {
             case F('SPEARTRAP2'):
             case F('SPEARTRAP_PERMA'):
@@ -3540,7 +3565,7 @@ final class GameService
                     break;
                 }
                 self::event($gameId, $me['id'], $msg, null, 'RED');
-                $done = self::hurt($me, $gameId, $damage, 'NORMAL', $name);
+                $done = self::hurt($me, $gameId, $damage * $fierce, 'NORMAL', $name);
                 if ($done > 0 && ($tile === F('DARTTRAP2') || $tile === F('DARTTRAP_PERMA'))) {
                     Inventory::addPoison($c, 7 + intdiv($depth, 3));     // poisoned dart
                 }
@@ -3548,7 +3573,7 @@ final class GameService
 
             case F('TRAPDOOR2'):
                 // PlayerDoPitTrap: fall one level deeper, potions may break
-                self::hurt($me, $gameId, intdiv($depth * $depth, 120) + rnd(5) + 1, 'TRUE', $name);
+                self::hurt($me, $gameId, (intdiv($depth * $depth, 120) + rnd(5) + 1) * $fierce, 'TRUE', $name);
                 self::event($gameId, $me['id'], 'MESSAGE_0022', null, 'RED');
                 $broken = [];
                 $effects = Items::effects(self::seed($gameId));
@@ -3564,8 +3589,15 @@ final class GameService
                 $c['inventory'] = array_values(array_filter($c['inventory'] ?? [], fn($it) => $it['amount'] > 0));
                 if ($broken) self::event($gameId, $me['id'], 'MESSAGE_0348+' . implode('+, +', array_slice($broken, 0, 4)));
                 if (!self::checkDeath($me, $gameId)) {
-                    $me['depth']++;
-                    $me['noLevelUp'] = true;   // PlayerEnterLevel(..., AllowLevelUp = #False)
+                    // from level 100 on more and more pits (by their place), and every pit on a level of secret
+                    // doors, lead back to the entrance instead of deeper
+                    if (abs(crc32("$depth,{$x},{$y}")) % 100 < ($depth - 99) * 3 || LevelMods::has($level, LevelMods::SECRET_DOORS)) {
+                        self::event($gameId, $me['id'], 'MESSAGE_0521', null, 'BLUE');
+                        [$me['x'], $me['y']] = [$level->entrance['x'], $level->entrance['y']];
+                    } else {
+                        $me['depth']++;
+                        $me['noLevelUp'] = true;   // PlayerEnterLevel(..., AllowLevelUp = #False)
+                    }
                 }
                 break;
 
@@ -3595,7 +3627,7 @@ final class GameService
                     $me['depth'] = max(1, $depth - 1 - rnd(1));
                     $me['arrive'] = 'random';
                 } else {                                        // a random curse, 400 turns (more from depth 100 on)
-                    $curse = Curses::add($c, null, 100 * (intdiv(rnd($depth), 100) + 4));
+                    $curse = Curses::add($c, null, $fierce * 100 * (intdiv(rnd($depth), 100) + 4));
                     self::event($gameId, $me['id'], 'MESSAGE_0020+: +' . Curses::name($curse), null, 'GREY');
                 }
                 break;
@@ -3607,11 +3639,11 @@ final class GameService
                 $color = $tile === F('RUNETRAP_POISON2') ? 'GREEN' : 'RED';
                 self::event($gameId, $me['id'], 'MESSAGE_0020', null, $color);
                 [$newTile, $damage] = match ($tile) {
-                    F('RUNETRAP_POISON2') => [F('POISONEOUS'), 1 + intdiv($depth, 5)],
-                    F('RUNETRAP_FIRE2') => [F('FIRE2'), 1 + intdiv($depth, 6)],
+                    F('RUNETRAP_POISON2') => [F('POISONEOUS'), 1 + intdiv($depth * $fierce, 5)],
+                    F('RUNETRAP_FIRE2') => [F('FIRE2'), 1 + intdiv($depth * $fierce, 6)],
                     default => [F('ICE'), 0],
                 };
-                $todo = intdiv($depth * 3, 4);
+                $todo = intdiv($depth * $fierce * 3, 4);
                 foreach (self::spiral() as [$dx, $dy]) {
                     if ($todo <= 0) break;
                     $nx = $x + $dx;
@@ -3788,13 +3820,14 @@ final class GameService
         if (Magic::enchantment($c, 'SONG_OF_LONELINESS')) return;
         $c['ambush'] = ($c['ambush'] ?? 0) + (Curses::has($c, 'DES_MARDUK') ? 200 : 100);   // Marduk: twice as often
         $chance = $c['ambush'] - 3000;
+        $depth = (int)$me['depth'];
+        $level = self::loadLevel($gameId, $depth);
+        if (LevelMods::has($level, LevelMods::AMBUSHES)) $chance *= 2;          // the level modifier "ambushes"
         if ($chance <= 0 || rnd(10000) >= $chance) return;
         if (Inventory::has($c, 'GEFAHREN_SPUEREN') && rnd(99) < 50) {
             $c['ambush'] = 0;
             return;
         }
-        $depth = (int)$me['depth'];
-        $level = self::loadLevel($gameId, $depth);
         if (self::ambush($me, $level, $gameId, null, max($depth, $c['levelsExplored'] ?? 0))) {
             self::event($gameId, $me['id'], 'MESSAGE_0004', null, 'RED');
             $c['ambush'] = 0;
@@ -3996,6 +4029,19 @@ final class GameService
     // ---- persistence helpers ----------------------------------------------------------------
 
     /** Load a level, generating and storing it on first visit. */
+    /**
+     * A new world for a game everyone died in: a new seed (levels, item looks), no levels, monsters, items on the
+     * floor or creatures; the staff quest and the extinct monsters start over. Levels are built again on arrival.
+     */
+    private static function newWorld(int $gameId): void
+    {
+        q('UPDATE games SET seed = ?, staff = NULL, extinct = NULL WHERE id = ?', [random_int(1, 2_000_000_000), $gameId]);
+        q('DELETE FROM levels WHERE game_id = ?', [$gameId]);
+        q('DELETE FROM monsters WHERE game_id = ?', [$gameId]);
+        q('DELETE FROM floor_items WHERE game_id = ?', [$gameId]);
+        q('DELETE FROM players WHERE game_id = ? AND owner_id IS NOT NULL', [$gameId]);
+    }
+
     private static function loadLevel(int $gameId, int $depth): Level
     {
         $row = q('SELECT * FROM levels WHERE game_id = ? AND depth = ?', [$gameId, $depth])->fetch();

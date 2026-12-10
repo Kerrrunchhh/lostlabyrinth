@@ -11,6 +11,7 @@ require_once __DIR__ . '/level.php';
 require_once __DIR__ . '/rng.php';
 require_once __DIR__ . '/inventory.php';
 require_once __DIR__ . '/combat.php';
+require_once __DIR__ . '/levelmods.php';
 
 final class Traps
 {
@@ -61,6 +62,7 @@ final class Traps
             }
         }
         $count = intdiv(count($free), 30);
+        if (LevelMods::has($level, LevelMods::FIERCE_TRAPS)) $count *= 3;      // fierce traps: three times as many
         for ($n = 0; $n <= $count && $free; $n++) {
             $k = rnd(count($free) - 1);                       // GetFreeTile: a random free tile, used up
             [$x, $y] = $free[$k];

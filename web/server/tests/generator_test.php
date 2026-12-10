@@ -295,6 +295,44 @@ check('outdoors: the desert (sand, palms of 2x2, cacti, its own monsters, corner
     ok(isset($seen[LevelTypes::DESERT], $seen[LevelTypes::ARCHIPEL]) && !isset($seen[LevelTypes::CAVES]), 'types below: ' . json_encode(array_keys($seen)));
 });
 
+check('level modifiers: from level 26, more below 100; no two environments; what they do to the level', function () {
+    $count = fn(int $depth) => array_sum(array_map(function ($s) use ($depth) { rng_seed($s); return count(LevelMods::choose($depth, LevelTypes::LABYRINTH)); }, range(1, 400)));
+    ok($count(25) === 0 && $count(30) > 0 && $count(30) < $count(90) && $count(140) > $count(90), 'how often: ' . $count(30) . ' ' . $count(90) . ' ' . $count(140));
+    for ($seed = 1; $seed <= 300; $seed++) {
+        rng_seed($seed);
+        $mods = LevelMods::choose(150, LevelTypes::LABYRINTH);
+        ok(count($mods) <= 3 && count(array_unique($mods)) === count($mods) && !in_array(LevelMods::BLOCKED_EXIT, $mods, true), 'mods ' . json_encode($mods));
+        ok(count(array_intersect($mods, [LevelMods::POISON_FOG, LevelMods::EXTREME_HOT, LevelMods::EXTREME_COLD, LevelMods::SECRET_DOORS])) <= 1, 'two environments');
+        rng_seed($seed);
+        ok(!array_intersect(LevelMods::choose(150, LevelTypes::SPIDERLAIR), [LevelMods::POISON_FOG, LevelMods::EXTREME_HOT, LevelMods::FIERCE_TRAPS]), 'environment in a special level');
+    }
+    $gen = function (array $mods, int $seed = 3) {
+        LevelMods::$force = $mods;
+        $l = generate_labyrinth(40, $seed, 7);
+        LevelMods::$force = null;
+        return $l;
+    };
+    $plain = $gen([]);
+    $traps = fn(Level $l) => count(array_filter($l->fg, fn($f) => $f && Fields::prop($f, 'isTrap')));
+    ok($traps($gen([LevelMods::FIERCE_TRAPS])) > 2 * $traps($plain), 'fierce traps: ' . $traps($gen([LevelMods::FIERCE_TRAPS])) . ' vs ' . $traps($plain));
+    ok(count($gen([LevelMods::MONSTERS])->monsters) > 1.6 * count($plain->monsters), 'not more monsters');
+    $l = $gen([LevelMods::NO_NEXUS, LevelMods::NO_SANCTUM]);
+    ok(!in_array(F('NEXUS'), $l->fg, true) && !in_array(F('SANKTUM'), $l->fg, true) && in_array(F('NEXUS'), $plain->fg, true), 'nexus or sanctum');
+    $hot = $gen([LevelMods::EXTREME_HOT]);
+    ok(count(array_keys($hot->fg, F('FIRE2'), true)) > 50 && !in_array(F('TRICKLE'), $hot->fg, true) && in_array(F('TRICKLE'), $plain->fg, true), 'heat');
+    ok(count(array_keys($gen([LevelMods::EXTREME_COLD])->fg, F('ICE'), true)) > 50, 'cold');
+    ok(count(array_keys($gen([LevelMods::POISON_FOG])->fg, F('POISONEOUS'), true)) > 50, 'fog');
+    $secret = $gen([LevelMods::SECRET_DOORS]);
+    ok(count(array_keys($secret->fg, F('SECRET_DOOR'), true)) > 30 && in_array(F('ILLU_WALL_UNDETECTED'), $secret->fg, true) && !in_array(F('SHAFT'), $secret->fg, true), 'secret doors');
+    $alert = $gen([LevelMods::ALERTED_MONSTERS]);
+    ok(!array_filter($alert->monsters, fn($m) => $m['status'] !== Monsters::STATUS_ALERT), 'monsters not alert');
+    ok($alert->mods === [LevelMods::ALERTED_MONSTERS], 'mods not kept');
+    $copy = new Level($alert->size, $alert->depth);
+    $copy->unpackMeta($alert->packMeta());
+    ok($copy->mods === [LevelMods::ALERTED_MONSTERS], 'mods not stored');
+    ok(LevelMods::text([LevelMods::MANA_DRAIN, LevelMods::NO_NEXUS]) === ['MESSAGE_0809', 'MESSAGE_0810', 'MESSAGE_0811', 'MESSAGE_0390', 'MESSAGE_0391'], 'text');
+});
+
 check('the labyrinth looks different every five levels (the same for all levels of a block)', function () {
     ok(LevelTypes::labyrinthTiles(3, 7) === [F('EMPTY'), F('WALL')], 'levels 1-4');
     ok(LevelTypes::labyrinthTiles(10, 7) === LevelTypes::labyrinthTiles(14, 7), 'a block differs');

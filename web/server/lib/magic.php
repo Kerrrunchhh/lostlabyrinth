@@ -1327,6 +1327,12 @@ final class Magic
             return $special;
         }
 
+        // the level modifier "no teleporting" (TELEPORTSPERRE): these spells do nothing
+        if (in_array($key, ['TELEPORT', 'VANISH', 'DIMENSIONAL_SWAP', 'CREATE_ANCHOR'], true) && LevelMods::has($level, LevelMods::NO_TELEPORT)) {
+            $say('MESSAGE_0815+: +MESSAGE_0816+ +MESSAGE_0817', null, 'BLUE');
+            return -1;
+        }
+
         // teleport: to any tile up to 5 steps away, or the first passable one around it
         if ($key === 'TELEPORT') {
             if (abs($tx - $me['x']) > 5 || abs($ty - $me['y']) > 5 || !$level->inBounds($tx, $ty)) return -1;
@@ -1449,7 +1455,8 @@ final class Magic
                 return -1;
             }
             $i = $level->idx($tx, $ty);
-            if ($tx <= 0 || $ty <= 0 || $tx >= $level->size || $ty >= $level->size || $level->stat1[$i] === 1) {
+            if ($tx <= 0 || $ty <= 0 || $tx >= $level->size || $ty >= $level->size || $level->stat1[$i] === 1
+                || LevelMods::has($level, LevelMods::SOLID_WALLS)) {                 // indestructible walls (level modifier)
                 $say('MESSAGE_0334', null, 'BLUE');
                 return -1;
             }

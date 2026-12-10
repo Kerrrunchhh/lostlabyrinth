@@ -240,6 +240,7 @@ final class Ranged
         $sight = (int)floor(($area + Magic::enchantment($c, 'SONG_OF_HOPE')) * 24 + Character::perception($c) * 4);
         if (self::has($c, 'NACHTSICHT') || !empty($c['outdoor'])) $sight = (int)floor(32 * sqrt(2 * (7 - 1.5) ** 2)) + 1;
         if (self::has($c, 'KURZSICHTIG')) $sight = intdiv($sight, 2);
+        if (!empty($c['darkness'])) $sight = intdiv($sight, 2);       // the level modifier magical darkness
         return max(20, $sight);
     }
 

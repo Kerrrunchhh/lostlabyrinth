@@ -79,6 +79,7 @@ function newCharacter(game) {
   const taken = new Set(game.players.filter((p) => p.hasCharacter && p.id !== game.me.id).map((p) => p.appearance));
   return characterScreen(game.me.name, taken, async (choice) => {
     await api("character", choice, game.token);
+    game.messages = [];   // a new character, a new log
     game.version = 0; // force a full refresh
     await game.poll();
   });
@@ -408,7 +409,7 @@ function run(game, mode = "multi") {
 
   // animate my own step when the server confirms it
   game.onChange((before) => {
-    if (!before || before.depth !== game.me.depth) return;
+    if (!before || before.id !== game.me.id || before.depth !== game.me.depth) return;   // not when I take over my creature
     const dx = game.me.x - before.x, dy = game.me.y - before.y;
     if (Math.abs(dx) + Math.abs(dy) === 1) anim = { dx, dy, start: performance.now(), t: 0 };
   });

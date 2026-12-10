@@ -12,6 +12,7 @@ require_once __DIR__ . '/rooms.php';
 require_once __DIR__ . '/merchants.php';
 require_once __DIR__ . '/leveltypes.php';
 require_once __DIR__ . '/outdoor.php';
+require_once __DIR__ . '/levelmods.php';
 
 /** PlaceDoor: tries to place a door/secret door/boulder at x,y */
 function place_door(int $x, int $y, Level $level, bool $blockerMode = false): bool
@@ -236,6 +237,9 @@ function generate_labyrinth(int $depth, int $seed, int $gameSeed = 0, ?string $s
         $trader = Merchants::create(rnd(1) ? F('TRADER9') : F('TRADER10'), $depth, true);
     }
 
+    // level modifiers from level 26 on (GenerateLabyrinth, "Level modifier?")
+    $level->mods = LevelMods::choose($depth, $type);
+
     $level->entrance = match (rnd(3)) {
         0 => ['x' => 1, 'y' => 1],
         1 => ['x' => $size, 'y' => 1],
@@ -265,9 +269,10 @@ function generate_labyrinth(int $depth, int $seed, int $gameSeed = 0, ?string $s
     place_specials($level, in_array($type, [LevelTypes::LABYRINTH, LevelTypes::THIEVES_NEST, LevelTypes::FOREST,
         LevelTypes::HALL_OF_ILLUSIONS], true));
     place_type_features($level);
-    if (!$wild) place_shafts($level);
+    if (!$wild && !LevelMods::has($level, LevelMods::SECRET_DOORS)) place_shafts($level);
     place_graves($level);
     place_teleporters($level);
+    place_trickles_and_mods($level);
     // a wounded hero (5 %, from level 8 on) who asks for help (wounded_hero)
     if ($depth >= 8 && rnd(100) > 95 && ($spot = free_tile($level))) $level->setTile($spot[0], $spot[1], $level->floorType, F('WOUNDED_HERO1'));
     if ($trader) {
@@ -462,7 +467,8 @@ function place_bones(Level $level, bool $river, int $factor = 1): void
 function place_specials(Level $level, bool $furnished = true): void
 {
     $depth = $level->depth;
-    foreach (['NEXUS', 'SANKTUM'] as $field) {
+    foreach (['NEXUS' => LevelMods::NO_NEXUS, 'SANKTUM' => LevelMods::NO_SANCTUM] as $field => $without) {
+        if (LevelMods::has($level, $without)) continue;     // the level modifiers "no nexus", "no sanctum"
         $spot = free_tile($level);
         if ($spot) $level->setTile($spot[0], $spot[1], $level->bg[$level->idx($spot[0], $spot[1])], F($field), 3);
     }
@@ -579,9 +585,61 @@ function free_tile(Level $level): ?array
  * none within 4 steps of the entrance. On a river level a quarter are water monsters; nine of ten of
  * them lurk under the water (SpawnRandomMonster with water_lurker) until someone walks into them.
  */
+/**
+ * GenerateLabyrinth, "Place water trickles": size / 10 trickles (not in the lava cavern, the hall of illusions, nor
+ * with extreme heat or cold); then the modifiers of the level: heat sets free tiles on fire (strength
+ * 1 + level / 15), cold covers them with ice, poison fog with clouds (1 + level / 10) - one in
+ * (5 - 3.5 x level / 150) free tiles; secret doors put a secret door (one in ten an illusion wall) on every fourth.
+ */
+function place_trickles_and_mods(Level $level): void
+{
+    $depth = $level->depth;
+    $taken = [];
+    foreach ($level->items as $it) $taken[$level->idx($it['x'], $it['y'])] = true;
+    $free = [];
+    for ($x = 0; $x <= $level->size; $x++) for ($y = 0; $y <= $level->size; $y++) {
+        $i = $level->idx($x, $y);
+        if ($level->bg[$i] === $level->floorType && !$level->fg[$i] && !isset($taken[$i])) $free[] = $i;
+    }
+    $next = function () use (&$free): ?int {               // GetFreeTile: a random free tile, used up
+        if (!$free) return null;
+        $k = rnd(count($free) - 1);
+        $i = $free[$k];
+        $free[$k] = $free[count($free) - 1];
+        array_pop($free);
+        return $i;
+    };
+    $hot = LevelMods::has($level, LevelMods::EXTREME_HOT);
+    $cold = LevelMods::has($level, LevelMods::EXTREME_COLD);
+    if (!in_array($level->type, [LevelTypes::LAVA_CAVERN, LevelTypes::HALL_OF_ILLUSIONS], true) && !$hot && !$cold) {
+        for ($n = 1; $n <= intdiv($level->size, 10); $n++) if (($i = $next()) !== null) $level->fg[$i] = F('TRICKLE');
+    }
+    $ratio = 5 - (3.5 * $depth) / 150;
+    $cover = function (int $fg, int $stat1) use ($level, $next, &$free, $ratio) {
+        $n = (int)(count($free) / $ratio);
+        for ($k = 1; $k <= $n; $k++) {
+            if (($i = $next()) === null) return;
+            $level->fg[$i] = $fg;
+            $level->stat1[$i] = $stat1;
+        }
+    };
+    if ($hot) $cover(F('FIRE2'), 1 + intdiv($depth, 15));
+    if ($cold) $cover(F('ICE'), 0);
+    if (LevelMods::has($level, LevelMods::POISON_FOG)) $cover(F('POISONEOUS'), 1 + intdiv($depth, 10));
+    if (LevelMods::has($level, LevelMods::SECRET_DOORS)) {
+        $n = intdiv(count($free), 4);
+        for ($k = 1; $k <= $n; $k++) {
+            if (($i = $next()) === null) break;
+            $level->fg[$i] = rnd(9) === 0 ? F('ILLU_WALL_UNDETECTED') : F('SECRET_DOOR');
+            $level->stat1[$i] = rnd(99);
+        }
+    }
+}
+
 function place_monsters(Level $level, bool $river = false): void
 {
     $count = intdiv($level->size * $level->size, 12);
+    if (LevelMods::has($level, LevelMods::MONSTERS)) $count *= 2;                    // "many monsters": twice as many
     $occupied = [];
     foreach ($level->monsters as $m) $occupied[$level->idx($m['x'], $m['y'])] = true;   // the boss
     $noSpawn = [[$level->entrance['x'], $level->entrance['y']]];
@@ -593,6 +651,7 @@ function place_monsters(Level $level, bool $river = false): void
         $kind = $special && !$water ? LevelTypes::monster($level->type, $level->depth) : Monsters::random($level->depth, false, $water);
         $m = Monsters::spawnRandom($level, $kind, $occupied, [], $noSpawn);
         if (!$m) continue;
+        if (LevelMods::has($level, LevelMods::ALERTED_MONSTERS)) $m['status'] = Monsters::STATUS_ALERT;   // GenerateMonsterStatus
         if ($lurker) {
             $level->setTile($m['x'], $m['y'], F('WATER'), F('WATERMONSTER'), Monsters::number($m['kind']), $m['status']);
             continue;

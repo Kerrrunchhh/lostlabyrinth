@@ -11,7 +11,7 @@ Browser (reines JS, Canvas 640×480) ──HTTP/JSON──> server/api.php (PHP 
 - Der **Server** erzeugt die Level, entscheidet, wer am Zug ist, und wendet die Regeln an.
   Versteckte Schätze und Geheimtüren werden nie an den Browser geschickt.
 - Der **Browser** fragt jede Sekunde nach Änderungen (`state`, nur bei neuer Version mit Daten),
-  berechnet die Sichtlinie und zeichnet. Die Automap liegt im `localStorage`.
+  berechnet die Sichtlinie und zeichnet. Die Automap liegt im `localStorage`, je Charakter und Ebene.
 - Spieler, die länger als 30 s nicht nachgefragt haben (Tab zu), werden in der Zugreihenfolge übersprungen.
 
 ## Einrichten
@@ -86,7 +86,7 @@ php web/server/tests/magic_test.php                                      # Zaube
 php web/server/tests/ranged_test.php                                     # Fernkampf der Spieler: Bogen, Schleuder, Munition, Zen-Bogen, Arkaner Schuss, ohne Datenbank
 LOSTLABY_CONFIG=/pfad/test-config.php php web/server/tests/game_test.php # Spielablauf, braucht eine TEST-Datenbank
 ```
-Browser: <http://127.0.0.1:8765/web/tests/test.html> (Sichtlinie, Sprachdateien, Fertigkeiten-Regeln).
+Browser: <http://127.0.0.1:8765/web/tests/test.html> (Sichtlinie, Sprachdateien, Fertigkeiten-Regeln, Wechsel zur Kreatur).
 
 ## Aufbau
 
@@ -154,7 +154,11 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
 4. ✅ Monster und Nahkampf wie im Original: ein Monster pro 12 Felder (nicht in Eingangsnähe), 10 % schlafend/wachsam,
    Monster bewegen sich nicht, greifen aber nach jedem Zug des Spielers an, wenn sie neben ihm stehen;
    neue Monster tauchen außer Sicht auf (1 + Ebene/7 % pro Zug). Treffer, Kritische, Rüstung, Ausweichen,
-   Monsterkunde, Startwaffe, Jäger/Kopfgeldjäger/Paladin/Götter-Boni. Tod → neuer Charakter auf Ebene 1.
+   Monsterkunde, Startwaffe, Jäger/Kopfgeldjäger/Paladin/Götter-Boni. Tod → neuer Charakter auf Ebene 1. Lebt sonst
+   niemand mehr (im Original endet dann das Spiel, `KillPlayer` all_dead), bekommt er eine neue Welt: neuer Seed,
+   die Ebenen werden neu erzeugt, Monster, Gegenstände am Boden, Kreaturen und die Stabsuche beginnen von vorn. Sonst
+   spielt er in der Welt der anderen weiter. Die Automap gilt nur für den eigenen Charakter (der neue sieht nicht,
+   was der tote erkundet hatte).
    Fernkampf der Monster (in gerader Linie bis zu ihrer Reichweite, Wände halten ihn auf): Pfeile, Steine,
    Feuer-/Frost-/Giftatem, Blitze, Versteinern, Todesblick, Netze, Ansturm, und ihre Zauber (Feuerball, Frostball,
    Donnerkeil, Feuerlanze, Leben/Mana rauben, Diebstahl, Teleport zum Eingang, Bannen der Zauber, Heilung,
@@ -506,7 +510,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    keine Fallen in Sumpf, Wald, Spinnenhöhle, Eishöhle und Illusionshalle. Teleporter ab Ebene 4 in 60 % der Ebenen
    paarweise (in der Halle der Illusionen sehr viele): darauf treten schickt zum Partner, mit Teleportschild nur per
    Leertaste. Das gewöhnliche Labyrinth wechselt alle fünf Ebenen sein Aussehen (Wände, Boden; im Spiel fest).
-   Abweichungen: Rinnsale, Fallgitter, Nagelgruben, Durchgangssperren und das Gefolge der Bosse fehlen.
+   Abweichungen: Fallgitter, Nagelgruben, Durchgangssperren und das Gefolge der Bosse fehlen.
    Etappe 40 – Wüste und Archipel (`desert.pbi` GenerateDesert, `archpielgo.pbi` GenerateArchpielgo, `World\Outdoor`):
    Die Wüste ist offener Sand (vier Sorten) mit Palmen aus 2×2 Feldern, Kakteen, Skeletten (ein Viertel
    Knochenlauerer) und Wüstenmonstern (Geier, Riesenskorpion, Sandmann …); Ein- und Ausgang liegen in zwei Ecken,
@@ -517,8 +521,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    die ganze Sicht ist hell, auch für Schüsse (außer für Kurzsichtige), und Vampire haben je 5 weniger Glück,
    Zauberkraft, Geschick, Schritte, Stärke, Angriff und Wahrnehmung. Musik: Anglo Zulu und Ancient Stories. Feuer und
    Lagerfeuer brennen jetzt beim Betreten und am Zugende mit 1 Schaden (nicht mit Hauch des Winters).
-   Abweichungen: Die Hitze- und Giftnebel-Ebenenmodifikatoren der Wüste fehlen (es gibt noch keine Ebenenmodifikatoren);
-   ein Mimic steht als Monster auf der Insel (das Original schreibt seine Nummer als Kachel ins Feld).
+   Abweichung: ein Mimic steht als Monster auf der Insel (das Original schreibt seine Nummer als Kachel ins Feld).
    Etappe 41 – Dinge und Leute in den Räumen (`special_field.pbi` PlayerActivateTile und sonderfeld, `people.pbi`
    magic_lamp, wounded_hero, helpful_wizard, `pick_inventory.pbi` altar): Leertaste öffnet auf dem Feld einen Dialog
    (Ziffern wählen, Esc bricht ab). Die Wunderlampe auf dem Sockel: der Flaschengeist gewährt einen von acht Wünschen,
@@ -535,6 +538,22 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Gegenstand; das Bierfass einen Schluck, der Schalter öffnet die Türen am Ausgang.
    Abweichungen: Den Altar der Götter bedient man mit der Leertaste statt beim Betreten; Betrunkenheit fehlt noch
    (das Bierfass löscht nur den Durst); die Ankertore des Zaubers fehlen.
+   Etappe 42 – Ebenen-Modifikatoren (`levels.pbi` SetLevelMods/HasLevelMod, `event_screen.pbi` levelmodtext): ab
+   Ebene 26 hat eine Ebene mit 1 + (Ebene − 25) × 40 / 75 % einen Modifikator, ab Ebene 100 bis zu drei. Magische
+   Dunkelheit halbiert die Sicht; gefährliche Fallen: dreimal so viele, doppelter Schaden; Monster: doppelt so viele und
+   10 % mehr Nachschub je Zug; kein Nexus, kein Sanktum; Hinterhalte doppelt so oft; giftiger Nebel, tödliche Hitze
+   (Feuer) oder Kälte (Eis) auf jedem 1,7.- bis 5. freien Feld; alarmierte Monster (auch Lauerer, Hinterhalte und
+   Nachschub); Illusionswände: jedes vierte freie Feld eine Geheimtür oder Illusionswand, keine Schächte, und jede
+   Fallgrube führt zum Eingang zurück; Manaschwund (1 Mana je Zug); unzerstörbare Wände (Portal wirkt nicht);
+   Teleportsperre (Teleport, Verschwinden, Dimensionstausch wirken nicht). Umgebungs-Modifikatoren schließen sich
+   gegenseitig aus und kommen in Sonderebenen nicht vor. Bei jeder Ankunft zeigt eine Tafel die Modifikatoren der
+   Ebene. Außerdem neu: Wasserrinnsale (Größe / 10 je Ebene, nicht bei Hitze, Kälte, in Lavahöhle und
+   Illusionshalle), und ab Ebene 100 führen immer mehr Fallgruben zum Eingang statt tiefer.
+   Korrektur: Nach dem Tod des einzigen Charakters spielte der neue in den alten, schon geplünderten Ebenen weiter
+   (z. B. fehlte die mittlere grüne Truhe) und sah die Automap des Vorgängers – jetzt neue Welt und Karte je Charakter.
+   Das Log beginnt mit dem Charakter (keine Meldungen des toten, auch nicht nach dem Neuladen). Beschworene Kreaturen:
+   Die Ansicht wechselt erst zur Kreatur (und nach ihrem Zug zurück), wenn Zauberbild, Geschoss, Hüpfer und
+   Schadensanzeige zu Ende gezeigt sind; so lange nimmt das Spiel keine Eingabe an.
 12. ⏳ Sound & Musik (Etappe 29): Musik pro Ebene wie im Original (zufällig nach Tiefe: Ballada, Greatness, Last Sun,
    Creature; im Menü Archons of Light) – die Tracker-Module aus `pb/music` sind mit `tools/convert_music.sh`
    (ffmpeg mit libopenmpt) nach `web/music/*.ogg` umgewandelt, denn Browser spielen keine Module. Geräusche aus
