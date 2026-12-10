@@ -11,7 +11,7 @@ import { ITEMS, itemExplain, isMagic } from "../src/items.js";
 import { pressKey, touchEnabled } from "../src/touch.js";
 import { Renderer, VIEW, BAR, quickbarSlotAt } from "../src/render.js";
 import { TEMPLATES, SKILL_ID, STARTING_POINTS, blockedReason, canRemove, isValid, pointsLeft } from "../src/skills.js";
-import { Game, SPELL_FX_MS, ANIMS, animMs, LIGHT_GROW_MS } from "../src/game.js";
+import { Game, SPELL_FX_MS, ANIMS, animMs, LIGHT_GROW_MS, starSteps } from "../src/game.js";
 
 const results = [];
 const check = (name, fn) => {
@@ -95,7 +95,7 @@ check("animations: eat then heal in a row, my backpack closes; bolts fly as thei
   assert(heal.start === eat.start + animMs("eat") && eat.dur === animMs("eat"), "heal does not follow the eating");
   assert(game.closeBackpack, "the backpack is not told to close");
   assert(game.animEnd() >= heal.start + animMs("heal"), "animEnd ignores the animation");
-  for (const [k, a] of Object.entries(ANIMS)) assert(a.frames.length && animMs(k) > 0, k);
+  for (const [k, a] of Object.entries(ANIMS)) assert((a.frames?.length || a.particles) && animMs(k) > 0, k);
   game.spellFx = [];
   game.addEvent({ player: 1, msg: "", arg: JSON.stringify({ bolt: [5, 5, 8, 5, 1, 3, 1, 6] }), color: "WHITE" });
   const pic = game.spellFx[0]?.pic;
@@ -129,6 +129,26 @@ check("light: a lit torch makes the field brighter step by step, walking does no
   game.me = { ...game.me, x: 21, character: { ...game.me.character, light: 16 } };
   game.updateVisibility();
   assert(!game.lightGrow, "a step with more light animates");
+});
+
+check("teleporter: stars on the old porter while the view stays there, then on the new one", () => {
+  const game = new Game("TEST", "token");
+  game.version = 1;
+  const level = new Level({ size: 40 });
+  level.bg.fill(level.floorType);
+  level.id = 1;
+  game.level = level;
+  game.me = { id: 1, x: 30, y: 30, depth: 1, hasCharacter: true, character: { light: 4, perception: 3, skills: [], enchantments: [] } };
+  game.addEvent({ player: 1, msg: "", arg: JSON.stringify({ anim: [10, 10, 1, "stars"], hold: 1 }), color: "PURPLE" });
+  game.addEvent({ player: 1, msg: "", arg: JSON.stringify({ anim: [30, 30, 1, "stars"] }), color: "PURPLE" });
+  game.updateVisibility();
+  const [old, now] = game.spellFx;
+  assert(old?.name === "stars" && now?.start === old.start + animMs("stars"), "the second stars do not wait: " + JSON.stringify(game.spellFx));
+  assert(game.player.x === 10 && game.isVisible(10, 10) && !game.isVisible(30, 30), "the view is not on the old porter");
+  game.holdStep(game.hold.until);
+  assert(game.player.x === 30 && game.isVisible(30, 30) && !game.hold, "the view did not go to the new porter");
+  const steps = starSteps(ANIMS.stars);
+  assert(steps.length === 30 && steps.some((st) => st.length > 10) && steps.flat().every(([x, y, f]) => x <= 32 && y <= 32 && f >= 0 && f <= 4), "stars");
 });
 
 // touch buttons send the same keys as the keyboard (touch.js), so every screen reacts as to the key

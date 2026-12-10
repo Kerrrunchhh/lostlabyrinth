@@ -1804,6 +1804,22 @@ check('repair: crafting mends a worn sword for gold (one turn); the anvil mends 
     q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
     GameService::activate($a['token']);
     ok(me(st($a['token']))['character']['inventory'][0]['durability'] === $max, 'the anvil did not repair');
+
+    // the well: drink your fill, every waterskin full again, the turn is over
+    $l = serverLevel($levelId);
+    $l->setTile($p['x'], $p['y'], $l->floorType, F('POND'));
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+    $c = me(st($a['token']))['character'];
+    $c['thirst'] = 150;
+    $skin = Inventory::add($c, ['status' => 0] + Items::spawn(Items::id('WASSERSCHLAUCH')));   // empty
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    GameService::activate($a['token']);
+    $after = st($a['token']);
+    $c = me($after)['character'];
+    ok(($c['thirst'] ?? 0) <= 1, 'still thirsty at the well (1: the turn that followed): ' . ($c['thirst'] ?? 0));
+    ok($c['inventory'][$skin]['status'] === Items::get(Items::id('WASSERSCHLAUCH'))['a1'], 'waterskin not filled: ' . json_encode($c['inventory'][$skin]));
+    ok($after['turnPlayer'] !== $after['me'] || count($after['players']) === 1, 'the well did not end the turn');
     $l = serverLevel($levelId);
     $l->setTile($p['x'], $p['y'], $l->floorType);
     q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
@@ -2117,9 +2133,15 @@ check('special levels: the spider lair teleporter leads down into a spider lair 
     $c['levelUps'] = 0;                                  // the level up of the first arrival
     q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $g['token']]);
     q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    $last = (int)(end($s['events'])['id'] ?? 0);
     GameService::move($g['token'], $d);
     $p = me(st($g['token']));
     ok(abs($p['x'] - $far[0]) + abs($p['y'] - $far[1]) <= 1 && !($p['x'] === $tx && $p['y'] === $ty), "not teleported: {$p['x']},{$p['y']} (partner {$far[0]},{$far[1]})");
+    // the stars glimmer on the old porter (the view stays there meanwhile), then where I came out
+    $args = array_values(array_filter(array_map(fn($e) => json_decode($e['arg'] ?? '', true),
+        GameService::state($g['token'], 0, 0, -1, $last)['events']), fn($a) => isset($a['anim'])));
+    ok(count($args) === 2 && $args[0]['anim'] === [$tx, $ty, $p['depth'], 'stars'] && !empty($args[0]['hold'])
+        && $args[1]['anim'] === [$p['x'], $p['y'], $p['depth'], 'stars'], 'teleporter stars: ' . json_encode($args));
 });
 
 check('outdoors: down into the desert - daylight (seen afar, vampires weakened), a campfire burns', function () {

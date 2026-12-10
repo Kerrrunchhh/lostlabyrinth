@@ -9,7 +9,7 @@ import { itemIcon, needs } from "./items.js";
 import { ITEMDATA } from "./data/items.js";
 import { t } from "./i18n.js";
 import { SKILL_ID } from "./skills.js";
-import { HOP_MS, BOLT_MS, SPELL_FX_MS, SPLASH_MS, ANIMS, monsterSeen } from "./game.js";
+import { HOP_MS, BOLT_MS, SPELL_FX_MS, SPLASH_MS, ANIMS, starSteps, monsterSeen } from "./game.js";
 import { spellIcon, SPELLS, quickbar, quickbarBlocked, QUICKBAR } from "./spells.js";
 
 export const TILE = 32;
@@ -133,6 +133,7 @@ export class Renderer {
   drawMap(game, anim) {
     const { ctx } = this;
     game.lightStep(performance.now());   // a light source just lit: the field gets brighter
+    game.holdStep(performance.now());    // the stars on the old teleporter are over: show where I am now
     const { level, player, visibility } = game;
 
     // camera follows the player: during a step, offset towards the previous tile
@@ -257,6 +258,16 @@ export class Renderer {
       } else if (f.kind === "anim") {
         // the frames in order, centred on the tile (the 39 px clips stick out 4 px like in the original)
         const a = ANIMS[f.name];
+        if (a.particles) {
+          // Sternchen: the stars of this step, each at its spot of the tile (-5 px: centred on it)
+          f.steps ??= starSteps(a);
+          const [sx, sy] = at(f.x, f.y);
+          ctx.globalAlpha = 1;
+          for (const [x, y, fr] of f.steps[Math.min(a.steps - 1, Math.floor((now - f.start) / a.ms))])
+            ctx.drawImage(images[a.sheet], fr * a.size, a.row * a.size, a.size, a.size, sx + x - 5, sy + y - 5, a.size, a.size);
+          ctx.globalAlpha = 1;
+          continue;
+        }
         const n = Math.min(a.frames.length * a.loops - 1, Math.floor((now - f.start) / a.ms));
         const [fx, fy] = a.frames[n % a.frames.length];
         const [sx, sy] = at(f.x, f.y);
@@ -393,7 +404,7 @@ export class Renderer {
     for (const p of [...game.othersHere().filter((o) => !o.dead), game.player]) {
       if (!inView(p.x, p.y)) continue;
       ctx.drawImage(images.characters, p.face * TILE * 2, p.appearance * TILE, TILE, TILE, (p.x - x0) * S, (p.y - y0) * S, S, S);
-      if (p === game.player && Math.floor(now / 400) % 2) {
+      if (p.id === game.me.id && Math.floor(now / 400) % 2) {
         ctx.strokeStyle = "#ffff55";
         ctx.lineWidth = 1;
         ctx.strokeRect((p.x - x0) * S + 0.5, (p.y - y0) * S + 0.5, S - 1, S - 1);

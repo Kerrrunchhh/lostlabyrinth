@@ -41,7 +41,8 @@ export async function loadAssets() {
     shapes: "../pb/tiles/monsteranim.png",
     animations: "../pb/tiles/animationen.png",   // heal, drain life, whirlwind
     fx: "../pb/tiles/fx.png",                     // eating, drinking
-    swing: "../pb/tiles/swing.png",               // sweeping attack   // the chicken and the shapes of the players (PlayerSpriteMacro)
+    swing: "../pb/tiles/swing.png",               // sweeping attack
+    stars: "../pb/tiles/stars.png",               // the glimmer of a teleporter (Sternchen)   // the chicken and the shapes of the players (PlayerSpriteMacro)
   };
   await Promise.all(
     Object.entries(list).map(async ([name, src]) => (images[name] = await loadImage(src)))
@@ -53,7 +54,7 @@ export async function loadAssets() {
   images.curses = keyBlack(images.curses);
   images.body = keyBlack(images.body);
   images.shapes = keyBlack(images.shapes, 1);
-  for (const k of ["animations", "fx", "swing"]) images[k] = keyBlack(images[k]);     // the adventurer of the backpack screen (DrawInventoryCharacter)
+  for (const k of ["animations", "fx", "swing", "stars"]) images[k] = keyBlack(images[k]);     // the adventurer of the backpack screen (DrawInventoryCharacter)
 }
 
 // Monster sprites: loaded on first use from pb/monsters*/<name>/<image>, scaled to 32x32 per tile

@@ -57,8 +57,32 @@ export const ANIMS = {
   drink: { sheet: "fx", size: 31, frames: [...row31(0), ...row31(31)], loops: 1, ms: 55 },
   // dead man's gold: the green skull over the bones (fx.png row 6*31+4, 8 frames twice, check_spells.pbi)
   skull: { sheet: "fx", size: 31, frames: row31(190), loops: 2, ms: 60 },
+  // the glimmer of a teleporter (Sternchen, procs_graphics.pbi): 20 stars of stars.png (5 frames of 9 px, row 4
+  // green) twinkle up and down at random spots of the tile, 30 steps
+  stars: { sheet: "stars", size: 9, row: 3, particles: 20, steps: 30, ms: 30 },
 };
-export const animMs = (name) => (ANIMS[name] ? ANIMS[name].frames.length * ANIMS[name].loops * ANIMS[name].ms : 0);
+export const animMs = (name) => {
+  const a = ANIMS[name];
+  if (!a) return 0;
+  return a.particles ? a.steps * a.ms : a.frames.length * a.loops * a.ms;
+};
+
+/** The stars of Sternchen, step by step: [x, y, frame] of every star that shows */
+export function starSteps(a) {
+  const stars = Array.from({ length: a.particles }, (_, i) => ({ x: 0, y: 0, f: -i - 2, r: 1 }));
+  const steps = [];
+  for (let j = 0; j < a.steps; j++) {
+    const shown = [];
+    for (const s of stars) {
+      s.f += s.r;
+      if (s.f >= 4) s.r = -1;
+      if (s.f === -1) Object.assign(s, { x: Math.floor(Math.random() * 33), y: Math.floor(Math.random() * 33), r: 1 });
+      if (s.f >= 0) shown.push([s.x, s.y, s.f]);
+    }
+    steps.push(shown);
+  }
+  return steps;
+}
 /** A damage splash on the map (DisplayDamage) */
 export const SPLASH_MS = 700;
 
@@ -102,8 +126,18 @@ export class Game {
     return this.me && this.turnPlayer === this.me.id;
   }
 
+  /** Me where I am shown: on the old teleporter while its stars glimmer (hold), else where I am */
   get player() {
+    if (this.hold && this.me && performance.now() < this.hold.until) return { ...this.me, x: this.hold.x, y: this.hold.y };
     return this.me;
+  }
+
+  /** Called every frame: the hold on the old teleporter is over, the view goes to where I am now */
+  holdStep(now) {
+    if (this.hold && now >= this.hold.until) {
+      this.hold = null;
+      this.updateVisibility();
+    }
   }
 
   get depth() {
@@ -302,6 +336,11 @@ export class Game {
           begin += animMs(name);
         }
         if (names.some((n) => ["drain", "whirlwind", "swing"].includes(n))) this.fxFree = begin;
+        // through a teleporter: the next stars (on the new porter) wait for these; I still see the old porter
+        if (named.hold) {
+          this.fxFree = begin;
+          if (e.player === this.me?.id) this.hold = { x, y, until: begin };
+        }
         if (e.player === this.me?.id && names.some((n) => ["eat", "drink", "heal"].includes(n))) this.closeBackpack = true;
       }
       // damage splash on the map (DisplayDamage), together with the hop of the attacker
@@ -344,7 +383,8 @@ export class Game {
   }
 
   updateVisibility() {
-    const { level, me } = this;
+    const { level } = this;
+    const me = this.player;            // on the old teleporter while its stars glimmer
     if (!level || !me || !me.hasCharacter) return;
     const trueLight = (me.character?.enchantments ?? []).some((e) => e.spell === "TRUE_LIGHT" || e.spell === "AURORA");
     const outdoor = level.outdoor && !me.character.skills.includes(SKILL_ID.KURZSICHTIG);   // AlwaysVisible outdoors
@@ -398,12 +438,14 @@ export class Game {
     const sight = this.lightNow(now);
     if (sight == null || !this.level || !this.me) return;
     const done = now - this.lightGrow.start >= LIGHT_GROW_MS;
-    this.visibility = computeVisibility(this.level, this.me.x, this.me.y, done ? this.lightGrow.to : Math.round(sight), false, this.lightGrow.trueLight);
+    const p = this.player;
+    this.visibility = computeVisibility(this.level, p.x, p.y, done ? this.lightGrow.to : Math.round(sight), false, this.lightGrow.trueLight);
     if (done) this.lightGrow = null;
   }
 
   isVisible(wx, wy) {
-    return this.visibility?.get(HALF + wx - this.me.x, HALF + wy - this.me.y) > 0;
+    const p = this.player;
+    return this.visibility?.get(HALF + wx - p.x, HALF + wy - p.y) > 0;
   }
 
   /** Other players on my level (for drawing). */

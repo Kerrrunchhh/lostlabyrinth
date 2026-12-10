@@ -1450,6 +1450,21 @@ final class GameService
                 $level->clearTile($me['x'], $me['y']);
                 return true;
 
+            case F('POND'):
+                // the well (PlayerCheckSpecialField, special_field.pbi): drink your fill (not vampires) and fill
+                // every waterskin; ends the turn either way
+                $c = &$me['character'];
+                if (!Inventory::has($c, 'VAMPIRISM')) {
+                    $c['thirst'] = 0;
+                    self::event($gameId, $me['id'], 'MESSAGE_0011', Combat::args(['anim' => [$me['x'], $me['y'], (int)$me['depth'], 'drink']]), 'BLUE');
+                }
+                foreach ($c['inventory'] ?? [] as $n => $item) {
+                    $p = Items::get($item['id']);
+                    if ($p['key'] === 'WASSERSCHLAUCH') $c['inventory'][$n]['status'] = $p['a1'];
+                }
+                unset($c);
+                return true;
+
             case F('CHEST'):
             case F('BLUECHEST2'):
             case F('GREENCHEST2'):
@@ -3841,11 +3856,12 @@ final class GameService
         [$tx, $ty] = [$level->stat1[$i], $level->stat2[$i]];
         if (!$level->inBounds($tx, $ty) || ($tx === $me['x'] && $ty === $me['y'])) return;
         $depth = (int)$me['depth'];
-        $icon = Magic::spell('TELEPORT')['icon'] ?? 0;
-        self::event($gameId, $me['id'], 'TILE_Teleporter_name', Combat::args(['fx' => [$me['x'], $me['y'], $depth, $icon]]), 'PURPLE');
+        // TeleportPlayer (magic.pbi): the green stars glimmer on the old porter, then on the new one
+        // (Sternchen(156, 156, 4)); my view stays on the old porter until its stars are over (hold)
+        self::event($gameId, $me['id'], 'TILE_Teleporter_name', Combat::args(['anim' => [$me['x'], $me['y'], $depth, 'stars'], 'hold' => 1]), 'PURPLE');
         $at = self::freeSpot($level, $gameId, $me['id'], $tx, $ty, $depth);
         [$me['x'], $me['y']] = [$at['x'], $at['y']];
-        self::event($gameId, $me['id'], '', Combat::args(['fx' => [$me['x'], $me['y'], $depth, $icon]]), 'PURPLE');
+        self::event($gameId, $me['id'], '', Combat::args(['anim' => [$me['x'], $me['y'], $depth, 'stars']]), 'PURPLE');
     }
 
     /**

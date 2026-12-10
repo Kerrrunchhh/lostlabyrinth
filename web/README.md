@@ -652,3 +652,8 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Charaktererstellung: Gibt es den Abenteurer schon (zweiter Klick auf „Abenteuer starten“, zweiter Tab), geht
    das Spiel einfach mit ihm weiter statt mit der Meldung „Charakter existiert schon“; der Knopf ist gesperrt,
    solange die Anfrage läuft.
+   Teleporter (`TeleportPlayer` in `magic.pbi`, `Sternchen` in `procs_graphics.pbi`): grüne Sterne aus `stars.png`
+   funkeln auf dem alten Teleporter – die Ansicht bleibt so lange dort –, dann auf dem Ziel. Das Original nimmt
+   dabei Pixel- statt Bildschritte (`f + stern*5`) und zeigt so halbe Sterne; hier die ganzen.
+   Brunnen (`FIELD_POND`, `PlayerCheckSpecialField` in `special_field.pbi`): Leertaste darauf löscht den Durst ganz
+   (nicht bei Vampiren), füllt alle Wasserschläuche und beendet den Zug; mit Trink-Animation und `fillup.ogg`.

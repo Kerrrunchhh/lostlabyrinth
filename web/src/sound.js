@@ -108,6 +108,7 @@ export function eventSound(msg, named) {
   if (starts("MESSAGE_0006")) return playSound("pop.ogg", 0.6);
   if (starts("MESSAGE_0437") || starts("MESSAGE_0438")) return playSound("buy.wav");
   if (["MESSAGE_0039", "MESSAGE_0043", "MESSAGE_0040", "MESSAGE_0038"].some(starts)) return playSound("gulp.wav");
+  if (starts("MESSAGE_0011")) return playSound("fillup.ogg");          // the well: water filled up
   if (starts("MESSAGE_ACTIVATE_TRAP")) return playSound("mechanic.ogg");
   if (starts("MESSAGE_0004")) return playSound("growl.ogg");
   if (starts("MESSAGE_084")) return playSound("oops.wav");
