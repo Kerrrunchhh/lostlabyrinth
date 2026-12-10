@@ -142,6 +142,13 @@ export function characterScreen(name, taken, submit) {
   render();
   showInfo("Fertigkeiten", `Du hast ${STARTING_POINTS} Punkte. Schwächen geben Punkte zurück. Wähle eine Vorlage oder stelle selbst zusammen.`);
 
+  // back to the start page (like "Hauptmenü" in the game): the game stays on the server, "continue" there
+  // brings me back to this screen
+  const toMenu = () => { location.href = location.pathname; };
+  $("create-menu").onclick = toMenu;
+  const onKey = (e) => { if (e.code === "Escape" && !root.hidden) toMenu(); };
+  window.addEventListener("keydown", onKey);
+
   return new Promise((resolve) => {
     $("create-start").onclick = async () => {
       $("create-error").textContent = "";
@@ -149,6 +156,7 @@ export function characterScreen(name, taken, submit) {
       try {
         await submit({ appearance, skills: [...selected] });
         root.hidden = true;
+        window.removeEventListener("keydown", onKey);
         resolve();
       } catch (err) {
         $("create-error").textContent = err.message;

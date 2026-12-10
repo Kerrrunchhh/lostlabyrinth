@@ -657,3 +657,5 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    dabei Pixel- statt Bildschritte (`f + stern*5`) und zeigt so halbe Sterne; hier die ganzen.
    Brunnen (`FIELD_POND`, `PlayerCheckSpecialField` in `special_field.pbi`): Leertaste darauf löscht den Durst ganz
    (nicht bei Vampiren), füllt alle Wasserschläuche und beendet den Zug; mit Trink-Animation und `fillup.ogg`.
+   Charaktererstellung: „Hauptmenü“ (oder Esc) führt zur Startseite; das Spiel bleibt und steht dort unter
+   „Spiel fortsetzen“ (ohne Charakter), von wo es wieder zur Fertigkeitenauswahl geht.
