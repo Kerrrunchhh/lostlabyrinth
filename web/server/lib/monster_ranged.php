@@ -259,7 +259,7 @@ final class MonsterRanged
 
             case 'DRAINLIFE':
                 // the monster heals by what it drains (not from a vampire)
-                $say('MESSAGE_0032', null, 'BLUE');
+                $say('MESSAGE_0032', ['anim' => [$me['x'], $me['y'], $depth, 'drain']], 'BLUE');   // sog() on the player
                 $done = $hurt($roll(), 'DRAIN');
                 if (!Inventory::has($c, 'VAMPIRISM')) {
                     $monsters[$k]['hp'] = min($def['life'], $monsters[$k]['hp'] + $done);
@@ -319,7 +319,7 @@ final class MonsterRanged
                 $tm = &$monsters[$target];
                 $tm['hp'] = min(Monsters::get($tm['kind'])['life'], $tm['hp'] + 2 * rnd($sp + 1) + 1);
                 $say(Monsters::get($tm['kind'])['hash'] . '+: +' . Magic::spell('HEAL')['hash'] . '_name',
-                    ['fx' => [$tm['x'], $tm['y'], $depth, Magic::spell('HEAL')['icon'] ?? 0]], 'BLUE');
+                    ['anim' => [$tm['x'], $tm['y'], $depth, 'heal']], 'BLUE');      // the heal rings
                 break;
 
             case 'SUMMONMONSTER':

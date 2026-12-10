@@ -521,6 +521,22 @@ final class GameService
         });
     }
 
+    /** The animations of eating or drinking an item, in order: eat / drink, then heal for what heals */
+    private static function consumeAnimation(array $p, ?string $spell, bool $vampire): array
+    {
+        $heals = in_array($spell, ['HEAL', 'TRUE_HEALING', 'EASE_PAIN'], true);
+        return match (true) {
+            $p['type'] === 'POTION' => $heals ? ['drink', 'heal'] : ['drink'],
+            $p['type'] === 'MUSHROOM' => $heals ? ['eat', 'heal'] : ['eat'],
+            $p['type'] === 'FOOD' => ['eat'],
+            $p['type'] === 'ALCOHOLIC', $p['key'] === 'WASSERSCHLAUCH' => ['drink'],
+            $p['key'] === 'BLOOD' => $vampire ? ['drink', 'heal'] : ['drink'],
+            $p['key'] === 'KRAEUTER' => ['eat', 'heal'],
+            $p['key'] === 'HORN' => ['heal'],
+            default => [],
+        };
+    }
+
     /**
      * Use an item (ActivateItem): eat, drink, keys, light a torch, wands and tools, ...
      * @param ?int $x,$y  the target of a wand or tool that needs one (select_field)
@@ -536,10 +552,18 @@ final class GameService
             if ($tool !== null) return $tool;
             $id = $me['character']['inventory'][$slot]['id'];
             $effects = Items::effects(self::seed($gameId));
+            $vampire = Inventory::has($me['character'], 'VAMPIRISM');
             $r = Inventory::useItem($me['character'], $slot, $effects);
             // potions and mushrooms: the picture of their spell over the player, so everyone sees something happen
             $spell = in_array(Items::get($id)['type'], ['POTION', 'MUSHROOM'], true) ? ($effects[$id] ?? null) : null;
             $icon = $spell !== null ? (Magic::all()[$spell]['icon'] ?? null) : null;
+            // eating and drinking show themselves (fx.png: the bread, the drops), healing with the heal rings after
+            // it (no counterpart in the original, which only plays gulp.wav); the client closes the backpack for it
+            $anim = $r['endsTurn'] ? self::consumeAnimation(Items::get($id), $spell, $vampire) : [];
+            if ($anim) {
+                self::event($gameId, $me['id'], '', Combat::args(['anim' => [$me['x'], $me['y'], (int)$me['depth'], ...$anim]]), 'WHITE');
+                if ($icon !== null && in_array('heal', $anim, true)) $icon = null;   // the rings say it already
+            }
             foreach ($r['events'] as $n => [$msg, $arg, $color]) {
                 if ($n === 0 && $icon !== null && ($arg === null || str_starts_with($arg, '{'))) {
                     $arg = Combat::args(($arg ? json_decode($arg, true) : []) + ['fx' => [$me['x'], $me['y'], (int)$me['depth'], $icon]]);
@@ -2117,6 +2141,12 @@ final class GameService
         $style = Combat::style($me['character']);
         if (Combat::has($me['character'], 'RUNDSCHLAG') || $style === 'SWEEPING_ATTACK') {
             $killed = false;
+            // the swing (swing.png, movement.pbi) when more than one monster stands around
+            $around = 0;
+            for ($n = 1; $n <= 8; $n++) {
+                if (self::monsterAt($gameId, $depth, $me['x'] + NEIGHBOUR[$n][0], $me['y'] + NEIGHBOUR[$n][1])) $around++;
+            }
+            if ($around > 1) self::event($gameId, $me['id'], '', Combat::args(['anim' => [$me['x'], $me['y'], $depth, 'swing']]), 'WHITE');
             foreach ([8, 4, 7, 3, 6, 2, 5, 1] as $n) {
                 $row = self::monsterAt($gameId, $depth, $me['x'] + NEIGHBOUR[$n][0], $me['y'] + NEIGHBOUR[$n][1]);
                 if (!$row || (int)$row['status'] === Monsters::STATUS_FRIEND || isset($struck[(int)$row['id']])) continue;

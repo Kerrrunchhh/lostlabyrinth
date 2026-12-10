@@ -467,7 +467,11 @@ check('items: chest, equip, drop, pick up, eat, key', function () use (&$a, &$b)
     // eat: turns made Alice a little hungry
     $myTurn();
     q('UPDATE players SET character_data = JSON_SET(character_data, "$.hunger", 150) WHERE token = ?', [$a['token']]);
+    $last = (int)(end(st($a['token'])['events'])['id'] ?? 0);
     GameService::useItem($a['token'], $slotOf('HUEHNCHEN'));
+    $anims = array_values(array_filter(array_map(fn($e) => json_decode($e['arg'] ?? '', true)['anim'] ?? null,
+        GameService::state($a['token'], 0, 0, -1, $last)['events'])));
+    ok(array_slice($anims[0] ?? [], 3) === ['eat'], 'eating shows the bread: ' . json_encode($anims));
     $c = me(st($a['token']))['character'];
     ok($c['hunger'] === 51, 'chicken: 150 - 100 + 1 turn = 51, got ' . $c['hunger']);
     ok($c['inventory'][$slotOf('HUEHNCHEN')]['amount'] === 2, 'chicken not eaten');

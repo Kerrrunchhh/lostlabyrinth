@@ -47,6 +47,26 @@ final class Magic
         'FROSTBOLT' => 'ICE', 'ARCANE_BOLT' => 'MAGIC', 'WHIRLWIND' => 'AIR',
     ];
 
+    /**
+     * The picture a bolt flies with (animate_projectile in attackspell and check_spells.pbi): column and row in
+     * projektile.png - spark 1, firebolt 131, fireball 13, dragonfire 3, frostbolt 4, poison bolt 10, arcane bolt
+     * and blind 2, lightning 6. Other bolts fly with their spell icon.
+     */
+    public const PROJECTILE = [
+        'SPARK' => [0, 6], 'FIREBOLT' => [1, 6], 'FIREBALL' => [2, 6], 'DRAGONFIRE' => [3, 6], 'FROSTBOLT' => [1, 4],
+        'POISON_BOLT' => [2, 4], 'ARCANE_BOLT' => [3, 4], 'BLIND' => [3, 4], 'LIGHTNING_BOLT' => [1, 8],
+    ];
+
+    /**
+     * Spells with an animation of their own on the target tile instead of the rising icon: the heal rings
+     * (animationen.png row 1, #SPELL_HEAL and the spells on others in check_spells.pbi), the dark pull of drain
+     * life (sog), the whirlwind (the tornado of the bottom row)
+     */
+    private const ANIM = [
+        'HEAL' => 'heal', 'HEAL_OTHERS' => 'heal', 'HEAL_CREATURE' => 'heal', 'CURE_CREATURE_POISON' => 'heal',
+        'REMOVE_OTHERS_POISON' => 'heal', 'BREAK_OTHERS_CURSES' => 'heal', 'DRAIN_LIFE' => 'drain', 'WHIRLWIND' => 'whirlwind', 'DEAD_MANS_GOLD' => 'skull',
+    ];
+
     /** attack_area: damage on every tile around the caster (whole level: true) => [damage type, whole level] */
     private const AREA = [
         'EARTHQUAKE' => ['GROUND', false], 'SEA_OF_FLAMES' => ['FIRE', false], 'STARFIRE' => ['FIRE', false],
@@ -861,8 +881,13 @@ final class Magic
         $c = &$me['character'];
         $s = self::spell($key);
         $depth = (int)$me['depth'];
-        $fx = fn(int $x, int $y) => ['fx' => [$x, $y, $depth, $s['icon'] ?? 0]];
-        $named = fn(array $more = []) => ['s' => '@' . $s['hash'] . '_name'] + $more;
+        $fx = fn(int $x, int $y) => isset(self::ANIM[$key]) ? ['anim' => [$x, $y, $depth, self::ANIM[$key]]]
+            : ['fx' => [$x, $y, $depth, $s['icon'] ?? 0]];
+        // a bolt flies with its picture from projektile.png where the original has one
+        $named = function (array $more = []) use ($s, $key): array {
+            if (isset($more['bolt']) && isset(self::PROJECTILE[$key])) array_push($more['bolt'], ...self::PROJECTILE[$key]);
+            return ['s' => '@' . $s['hash'] . '_name'] + $more;
+        };
 
         // ---- bard songs: no cast roll, the new song replaces the one that plays (stop_songs)
         if (in_array($key, self::SONGS, true)) {
@@ -1514,7 +1539,8 @@ final class Magic
             }
             $special = self::castSuccess($c, $key, $say);
             if ($special) {
-                $say('#s', $named(['bolt' => [$me['x'], $me['y'], $tx, $ty, $depth, $s['icon'] ?? 0]]), 'CYAN');
+                // the whirlwind blows on the target (attackspell: no projectile for air)
+                $say('#s', $named($key === 'WHIRLWIND' ? $fx($tx, $ty) : ['bolt' => [$me['x'], $me['y'], $tx, $ty, $depth, $s['icon'] ?? 0]]), 'CYAN');
                 self::damageTile($me, $level, $monsters, $tx, $ty, self::boltDamage($c, $key, $special), $type, true, $out);
             }
             return $special;
@@ -1598,7 +1624,8 @@ final class Magic
             } else {
                 $m['fear'] = 2 + self::power($c, $key) * $special * self::weaving($c);
             }
-            $say('#s', $named($fx($tx, $ty)), 'CYAN');
+            // blind flies at the monster as a purple ball (animate_projectile(2))
+            $say('#s', $named($key === 'BLIND' ? ['bolt' => [$me['x'], $me['y'], $tx, $ty, $depth, $s['icon'] ?? 0]] : $fx($tx, $ty)), 'CYAN');
             $out['hits'][] = [$k, ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false, 'hit' => true]];
             return $special;
         }
@@ -1738,7 +1765,7 @@ final class Magic
                 $p = $special * self::power($c, $key);
                 $damage = (rnd($p) + $p) * self::weaving($c);
                 $def = Monsters::get($mon['kind']);
-                $say('#s', $named(['bolt' => [$tx, $ty, $me['x'], $me['y'], $depth, $s['icon'] ?? 0]]), 'CYAN');
+                $say('#s', $named($fx($tx, $ty)), 'CYAN');         // sog(): the dark pull on the target
                 if (!Monsters::hasType($def, 'UNDEAD') && !Monsters::hasType($def, 'CONSTRUCT') && !Monsters::hasType($def, 'GHOST')) {
                     if (!Combat::resistsMagic($mon)) {
                         $damage = min($damage, $mon['hp']);

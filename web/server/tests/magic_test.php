@@ -262,6 +262,28 @@ function castUntil(array &$me, string $key, ?array $target, Level $level, array 
     throw new RuntimeException("$key never worked");
 }
 
+check('spell pictures: bolts fly as their projectile, heal and drain play animations', function () use ($goblin) {
+    rng_seed(5);
+    $me = master(['FEUERMAGIE', 'SCHWARZE_MAGIE', 'STERNENMAGIE', 'LUFTMAGIE']);
+    $level = room();
+    $args = fn(array $r) => array_map(fn($e) => json_decode($e[1] ?? '{}', true) ?: [], $r['events']);
+    $find = function (array $r, string $field) use ($args) {
+        foreach ($args($r) as $a) if (isset($a[$field])) return $a[$field];
+        return null;
+    };
+    $mons = ['8,5' => $goblin(8, 5, 500)];
+    $r = castUntil($me, 'FIREBOLT', [8, 5], $level, $mons, fn($c, $m) => $m['8,5']['hp'] < 500);
+    $bolt = $find($r, 'bolt');
+    ok($bolt && array_slice($bolt, 6) === [1, 6], 'firebolt: projektile.png col 1, row 6: ' . json_encode($bolt));
+    $mons = ['8,5' => $goblin(8, 5, 500)];
+    $r = castUntil($me, 'DRAIN_LIFE', [8, 5], $level, $mons, fn($c, $m) => $m['8,5']['hp'] < 500);
+    ok($find($r, 'anim') === [8, 5, 1, 'drain'] && !$find($r, 'bolt'), 'drain: the vortex on the target: ' . json_encode($args($r)));
+    $me['character']['life'] = 1;
+    $r = castUntil($me, 'HEAL', null, $level, $mons, fn($c) => $c['life'] > 1);
+    $anim = $find($r, 'anim');
+    ok($anim && $anim[3] === 'heal' && $anim[0] === 5, 'heal: the rings on me: ' . json_encode($args($r)));
+});
+
 check('protection and strengthening spells raise resistances and attributes', function () {
     rng_seed(3);
     $me = master(['FEUERMAGIE', 'ERDMAGIE', 'STERNENMAGIE']);
@@ -392,7 +414,8 @@ check('dead man\'s gold, portal, banish fire, magic apple', function () {
     $level = room();
     $mons = [];
     $level->setTile(8, 5, F('EMPTY'), F('SKELETON'));
-    castUntil($me, 'DEAD_MANS_GOLD', [8, 5], $level, $mons, fn() => $level->fg[$level->idx(8, 5)] === F('GOLD'));
+    $r = castUntil($me, 'DEAD_MANS_GOLD', [8, 5], $level, $mons, fn() => $level->fg[$level->idx(8, 5)] === F('GOLD'));
+    ok(str_contains(json_encode($r['events']), '"anim\\":[8,5,1,\\"skull\\"]'), 'dead man\'s gold: the skull: ' . json_encode($r['events']));
     $r = Magic::cast($me, 'DEAD_MANS_GOLD', [5, 8], $level, $mons, []);
     ok(!$r['cast'], 'no bones');
 

@@ -39,6 +39,25 @@ export const HOP_MS = 260;
 /** Flight of a bolt spell; spell pictures stay a bit longer */
 export const BOLT_MS = 250;
 export const SPELL_FX_MS = 900;
+
+/**
+ * Animations on a tile (frames in a sheet, played in order): the heal rings, the dark vortex of drain life and
+ * the tornado of whirlwind (animationen.png, 39x39 in a 40 grid, the original's heal()/sog()/WHIRLWIND), the swing
+ * of a sweeping attack (swing.png, movement.pbi), eating and drinking (fx.png: the bread, the drops)
+ */
+const grid40 = (cells) => cells.map(([c, r]) => [c * 40, r * 40]);
+const row31 = (y, n = 8) => Array.from({ length: n }, (_, i) => [i * 31, y]);
+export const ANIMS = {
+  heal: { sheet: "animations", size: 39, frames: grid40([[0, 0], [1, 0], [2, 0], [3, 0]]), loops: 5, ms: 50 },
+  drain: { sheet: "animations", size: 39, frames: grid40([[2, 1], [3, 1], [0, 2], [1, 2]]), loops: 5, ms: 50 },
+  whirlwind: { sheet: "animations", size: 39, frames: grid40([[0, 5], [1, 5], [2, 5], [3, 5]]), loops: 3, ms: 60 },
+  swing: { sheet: "swing", size: 32, frames: Array.from({ length: 12 }, (_, i) => [i * 32, 0]), loops: 1, ms: 40 },
+  eat: { sheet: "fx", size: 31, frames: row31(161), loops: 2, ms: 60 },
+  drink: { sheet: "fx", size: 31, frames: [...row31(0), ...row31(31)], loops: 1, ms: 55 },
+  // dead man's gold: the green skull over the bones (fx.png row 6*31+4, 8 frames twice, check_spells.pbi)
+  skull: { sheet: "fx", size: 31, frames: row31(190), loops: 2, ms: 60 },
+};
+export const animMs = (name) => (ANIMS[name] ? ANIMS[name].frames.length * ANIMS[name].loops * ANIMS[name].ms : 0);
 /** A damage splash on the map (DisplayDamage) */
 export const SPLASH_MS = 700;
 
@@ -146,7 +165,7 @@ export class Game {
   /** The end of the animations under way (spell pictures, bolts, hops, damage splashes) */
   animEnd() {
     let end = Math.max(this.fxFree, this.hopFree);
-    for (const f of this.spellFx) end = Math.max(end, f.start + SPELL_FX_MS);
+    for (const f of this.spellFx) end = Math.max(end, f.start + (f.dur ?? SPELL_FX_MS));
     for (const sp of this.splashes) end = Math.max(end, sp.start + SPLASH_MS);
     for (const h of this.hops) end = Math.max(end, h.start + HOP_MS);
     return end;
@@ -241,8 +260,10 @@ export class Game {
         this.spellFx.push({ kind: "tile", x: named.fx[0], y: named.fx[1], icon: named.fx[3], start: now });
       }
       if (named.bolt && fresh && named.bolt[4] === this.me?.depth) {
-        const [fromX, fromY, x, y, , icon] = named.bolt;
-        this.spellFx.push({ kind: "bolt", fromX, fromY, x, y, icon, start: now });
+        // the fire and frost of the bolt spells fly as their picture of projektile.png (col, row)
+        const [fromX, fromY, x, y, , icon, col, row] = named.bolt;
+        const pic = col != null ? { sheet: "projectiles", sx: col * 32, sy: row * 32, w: 32, h: 32 } : undefined;
+        this.spellFx.push({ kind: "bolt", fromX, fromY, x, y, icon, pic, start: now });
         this.fxFree = now + BOLT_MS;
       }
       // a monster's arrow, stone, breath or spell (animate_projectile): a picture from projektile.png or items.png
@@ -269,6 +290,18 @@ export class Game {
         const begin = named.bolt ? now + BOLT_MS : now;
         this.spellFx.push({ kind: "area", x: named.area[0], y: named.area[1], icon: named.area[3], r: named.area[4] ?? 5, start: begin });
         this.fxFree = begin + BOLT_MS;
+      }
+      // animations on a tile, one after the other (eat, then heal); the damage of drain life, whirlwind and the
+      // sweep shows when they are over. Eating and drinking close my backpack, so I see it happen
+      if (named.anim && fresh && named.anim[2] === this.me?.depth) {
+        const [x, y, , ...names] = named.anim;
+        let begin = Math.max(now, this.fxFree);
+        for (const name of names.filter((n) => ANIMS[n])) {
+          this.spellFx.push({ kind: "anim", x, y, name, start: begin, dur: animMs(name) });
+          begin += animMs(name);
+        }
+        if (names.some((n) => ["drain", "whirlwind", "swing"].includes(n))) this.fxFree = begin;
+        if (e.player === this.me?.id && names.some((n) => ["eat", "drink", "heal"].includes(n))) this.consumed = true;
       }
       // damage splash on the map (DisplayDamage), together with the hop of the attacker
       const at = named.at;

@@ -637,3 +637,13 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Hunger/Durst, Gold, Hunger- und Giftstufe und die Effekte als kleine Bilder mit Restdauer, dann die letzten drei
    Meldungen; wer am Zug ist und was ein langer Druck ansieht, stehen auf einem Streifen über der Karte. Die
    Touch-Leisten sind hochkant niedriger (vier Spalten), der Hinweis „Gerät quer halten“ ist entfallen.
+   Etappe 48 – Animationen aus den Original-Grafiken: Funke, Feuerpfeil, Feuerball, Drachenfeuer, Frostpfeil,
+   Giftpfeil, Arkaner Pfeil, Blenden und Blitz fliegen als ihr Bild aus `projektile.png` (die Geschosstypen aus
+   `magic.pbi`; Schlafpuder gibt es im Web noch nicht). Aus `animationen.png`: die Heilringe (Heilen, Andere heilen,
+   Kreatur heilen, Gift/Flüche anderer entfernen, heilende Monster), der dunkle Sog beim Lebensentzug (auch der der
+   Monster, wie `sog()`; der Schaden erscheint danach) und der Wirbelsturm (die untere Reihe; das Original nahm die
+   zweite). Rundschlag zeigt den Schwung aus `swing.png`, wenn mehr als ein Monster daneben steht (`movement.pbi`).
+   Essen und Trinken haben ein eigenes Bild aus `fx.png` (Brot bzw. Tropfen; im Original nur `gulp.wav`), Heiltränke,
+   Heilpilze, Heilkräuter, das Horn und Blut für Vampire danach die Heilringe; der Rucksack schließt sich dafür,
+   damit man sieht, was passiert. Totengold zeigt den grünen Totenkopf aus `fx.png` über den Knochen
+   (8 Bilder, zweimal, wie in `check_spells.pbi`).

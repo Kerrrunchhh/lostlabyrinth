@@ -9,7 +9,7 @@ import { itemIcon, needs } from "./items.js";
 import { ITEMDATA } from "./data/items.js";
 import { t } from "./i18n.js";
 import { SKILL_ID } from "./skills.js";
-import { HOP_MS, BOLT_MS, SPELL_FX_MS, SPLASH_MS, monsterSeen } from "./game.js";
+import { HOP_MS, BOLT_MS, SPELL_FX_MS, SPLASH_MS, ANIMS, monsterSeen } from "./game.js";
 import { spellIcon, SPELLS, quickbar, quickbarBlocked, QUICKBAR } from "./spells.js";
 
 export const TILE = 32;
@@ -235,7 +235,7 @@ export class Renderer {
       VIEW.y + (HALF - 2) * TILE + (anim ? 0 : game.hopOffset(player.x, player.y, now)), anim && anim.t < 0.5 ? 1 : 0);
 
     // spell pictures: on a tile, a bolt flying in a straight line, the whole area around the caster
-    game.spellFx = game.spellFx.filter((f) => now - f.start < SPELL_FX_MS);
+    game.spellFx = game.spellFx.filter((f) => now - f.start < (f.dur ?? SPELL_FX_MS));
     const at = (x, y) => [VIEW.x + (x - player.x + HALF - 2) * TILE + offX, VIEW.y + (y - player.y + HALF - 2) * TILE + offY];
     for (const f of game.spellFx) {
       if (now < f.start) continue;
@@ -253,6 +253,15 @@ export class Renderer {
         } else {
           ctx.drawImage(images.spells, icon.x, icon.y, TILE, TILE, px, py, TILE, TILE);
         }
+      } else if (f.kind === "anim") {
+        // the frames in order, centred on the tile (the 39 px clips stick out 4 px like in the original)
+        const a = ANIMS[f.name];
+        const n = Math.min(a.frames.length * a.loops - 1, Math.floor((now - f.start) / a.ms));
+        const [fx, fy] = a.frames[n % a.frames.length];
+        const [sx, sy] = at(f.x, f.y);
+        const d = Math.round((TILE - a.size) / 2);
+        ctx.globalAlpha = 1;
+        ctx.drawImage(images[a.sheet], fx, fy, a.size, a.size, sx + d, sy + d, a.size, a.size);
       } else if (f.kind === "field") {
         const [sx, sy] = at(f.x, f.y);
         ctx.globalAlpha = 1;
