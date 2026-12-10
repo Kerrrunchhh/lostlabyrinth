@@ -419,6 +419,37 @@ check('everyone dead: the new character gets a new world (KillPlayer all_dead en
     ok($s['level']['id'] === (int)$levels[0]['id'] && me($s)['depth'] === 1 && !me($s)['dead'], 'new character not on the new level 1');
 });
 
+check('the last one dead and nothing saved: the game is over and deleted; with a save game it stays', function () {
+    $died = function (string $name, bool $saved) {
+        $g = GameService::create($name);
+        GameService::createCharacter($g['token'], 4, []);
+        $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$g['token']])->fetchColumn();
+        if ($saved) GameService::saveGame($g['token'], 1, 'Sicher ist sicher');
+        q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 0, "$.dead", true) WHERE token = ?', [$g['token']]);
+        return [$g, $gameId, GameService::state($g['token'], 0, 0, -1, 0)];
+    };
+    [$g, $gameId, $s] = $died('Letzter', false);
+    ok(!empty($s['over']) && me($s)['dead'], 'the last state does not say the game is over');
+    ok(!q('SELECT COUNT(*) FROM games WHERE id = ?', [$gameId])->fetchColumn(), 'the game is still there');
+    ok(!q('SELECT COUNT(*) FROM levels WHERE game_id = ?', [$gameId])->fetchColumn(), 'its levels are still there');
+    expectError(fn() => GameService::state($g['token'], 0, 0, -1, 0), 'unknown player');
+
+    [$g, $gameId, $s] = $died('Vorsichtig', true);
+    ok(empty($s['over']) && q('SELECT COUNT(*) FROM games WHERE id = ?', [$gameId])->fetchColumn(), 'a game with a save game was deleted');
+
+    // multiplayer: one dead, the other alive: nothing ends
+    $h = GameService::create('Erster', 'multi');
+    $j = GameService::join($h['code'], 'Zweite');
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$h['token']])->fetchColumn();
+    GameService::startGame($h['token']);
+    GameService::createCharacter($h['token'], 6, []);
+    GameService::createCharacter($j['token'], 7, []);
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 0, "$.dead", true) WHERE token = ?', [$h['token']]);
+    ok(empty(GameService::state($h['token'], 0, 0, -1, 0)['over']), 'over while a fellow lives');
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 0, "$.dead", true) WHERE token = ?', [$j['token']]);
+    ok(!empty(GameService::state($j['token'], 0, 0, -1, 0)['over']) && !q('SELECT COUNT(*) FROM games WHERE id = ?', [$gameId])->fetchColumn(), 'both dead: not over');
+});
+
 check('items: chest, equip, drop, pick up, eat, key', function () use (&$a, &$b) {
     $s = st($a['token']);
     $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();

@@ -659,3 +659,8 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    (nicht bei Vampiren), füllt alle Wasserschläuche und beendet den Zug; mit Trink-Animation und `fillup.ogg`.
    Charaktererstellung: „Hauptmenü“ (oder Esc) führt zur Startseite; das Spiel bleibt und steht dort unter
    „Spiel fortsetzen“ (ohne Charakter), von wo es wieder zur Fertigkeitenauswahl geht.
+   Spielende (`KillPlayer`, all_dead): Stirbt der letzte Charakter (im Einzelspieler der eine, im Mehrspieler
+   wenn alle tot sind; Kreaturen zählen nicht) und hat das Spiel keine Spielstände, wird es gelöscht – mit Ebenen,
+   Monstern, Gegenständen und Meldungen; die Bestenliste bleibt. Der Todesbildschirm zeigt dann nur noch Punkte,
+   Bestenliste und Hauptmenü, das Spiel verschwindet aus „Spiel fortsetzen“. Gibt es Spielstände, bleibt das Spiel,
+   damit man einen laden kann (oder neu anfangen: der neue Charakter bekommt eine neue Welt).

@@ -305,7 +305,15 @@ function run(game, mode = "multi") {
   // death: offer a new character (KillPlayer; the original ends the game here)
   const dead = $("dead");
   // (only a person: a creature has a notice of its own)
-  const showDeath = () => { dead.hidden = !game.me.dead || game.me.owner != null || !$("create").hidden; };
+  const showDeath = () => {
+    dead.hidden = !game.me.dead || game.me.owner != null || !$("create").hidden;
+    // the last one died and nothing was saved: the game is deleted, only the score and the way out remain
+    if (game.over) {
+      tokens.remove(game.code);
+      $("dead-new").hidden = $("dead-load").hidden = true;
+      $("dead-text").textContent = "Alle Abenteurer sind tot – das Spiel ist vorbei und wurde gelöscht.";
+    }
+  };
 
   // my summoned creature died (not set free): its picture, fallen over, and its name for a few seconds
   const creatureDead = $("creature-dead");
@@ -636,7 +644,11 @@ function run(game, mode = "multi") {
 
   // poll for other players' moves
   setInterval(() => {
-    if (!game.busy) game.poll().catch((err) => game.message(err.message, "#ff5555"));
+    if (!game.busy) game.poll().catch((err) => {
+      // the game was deleted (my fellows died last, nothing saved): it is over for me too
+      if (err.message === "unknown player" && game.me?.dead) { game.over = true; showDeath(); return; }
+      game.message(err.message, "#ff5555");
+    });
   }, POLL_MS);
 
   function frame(now) {

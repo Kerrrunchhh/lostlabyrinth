@@ -393,7 +393,7 @@ final class GameService
             [$game['id'], max($eventAfter, $firstEvent)]
         )->fetchAll();
 
-        return [
+        $out = [
             'version' => (int)$game['version'],
             'code' => $game['code'],
             'turn' => (int)$game['turn'],
@@ -413,6 +413,22 @@ final class GameService
                 'msg' => $e['msg'], 'arg' => $e['arg'], 'color' => $e['color'],
             ], $events)),
         ];
+        // the last character died (KillPlayer: all_dead, the game is over): this last state still shows the death,
+        // then the game is deleted - unless it has save games, which can still be loaded
+        if (self::gameOver((int)$game['id'])) {
+            q('DELETE FROM games WHERE id = ?', [$game['id']]);       // levels, monsters, events, ... go with it
+            $out['over'] = true;
+        }
+        return $out;
+    }
+
+    /** Every character of the game is dead (creatures do not count, nor does one not yet created) and nothing saved */
+    private static function gameOver(int $gameId): bool
+    {
+        $r = q('SELECT COUNT(*) AS people, SUM(' . self::ALIVE . ') AS alive, SUM(character_data IS NULL) AS unborn
+                FROM players WHERE game_id = ? AND owner_id IS NULL', [$gameId])->fetch();
+        if ((int)$r['people'] === 0 || (int)$r['alive'] > 0 || (int)$r['unborn'] > 0) return false;
+        return !q('SELECT 1 FROM saves WHERE game_id = ? LIMIT 1', [$gameId])->fetchColumn();
     }
 
     // ---- character creation ---------------------------------------------------------------

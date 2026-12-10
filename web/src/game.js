@@ -150,7 +150,7 @@ export class Game {
 
   /** Fetch the state from the server; cheap when nothing changed. */
   async poll() {
-    if (this.switchTimer) return;      // first the switch to my creature (or back)
+    if (this.switchTimer || this.over) return;      // first the switch to my creature (or back); a game over is gone
     const s = await api("state", {
       since: this.version,
       levelId: this.level?.id ?? 0,
@@ -158,6 +158,7 @@ export class Game {
       eventAfter: this.eventAfter,
     }, this.token);
     if (s.unchanged) return;
+    if (s.over) this.over = true;       // everyone dead, nothing saved: the game is deleted on the server
 
     const before = this.me ? { x: this.me.x, y: this.me.y, depth: this.me.depth, id: this.me.id, levelUps: this.me.character?.levelUps ?? 0 } : null;
     this.loading = !this.me; // first state: old events are history, no splashes
