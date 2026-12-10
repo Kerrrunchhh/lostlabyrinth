@@ -615,5 +615,13 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    wie die Tastatur (`src/touch.js`), daher verhalten sich Karte, Zielen, Automap, Zauberbuch, Händler und Dialoge
    genau wie bei der Taste; ein gehaltener Pfeil läuft weiter. Langer Druck auf ein Feld zeigt seinen Namen (wie das
    Ruhen der Maus), Vorlagen und Fertigkeiten der Charaktererstellung erklären sich beim Antippen, Doppeltippen
-   zoomt nicht. Noch nicht: Fenster (Rucksack, Händler, Zauber, Charakterbogen …) für kleine Bildschirme
-   (Etappe B), Start als App ohne Browserleisten (Etappe C).
+   zoomt nicht.
+   Etappe 46 – Fenster für kleine Bildschirme: Die Leisten kleben im Touch-Modus an den Bildschirmrändern (quer links
+   und rechts, hochkant unten). Wo das Bild kleiner als 640×480 ist (Breite ≤ 700 oder Höhe ≤ 560 px), werden alle
+   Fenster – Startseite, Einstellungen, Warteraum, Bestenliste, Charaktererstellung, Charakterbogen, Rucksack,
+   Händler, Zauber, Fertigkeiten, Speichern, Stufenaufstieg, Raumbilder, Auswahl, Training, Sieg, Tod – zu Flächen,
+   die den Platz zwischen bzw. über den Leisten füllen und scrollen; die Leisten bleiben bedienbar (Pfeile in Listen,
+   Menü = Esc). Rucksack quer ohne die Figur (die Liste zeigt „angelegt“ und hat „Ablegen“), hochkant die Figur über
+   der Liste; Händler mit kleineren Feldern, hochkant beide Raster übereinander; Startseite und
+   Charaktererstellung hochkant einspaltig, die Erklärung der angetippten Fertigkeit über der Liste.
+   Noch nicht: Start als App ohne Browserleisten (Etappe C).

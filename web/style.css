@@ -122,6 +122,30 @@ html {
   align-content: center;
 }
 
+/* the bars stay at the edges of the screen (landscape: left and right, portrait: at the bottom), the windows of
+   small screens fill the room between them (see "small screens" at the end) */
+.touch body.playing .touchbar {
+  position: fixed;
+  z-index: 40;
+}
+
+.touch body.playing #touch-pad {
+  left: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.touch body.playing #touch-actions {
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.touch body.playing {
+  --dlg-left: 152px;
+  --dlg-right: 152px;
+}
+
 #touch-pad button {
   aspect-ratio: 1;
   min-height: 0;
@@ -150,12 +174,34 @@ html {
   }
 
   .touch #screen {
-    width: min(100vw, calc((100dvh - 240px) * 4 / 3));
+    width: min(100vw, calc((100dvh - 230px) * 4 / 3));
   }
 
   .touch body.playing main {
     justify-content: flex-start;
     padding-top: 8px;
+    padding-bottom: 170px;             /* room for the bars fixed at the bottom */
+  }
+
+  .touch body.playing #touch-pad,
+  .touch body.playing #touch-actions {
+    top: auto;
+    bottom: 8px;
+    transform: none;
+  }
+
+  .touch body.playing #touch-pad {
+    left: 4px;
+  }
+
+  .touch body.playing #touch-actions {
+    right: 4px;
+  }
+
+  .touch body.playing {
+    --dlg-left: 0px;
+    --dlg-right: 0px;
+    --dlg-bottom: 164px;
   }
 
   .touch #touch-pad {
@@ -1547,4 +1593,137 @@ html {
 #lobby .link-btn {
   margin-top: 8px;
   background: #3a3020;
+}
+
+/* ---- small screens (phones): the windows are made for the 640x480 picture; where the picture is smaller they
+   become panels filling the screen - between the touch bars, which stay usable (directions in lists, Menü = Esc) */
+@media (max-width: 700px), (max-height: 560px) {
+  #lobby, #settings, #waiting, #highscores, #create, #sheet, #inventory, #shop, #spells, #saves, #skills, #levelup,
+  #room, #trainer, #choice, #victory, #dead {
+    position: fixed;
+    inset: 0 var(--dlg-right, 0px) var(--dlg-bottom, 0px) var(--dlg-left, 0px);
+    width: auto;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
+    z-index: 30;
+  }
+
+  #creature-dead {
+    position: fixed;
+    left: calc(var(--dlg-left, 0px) + 8px);
+    top: 8px;
+    max-width: calc(100vw - var(--dlg-left, 0px) - var(--dlg-right, 0px) - 16px);
+    box-sizing: border-box;
+    z-index: 30;
+  }
+}
+
+/* the backpack on a phone held sideways: no room for the adventurer next to the list - the list says what is worn
+   ("angelegt") and has the buttons to take it off */
+@media (max-height: 560px) and (orientation: landscape) {
+  #inventory .doll {
+    display: none;
+  }
+}
+
+/* upright: the staff pieces in a row, the adventurer (a bit smaller) above the list, the whole window scrolls */
+@media (max-width: 700px) and (orientation: portrait) {
+  #inventory .inv-body {
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  #inventory .staff {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  #inventory .staff button {
+    writing-mode: horizontal-tb;
+    margin: 0 0 0 4px;
+  }
+
+  #inventory .doll {
+    zoom: 0.9;
+    align-self: center;
+  }
+
+  #inventory .list {
+    flex: none;
+    width: 100%;
+    overflow: visible;
+  }
+}
+
+/* narrow screens (phones upright): one column - start page, character creation (the explanation above the
+   skills, so a tapped skill is explained where one looks), high scores a bit smaller */
+@media (max-width: 600px) {
+  #lobby .lobby-body {
+    flex-direction: column;
+  }
+
+  .create-body {
+    flex-direction: column;
+  }
+
+  #create-info {
+    order: -1;
+    width: auto;
+    flex: none;
+    max-height: 110px;
+    border-left: none;
+    border-bottom: 1px solid #6b5a3a;
+    padding: 0 0 6px;
+  }
+
+  #create-skills {
+    grid-template-columns: 1fr;
+  }
+
+  #highscores table {
+    font-size: 12px;
+  }
+
+  #highscores td, #highscores th {
+    padding: 2px 3px;
+  }
+}
+
+/* the merchant on a phone: smaller cells (still a finger wide), upright the two grids one above the other */
+@media (max-width: 700px), (max-height: 560px) {
+  .shop-body {
+    gap: 10px;
+  }
+
+  #shop .grid {
+    grid-template-columns: repeat(5, 44px);
+    grid-auto-rows: 44px;
+  }
+
+  #shop .cell {
+    width: 44px;
+    height: 44px;
+  }
+
+  #shop .icon {
+    transform: scale(1.25);
+  }
+}
+
+@media (max-width: 520px) {
+  .shop-body {
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  #shop .grid {
+    max-height: 200px;
+  }
 }
