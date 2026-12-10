@@ -236,6 +236,7 @@ final class GameService
                 $p['life'] = $c['life'];
                 $p['maxLife'] = $c['maxLife'];
                 $p['dead'] = !empty($c['dead']);
+                $p['freed'] = !empty($c['freed']);           // a creature set free (not died)
                 $p['inWater'] = !empty($c['inWater']);      // drawn half sunk
                 $p['shape'] = Character::shapeRow($c);       // drawn as a chicken, bat, wolf, ... (PlayerSpriteMacro)
                 $p['maxLife'] = Character::maxLife($c);
@@ -1191,10 +1192,10 @@ final class GameService
         }
         if ($mon) return self::attackMonster($me, $level, $gameId, $mon);
 
-        // other players block the way; summoned creatures walk over them (in the original no figure blocks
-        // another: CheckMovement only looks for monsters)
-        $other = ($me['owner_id'] ?? null) === null && q('SELECT 1 FROM players WHERE game_id = ? AND depth = ? AND x = ? AND y = ? AND id <> ? AND ' . self::ALIVE,
-            [$gameId, $me['depth'], $x, $y, $me['id']])->fetchColumn();
+        // other people block the way; summoned creatures walk over everyone, and everyone over them (in the
+        // original no figure blocks another: CheckMovement only looks for monsters)
+        $other = ($me['owner_id'] ?? null) === null && q('SELECT 1 FROM players WHERE game_id = ? AND depth = ? AND x = ? AND y = ? AND id <> ?
+            AND owner_id IS NULL AND ' . self::ALIVE, [$gameId, $me['depth'], $x, $y, $me['id']])->fetchColumn();
         if ($other) return false;
 
         // stuck in a spider web? (CheckMovement) a burning torch or candle burns it, else dexterity may tear it
@@ -1253,6 +1254,21 @@ final class GameService
                 } else {
                     self::event($gameId, $me['id'], 'MESSAGE_0003', null, 'BLUE');
                     self::hurt($me, $gameId, 1, 'COLD', 'TILE_Ice_name');
+                }
+                return true;
+
+            case F('PORTCULIS2'):
+                // a closed portcullis (CheckMovement): bats and birds fly through, the ethereal pass; else lift it
+                // (strength x 4 %, lock picking always; paws cannot). The turn is over, the step not taken.
+                $c = $me['character'];
+                if (Magic::enchantment($c, 'BATSHAPE') || Magic::enchantment($c, 'BIRDSHAPE') || Magic::enchantment($c, 'ETHERALNESS')) break;
+                if (Inventory::has($c, 'PAWS')) {
+                    self::event($gameId, $me['id'], 'MESSAGE_0799');
+                } elseif (rnd(99) + 1 < Character::strength($c) * 4 || Inventory::has($c, 'SCHLOESSER_OEFFNEN')) {
+                    self::event($gameId, $me['id'], 'MESSAGE_0829');
+                    $level->fg[$i] = F('PORTCULIS1');
+                } else {
+                    self::event($gameId, $me['id'], 'MESSAGE_0827');
                 }
                 return true;
 
@@ -2348,6 +2364,7 @@ final class GameService
             self::action($token, function (array &$me, Level $level, int $gameId): bool {
                 if (empty($me['character']['creature'])) throw new GameError('Nur eine Kreatur kann sich entlassen');
                 $me['character']['dead'] = true;
+                $me['character']['freed'] = true;           // set free, not died: no death notice
                 $me['character']['life'] = 0;
                 self::event($gameId, $me['id'], 'MESSAGE_0667', null, 'YELLOW');
                 return true;
@@ -3287,7 +3304,11 @@ final class GameService
                 unset($c['mourned']);                          // alive (again, resurrected): may die once more
                 return false;
             }
-            foreach (Combat::killPlayer($c) as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
+            foreach (Combat::killPlayer($c) as [$msg, $arg, $color]) {
+                // a creature does not die like a person ("Du bist tot!"): KillPlayer only ends its turn
+                if ($msg === 'MESSAGE_0083' && !empty($me['creature'])) $msg = Creatures::get($me['creature'])['hash'] . '_name+ ist gestorben!';
+                self::event($gameId, $me['id'], $msg, $arg, $color);
+            }
             if (empty($c['dead'])) return false;              // a heart stone or reincarnation
         }
         if (($me['owner_id'] ?? null) === null && empty($c['mourned'])) {
@@ -3729,6 +3750,11 @@ final class GameService
         $ends = false;
         if (in_array($type, [F('HEADSTONE'), F('LABORATORY2'), F('BOOKS2')], true) && !Magic::enchantment($c, 'ETHERALNESS')) {
             return self::search($me, $level, $gameId, $type);
+        }
+        if ($type === F('PORTCULIS1') && !Magic::enchantment($c, 'ETHERALNESS')) {   // the portcullis drops behind me
+            $level->fg[$i] = F('PORTCULIS2');
+            self::event($gameId, $me['id'], '', Combat::args(['sound' => 'metal.wav']));
+            return false;
         }
         if ($type === F('TELEPORTER')) {                  // to its partner, unless shielded (then Space)
             if (Magic::enchantment($c, 'TELEPORT_SHIELD')) self::event($gameId, $me['id'], 'MESSAGE_1050', null, 'PURPLE');

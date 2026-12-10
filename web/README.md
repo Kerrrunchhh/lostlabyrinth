@@ -510,7 +510,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    keine Fallen in Sumpf, Wald, Spinnenhöhle, Eishöhle und Illusionshalle. Teleporter ab Ebene 4 in 60 % der Ebenen
    paarweise (in der Halle der Illusionen sehr viele): darauf treten schickt zum Partner, mit Teleportschild nur per
    Leertaste. Das gewöhnliche Labyrinth wechselt alle fünf Ebenen sein Aussehen (Wände, Boden; im Spiel fest).
-   Abweichungen: Fallgitter, Nagelgruben, Durchgangssperren und das Gefolge der Bosse fehlen.
+   Abweichungen: Das Gefolge der Bosse fehlt (Fallgatter, Nagelgruben, Durchgangssperren: Etappe 43).
    Etappe 40 – Wüste und Archipel (`desert.pbi` GenerateDesert, `archpielgo.pbi` GenerateArchpielgo, `World\Outdoor`):
    Die Wüste ist offener Sand (vier Sorten) mit Palmen aus 2×2 Feldern, Kakteen, Skeletten (ein Viertel
    Knochenlauerer) und Wüstenmonstern (Geier, Riesenskorpion, Sandmann …); Ein- und Ausgang liegen in zwei Ecken,
@@ -554,7 +554,21 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Das Log beginnt mit dem Charakter (keine Meldungen des toten, auch nicht nach dem Neuladen). Beschworene Kreaturen:
    Die Ansicht wechselt erst zur Kreatur (und nach ihrem Zug zurück), wenn Zauberbild, Geschoss, Hüpfer und
    Schadensanzeige zu Ende gezeigt sind; so lange nimmt das Spiel keine Eingabe an.
-   Beschworene Kreaturen laufen über Spielfiguren hinweg (im Original blockieren sich Figuren gar nicht).
+   Beschworene Kreaturen laufen über Spielfiguren hinweg und Spieler über Kreaturen (im Original blockieren sich
+   Figuren gar nicht); nur Spieler untereinander versperren sich den Weg.
+   Stirbt eine Kreatur, kommt nicht der Todesbildschirm der Spieler (im Original beendet `KillPlayer` bei Kreaturen
+   nur ihren Zug): eine graue Tafel über der Karte zeigt sie umgefallen mit „<Name> ist gestorben!“ und schließt
+   sich nach 4 s (Klick schließt sofort); im Log steht der Name statt „Du bist tot!“. Beim Freigeben keine Tafel.
+   Etappe 43 – Fallgatter, Nagelgruben, Durchgangssperren (`GenerateLabyrinth`, `PlaceDoor` im Sperr-Modus,
+   `CheckMovement`, `special_field.pbi`, `traps.pbi`): ab Ebene 6 Größe / 10 offene Fallgatter (nicht im Sumpf); wer
+   hindurchgeht, hinter dem fällt es herab. Ein geschlossenes hebt man mit Stärke × 4 % (Schlösser öffnen: immer;
+   Pfoten: nie) – der Zug ist dann vorbei, man bleibt stehen; Fledermaus, Vogel und Ätherische kommen durch. Ab Ebene 8
+   bis zu freie Felder / 20 Nagelgruben (von Anfang an sichtbar, nicht im Sumpf; Stiefel schützen). Im Labyrinth ab
+   Ebene 4 Ebene / 4 Versuche zu 30 %: ein Seitengang (nicht der Hauptgang) wird durch Geheimtür, Felsbrocken oder
+   verschlossene Tür gesperrt. Die Wegplanung per Klick geht nur gezielt an ein geschlossenes Fallgatter.
+   Ebenentypen: Alle im Original erreichbaren sind damit da – die Höhlen sind dort abgeschaltet („they are broken“),
+   das Gitter-Verlies (`GenerateGridDungeon`) wird nie aufgerufen, Weltkarte und Stadt gibt es nur mit einem
+   Debug-Schalter.
 12. ⏳ Sound & Musik (Etappe 29): Musik pro Ebene wie im Original (zufällig nach Tiefe: Ballada, Greatness, Last Sun,
    Creature; im Menü Archons of Light) – die Tracker-Module aus `pb/music` sind mit `tools/convert_music.sh`
    (ffmpeg mit libopenmpt) nach `web/music/*.ogg` umgewandelt, denn Browser spielen keine Module. Geräusche aus

@@ -271,6 +271,7 @@ function generate_labyrinth(int $depth, int $seed, int $gameSeed = 0, ?string $s
     place_type_features($level);
     if (!$wild && !LevelMods::has($level, LevelMods::SECRET_DOORS)) place_shafts($level);
     place_graves($level);
+    place_gates_and_pits($level);
     place_teleporters($level);
     place_trickles_and_mods($level);
     // a wounded hero (5 %, from level 8 on) who asks for help (wounded_hero)
@@ -279,6 +280,7 @@ function generate_labyrinth(int $depth, int $seed, int $gameSeed = 0, ?string $s
         $spot = free_tile($level);
         if ($spot) $level->setTile($spot[0], $spot[1], $level->floorType, $trader['face'], $level->addMerchant($trader));
     }
+    place_blockers($level);
     place_monsters($level, $river === 1);
 
     return place_exit($level, $depth, $staff);
@@ -566,7 +568,63 @@ function small_traders_code(int $gameSeed): int
 }
 
 /** GetFreeTile: a random empty floor tile (not the stairs, no item on it) */
+/**
+ * GenerateLabyrinth, "Place those prison gates" and "Place pit traps" (not in the swamp): from level 6 on size / 10
+ * raised portcullises (they drop behind who walks through), from level 8 on up to free tiles / 20 nail pits (seen
+ * from the start: stat2 -1).
+ */
+function place_gates_and_pits(Level $level): void
+{
+    if ($level->type === LevelTypes::SWAMP) return;
+    if ($level->depth > 5) {
+        for ($n = 1; $n <= intdiv($level->size, 10); $n++) {
+            if (!($spot = free_tile($level))) break;
+            $level->setTile($spot[0], $spot[1], $level->floorType, F('PORTCULIS1'));
+        }
+    }
+    if ($level->depth > 7) {
+        $pits = rnd(intdiv(count_free_tiles($level), 20));
+        for ($n = 1; $n <= $pits; $n++) {
+            if (!($spot = free_tile($level))) break;
+            $level->setTile($spot[0], $spot[1], $level->floorType, F('NAILPIT'), 999, -1);
+        }
+    }
+}
+
+/**
+ * GenerateLabyrinth, "Place some passage blockers (boulders, doors) on side passages": in the labyrinth from level 4
+ * on, level / 4 tries of 30 % each; a free corridor tile between two walls, not on the main corridor (stat2),
+ * becomes a secret door, a boulder or a locked door (PlaceDoor in blocker mode: no open doors).
+ */
+function place_blockers(Level $level): void
+{
+    if ($level->depth <= 3 || $level->type !== LevelTypes::LABYRINTH) return;
+    $free = null;
+    for ($n = 1; $n <= intdiv($level->depth, 4); $n++) {
+        if (rnd(99) >= 30) continue;
+        $free ??= free_tiles($level);
+        do {                                               // GetFreeTile: each tile tried is used up
+            if (!$free) return;
+            $k = rnd(count($free) - 1);
+            [$x, $y] = $free[$k];
+            array_splice($free, $k, 1);
+        } while (!place_door($x, $y, $level, true));
+    }
+}
+
+function count_free_tiles(Level $level): int
+{
+    return count(free_tiles($level));
+}
+
 function free_tile(Level $level): ?array
+{
+    $free = free_tiles($level);
+    return $free ? $free[rnd(count($free) - 1)] : null;
+}
+
+/** The free floor tiles (no foreground, no item) */
+function free_tiles(Level $level): array
 {
     $taken = [];
     foreach ($level->items as $it) $taken[$level->idx($it['x'], $it['y'])] = true;
@@ -577,7 +635,7 @@ function free_tile(Level $level): ?array
             if ($level->bg[$i] === $level->floorType && !$level->fg[$i] && !isset($taken[$i])) $free[] = [$x, $y];
         }
     }
-    return $free ? $free[rnd(count($free) - 1)] : null;
+    return $free;
 }
 
 /**

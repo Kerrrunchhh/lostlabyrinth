@@ -46,7 +46,7 @@ check('labyrinth: no traps before level 3, about one per 30 free tiles after', f
         $l = generate_labyrinth(12, $seed);
         $total += $count($l);
         foreach ($l->fg as $i => $f) {
-            if (!Traps::isTrap($f)) continue;
+            if (!Traps::isTrap($f) || $f === F('NAILPIT')) continue;          // nail pits: seen from the start (999, -1)
             ok($l->stat1[$i] >= 0 && $l->stat1[$i] <= 99 && $l->stat2[$i] >= 0 && $l->stat2[$i] <= 99, 'difficulties');
         }
         ok($l->getFg($l->entrance['x'], $l->entrance['y']) === F('STAIRS_UP'), 'entrance kept');
@@ -57,7 +57,10 @@ check('labyrinth: no traps before level 3, about one per 30 free tiles after', f
 check('hidden traps are not sent to the browser', function () {
     $l = generate_labyrinth(12, 3);
     $fg = array_values(unpack('C*', base64_decode($l->clientTiles()['fg'])));
-    foreach ($l->fg as $i => $f) if (Traps::isTrap($f)) ok($fg[$i] === 0, 'trap visible before it was found');
+    foreach ($l->fg as $i => $f) {
+        if ($f === F('NAILPIT')) ok($fg[$i] === $f, 'nail pit not shown');
+        elseif (Traps::isTrap($f)) ok($fg[$i] === 0, 'trap visible before it was found');
+    }
     foreach ($l->fg as $i => $f) {
         if (!Traps::isTrap($f)) continue;
         $l->stat2[$i] = -1;

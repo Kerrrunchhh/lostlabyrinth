@@ -112,6 +112,10 @@ export function eventSound(msg, named) {
   if (starts("MESSAGE_0004")) return playSound("growl.ogg");
   if (starts("MESSAGE_084")) return playSound("oops.wav");
   if (starts("MESSAGE_0412") || msg.includes("repariert")) return playSound("metal.wav");
+  if (named?.sound) return playSound(named.sound);                   // a sound without a message (portcullis drops)
+  if (starts("MESSAGE_0829")) return playSound("chain.ogg");         // the portcullis lifted
+  if (starts("MESSAGE_0827")) return playSound("ow.ogg");            // too weak
+  if (starts("MESSAGE_0799")) return playSound("huh.wav");           // paws
   if (starts("MESSAGE_0449") || starts("MESSAGE_0451")) return playSound("cracking.wav");
   if (starts("MESSAGE_0217")) return playSound("success.wav");
   if (msg.includes("MESSAGE_ROD_Drown") || JSON.stringify(named ?? {}).includes("MESSAGE_ROD_Drown")) return playSound("splash.ogg");

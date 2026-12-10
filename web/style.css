@@ -508,6 +508,43 @@ main {
   display: none;
 }
 
+/* my creature died: a small grey notice at the top of the map, gone by itself */
+#creature-dead {
+  position: absolute;
+  left: 34px;
+  top: 40px;
+  width: 360px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  background: rgba(20, 20, 28, 0.92);
+  border: 2px solid #777;
+  color: #ccc;
+  cursor: pointer;
+}
+
+#creature-dead[hidden] {
+  display: none;
+}
+
+#creature-dead canvas {
+  image-rendering: pixelated;
+  filter: grayscale(1) brightness(0.8);
+  transform: rotate(90deg);   /* fallen over */
+}
+
+#creature-dead h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  color: #ddd;
+}
+
+#creature-dead p {
+  margin: 0;
+  font-size: 13px;
+}
+
 #dead h2 {
   margin: 0 0 8px;
   color: #ff5555;

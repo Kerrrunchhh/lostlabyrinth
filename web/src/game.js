@@ -594,7 +594,7 @@ export class Game {
       const mon = this.visibleMonsterAt(x, y);
       if (mon && mon.status !== MONSTER_FRIEND) return x === tx && y === ty;   // friends: walked past
       const fg = level.fg[level.idx(x, y)];
-      if (fg === FIELD.DOOR2) return x === tx && y === ty;
+      if (fg === FIELD.DOOR2 || fg === FIELD.PORTCULIS2) return x === tx && y === ty;   // to be opened or lifted
       // found traps, fire and poison clouds: only walked onto on purpose
       if (FIELDS[fg]?.isTrap || fg === FIELD.FIRE2 || fg === FIELD.POISONEOUS) return x === tx && y === ty;
       // lava, and water for those who cannot swim: the same

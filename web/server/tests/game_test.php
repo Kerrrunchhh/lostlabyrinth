@@ -1931,7 +1931,14 @@ check('creatures: a skeleton from bones takes the turn after its summoner, is st
         GameService::move($a['token'], $dir);
         $sk = q('SELECT x, y FROM players WHERE id = ?', [$row['id']])->fetch();
         ok([(int)$sk['x'], (int)$sk['y']] === [(int)$al['x'], (int)$al['y']], 'the skeleton did not walk onto Alice: ' . json_encode($sk));
+        // and Alice over her skeleton
         q('UPDATE players SET x = ?, y = ? WHERE id = ?', [$x, $y, $row['id']]);
+        q('UPDATE players SET character_data = JSON_SET(character_data, "$.speed", 5) WHERE id = ?', [$s['me']]);
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+        GameService::move($a['token'], [1 => 3, 2 => 4, 3 => 1, 4 => 2][$dir]);
+        $al2 = q('SELECT x, y FROM players WHERE id = ?', [$s['me']])->fetch();
+        ok([(int)$al2['x'], (int)$al2['y']] === [$x, $y], 'Alice did not walk onto her skeleton: ' . json_encode($al2));
+        q('UPDATE players SET x = ?, y = ? WHERE id = ?', [$al['x'], $al['y'], $s['me']]);
         q('UPDATE games SET turn_player = ? WHERE id = ?', [$row['id'], $gameId]);
     }
 
@@ -1940,6 +1947,19 @@ check('creatures: a skeleton from bones takes the turn after its summoner, is st
     $c = json_decode(q('SELECT character_data FROM players WHERE id = ?', [$row['id']])->fetchColumn(), true);
     ok(!empty($c['dead']), 'still alive');
     ok(st($a['token'])['me'] === $s['me'], 'Alice steers herself again');
+    $sk = array_values(array_filter(st($a['token'])['players'], fn($p) => $p['id'] === (int)$row['id']))[0];
+    ok($sk['dead'] && $sk['freed'], 'set free is not told apart from died');
+
+    // summoned again, it dies in its turn: no "Du bist tot!", but its name; it was not set free
+    $summon();
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.life", 0) WHERE id = ?', [$row['id']]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$row['id'], $gameId]);
+    $last = (int)q('SELECT MAX(id) FROM events')->fetchColumn();
+    try { GameService::skip($a['token']); } catch (GameError $e) { /* dead: the turn is gone */ }
+    $msgs = array_column(GameService::state($a['token'], 0, 0, -1, $last)['events'], 'msg');
+    ok(in_array('CREATURE_Skeleton_name+ ist gestorben!', $msgs, true) && !in_array('MESSAGE_0083', $msgs, true), 'death message: ' . json_encode($msgs));
+    $sk = array_values(array_filter(st($a['token'])['players'], fn($p) => $p['id'] === (int)$row['id']))[0];
+    ok($sk['dead'] && !$sk['freed'], 'died, but counted as set free');
 
     // summoned again (the same row), it dies when Alice dies
     $summon();
@@ -2201,7 +2221,9 @@ check('room things: the genie grants wishes (or turns them), the wounded hero, t
     ok(($st['choice']['kind'] ?? null) === 'hero', 'no hero');
     $st = $choose(2);
     $inv = me($st)['character']['inventory'];
-    ok($inv[0]['id'] === Items::id('KRAEUTER') && $inv[0]['amount'] === 1 && count($inv) === 2, 'herbs or reward: ' . json_encode($inv));
+    // (a reward of herbs lands on the one herb left)
+    ok($inv[0]['id'] === Items::id('KRAEUTER') && (($inv[0]['amount'] === 1 && count($inv) === 2) || ($inv[0]['amount'] > 1 && count($inv) === 1)),
+        'herbs or reward: ' . json_encode($inv));
     ok(serverLevel($levelId)->getFg($p['x'], $p['y']) === F('WOUNDED_HERO2'), 'the hero is still wounded');
     // without a healing potion: nothing
     $on('WOUNDED_HERO1', 0, ['inventory' => []]);
@@ -2278,6 +2300,52 @@ check('room things: a fruit tree, a library searched when entered (once), a head
     GameService::activate($g['token']);
     $c = me(st($g['token']))['character'];
     ok($c['thirst'] < 50 && serverLevel($levelId)->getFg($p['x'], $p['y']) === 0, 'the keg: thirst ' . $c['thirst']);
+});
+
+check('portcullis: lifted by the strong (turn over, no step), not with paws; drops behind who walks through', function () {
+    $g = GameService::create('Gatter');
+    GameService::createCharacter($g['token'], 2, []);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$g['token']])->fetchColumn();
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = 1', [$gameId]);
+    $s = st($g['token']);
+    $levelId = $s['level']['id'];
+    $l = serverLevel($levelId);
+    $dir = freeDir($s, $l);
+    ok($dir > 0, 'no free direction');
+    $p = me($s);
+    [$x, $y] = [$p['x'] + NEIGHBOUR[$dir][0], $p['y'] + NEIGHBOUR[$dir][1]];
+    $setGate = function (string $gate) use ($levelId, $x, $y) {
+        $l = serverLevel($levelId);
+        $l->fg[$l->idx($x, $y)] = F($gate);
+        q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $levelId]);
+    };
+    $turn = function (array $set) use ($g, $gameId, $s) {
+        q('UPDATE players SET character_data = JSON_SET(character_data, "$.levelUps", 0, "$.speed", 10, "$.skills", CAST(? AS JSON), "$.strength", ?) WHERE token = ?',
+            [json_encode($set['skills']), $set['strength'], $g['token']]);
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    };
+    $skills = me($s)['character']['skills'];
+
+    // with paws: "needs human hands"
+    $setGate('PORTCULIS2');
+    $turn(['skills' => array_merge($skills, [Skills::id('PAWS')]), 'strength' => 50]);
+    GameService::move($g['token'], $dir);
+    $after = GameService::state($g['token'], 0, 0, -1, 0);
+    ok(serverLevel($levelId)->getFg($x, $y) === F('PORTCULIS2') && in_array('MESSAGE_0799', array_column($after['events'], 'msg'), true), 'paws lifted it');
+
+    // the strong lift it: the turn is over, the player has not moved
+    $turn(['skills' => $skills, 'strength' => 50]);
+    GameService::move($g['token'], $dir);
+    $me = me(st($g['token']));
+    ok(serverLevel($levelId)->getFg($x, $y) === F('PORTCULIS1'), 'not lifted');
+    ok([$me['x'], $me['y']] === [$p['x'], $p['y']], 'walked onto it');
+    ok(st($g['token'])['turnPlayer'] === $s['me'], 'a single player always has the turn back');
+
+    // through: it drops behind (on) the one who walked in
+    $turn(['skills' => $skills, 'strength' => 50]);
+    GameService::move($g['token'], $dir);
+    $me = me(st($g['token']));
+    ok([$me['x'], $me['y']] === [$x, $y] && serverLevel($levelId)->getFg($x, $y) === F('PORTCULIS2'), 'did not drop');
 });
 
 check('level modifiers: told on arrival; magical darkness, mana drain, no teleporting; a pit on a level of secret doors', function () {

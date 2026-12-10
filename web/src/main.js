@@ -1,6 +1,6 @@
 // Entry point: lobby (create/join), input and the main loop.
 
-import { loadAssets } from "./assets.js";
+import { loadAssets, images } from "./assets.js";
 import { loadLanguage, t } from "./i18n.js";
 import { Game } from "./game.js";
 import { Renderer } from "./render.js";
@@ -290,7 +290,36 @@ function run(game, mode = "multi") {
 
   // death: offer a new character (KillPlayer; the original ends the game here)
   const dead = $("dead");
-  const showDeath = () => { dead.hidden = !game.me.dead || !$("create").hidden; };
+  // (only a person: a creature has a notice of its own)
+  const showDeath = () => { dead.hidden = !game.me.dead || game.me.owner != null || !$("create").hidden; };
+
+  // my summoned creature died (not set free): its picture, fallen over, and its name for a few seconds
+  const creatureDead = $("creature-dead");
+  const mourned = new Set(game.players.filter((p) => p.owner != null && p.dead).map((p) => p.id));
+  let creatureTimer = 0;
+  const closeCreatureDead = () => { creatureDead.hidden = true; clearTimeout(creatureTimer); };
+  creatureDead.onclick = closeCreatureDead;
+  const showCreatureDeath = () => {
+    const person = game.me.owner ?? game.me.id;
+    for (const p of game.players) {
+      if (p.owner !== person || !p.dead) { if (p.owner != null) mourned.delete(p.id); continue; }   // summoned again: may die again
+      if (mourned.has(p.id)) continue;
+      mourned.add(p.id);
+      const owner = game.players.find((o) => o.id === person);
+      if (p.freed || owner?.dead) continue;            // set free, or died with me (my own death screen)
+      $("creature-dead-title").textContent = `${t(p.creatureName)} ist gestorben!`;
+      const ctx = $("creature-dead-pic").getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, 64, 64);
+      // facing down: a summoned creature from monsteranim.png, a companion looks like a person (characters.png)
+      if (p.shape != null) ctx.drawImage(images.shapes, 2 * 32 * 2, p.shape * 32, 32, 32, 0, 0, 64, 64);
+      else ctx.drawImage(images.characters, 2 * 32 * 2, p.appearance * 32, 32, 32, 0, 0, 64, 64);
+      creatureDead.hidden = false;
+      clearTimeout(creatureTimer);
+      creatureTimer = setTimeout(closeCreatureDead, 4000);
+    }
+  };
+  game.onChange(showCreatureDeath);
   $("dead-new").onclick = async () => {
     dead.hidden = true;
     await newCharacter(game);

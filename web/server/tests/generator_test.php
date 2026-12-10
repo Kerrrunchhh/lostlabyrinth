@@ -200,7 +200,9 @@ check('special levels: own floor, walls, music and monsters, bosses, no traps in
         $kinds = array_map(fn($m) => basename($m['kind']), $l->monsters);
         ok(count($kinds) > 20, "few monsters on $type");
         if (isset(LevelTypes::BOSS[$type])) ok(in_array(LevelTypes::BOSS[$type], array_column($l->monsters, 'kind'), true), "no boss on $type");
-        $traps = count(array_filter($l->fg, fn($f) => $f && Fields::prop($f, 'isTrap')));
+        // (nail pits are no trap of Traps::place: the original puts them everywhere but in the swamp)
+        $traps = count(array_filter($l->fg, fn($f) => $f && $f !== F('NAILPIT') && Fields::prop($f, 'isTrap')));
+        if ($type === LevelTypes::SWAMP) ok(!in_array(F('NAILPIT'), $l->fg, true), 'nail pit in the swamp');
         if (in_array($type, [LevelTypes::SWAMP, LevelTypes::FOREST, LevelTypes::SPIDERLAIR, LevelTypes::ICE_CAVERN, LevelTypes::HALL_OF_ILLUSIONS], true)) {
             ok($traps === 0 && !in_array(F('SHAFT'), $l->fg, true), "traps or shafts on $type");
         }
@@ -313,7 +315,7 @@ check('level modifiers: from level 26, more below 100; no two environments; what
         return $l;
     };
     $plain = $gen([]);
-    $traps = fn(Level $l) => count(array_filter($l->fg, fn($f) => $f && Fields::prop($f, 'isTrap')));
+    $traps = fn(Level $l) => count(array_filter($l->fg, fn($f) => $f && $f !== F('NAILPIT') && Fields::prop($f, 'isTrap')));
     ok($traps($gen([LevelMods::FIERCE_TRAPS])) > 2 * $traps($plain), 'fierce traps: ' . $traps($gen([LevelMods::FIERCE_TRAPS])) . ' vs ' . $traps($plain));
     ok(count($gen([LevelMods::MONSTERS])->monsters) > 1.6 * count($plain->monsters), 'not more monsters');
     $l = $gen([LevelMods::NO_NEXUS, LevelMods::NO_SANCTUM]);
@@ -331,6 +333,38 @@ check('level modifiers: from level 26, more below 100; no two environments; what
     $copy->unpackMeta($alert->packMeta());
     ok($copy->mods === [LevelMods::ALERTED_MONSTERS], 'mods not stored');
     ok(LevelMods::text([LevelMods::MANA_DRAIN, LevelMods::NO_NEXUS]) === ['MESSAGE_0809', 'MESSAGE_0810', 'MESSAGE_0811', 'MESSAGE_0390', 'MESSAGE_0391'], 'text');
+});
+
+check('portcullises from level 6, nail pits from level 8 (seen), passage blockers on side corridors only (not the swamp)', function () {
+    $count = fn(Level $l, string $f) => count(array_keys($l->fg, F($f), true));
+    $gates = $pits = 0;
+    for ($seed = 1; $seed <= 6; $seed++) {
+        $l = generate_labyrinth(20, $seed, 7);
+        $gates += $count($l, 'PORTCULIS1');
+        $pits += $count($l, 'NAILPIT');
+        foreach (array_keys($l->fg, F('NAILPIT'), true) as $i) ok($l->stat2[$i] === -1, 'nail pit hidden');
+        ok(reachable($l, $l->entrance, $l->exit), "seed $seed not passable");
+        ok(!$count(generate_labyrinth(5, $seed, 7), 'PORTCULIS1') && !$count(generate_labyrinth(7, $seed, 7), 'NAILPIT'), 'too early');
+        ok(!$count(generate_labyrinth(20, $seed, 7, null, LevelTypes::SWAMP), 'PORTCULIS1'), 'gate in the swamp');
+    }
+    ok($gates >= 6 && $pits > 0, "gates $gates, pits $pits");
+
+    // a blocker only on a free corridor tile between walls that is not the main corridor
+    $l = new Level(6, 10);
+    $l->bg = array_fill(0, count($l->bg), $l->wallType);
+    for ($x = 1; $x <= 5; $x++) $l->setTile($x, 3, $l->floorType);
+    ok(!place_door(3, 2, $l, true), 'blocker in a wall');
+    $l->stat2[$l->idx(3, 3)] = 1;
+    ok(!place_door(3, 3, $l, true), 'blocker on the main corridor');
+    $l->stat2[$l->idx(3, 3)] = 0;
+    $placed = place_door(3, 3, $l, true);
+    ok($placed && in_array($l->getFg(3, 3), [F('SECRET_DOOR'), F('ROCK'), F('DOOR2')], true), 'no blocker');
+    ok($l->getFg(3, 3) !== F('DOOR2') || $l->getStat1(3, 3) === 0, 'an open door as blocker');
+    // and the generator adds them on deep labyrinth levels
+    $l = generate_labyrinth(40, 3, 7);
+    $before = $count($l, 'ROCK') + $count($l, 'DOOR2') + $count($l, 'SECRET_DOOR');
+    for ($n = 0; $n < 5; $n++) place_blockers($l);
+    ok($count($l, 'ROCK') + $count($l, 'DOOR2') + $count($l, 'SECRET_DOOR') > $before, 'no blockers placed');
 });
 
 check('the labyrinth looks different every five levels (the same for all levels of a block)', function () {
