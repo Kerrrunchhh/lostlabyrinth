@@ -42,8 +42,10 @@ main {
   position: absolute;
   inset: 0;
   margin: auto;
-  width: 280px;
+  width: 560px;
   height: fit-content;
+  max-height: 440px;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -93,10 +95,200 @@ main {
 }
 
 #lobby .or {
-  margin-top: 8px;
+  margin-top: 4px;
   font-size: 12px;
   color: #aaa;
   text-align: center;
+}
+
+#lobby .lobby-body {
+  display: flex;
+  gap: 20px;
+}
+
+#lobby .lobby-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+#lobby button small {
+  display: block;
+  font-size: 11px;
+  color: #ddd;
+}
+
+#lobby .lobby-join {
+  display: flex;
+  gap: 6px;
+}
+
+#lobby .lobby-join input {
+  flex: 1;
+  min-width: 0;
+}
+
+#lobby footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #3a3020;
+}
+
+#lobby footer > button {
+  padding: 6px 10px;
+  font-size: 13px;
+  background: #3a3020;
+}
+
+#lobby-langs {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  max-width: 260px;
+  justify-content: flex-end;
+}
+
+#lobby #lobby-langs button {
+  padding: 2px;
+  background: transparent;
+  border: 1px solid transparent;
+  line-height: 0;
+}
+
+#lobby #lobby-langs button.sel {
+  border-color: #e8d8a8;
+}
+
+#lobby-langs img {
+  width: 24px;
+  height: 16px;
+  object-fit: cover;
+}
+
+/* ---- settings and the waiting room ---------------------------------------------------- */
+#settings, #waiting {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 420px;
+  height: fit-content;
+  max-height: 440px;
+  overflow-y: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 22px;
+  background: rgba(20, 16, 10, 0.98);
+  border: 2px solid #a08850;
+  color: #e8d8a8;
+  font-size: 14px;
+  z-index: 8;
+}
+
+#settings[hidden], #waiting[hidden] {
+  display: none;
+}
+
+#settings h2, #waiting h2 {
+  margin: 0;
+  font: bold 20px serif;
+}
+
+#waiting h3 {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+#waiting p {
+  margin: 0;
+}
+
+#settings label {
+  display: grid;
+  grid-template-columns: 150px 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+#settings select, #settings input, #waiting input {
+  background: #000;
+  color: #fff;
+  border: 1px solid #6b5a3a;
+  padding: 4px;
+  font-size: 14px;
+}
+
+#settings output {
+  width: 44px;
+  text-align: right;
+  color: #aaa;
+}
+
+#settings button, #waiting button {
+  padding: 7px 14px;
+  font-size: 14px;
+  background: #6b5a3a;
+  color: #fff;
+  border: 0;
+  cursor: pointer;
+}
+
+#settings button {
+  align-self: flex-end;
+}
+
+#waiting .code {
+  margin-left: 6px;
+  letter-spacing: 3px;
+  color: #ffff55;
+}
+
+#waiting .waiting-link {
+  display: flex;
+  gap: 6px;
+}
+
+#waiting .waiting-link input {
+  flex: 1;
+  min-width: 0;
+  user-select: all;
+}
+
+#waiting-players {
+  margin: 0;
+  padding-left: 22px;
+}
+
+#waiting-players li {
+  padding: 2px 0;
+}
+
+#waiting-players li.me {
+  color: #ffff55;
+}
+
+#waiting-players small {
+  color: #aaa;
+}
+
+#waiting footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+#waiting #waiting-leave {
+  background: #3a3020;
+}
+
+#waiting-error:empty {
+  display: none;
 }
 
 #share-link {
@@ -770,6 +962,11 @@ main {
 }
 
 /* ---- save / load ----------------------------------------------------------------------- */
+#saves .save-buttons {
+  display: flex;
+  gap: 6px;
+}
+
 #saves header {
   display: flex;
   justify-content: space-between;
@@ -836,12 +1033,22 @@ main {
   margin-left: 8px;
 }
 
+#dead button {
+  margin-top: 6px;
+}
+
 #lobby-games {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  max-height: 150px;
+  max-height: 250px;
   overflow-y: auto;
+}
+
+#lobby-games p {
+  margin: 0;
+  font-size: 12px;
+  text-align: center;
 }
 
 #lobby #lobby-games button {

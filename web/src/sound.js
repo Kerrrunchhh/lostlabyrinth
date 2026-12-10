@@ -2,17 +2,38 @@
 // is the game's tracker modules rendered to Ogg (tools/convert_music.sh -> web/music). Browsers only play after
 // the first key or click, so nothing sounds before that.
 //
-// Key T cycles: everything on -> sounds only -> silence. The choice is kept in localStorage.
+// Key T cycles: everything on -> sounds only -> silence. The choice and the volumes (options.pbi: LabyPlaySound,
+// music; set on the start page) are kept in localStorage.
 
 import { SPELLS } from "./spells.js";
 
 const MODES = ["all", "sounds", "off"];
 let mode = localStorage.getItem("lostlaby:sound") || "all";
+const stored = (key, fallback) => {
+  const v = Number(localStorage.getItem(key));
+  return localStorage.getItem(key) !== null && v >= 0 && v <= 100 ? v : fallback;
+};
+let soundVolume = stored("lostlaby:soundVolume", 100);   // percent
+let musicVolume = stored("lostlaby:musicVolume", 100);
 let unlocked = false;
 let track = null;          // the wanted music
 const music = new Audio();
 music.loop = true;
-music.volume = 0.45;
+music.volume = 0.45 * musicVolume / 100;
+
+/** The sound settings for the settings page: mode (all, sounds, off) and the volumes in percent */
+export const soundSettings = () => ({ mode, soundVolume, musicVolume });
+
+export function setSoundSettings({ mode: m = mode, soundVolume: s = soundVolume, musicVolume: v = musicVolume }) {
+  if (MODES.includes(m)) mode = m;
+  soundVolume = Math.max(0, Math.min(100, Number(s)));
+  musicVolume = Math.max(0, Math.min(100, Number(v)));
+  localStorage.setItem("lostlaby:sound", mode);
+  localStorage.setItem("lostlaby:soundVolume", String(soundVolume));
+  localStorage.setItem("lostlaby:musicVolume", String(musicVolume));
+  music.volume = 0.45 * musicVolume / 100;
+  updateMusic();
+}
 
 const cache = new Map();
 
@@ -25,7 +46,7 @@ export function playSound(file, volume = 0.8) {
     cache.set(file, base);
   }
   const a = base.cloneNode();
-  a.volume = volume;
+  a.volume = volume * soundVolume / 100;
   a.play().catch(() => {});
 }
 

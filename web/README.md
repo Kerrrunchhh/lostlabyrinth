@@ -62,6 +62,7 @@ einmalig als Admin ausführen (phpMyAdmin → Datenbank `lostlaby` → SQL), in 
 | `011_creatures.sql` | Spalten `players.owner_id`, `players.creature` (beschworene Kreaturen, Gefährten) |
 | `012_staff.sql` | Spalte `games.staff` (Stab des letzten Bundes: nächstes Teil, gefundene Teile, gewonnen) |
 | `013_highscores.sql` | Tabelle `highscores` (Bestenliste über alle Spiele) |
+| `014_waiting_room.sql` | Spalten `games.mode` (Einzel-/Mehrspieler) und `games.waiting` (Warteraum) |
 
 Neue Installationen brauchen nur `schema.sql`, das ist immer auf dem neuesten Stand.
 
@@ -137,7 +138,14 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
 ## Fahrplan
 
 1. ✅ Labyrinth-Generator, Rendering, Bewegung, Sicht, Automap, Treppen, Gold, Türen
-2. ✅ Server (PHP + MySQL), Lobby mit Spiel-Code, rundenbasierter Mehrspieler
+2. ✅ Server (PHP + MySQL), Lobby mit Spiel-Code, rundenbasierter Mehrspieler.
+   Startseite (Hauptmenü): Name, neues Spiel als Einzelspieler oder Mehrspieler, einem Spiel per Code beitreten,
+   die Spiele dieses Browsers fortsetzen, Bestenliste, Einstellungen (Ton, Musik- und Geräuschlautstärke,
+   Laufgeschwindigkeit, Sprache) und die zehn Sprachen des Originals als Flaggen – die Sprache gilt für alle Texte
+   aus den Sprachdateien, die Bedienoberfläche der Web-Version bleibt deutsch. Ein Einzelspieler-Spiel kann niemand
+   betreten. Ein Mehrspieler-Spiel beginnt im Warteraum (Migration 014): Einladungslink zum Kopieren, die Liste der
+   Mitspieler, die über den Link beitreten; wer das Spiel eröffnet hat, startet es, danach erstellt jeder seinen
+   Charakter. Gäste können den Warteraum wieder verlassen; nach dem Start kann man über den Link weiterhin einsteigen.
 3. ✅ Charakter wie im Original: Spielfigur, 14 Fertigkeitspunkte, Ausschlüsse, Klassenvorlagen, Startwerte, Charakterbogen
    (Fertigkeiten wirken bisher auf Startwerte, Startausrüstung, Sicht und Kampf).
    Levelaufstieg beim ersten Betreten jeder neuen Ebene (nicht nach einer Falltür): eine von 10 Verbesserungen bis
@@ -486,7 +494,20 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Mitspieler zurück (wer später beigetreten ist, behält seinen Charakter). Der Todesbildschirm bietet ebenfalls
    „Spielstand laden“. Die Lobby listet alle Spiele, für die der Browser einen Schlüssel hat, zum Fortsetzen.
    Abweichung: kein Permadeath-Modus (das Spiel speichert ohnehin jeden Zug in der Datenbank).
-11. Weitere Biome, Weltkarte, Städte, Extended-Inhalte
+11. ⏳ Weitere Biome, Weltkarte, Städte, Extended-Inhalte – Etappe 39, Sonderebenen (`GenerateLabyrinth`,
+   `GetExitTileID`, `GenerateSpecialMonster`, `DisplaySpecialLevelText`, `TeleportPlayer`): ab Ebene 10 führt der
+   Ausgang zu 20 % in eine Sonderebene (nicht, solange ein Stabteil fällig ist): Eishöhle, Diebesnest, Lavahöhle,
+   Halle der Toten, Goblinbau, Halle der Illusionen, Wald, Spinnenhöhle oder Sumpf. Der Ausgang zeigt es an (eigener
+   Teleporter, beim Diebesnest die Treppe); die Ebene darunter hat Boden, Wände und Musik ihres Typs (die
+   Extended-Module aus `pb/music-extended`, ebenfalls mit `tools/convert_music.sh` umgewandelt), eigene Monster
+   (Spinnen, Goblinoide, Untote …) und bei jeder Ankunft ihr Bild mit Text. Spinnenkönigin, Goblinkönig und Herr der
+   Untoten warten mit einem Schatz im hinteren Viertel; Sumpf mit Pflanzen, Giftwolken und Tümpeln, Lavahöhle mit
+   Lava und Feuer, Spinnennetze, Eisblöcke, Knochenhaufen und Gräber in der Halle der Toten; Räume nur im Labyrinth,
+   keine Fallen in Sumpf, Wald, Spinnenhöhle, Eishöhle und Illusionshalle. Teleporter ab Ebene 4 in 60 % der Ebenen
+   paarweise (in der Halle der Illusionen sehr viele): darauf treten schickt zum Partner, mit Teleportschild nur per
+   Leertaste. Das gewöhnliche Labyrinth wechselt alle fünf Ebenen sein Aussehen (Wände, Boden; im Spiel fest).
+   Abweichungen: Wüste und Archipel fehlen noch (deren Würfe ergeben ein Labyrinth), ebenso Rinnsale, Fallgitter,
+   Nagelgruben, Durchgangssperren und das Gefolge der Bosse.
 12. ⏳ Sound & Musik (Etappe 29): Musik pro Ebene wie im Original (zufällig nach Tiefe: Ballada, Greatness, Last Sun,
    Creature; im Menü Archons of Light) – die Tracker-Module aus `pb/music` sind mit `tools/convert_music.sh`
    (ffmpeg mit libopenmpt) nach `web/music/*.ogg` umgewandelt, denn Browser spielen keine Module. Geräusche aus
@@ -506,3 +527,6 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    besserer Stand ersetzt ihn. Die Liste (30 Plätze, alle oder nach Spielerzahl wie im Original) öffnet sich in
    der Lobby, auf dem Todes- und dem Siegbildschirm. Noch nicht: Punkte für bezauberte Monster und für das
    Graben mit dem Zauber, Todesursache und letzte Worte, Hochladen auf einen zentralen Server, Konten.
+   Wer von einem Monster erschlagen wird, kommt jetzt ebenfalls auf die Liste (der Schlag markierte den Charakter
+   schon als tot, der Eintrag fehlte bisher); ein wiederbelebter Charakter kann beim nächsten Tod erneut eingetragen
+   werden. Ein ausverkaufter Händler bleibt wie im Original stehen, der Handelsbildschirm sagt jetzt „ausverkauft“.

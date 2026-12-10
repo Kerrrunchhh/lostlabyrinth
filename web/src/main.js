@@ -16,10 +16,10 @@ import { showSpells, spellsOpen, spellsKey, useQuickbar, quickbarKey, quickbar, 
 import { quickbarSlotAt } from "./render.js";
 import { showSaves, savesOpen, closeSaves, quicksave } from "./saves.js";
 import { showSkills, skillsOpen, skillsKey } from "./skillbar.js";
-import { unlockSound, cycleSound, playMusic, playSound } from "./sound.js";
+import { unlockSound, cycleSound, playMusic, playSound, soundSettings, setSoundSettings } from "./sound.js";
 import { showHighscores, highscoresOpen, closeHighscores } from "./highscores.js";
 
-const STEP_MS = 110;     // duration of one step animation
+let stepMs = Number(localStorage.getItem("lostlaby:speed")) || 110;   // duration of one step animation (settings)
 const POLL_MS = 1000;    // how often to ask the server for changes
 
 const KEYS = {
@@ -38,22 +38,39 @@ async function start() {
   window.addEventListener("pointerdown", unlockSound);
   window.addEventListener("keydown", unlockSound);
   playMusic("archonsoflight");
-  await Promise.all([loadAssets(), loadLanguage(params.get("lang") || "german")]);
+  const lang = LANGUAGES[params.get("lang")] ? params.get("lang") : (LANGUAGES[localStorage.getItem("lostlaby:lang")] ? localStorage.getItem("lostlaby:lang") : "german");
+  await Promise.all([loadAssets(), loadLanguage(lang)]);
 
   const code = (params.get("game") || "").toUpperCase();
+  let session = null;
+  let room = null;
   const token = code && tokens.get(code);
-  const session = token ? { code, token } : await lobby(code);
+  if (token) {
+    try {
+      room = await api("room", {}, token);
+      session = { code, token };
+    } catch {
+      tokens.remove(code);                 // the game or the player is gone: back to the start page
+    }
+  }
+  if (!session) {
+    session = await lobby(code);
+    room = await api("room", {}, session.token);
+  }
 
   // keep the code in the URL so it can be shared and reloaded
   params.set("game", session.code);
   history.replaceState(null, "", `?${params}`);
+
+  // a multiplayer game waits until its host starts it
+  if (room.waiting) await waitingRoom(session, room);
 
   const game = new Game(session.code, session.token);
   await game.poll();
 
   // dead: the death screen offers a new character or a save game
   if (!game.me.hasCharacter) await newCharacter(game);
-  run(game);
+  run(game, room.mode);
 }
 
 /** Character creation, also after death (pieces of the others stay taken). */
@@ -66,13 +83,43 @@ function newCharacter(game) {
   });
 }
 
-/** Lobby form: create a new game or join one by code. Resolves with {code, token}. */
+/** The languages of the original (pb/languages), by their own names */
+const LANGUAGES = {
+  german: "Deutsch", english: "English", french: "Français", spanish: "Español", norwegian: "Norsk", polish: "Polski",
+  hungarian: "Magyar", russian: "Русский", chinese: "中文", japanese: "日本語",
+};
+
+/** Another language: kept in this browser, the page loads again with it */
+function setLanguage(lang) {
+  localStorage.setItem("lostlaby:lang", lang);
+  const params = new URLSearchParams(location.search);
+  params.delete("lang");
+  location.search = params.toString();
+}
+
+/** The start page (main menu): a single or multiplayer game, join one by code, continue one; high scores,
+ *  settings and language. Resolves with {code, token}. */
 function lobby(prefillCode) {
   const form = $("lobby");
   $("lobby-highscores").onclick = () => showHighscores();
+  $("lobby-settings").onclick = () => showSettings();
+  const current = localStorage.getItem("lostlaby:lang") || "german";
+  $("lobby-langs").replaceChildren(...Object.entries(LANGUAGES).map(([key, name]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.title = name;
+    b.className = key === current ? "sel" : "";
+    const img = document.createElement("img");
+    img.src = `../pb/languages/${key}/flag.png`;
+    img.alt = name;
+    b.append(img);
+    b.onclick = () => { if (key !== current) setLanguage(key); };
+    return b;
+  }));
   form.hidden = false;
   $("lobby-code").value = prefillCode;
   $("lobby-name").value = localStorage.getItem("lostlaby:name") || "";
+  if (prefillCode) $("lobby-error").textContent = "";
   $("lobby-name").focus();
 
   return new Promise((resolve) => {
@@ -81,10 +128,14 @@ function lobby(prefillCode) {
       e.preventDefault();
       const name = $("lobby-name").value.trim();
       const joinCode = $("lobby-code").value.trim().toUpperCase();
-      const join = e.submitter?.value === "join";
+      const how = e.submitter?.value ?? (joinCode ? "join" : "single");   // Enter in the code field: join
       $("lobby-error").textContent = "";
+      if (how === "join" && !joinCode) {
+        $("lobby-error").textContent = "Bitte den Spiel-Code eingeben (er steht im Einladungslink).";
+        return;
+      }
       try {
-        const res = join ? await api("join", { code: joinCode, name }) : await api("create", { name });
+        const res = how === "join" ? await api("join", { code: joinCode, name }) : await api("create", { name, mode: how });
         localStorage.setItem("lostlaby:name", name);
         tokens.set(res.code, res.token);
         form.hidden = true;
@@ -110,13 +161,15 @@ async function continueList(form, resolve) {
   } catch {
     return;
   }
+  if (!games.length) return;
   const list = $("lobby-games");
   list.replaceChildren(...games.map((g) => {
     const b = document.createElement("button");
     b.type = "button";
     const sub = document.createElement("small");
-    sub.textContent = [g.dead ? "tot" : g.life ? `Leben ${g.life[0]}/${g.life[1]}` : "ohne Charakter", `Ebene ${g.depth}`,
-      g.players > 1 ? `${g.players} Spieler` : null, g.saves ? `${g.saves} Spielstände` : null].filter(Boolean).join(" · ");
+    sub.textContent = [g.waiting ? "im Warteraum" : g.dead ? "tot" : g.life ? `Leben ${g.life[0]}/${g.life[1]}` : "ohne Charakter",
+      g.waiting ? null : `Ebene ${g.depth}`, g.mode === "single" ? "Einzelspieler" : `${g.players} Spieler`,
+      g.saves ? `${g.saves} Spielstände` : null].filter(Boolean).join(" · ");
     b.append(`${g.code} – ${g.name}`, sub);
     b.onclick = () => {
       form.hidden = true;
@@ -124,13 +177,110 @@ async function continueList(form, resolve) {
     };
     return b;
   }));
-  $("lobby-continue").hidden = !games.length;
 }
 
-function run(game) {
+/** Settings (options.pbi): sound, volumes, walking speed, language; kept in this browser */
+function showSettings() {
+  const box = $("settings");
+  const s = soundSettings();
+  $("set-sound").value = s.mode;
+  $("set-music").value = s.musicVolume;
+  $("set-effects").value = s.soundVolume;
+  $("set-speed").value = String(stepMs);
+  const show = () => {
+    $("set-music-val").textContent = `${$("set-music").value} %`;
+    $("set-effects-val").textContent = `${$("set-effects").value} %`;
+  };
+  show();
+  const lang = $("set-lang");
+  const current = localStorage.getItem("lostlaby:lang") || "german";
+  lang.replaceChildren(...Object.entries(LANGUAGES).map(([key, name]) => new Option(name, key, false, key === current)));
+  const save = () => {
+    setSoundSettings({ mode: $("set-sound").value, musicVolume: $("set-music").value, soundVolume: $("set-effects").value });
+    stepMs = Number($("set-speed").value) || 110;
+    localStorage.setItem("lostlaby:speed", String(stepMs));
+    show();
+  };
+  for (const id of ["set-sound", "set-music", "set-effects", "set-speed"]) $(id).oninput = save;
+  lang.onchange = () => setLanguage(lang.value);
+  $("settings-close").onclick = () => { box.hidden = true; };
+  box.hidden = false;
+}
+
+/** The waiting room of a multiplayer game: the invitation link, who has come; the host starts the game.
+ *  Resolves when the game has started. */
+function waitingRoom(session, room) {
+  const box = $("waiting");
+  const link = `${location.origin}${location.pathname}?game=${session.code}`;
+  $("waiting-code").textContent = session.code;
+  $("waiting-link").value = link;
+  $("waiting-copy").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      $("waiting-copy").textContent = "Kopiert!";
+    } catch {
+      $("waiting-link").select();               // no clipboard (http): selected for Ctrl+C
+    }
+  };
+  box.hidden = false;
+  return new Promise((resolve) => {
+    let timer = null;
+    const show = (r) => {
+      $("waiting-players").replaceChildren(...r.players.map((p) => {
+        const li = document.createElement("li");
+        li.textContent = p.name;
+        if (p.host) li.append(Object.assign(document.createElement("small"), { textContent: " – eröffnet das Spiel" }));
+        if (p.id === r.me) li.className = "me";
+        return li;
+      }));
+      const host = r.players.find((p) => p.host)?.name ?? "";
+      $("waiting-start").hidden = !r.host;
+      $("waiting-leave").textContent = r.host ? "Zur Startseite" : "Verlassen";
+      $("waiting-note").textContent = r.host
+        ? (r.players.length > 1 ? "Sind alle da? Dann starte das Spiel – danach erstellt jeder seinen Charakter."
+          : "Noch niemand da. Du kannst auch allein starten; wer später kommt, steigt mit dem Link noch ein.")
+        : `Warte, bis ${host} das Spiel startet …`;
+    };
+    const done = () => {
+      clearInterval(timer);
+      box.hidden = true;
+      resolve();
+    };
+    const poll = async () => {
+      try {
+        const r = await api("room", {}, session.token);
+        $("waiting-error").textContent = "";
+        if (!r.waiting) return done();
+        show(r);
+      } catch (err) {
+        $("waiting-error").textContent = err.message;
+      }
+    };
+    show(room);
+    timer = setInterval(poll, POLL_MS);
+    $("waiting-start").onclick = async () => {
+      try {
+        await api("start", {}, session.token);
+        done();
+      } catch (err) {
+        $("waiting-error").textContent = err.message;
+      }
+    };
+    $("waiting-leave").onclick = async () => {
+      clearInterval(timer);
+      if (!room.host) {
+        try { await api("leave", {}, session.token); } catch { /* started meanwhile: the game stays in the list */ }
+        tokens.remove(session.code);
+      }
+      location.href = location.pathname;            // the start page
+    };
+  });
+}
+
+function run(game, mode = "multi") {
   const canvas = $("screen");
   const renderer = new Renderer(canvas);
-  $("share").hidden = false;
+  $("share").hidden = mode === "single";       // a single player game cannot be joined
   $("share-link").textContent = location.href;
 
   let anim = null;
@@ -146,6 +296,8 @@ function run(game) {
   $("dead-load").onclick = () => showSaves(game);
   $("dead-highscores").onclick = () => showHighscores(null, game.me.name);
   $("victory-highscores").onclick = () => showHighscores(null, game.me.name);
+  // back to the start page (the game stays on the server and in "continue")
+  $("dead-menu").onclick = $("victory-menu").onclick = () => { location.href = location.pathname; };
   // the score (PlayerGetHighScore) on the death and the victory screen
   const scoreLine = () => {
     const p = game.me.character?.points;
@@ -392,7 +544,7 @@ function run(game) {
 
   function frame(now) {
     if (anim) {
-      anim.t = Math.min(1, (now - anim.start) / STEP_MS);
+      anim.t = Math.min(1, (now - anim.start) / stepMs);
       if (anim.t >= 1) anim = null;
     }
     if (!anim && !game.busy && game.myTurn) game.stepPath();

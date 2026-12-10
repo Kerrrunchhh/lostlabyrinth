@@ -73,11 +73,27 @@ function serverLevel(int $levelId): Level
 
 $a = $b = null;
 
-check('create + join', function () use (&$a, &$b) {
-    $a = GameService::create('Alice');
+check('create + join: the waiting room until Alice starts; a single player game cannot be joined', function () use (&$a, &$b) {
+    $solo = GameService::create('Einsam');
+    expectError(fn() => GameService::join($solo['code'], 'Bob'), 'Einzelspieler');
+    ok(!GameService::room($solo['token'])['waiting'] && GameService::room($solo['token'])['mode'] === 'single', 'single player game waits');
+
+    $a = GameService::create('Alice', 'multi');
     ok(strlen($a['code']) === 6 && strlen($a['token']) === 32, 'bad code/token');
     $b = GameService::join(strtolower($a['code']), 'Bob');
     ok($b['code'] === $a['code'], 'joined other game');
+    $carl = GameService::join($a['code'], 'Carl');
+    $room = GameService::room($b['token']);
+    ok($room['waiting'] && !$room['host'] && array_column($room['players'], 'name') === ['Alice', 'Bob', 'Carl'], json_encode($room));
+    ok(GameService::room($a['token'])['host'] && $room['players'][0]['host'], 'Alice is not the host');
+    expectError(fn() => GameService::createCharacter($a['token'], 3, []), 'noch nicht begonnen');
+    expectError(fn() => GameService::startGame($b['token']), 'Nur wer');
+    expectError(fn() => GameService::leaveRoom($a['token']), 'nicht verlassen');
+    GameService::leaveRoom($carl['token']);
+    ok(count(GameService::room($a['token'])['players']) === 2, 'Carl is still there');
+    GameService::startGame($a['token']);
+    ok(!GameService::room($b['token'])['waiting'], 'not started');
+    expectError(fn() => GameService::leaveRoom($b['token']), 'läuft schon');
     $s = st($a['token']);
     ok(count($s['players']) === 2, 'expected 2 players');
     ok($s['turnPlayer'] === $s['me'], 'creator should start');
@@ -1974,6 +1990,49 @@ check('the staff: its room on the level it is due, piece 1 found there, a boss l
     ok(st($g['token'])['staff']['won'] === true, 'not won');
 });
 
+check('special levels: the spider lair teleporter leads down into a spider lair (picture on arrival); teleporters send to their partner', function () {
+    $g = GameService::create('Spinnenjäger');
+    GameService::createCharacter($g['token'], 2, []);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$g['token']])->fetchColumn();
+    $s = st($g['token']);
+    $l1 = serverLevel($s['level']['id']);
+    $l1->setTile($l1->exit['x'], $l1->exit['y'], $l1->floorType, LevelTypes::exitTile(LevelTypes::SPIDERLAIR), LevelTypes::SPIDERLAIR);
+    q('UPDATE levels SET tiles = ?, version = version + 1 WHERE id = ?', [$l1->packTiles(), $s['level']['id']]);
+    q('UPDATE players SET x = ?, y = ? WHERE token = ?', [$l1->exit['x'], $l1->exit['y'], $g['token']]);
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = 1', [$gameId]);
+    $last = (int)(end($s['events'])['id'] ?? 0);
+    GameService::activate($g['token']);
+    $s = GameService::state($g['token'], 0, 0, -1, $last);
+    ok(me($s)['depth'] === 2, 'not down: ' . me($s)['depth']);
+    $l2 = serverLevel($s['level']['id']);
+    ok($l2->type === LevelTypes::SPIDERLAIR && [$l2->floorType, $l2->wallType] === [F('CAVE2_EMPTY'), F('CAVE2_WALL')], 'not a spider lair: ' . $l2->type);
+    $arrive = array_values(array_filter($s['events'], fn($e) => str_starts_with($e['msg'], 'MESSAGE_0295')));
+    ok($arrive && str_contains((string)$arrive[0]['arg'], 'fsi11'), 'no arrival picture: ' . json_encode(array_column($s['events'], 'msg')));
+    $kinds = q('SELECT DISTINCT kind FROM monsters WHERE game_id = ? AND depth = 2', [$gameId])->fetchAll(PDO::FETCH_COLUMN);
+    ok(in_array('monsters/spiderqueen/', $kinds, true), 'no spider queen: ' . json_encode($kinds));
+
+    // a teleporter next to the player, its partner at the entrance's far side
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = 2', [$gameId]);
+    $p = me($s);
+    $d = freeDir($s, $l2);
+    [$tx, $ty] = [$p['x'] + NEIGHBOUR[$d][0], $p['y'] + NEIGHBOUR[$d][1]];
+    $far = null;
+    for ($i = count($l2->fg) - 1; $i >= 0 && !$far; $i--) {
+        [$fx, $fy] = [$i % $l2->size, intdiv($i, $l2->size)];
+        if (abs($fx - $p['x']) + abs($fy - $p['y']) > 10 && !$l2->isImpassable($fx, $fy) && !$l2->fg[$i]) $far = [$fx, $fy];
+    }
+    $l2->setTile($tx, $ty, $l2->floorType, F('TELEPORTER'), $far[0], $far[1]);
+    $l2->setTile($far[0], $far[1], $l2->floorType, F('TELEPORTER'), $tx, $ty);
+    q('UPDATE levels SET tiles = ?, version = version + 1 WHERE id = ?', [$l2->packTiles(), $s['level']['id']]);
+    $c = $p['character'];
+    $c['levelUps'] = 0;                                  // the level up of the first arrival
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $g['token']]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    GameService::move($g['token'], $d);
+    $p = me(st($g['token']));
+    ok(abs($p['x'] - $far[0]) + abs($p['y'] - $far[1]) <= 1 && !($p['x'] === $tx && $p['y'] === $ty), "not teleported: {$p['x']},{$p['y']} (partner {$far[0]},{$far[1]})");
+});
+
 check('giants: the great dragon covers 4x4 tiles; a blow at any part hits it; body hits do less', function () {
     $g = GameService::create('Drachentöter');
     GameService::createCharacter($g['token'], 4, []);
@@ -2267,6 +2326,47 @@ check('score and high scores: points for levels, kills, traps; dying puts the ch
     $c = me(st($a['token']))['character'];
     $c['dead'] = false;
     $c['life'] = $c['maxLife'];
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+});
+
+check('high scores: slain by a monster blow, the character goes onto the list (once)', function () use (&$a) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $l = serverLevel($s['level']['id']);
+    $dir = freeDir($s, $l);
+    ok($dir > 0, 'no free tile next to Alice');
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $p['depth']]);
+    q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status) VALUES (?, ?, ?, ?, ?, 99, ?)',
+        [$gameId, $p['depth'], $p['x'] + NEIGHBOUR[$dir][0], $p['y'] + NEIGHBOUR[$dir][1], 'monsters/goblin/', Monsters::STATUS_NORMAL]);
+    q('DELETE FROM highscores');
+    $c = $p['character'];
+    $c['dead'] = false;
+    $c['life'] = 1;
+    $c['enchantments'] = [];
+    $c['curses'] = [];
+    Curses::add($c, 'DER_ATHENE', 99);                      // hit 90 % of the time
+    $c['skills'] = array_values(array_diff($c['skills'], [Skills::id('DODGE'), Skills::id('TOUGHNESS')]));
+    $c['inventory'] = [];
+    $c['score'] = ['level' => 10];
+    $c['started'] = '2026-12-10 08:00:00';
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+    for ($i = 0; $i < 30 && empty(me(st($a['token']))['character']['dead']); $i++) {
+        q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+        $c = me(st($a['token']))['character'];
+        $c['life'] = 1;
+        q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
+        GameService::skip($a['token']);
+    }
+    ok(!empty(me(st($a['token']))['character']['dead']), 'the goblin did not kill Alice');
+    $list = GameService::highscores();
+    ok(count($list) === 1 && $list[0]['name'] === 'Alice', 'not on the list: ' . json_encode($list));
+    q('DELETE FROM monsters WHERE game_id = ? AND depth = ?', [$gameId, $p['depth']]);
+    $c = me(st($a['token']))['character'];
+    $c['dead'] = false;
+    $c['life'] = $c['maxLife'];
+    $c['curses'] = [];
+    unset($c['mourned']);
     q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $a['token']]);
 });
 

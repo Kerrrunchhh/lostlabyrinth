@@ -52,7 +52,16 @@ function header() {
   close.type = "button";
   close.textContent = "Schließen (Esc)";
   close.onclick = closeSaves;
-  h.append(title, close);
+  // back to the start page; the game is kept on the server (every turn) and stays in "continue"
+  const menu = document.createElement("button");
+  menu.type = "button";
+  menu.textContent = "Hauptmenü";
+  menu.title = "Zur Startseite – das Spiel bleibt gespeichert und lässt sich dort fortsetzen";
+  menu.onclick = () => { location.href = location.pathname; };
+  const buttons = document.createElement("div");
+  buttons.className = "save-buttons";
+  buttons.append(menu, close);
+  h.append(title, buttons);
   return h;
 }
 

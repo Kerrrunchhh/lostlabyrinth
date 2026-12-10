@@ -84,7 +84,7 @@ export function showShop(game) {
       <div style="color:#ffff55">${esc(t("MESSAGE_0883"))}${me.gold}</div>
     </header>
     <div class="shop-body">
-      <div><h3>Händler</h3><div class="grid">${left}</div></div>
+      <div><h3>Händler${shop.wares.length ? "" : ' <span class="dim">– ausverkauft, er hat nichts mehr</span>'}</h3><div class="grid">${left}</div></div>
       <div><h3>Dein Rucksack</h3><div class="grid">${right}</div></div>
     </div>
     <div class="info">${info}</div>

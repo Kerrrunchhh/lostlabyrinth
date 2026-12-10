@@ -9,6 +9,8 @@ CREATE TABLE IF NOT EXISTS games (
   turn          INT UNSIGNED NOT NULL DEFAULT 0,
   extinct       TEXT         NULL,                     -- JSON list of monster kinds wiped out by genocide
   staff         TEXT         NULL,                     -- JSON: the staff of the last covenant {number, next, found, won}
+  mode          VARCHAR(8)   NOT NULL DEFAULT 'multi', -- single: nobody can join; multi
+  waiting       TINYINT(1)   NOT NULL DEFAULT 0,       -- multi: still in the waiting room until the host starts it
   created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

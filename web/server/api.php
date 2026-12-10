@@ -2,7 +2,10 @@
 // JSON API. All requests: POST application/json {"action": "...", ...}
 // The player token comes in the X-Player-Token header.
 //
-//   create   {name}                                    -> {code, token}
+//   create   {name, mode: single | multi}              -> {code, token}   (multi: a waiting room first)
+//   room     {}                                        -> {code, mode, waiting, host, players}   (the waiting room)
+//   start    {}                                        -> {ok}   (the host starts the waiting game)
+//   leave    {}                                        -> {ok}   (a guest leaves the waiting room)
 //   join     {code, name}                              -> {code, token}
 //   state    {since, levelId, levelVersion, eventAfter} -> game state (or {unchanged})
 //   character {appearance: 0..27, skills: [skill ids]} -> {ok}
@@ -53,7 +56,15 @@ try {
 
     switch ($in['action'] ?? '') {
         case 'create':
-            reply(GameService::create((string)($in['name'] ?? '')));
+            reply(GameService::create((string)($in['name'] ?? ''), (string)($in['mode'] ?? 'single')));
+        case 'room':
+            reply(GameService::room($token));
+        case 'start':
+            GameService::startGame($token);
+            reply(['ok' => true]);
+        case 'leave':
+            GameService::leaveRoom($token);
+            reply(['ok' => true]);
         case 'join':
             reply(GameService::join((string)($in['code'] ?? ''), (string)($in['name'] ?? '')));
         case 'state':

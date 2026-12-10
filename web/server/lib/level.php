@@ -108,7 +108,7 @@ final class Level
     public function packMeta(): string
     {
         return json_encode(['rooms' => $this->rooms, 'triggers' => $this->triggers, 'merchants' => (object)$this->merchants,
-            'music' => $this->music, 'charges' => $this->charges]);
+            'music' => $this->music, 'charges' => $this->charges, 'type' => $this->type]);
     }
 
     public function unpackMeta(?string $json): void
@@ -117,6 +117,7 @@ final class Level
         $this->rooms = $m['rooms'] ?? [];
         $this->triggers = $m['triggers'] ?? [];
         $this->music = $m['music'] ?? null;
+        $this->type = (int)($m['type'] ?? 13);
         $this->charges = ($m['charges'] ?? []) + self::CHARGES;
         $this->merchants = [];
         foreach ($m['merchants'] ?? [] as $nr => $merchant) $this->merchants[(int)$nr] = $merchant;
@@ -160,6 +161,9 @@ final class Level
      * 70, last sun up to 110, else creature). Levels from before music get one by their depth.
      */
     public ?string $music = null;
+
+    /** The level type (LevelTypes: 13 = the labyrinth, 1..12 the special levels) */
+    public int $type = 13;
 
     /** How often the special items work on this level (GenerateLevel: \Spellbook = 1, \Cauldron = 1) */
     public const CHARGES = ['spellbook' => 1, 'cauldron' => 1];

@@ -189,6 +189,65 @@ check('mine shafts from level 3 (0-2, where gold was) and unmarked graves (20 %,
     ok($graves >= 1 && $graves <= 20, "graves in 40 levels: $graves");
 });
 
+check('special levels: own floor, walls, music and monsters, bosses, no traps in the wild ones; the exit tells what comes', function () {
+    $spiders = ['giantspider', 'jumpingspider', 'tarantula', 'giantbirdspider', 'giantcrossspider', 'spiderqueen'];
+    foreach (LevelTypes::BUILT as $type) {
+        $l = generate_labyrinth(20, 500 + $type, 7, null, $type, ['next' => 99, 'number' => 2]);
+        [$floor, $wall] = LevelTypes::tiles($type);
+        ok($l->type === $type && $l->wallType === ($wall ?? $l->wallType) && $l->floorType === ($floor ?? $l->floorType), "tiles of $type");
+        ok($l->music === LevelTypes::music($type) && $l->music !== null, "music of $type");
+        ok(reachable($l, $l->entrance, $l->exit), "exit of $type not reachable");
+        $kinds = array_map(fn($m) => basename($m['kind']), $l->monsters);
+        ok(count($kinds) > 20, "few monsters on $type");
+        if (isset(LevelTypes::BOSS[$type])) ok(in_array(LevelTypes::BOSS[$type], array_column($l->monsters, 'kind'), true), "no boss on $type");
+        $traps = count(array_filter($l->fg, fn($f) => $f && Fields::prop($f, 'isTrap')));
+        if (in_array($type, [LevelTypes::SWAMP, LevelTypes::FOREST, LevelTypes::SPIDERLAIR, LevelTypes::ICE_CAVERN, LevelTypes::HALL_OF_ILLUSIONS], true)) {
+            ok($traps === 0 && !in_array(F('SHAFT'), $l->fg, true), "traps or shafts on $type");
+        }
+        if ($type === LevelTypes::SPIDERLAIR) {
+            ok(!array_diff($kinds, $spiders), 'not a spider: ' . json_encode(array_values(array_diff($kinds, $spiders))));
+            ok(count(array_keys($l->fg, F('NET'), true)) >= 20, 'few webs');
+        }
+        if ($type === LevelTypes::HALL_OF_THE_DEAD) {
+            foreach ($l->monsters as $m) ok(Monsters::hasType(Monsters::get($m['kind']), 'UNDEAD'), "not undead: {$m['kind']}");
+        }
+        if ($type === LevelTypes::LAVA_CAVERN) ok(in_array(F('LAVA'), $l->bg, true) && !in_array(F('NET'), $l->fg, true), 'lava cavern');
+        if ($type === LevelTypes::SWAMP) ok(in_array(F('PLANT'), $l->fg, true) && in_array(F('POISONEOUS'), $l->fg, true), 'swamp');
+        if ($type === LevelTypes::ICE_CAVERN) ok(count(array_keys($l->fg, F('ICE'), true)) > 20, 'ice cavern');
+        ok(!array_filter($l->rooms ?? []), "rooms on $type");
+    }
+    // the hall of illusions: teleporters in pairs, each pointing at its partner
+    $l = generate_labyrinth(20, 3, 7, null, LevelTypes::HALL_OF_ILLUSIONS);
+    $teles = array_keys($l->fg, F('TELEPORTER'), true);
+    ok(count($teles) > 40, 'few teleporters: ' . count($teles));
+    foreach ($teles as $i) {
+        $j = $l->idx($l->stat1[$i], $l->stat2[$i]);
+        ok($l->fg[$j] === F('TELEPORTER') && $l->idx($l->stat1[$j], $l->stat2[$j]) === $i, 'teleporter not paired');
+    }
+    // the next level: 20 % special from level 10 on (not while the staff piece is due), shown by the exit
+    $special = 0;
+    for ($s = 0; $s < 300; $s++) {
+        $l = generate_labyrinth(12, 900 + $s, 7, null, LevelTypes::LABYRINTH, ['next' => 30, 'number' => 2]);
+        $i = $l->idx($l->exit['x'], $l->exit['y']);
+        ok($l->fg[$i] === LevelTypes::exitTile($l->stat1[$i]), 'exit tile does not match the type');
+        if (LevelTypes::isSpecial($l->stat1[$i])) $special++;
+    }
+    ok($special > 25 && $special < 80, "special levels below: $special of 300");
+    $l = generate_labyrinth(12, 5, 7, null, LevelTypes::LABYRINTH, ['next' => 11, 'number' => 2]);
+    ok($l->stat1[$l->idx($l->exit['x'], $l->exit['y'])] === LevelTypes::LABYRINTH, 'special level although the staff piece is due');
+    ok(generate_labyrinth(9, 5, 7, null, LevelTypes::LABYRINTH, ['next' => 30, 'number' => 2])->fg[0] !== null, 'level 9');
+});
+
+check('the labyrinth looks different every five levels (the same for all levels of a block)', function () {
+    ok(LevelTypes::labyrinthTiles(3, 7) === [F('EMPTY'), F('WALL')], 'levels 1-4');
+    ok(LevelTypes::labyrinthTiles(10, 7) === LevelTypes::labyrinthTiles(14, 7), 'a block differs');
+    $looks = [];
+    for ($b = 1; $b <= 40; $b++) $looks[implode('/', LevelTypes::labyrinthTiles($b * 5, 7))] = true;
+    ok(count($looks) > 5, 'always the same look');
+    $l = generate_labyrinth(15, 1, 7);
+    ok([$l->floorType, $l->wallType] === LevelTypes::labyrinthTiles(15, 7) && reachable($l, $l->entrance, $l->exit), 'level 15');
+});
+
 $t = microtime(true);
 generate_labyrinth(100, 1);
 printf("info: depth-100 level (109x109) generated in %.0f ms\n", (microtime(true) - $t) * 1000);

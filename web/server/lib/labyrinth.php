@@ -10,6 +10,7 @@ require_once __DIR__ . '/items.php';
 require_once __DIR__ . '/traps.php';
 require_once __DIR__ . '/rooms.php';
 require_once __DIR__ . '/merchants.php';
+require_once __DIR__ . '/leveltypes.php';
 
 /** PlaceDoor: tries to place a door/secret door/boulder at x,y */
 function place_door(int $x, int $y, Level $level, bool $blockerMode = false): bool
@@ -55,8 +56,10 @@ function place_corridor_end_feature(int $x, int $y, Level $level): void
 {
     if ($level->getFg($x, $y)) return;
 
-    for ($i = 1; $i <= 4; $i++) {
-        if (rnd(5) === 5) place_door($x + NEIGHBOUR[$i][0], $y + NEIGHBOUR[$i][1], $level);
+    if ($level->type !== LevelTypes::SWAMP && $level->type !== LevelTypes::FOREST) {
+        for ($i = 1; $i <= 4; $i++) {
+            if (rnd(5) === 5) place_door($x + NEIGHBOUR[$i][0], $y + NEIGHBOUR[$i][1], $level);
+        }
     }
 
     $fieldType = 0;
@@ -79,7 +82,8 @@ function place_corridor_end_feature(int $x, int $y, Level $level): void
             $level->items[] = ['x' => $x, 'y' => $y, 'item' => Items::spawn(Items::randomOfType('MUSHROOM', true, $level->depth))];
         }
     } else {
-        $fieldType = rnd(1) ? F('ROCK') : F('NET');
+        if (rnd(1)) $fieldType = F('ROCK');
+        elseif ($level->type !== LevelTypes::LAVA_CAVERN) $fieldType = F('NET');
     }
 
     // what is inside: chests hold an item id in stat1, hidden treasure the container in stat1
@@ -196,16 +200,27 @@ function generate_maze(Level $level): void
  * @param int $gameSeed decides on which of the first nine levels the small traders stand
  */
 /** @param ?string $staffRoom the staff piece room to place on this level (no river then) */
-function generate_labyrinth(int $depth, int $seed, int $gameSeed = 0, ?string $staffRoom = null): Level
+/**
+ * @param int $type the level type (LevelTypes), decided by the exit of the level above
+ * @param ?array $staff the staff of the last covenant {number, next}: decides with the seed whether the level below
+ *                      is a special one (shown by the exit tile); null: always a labyrinth below
+ */
+function generate_labyrinth(int $depth, int $seed, int $gameSeed = 0, ?string $staffRoom = null, int $type = LevelTypes::LABYRINTH,
+                            ?array $staff = null): Level
 {
     $smallTraders = small_traders_code($gameSeed);
+    [$floor, $wall] = LevelTypes::labyrinthTiles($depth, $gameSeed);
+    [$typeFloor, $typeWall] = LevelTypes::tiles($type);
     rng_seed($seed);
     $size = 9 + $depth;
-    $level = new Level($size, $depth);
+    $level = new Level($size, $depth, $typeFloor ?? $floor, $typeWall ?? $wall);
+    $level->type = $type;
+    $level->music = LevelTypes::music($type);
+    $labyrinth = $type === LevelTypes::LABYRINTH;
 
-    // a small trader on this level? (CreateMerchant(..., #True) before the maze is dug)
+    // a small trader on this level? (CreateMerchant(..., #True) before the maze is dug; none in the lava cavern)
     $trader = null;
-    if ($depth > 9 && rnd(99) < 33 - intdiv(($depth - 10) * 33, 90)) {
+    if ($depth > 9 && $type !== LevelTypes::LAVA_CAVERN && rnd(99) < 33 - intdiv(($depth - 10) * 33, 90)) {
         $trader = Merchants::create(rnd(1) ? F('TRADER9') : F('TRADER10'), $depth, true);
     }
     if ($depth < 10 && ($depth - 1) % 3 === intdiv($smallTraders, 3 ** intdiv($depth - 1, 3)) % 3) {
@@ -219,28 +234,141 @@ function generate_labyrinth(int $depth, int $seed, int $gameSeed = 0, ?string $s
         default => ['x' => $size, 'y' => $size],
     };
 
-    // a river from level 10 on (25 %), of lava below level 100 in two of three cases; no rooms then
+    // a river from level 10 on (25 %), of lava below level 100 in two of three cases and always in the lava
+    // cavern; only in the labyrinth and the lava cavern; no rooms then
     $river = 0;
-    if ($depth >= 10 && rnd(3) === 0 && !$staffRoom) $river = $depth > 100 && rnd(2) ? 2 : 1;
+    if ($depth >= 10 && rnd(3) === 0 && !$staffRoom && ($labyrinth || $type === LevelTypes::LAVA_CAVERN)) {
+        $river = ($depth > 100 && rnd(2)) || $type === LevelTypes::LAVA_CAVERN ? 2 : 1;
+    }
 
     generate_maze($level);
-    if (!$river) Rooms::place($level, $staffRoom);
-    else generate_river($level, $river === 2);
+    if (!$river && $labyrinth) Rooms::place($level, $staffRoom);
+    elseif ($river) generate_river($level, $river === 2);
 
     $level->setTile($level->entrance['x'], $level->entrance['y'], $level->floorType, F('STAIRS_UP'));
     $level->setTile($level->exit['x'], $level->exit['y'], $level->floorType, F('STAIRS_DOWN'));
 
-    Traps::place($level);
-    place_bones($level, $river === 1);
-    place_specials($level);
-    place_shafts($level);
+    // traps and mine shafts: not in the swamp, the forest, the spider lair, the ice cavern, the hall of illusions
+    $wild = in_array($type, [LevelTypes::SWAMP, LevelTypes::FOREST, LevelTypes::SPIDERLAIR, LevelTypes::ICE_CAVERN,
+        LevelTypes::HALL_OF_ILLUSIONS], true);
+    if (!$wild) Traps::place($level);
+    place_bones($level, $river === 1, $type === LevelTypes::HALL_OF_THE_DEAD ? 3 : 1);
+    place_specials($level, in_array($type, [LevelTypes::LABYRINTH, LevelTypes::THIEVES_NEST, LevelTypes::FOREST,
+        LevelTypes::HALL_OF_ILLUSIONS], true));
+    place_type_features($level);
+    if (!$wild) place_shafts($level);
     place_graves($level);
+    place_teleporters($level);
     if ($trader) {
         $spot = free_tile($level);
         if ($spot) $level->setTile($spot[0], $spot[1], $level->floorType, $trader['face'], $level->addMerchant($trader));
     }
     place_monsters($level, $river === 1);
+
+    // the way down shows what the next level will be like (stat1: its type)
+    $next = $staff === null ? LevelTypes::LABYRINTH : LevelTypes::next($depth, (int)$staff['next'], (int)$staff['number']);
+    $level->setTile($level->exit['x'], $level->exit['y'], $level->floorType, LevelTypes::exitTile($next), $next);
     return $level;
+}
+
+/**
+ * GenerateLabyrinth, "Place special features around the level": the swamp has plants, poison clouds (strength
+ * level / 7) and pools; in the lava cavern 15 % of the free floor burns (a third) or is lava; the spider lair is
+ * full of webs (one per tile of the level's size) and has its queen, the goblin lair its king, the hall of the
+ * dead its lord (each in the lower right quarter, with loot); the ice cavern has ice blocks.
+ */
+function place_type_features(Level $level): void
+{
+    $size = $level->size;
+    $depth = $level->depth;
+    $put = function (int $count, int $fg, int $stat1 = 0, ?int $bg = null) use ($level) {
+        for ($i = 0; $i < $count; $i++) {
+            $spot = free_tile($level);
+            if ($spot) $level->setTile($spot[0], $spot[1], $bg ?? $level->floorType, $fg, $stat1);
+        }
+    };
+    switch ($level->type) {
+        case LevelTypes::SWAMP:
+            $put(intdiv($size * $size, 12), F('PLANT'));
+            $put(intdiv($size * $size, 12), F('POISONEOUS'), intdiv($depth, 7));
+            $put(intdiv($size * $size, 24), 0, 0, F('WATER'));
+            break;
+        case LevelTypes::LAVA_CAVERN:
+            for ($x = 1; $x <= $size; $x++) {
+                for ($y = 1; $y <= $size; $y++) {
+                    $i = $level->idx($x, $y);
+                    if (rnd(99) < 15 && $level->bg[$i] === $level->floorType && !$level->fg[$i]) {
+                        if (rnd(99) < 33) $level->setTile($x, $y, $level->floorType, F('FIRE2'));
+                        else $level->setTile($x, $y, F('LAVA'));
+                    }
+                }
+            }
+            break;
+        case LevelTypes::SPIDERLAIR:
+            $put($size, F('NET'), intdiv($depth, 7));
+            break;
+        case LevelTypes::ICE_CAVERN:
+            $put(intdiv($size * $size, 12) + 1, F('ICE'));
+            break;
+    }
+    $boss = LevelTypes::BOSS[$level->type] ?? null;
+    $m = $boss ? Monsters::find($boss) : null;
+    if ($m && !isset(Monsters::$extinct[$boss])) {
+        for ($tries = 2; $tries <= 500; $tries++) {
+            $x = rnd($size - 3) + 2;
+            $y = rnd($size - 3) + 2;
+            $i = $level->idx($x, $y);
+            if ($level->bg[$i] !== $level->floorType || $level->fg[$i] || $x <= intdiv($size, 2) || $y <= intdiv($size, 2)) continue;
+            $row = ['kind' => $boss, 'x' => $x, 'y' => $y, 'hp' => $m['life'], 'status' => Monsters::STATUS_NORMAL,
+                    'skilldrop' => rnd(999), 'container' => 0, 'item' => 0];
+            [$row['container'], $row['item']] = Monsters::treasure($m);
+            $level->monsters[] = $row;
+            break;
+        }
+    }
+}
+
+/**
+ * GenerateLabyrinth, "Place Teleporters": from level 4 on in 60 % of the levels one pair (one more each from
+ * level 10 and 20 with 50 %), in the hall of illusions one pair per 12 tiles. Each teleporter sends to its
+ * partner (stat1, stat2). A teleporter with nothing walkable around it would trap who arrives there: the original
+ * moves it elsewhere, here the pair is taken away.
+ */
+function place_teleporters(Level $level): void
+{
+    $depth = $level->depth;
+    $illusions = $level->type === LevelTypes::HALL_OF_ILLUSIONS;
+    if (!$illusions && !($depth > 3 && rnd(99) < 60)) return;
+    $count = 1;
+    if ($depth > 10 && rnd(100) > 50) $count++;
+    if ($depth > 20 && rnd(100) > 50) $count++;
+    if ($illusions) $count = intdiv($level->size * $level->size, 12);
+    $pairs = [];
+    for ($i = 0; $i < $count; $i++) {
+        $a = free_tile($level);
+        if (!$a) break;
+        $level->setTile($a[0], $a[1], $level->floorType, F('TELEPORTER'));     // taken while the partner is chosen
+        $b = free_tile($level);
+        if (!$b) {
+            $level->clearTile($a[0], $a[1]);
+            break;
+        }
+        $level->setTile($a[0], $a[1], $level->floorType, F('TELEPORTER'), $b[0], $b[1]);
+        $level->setTile($b[0], $b[1], $level->floorType, F('TELEPORTER'), $a[0], $a[1]);
+        $pairs[] = [$a, $b];
+    }
+    $exit = function (array $t) use ($level): bool {
+        for ($k = 1; $k <= 4; $k++) {
+            [$x, $y] = [$t[0] + NEIGHBOUR[$k][0], $t[1] + NEIGHBOUR[$k][1]];
+            if ($level->inBounds($x, $y) && !$level->isImpassable($x, $y) && $level->getFg($x, $y) !== F('TELEPORTER')) return true;
+        }
+        return false;
+    };
+    foreach ($pairs as [$a, $b]) {
+        if ($exit($a) && $exit($b)) continue;
+        $level->clearTile($a[0], $a[1]);
+        $level->clearTile($b[0], $b[1]);
+    }
 }
 
 /**
@@ -283,12 +411,13 @@ function random_bones(): int
 }
 
 /**
- * GenerateLabyrinth, the skeletons: (level + 1) bones on free floor tiles, a quarter of them bone lurkers
+ * GenerateLabyrinth, the skeletons: (level + 1) bones on free floor tiles (thrice as many in the hall of the dead),
+ * a quarter of them bone lurkers
  * (the monster number in stat1); on a river level every third is a skeleton in the water instead.
  */
-function place_bones(Level $level, bool $river): void
+function place_bones(Level $level, bool $river, int $factor = 1): void
 {
-    for ($i = 0; $i <= $level->depth; $i++) {
+    for ($i = 0; $i <= $level->depth * $factor; $i++) {
         if ($river && $i % 3 === 1) {
             $water = [];
             foreach ($level->bg as $k => $b) if ($b === F('WATER') && !$level->fg[$k]) $water[] = $k;
@@ -314,13 +443,14 @@ function place_bones(Level $level, bool $river): void
  * then herbs and crysolites, scrolls, sometimes a holy altar (from level 5, 30 %) and a fountain
  * (from level 3, 40 %; its stat1 is the roll that decides what drinking does).
  */
-function place_specials(Level $level): void
+function place_specials(Level $level, bool $furnished = true): void
 {
     $depth = $level->depth;
     foreach (['NEXUS', 'SANKTUM'] as $field) {
         $spot = free_tile($level);
         if ($spot) $level->setTile($spot[0], $spot[1], $level->bg[$level->idx($spot[0], $spot[1])], F($field), 3);
     }
+    if (!$furnished) return;              // the special levels with features of their own have none of the rest
     $item = function (int $id) use ($level) {
         $spot = free_tile($level);
         if ($spot) $level->items[] = ['x' => $spot[0], 'y' => $spot[1], 'item' => Items::spawn($id)];
@@ -372,7 +502,13 @@ function place_shafts(Level $level): void
  */
 function place_graves(Level $level): void
 {
-    if (rnd(99) >= 20) return;
+    $graves = rnd(99) < 20 && $level->type !== LevelTypes::SWAMP ? 1 : 0;
+    if ($level->type === LevelTypes::HALL_OF_THE_DEAD) $graves = intdiv($level->depth, 5);   // many in the hall of the dead
+    for ($g = 0; $g < $graves; $g++) place_grave($level);
+}
+
+function place_grave(Level $level): void
+{
     $spot = free_tile($level);
     if (!$spot) return;
     if (rnd(99) < 50) {
@@ -426,11 +562,14 @@ function place_monsters(Level $level, bool $river = false): void
 {
     $count = intdiv($level->size * $level->size, 12);
     $occupied = [];
+    foreach ($level->monsters as $m) $occupied[$level->idx($m['x'], $m['y'])] = true;   // the boss
     $noSpawn = [[$level->entrance['x'], $level->entrance['y']]];
+    $special = $level->type !== LevelTypes::LABYRINTH;
     for ($i = 0; $i <= $count; $i++) {
         $water = $river && rnd(3) === 0;
         $lurker = $water && rnd(9) > 0;
-        $kind = Monsters::random($level->depth, false, $water);
+        // the special levels have their own monsters (GenerateSpecialMonster; none if that kind is extinct)
+        $kind = $special && !$water ? LevelTypes::monster($level->type, $level->depth) : Monsters::random($level->depth, false, $water);
         $m = Monsters::spawnRandom($level, $kind, $occupied, [], $noSpawn);
         if (!$m) continue;
         if ($lurker) {

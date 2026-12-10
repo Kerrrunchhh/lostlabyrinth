@@ -32,13 +32,16 @@ final class GameService
 
     // ---- lobby ----------------------------------------------------------------------------
 
-    public static function create(string $name): array
+    /** @param string $mode single (nobody can join) or multi (a waiting room until the creator starts it) */
+    public static function create(string $name, string $mode = 'single'): array
     {
         $name = self::cleanName($name);
+        if (!in_array($mode, ['single', 'multi'], true)) throw new GameError('Unbekannte Spielart');
         db()->beginTransaction();
         try {
             $code = self::newCode();
-            q('INSERT INTO games (code, seed) VALUES (?, ?)', [$code, random_int(1, 2_000_000_000)]);
+            q('INSERT INTO games (code, seed, mode, waiting) VALUES (?, ?, ?, ?)',
+                [$code, random_int(1, 2_000_000_000), $mode, $mode === 'multi' ? 1 : 0]);
             $gameId = (int)db()->lastInsertId();
             $token = self::addPlayer($gameId, $name, 0);
             db()->commit();
@@ -56,6 +59,7 @@ final class GameService
         try {
             $game = q('SELECT * FROM games WHERE code = ? FOR UPDATE', [strtoupper(trim($code))])->fetch();
             if (!$game) throw new GameError('Spiel nicht gefunden');
+            if ($game['mode'] === 'single') throw new GameError('Das ist ein Einzelspieler-Spiel');
             $seat = (int)q('SELECT COALESCE(MAX(seat) + 1, 0) FROM players WHERE game_id = ?', [$game['id']])->fetchColumn();
             $people = (int)q('SELECT COUNT(*) FROM players WHERE game_id = ? AND owner_id IS NULL', [$game['id']])->fetchColumn();
             if ($people >= self::MAX_PLAYERS) throw new GameError('Spiel ist voll');
@@ -67,6 +71,47 @@ final class GameService
             throw $e;
         }
         return ['code' => $game['code'], 'token' => $token];
+    }
+
+    /**
+     * The waiting room (and the game mode for the browser): who is in the game, who created it (the host,
+     * who starts it), whether it is still waiting
+     */
+    public static function room(string $token): array
+    {
+        $me = self::player($token, false, false);
+        $game = q('SELECT code, mode, waiting FROM games WHERE id = ?', [$me['game_id']])->fetch();
+        $players = q('SELECT id, name, seat, character_data IS NOT NULL AS ready FROM players WHERE game_id = ? AND owner_id IS NULL ORDER BY seat',
+            [$me['game_id']])->fetchAll();
+        $host = (int)($players[0]['id'] ?? 0);
+        q('UPDATE players SET last_seen = CURRENT_TIMESTAMP WHERE id = ?', [$me['id']]);
+        return [
+            'code' => $game['code'], 'mode' => $game['mode'], 'waiting' => (bool)$game['waiting'],
+            'me' => $me['id'], 'host' => $host === $me['id'],
+            'players' => array_map(fn($p) => ['id' => (int)$p['id'], 'name' => $p['name'], 'host' => (int)$p['id'] === $host], $players),
+        ];
+    }
+
+    /** The host starts a waiting multiplayer game: everyone goes on to create a character */
+    public static function startGame(string $token): void
+    {
+        $me = self::player($token, false, false);
+        $host = (int)q('SELECT id FROM players WHERE game_id = ? AND owner_id IS NULL ORDER BY seat LIMIT 1', [$me['game_id']])->fetchColumn();
+        if ($host !== $me['id']) throw new GameError('Nur wer das Spiel eröffnet hat, kann es starten');
+        q('UPDATE games SET waiting = 0 WHERE id = ?', [$me['game_id']]);
+        self::bumpVersion($me['game_id']);
+    }
+
+    /** Leave the waiting room: a guest is taken out of the game; the host cannot leave (the game is his) */
+    public static function leaveRoom(string $token): void
+    {
+        $me = self::player($token, false, false);
+        $game = q('SELECT waiting FROM games WHERE id = ?', [$me['game_id']])->fetch();
+        if (!$game['waiting']) throw new GameError('Das Spiel läuft schon');
+        $host = (int)q('SELECT id FROM players WHERE game_id = ? AND owner_id IS NULL ORDER BY seat LIMIT 1', [$me['game_id']])->fetchColumn();
+        if ($host === $me['id']) throw new GameError('Wer das Spiel eröffnet hat, kann den Warteraum nicht verlassen');
+        q('DELETE FROM players WHERE id = ?', [$me['id']]);
+        self::bumpVersion($me['game_id']);
     }
 
     private static function addPlayer(int $gameId, string $name, int $seat): string
@@ -91,14 +136,14 @@ final class GameService
         $out = [];
         foreach (array_slice($tokens, 0, 50, true) as $code => $token) {
             if (!is_string($token) || !preg_match('/^[0-9a-f]{32}$/', $token)) continue;
-            $p = q('SELECT p.game_id, p.name, p.depth, p.character_data, g.code, g.turn,
+            $p = q('SELECT p.game_id, p.name, p.depth, p.character_data, g.code, g.turn, g.mode, g.waiting,
                            (SELECT MAX(last_seen) FROM players WHERE game_id = g.id) AS seen,
-                           (SELECT COUNT(*) FROM players WHERE game_id = g.id) AS players
+                           (SELECT COUNT(*) FROM players WHERE game_id = g.id AND owner_id IS NULL) AS players
                     FROM players p JOIN games g ON g.id = p.game_id WHERE p.token = ?', [$token])->fetch();
             if (!$p || $p['code'] !== strtoupper((string)$code)) continue;
             $c = $p['character_data'] === null ? null : json_decode($p['character_data'], true);
             $out[] = ['code' => $p['code'], 'name' => $p['name'], 'depth' => (int)$p['depth'], 'turn' => (int)$p['turn'],
-                'players' => (int)$p['players'], 'seen' => $p['seen'], 'life' => $c === null ? null : [$c['life'], $c['maxLife']],
+                'players' => (int)$p['players'], 'seen' => $p['seen'], 'mode' => $p['mode'], 'waiting' => (bool)$p['waiting'], 'life' => $c === null ? null : [$c['life'], $c['maxLife']],
                 'dead' => $c !== null && !empty($c['dead']), 'saves' => (int)q('SELECT COUNT(*) FROM saves WHERE game_id = ?', [$p['game_id']])->fetchColumn()];
         }
         usort($out, fn($a, $b) => strcmp($b['seen'], $a['seen']));
@@ -376,7 +421,8 @@ final class GameService
         db()->beginTransaction();
         try {
             $me = self::player($token, false, false);
-            $game = q('SELECT id FROM games WHERE id = ? FOR UPDATE', [$me['game_id']])->fetch();
+            $game = q('SELECT id, waiting FROM games WHERE id = ? FOR UPDATE', [$me['game_id']])->fetch();
+            if ($game['waiting']) throw new GameError('Das Spiel hat noch nicht begonnen');
             if ($me['character'] !== null && empty($me['character']['dead'])) throw new GameError('Charakter existiert schon');
             if ($me['character'] !== null) {     // died: a new character starts from the beginning
                 $me['depth'] = 1;
@@ -794,6 +840,12 @@ final class GameService
         $c = &$me['character'];
         $depth = (int)$me['depth'];
         $c['inWater'] = false;                              // on the stairs
+        // a special level: its picture and text on every arrival (DisplaySpecialLevelText)
+        $arrival = LevelTypes::isSpecial($level->type) ? LevelTypes::arrival($level->type) : null;
+        if ($arrival && empty($c['creature'])) {
+            // the whole text as the log line and the title of the picture screen ('@': no text below it)
+            self::event($gameId, $me['id'], implode('+ +', $arrival['text']), Combat::args(['pic' => $arrival['pic'], 'text' => '@']), 'CYAN');
+        }
         if (in_array($depth, $c['explored'] ?? [], true)) return;
         $c['explored'][] = $depth;
         $c['levelsExplored'] = ($c['levelsExplored'] ?? 0) + 1;
@@ -1022,6 +1074,7 @@ final class GameService
                 self::endTurn($me, $gameId);
                 $me['character']['speed'] = self::maxSpeed($me['character']);   // full steps for the next turn
             }
+            self::checkDeath($me, $gameId);                  // killed outright (a monster's blow): the high score list
             // heavier backpack: never more steps left than the maximum (mainscreen.pbi)
             $me['character']['speed'] = min($me['character']['speed'], self::maxSpeed($me['character']));
             q(
@@ -1265,6 +1318,13 @@ final class GameService
     private static function activateTile(array &$me, Level $level, int $gameId): bool
     {
         $i = $level->idx($me['x'], $me['y']);
+        // the teleporter to a special level below is a way down like the stairs (GetExitTileID)
+        if ($level->fg[$i] !== F('STAIRS_DOWN') && LevelTypes::isExit($level->fg[$i]) && empty($me['character']['creature'])
+            && $me['x'] === $level->exit['x'] && $me['y'] === $level->exit['y']) {
+            self::event($gameId, $me['id'], 'MESSAGE_0005');
+            $me['depth']++;
+            return true;
+        }
         // creatures follow their summoner and take no stairs themselves (PlayerActivateTile: LevelLink And Not creature_typ)
         if (!empty($me['character']['creature']) && Fields::prop($level->fg[$i], 'levelLink')) return false;
         $swift = Inventory::has($me['character'], 'SWIFT');
@@ -1375,6 +1435,11 @@ final class GameService
             case F('STAIRS_DOWN'):
                 self::event($gameId, $me['id'], 'MESSAGE_0005');
                 $me['depth']++;
+                return true;
+
+            case F('TELEPORTER'):                         // with the teleport shield: only when wanted
+                if (!Magic::enchantment($me['character'], 'TELEPORT_SHIELD')) return false;
+                self::teleporter($me, $level, $gameId);
                 return true;
 
             case F('STAIRS_UP'):
@@ -2518,7 +2583,7 @@ final class GameService
         self::songs($me, $gameId);
         self::checkAmbush($me, $gameId);
         self::monsterTurn($me, $gameId);
-        if (!empty($me['character']['dead'])) return;
+        if (self::checkDeath($me, $gameId)) return;
         self::harmfulTile($me, self::loadLevel($gameId, (int)$me['depth']), $gameId);
         if (self::checkDeath($me, $gameId)) return;
         foreach (Inventory::endTurn($me['character'], $me['name']) as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
@@ -2770,17 +2835,29 @@ final class GameService
 
     // ---- traps and harmful tiles -----------------------------------------------------------
 
-    /** A character with no life left dies (KillPlayer). @return bool dead */
+    /**
+     * A character with no life left dies (KillPlayer). Whoever marked him dead (a monster's blow, a spell, this),
+     * a dead player's creatures die with him and he goes onto the high score list, once ('mourned').
+     * @return bool dead
+     */
     private static function checkDeath(array &$me, int $gameId): bool
     {
-        if (!empty($me['character']['dead'])) return true;
-        if ($me['character']['life'] >= 1) return false;
-        foreach (Combat::killPlayer($me['character']) as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
-        if (!empty($me['character']['dead']) && $me['owner_id'] === null) {
+        $c = &$me['character'];
+        if ($c === null) return false;
+        if (empty($c['dead'])) {
+            if ($c['life'] >= 1) {
+                unset($c['mourned']);                          // alive (again, resurrected): may die once more
+                return false;
+            }
+            foreach (Combat::killPlayer($c) as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
+            if (empty($c['dead'])) return false;              // a heart stone or reincarnation
+        }
+        if (($me['owner_id'] ?? null) === null && empty($c['mourned'])) {
+            $c['mourned'] = true;
             self::killCreatures((int)$me['id']);
             self::recordHighscore($me, $gameId, false);
         }
-        return !empty($me['character']['dead']);
+        return true;
     }
 
     /**
@@ -3201,6 +3278,11 @@ final class GameService
         $i = $level->idx($me['x'], $me['y']);
         $type = $level->fg[$i] ?: $level->bg[$i];
         $ends = false;
+        if ($type === F('TELEPORTER')) {                  // to its partner, unless shielded (then Space)
+            if (Magic::enchantment($c, 'TELEPORT_SHIELD')) self::event($gameId, $me['id'], 'MESSAGE_1050', null, 'PURPLE');
+            else self::teleporter($me, $level, $gameId);
+            return false;
+        }
         if ($type === F('LAVA') && !self::flying($c)) {
             self::hurt($me, $gameId, Magic::enchantment($c, 'BREATH_OF_WINTER') ? 5 : 3, 'FIRE', 'TILE_Lava_name');
             $ends = true;
@@ -3220,6 +3302,22 @@ final class GameService
             $ends = true;
         }
         return $ends;
+    }
+
+    /**
+     * A teleporter sends to its partner (stat1, stat2: TeleportPlayer); someone standing there: next to it.
+     */
+    private static function teleporter(array &$me, Level $level, int $gameId): void
+    {
+        $i = $level->idx($me['x'], $me['y']);
+        [$tx, $ty] = [$level->stat1[$i], $level->stat2[$i]];
+        if (!$level->inBounds($tx, $ty) || ($tx === $me['x'] && $ty === $me['y'])) return;
+        $depth = (int)$me['depth'];
+        $icon = Magic::spell('TELEPORT')['icon'] ?? 0;
+        self::event($gameId, $me['id'], 'TILE_Teleporter_name', Combat::args(['fx' => [$me['x'], $me['y'], $depth, $icon]]), 'PURPLE');
+        $at = self::freeSpot($level, $gameId, $me['id'], $tx, $ty, $depth);
+        [$me['x'], $me['y']] = [$at['x'], $at['y']];
+        self::event($gameId, $me['id'], '', Combat::args(['fx' => [$me['x'], $me['y'], $depth, $icon]]), 'PURPLE');
     }
 
     /**
@@ -3487,7 +3585,18 @@ final class GameService
             // the next staff piece: its room on the level it is due (GenerateLabyrinth, "Force a staff piece")
             $staff = self::staff($gameId);
             $staffRoom = $depth >= $staff['next'] && $staff['number'] < 9 ? Rooms::staffRoom($staff['number'] + 1) : null;
-            $level = generate_labyrinth($depth, $seed + $depth * 7919, $seed, $staffRoom);
+            // the level type: what the way down of the level above promised (its stat1), else a labyrinth
+            $type = LevelTypes::LABYRINTH;
+            $above = $depth > 1 ? q('SELECT size, floor_type, wall_type, exit_x, exit_y, tiles FROM levels WHERE game_id = ? AND depth = ?',
+                [$gameId, $depth - 1])->fetch() : null;
+            if ($above) {
+                $up = new Level((int)$above['size'], $depth - 1, (int)$above['floor_type'], (int)$above['wall_type']);
+                $up->unpackTiles($above['tiles']);
+                $i = $up->idx((int)$above['exit_x'], (int)$above['exit_y']);
+                if (LevelTypes::isExit($up->fg[$i]) && $up->fg[$i] !== F('STAIRS_DOWN') && LevelTypes::isSpecial($up->stat1[$i])) $type = $up->stat1[$i];
+                if ($up->fg[$i] === F('STAIRS_DOWN') && $up->stat1[$i] === LevelTypes::THIEVES_NEST) $type = LevelTypes::THIEVES_NEST;
+            }
+            $level = generate_labyrinth($depth, $seed + $depth * 7919, $seed, $staffRoom, $type, $staff);
             if ($staffRoom && in_array($staffRoom, array_column($level->rooms, 'type'), true)) {
                 $staff['number']++;
                 $staff['next'] = 10 + random_int(0, 9) + 10 * $staff['number'];
@@ -3501,7 +3610,7 @@ final class GameService
                  $level->entrance['x'], $level->entrance['y'], $level->exit['x'], $level->exit['y'], $level->packTiles(), $level->packMeta()]
             );
             $level->id = (int)db()->lastInsertId();
-            $level->music = Level::pickMusic($depth, random_int(0, $depth * 10));   // after the seeded generation
+            $level->music ??= Level::pickMusic($depth, random_int(0, $depth * 10));   // after the seeded generation
             q('UPDATE levels SET meta = ? WHERE id = ?', [$level->packMeta(), $level->id]);
             foreach ($level->monsters as $m) self::insertMonster($gameId, $depth, $m);
             foreach ($level->items as $it) self::putItem($gameId, $depth, $it['x'], $it['y'], $it['item']);

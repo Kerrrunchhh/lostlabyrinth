@@ -12,20 +12,75 @@
     <div class="stage">
       <canvas id="screen" width="640" height="480"></canvas>
 
+      <!-- the start page (main menu): new game, join, continue; high scores, settings, language -->
       <form id="lobby" hidden>
         <h1>Lost Labyrinth</h1>
-        <label>Dein Name <input id="lobby-name" maxlength="32" required autocomplete="nickname"></label>
-        <button type="submit" value="create">Neues Spiel</button>
-        <div class="or">oder einem Spiel beitreten</div>
-        <label>Spiel-Code <input id="lobby-code" maxlength="6" autocomplete="off"></label>
-        <button type="submit" value="join">Beitreten</button>
-        <p id="lobby-error" class="error"></p>
-        <div id="lobby-continue" hidden>
-          <div class="or">oder ein Spiel fortsetzen</div>
-          <div id="lobby-games"></div>
+        <div class="lobby-body">
+          <div class="lobby-col">
+            <label>Dein Name <input id="lobby-name" maxlength="32" required autocomplete="nickname"></label>
+            <div class="or">Neues Spiel</div>
+            <button type="submit" value="single">Einzelspieler</button>
+            <button type="submit" value="multi">Mehrspieler <small>– Warteraum, Mitspieler per Link einladen</small></button>
+            <div class="or">oder einem Spiel beitreten</div>
+            <div class="lobby-join">
+              <input id="lobby-code" maxlength="6" autocomplete="off" placeholder="CODE" aria-label="Spiel-Code">
+              <button type="submit" value="join">Beitreten</button>
+            </div>
+            <p id="lobby-error" class="error"></p>
+          </div>
+          <div class="lobby-col">
+            <div class="or">Spiel fortsetzen</div>
+            <div id="lobby-games"><p class="dim">Noch keine Spiele in diesem Browser.</p></div>
+          </div>
         </div>
-        <button type="button" id="lobby-highscores" class="link-btn">Bestenliste</button>
+        <footer>
+          <button type="button" id="lobby-highscores">Bestenliste</button>
+          <button type="button" id="lobby-settings">Einstellungen</button>
+          <div id="lobby-langs" title="Sprache"></div>
+        </footer>
       </form>
+
+      <section id="settings" hidden>
+        <h2>Einstellungen</h2>
+        <label>Ton
+          <select id="set-sound">
+            <option value="all">Musik und Geräusche</option>
+            <option value="sounds">nur Geräusche</option>
+            <option value="off">aus</option>
+          </select>
+        </label>
+        <label>Musik <input type="range" id="set-music" min="0" max="100" step="5"> <output id="set-music-val"></output></label>
+        <label>Geräusche <input type="range" id="set-effects" min="0" max="100" step="5"> <output id="set-effects-val"></output></label>
+        <label>Laufgeschwindigkeit
+          <select id="set-speed">
+            <option value="60">schnell</option>
+            <option value="110">normal</option>
+            <option value="180">langsam</option>
+          </select>
+        </label>
+        <label>Sprache <select id="set-lang"></select></label>
+        <p class="dim">Die Sprache gilt für Meldungen, Gegenstände, Monster, Zauber und Fertigkeiten; die Bedienoberfläche
+          der Web-Version ist deutsch. Alles wird in diesem Browser gespeichert.</p>
+        <button type="button" id="settings-close">Fertig</button>
+      </section>
+
+      <!-- the waiting room of a multiplayer game: who has joined; the host starts the game -->
+      <section id="waiting" hidden>
+        <h2>Warteraum <span id="waiting-code" class="code"></span></h2>
+        <p>Schicke deinen Mitspielern diesen Link:</p>
+        <div class="waiting-link">
+          <input id="waiting-link" readonly>
+          <button type="button" id="waiting-copy">Kopieren</button>
+        </div>
+        <h3>Mitspieler</h3>
+        <ol id="waiting-players"></ol>
+        <p id="waiting-note" class="dim"></p>
+        <p id="waiting-error" class="error"></p>
+        <footer>
+          <button type="button" id="waiting-start">Spiel starten</button>
+          <button type="button" id="waiting-leave">Verlassen</button>
+        </footer>
+      </section>
 
       <section id="highscores" hidden></section>
 
@@ -71,6 +126,7 @@
         <p id="victory-score"></p>
         <button id="victory-ok" type="button">Weiter</button>
         <button id="victory-highscores" type="button">Bestenliste</button>
+        <button id="victory-menu" type="button">Hauptmenü</button>
       </section>
 
       <section id="trainer" hidden>
@@ -94,9 +150,10 @@
         <button id="dead-new" type="button">Neuen Charakter erstellen</button>
         <button id="dead-load" type="button">Spielstand laden</button>
         <button id="dead-highscores" type="button">Bestenliste</button>
+        <button id="dead-menu" type="button">Hauptmenü</button>
       </section>
     </div>
-    <p class="help">Bewegen: Pfeiltasten / WASD &middot; Klick: hinlaufen &middot; In ein Monster laufen: angreifen &middot; Leertaste: Feld benutzen (aufheben, Truhe, Treppe, Händler) &middot; I: Rucksack &middot; Z: Zaubern &middot; 1–0: Schnellleiste &middot; F: Schießen &middot; M: Karte &middot; C: Charakterbogen &middot; K: Fertigkeiten &middot; L: Schleichen &middot; T: Ton &middot; X: Zug beenden &middot; Esc: Speichern/Laden &middot; Umschalt+Q: Schnellspeichern</p>
+    <p class="help">Bewegen: Pfeiltasten / WASD &middot; Klick: hinlaufen &middot; In ein Monster laufen: angreifen &middot; Leertaste: Feld benutzen (aufheben, Truhe, Treppe, Händler) &middot; I: Rucksack &middot; Z: Zaubern &middot; 1–0: Schnellleiste &middot; F: Schießen &middot; M: Karte &middot; C: Charakterbogen &middot; K: Fertigkeiten &middot; L: Schleichen &middot; T: Ton &middot; X: Zug beenden &middot; Esc: Speichern/Laden/Hauptmenü &middot; Umschalt+Q: Schnellspeichern</p>
     <p id="share" class="help" hidden>Mitspieler einladen: <span id="share-link"></span></p>
   </main>
   <script type="module" src="src/main.js"></script>

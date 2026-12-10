@@ -24,4 +24,5 @@ export async function api(action, data = {}, token = "") {
 export const tokens = {
   get: (code) => localStorage.getItem(`lostlaby:token:${code}`),
   set: (code, token) => localStorage.setItem(`lostlaby:token:${code}`, token),
+  remove: (code) => localStorage.removeItem(`lostlaby:token:${code}`),
 };

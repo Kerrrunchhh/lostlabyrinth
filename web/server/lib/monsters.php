@@ -102,15 +102,17 @@ final class Monsters
 
     /**
      * RandomMonster (GenerateRandomMonster; with $ambush from the ambush monsters, with $water from the water monsters,
-     * with $bones from the bone lurkers): any monster up to this dungeon level; 3/4 of them are taken from those
-     * whose minimum level is above a third of the dungeon level (the weak ones are rarer).
+     * with $bones from the bone lurkers, with $kind from RandomUndeadMonsters or RandomGoblinoidMonsters: the land
+     * monsters of that type, leaders left out): any monster up to this dungeon level; 3/4 of them are taken from
+     * those whose minimum level is above a third of the dungeon level (the weak ones are rarer).
      */
-    public static function random(int $depth, bool $ambush = false, bool $water = false, bool $bones = false): ?array
+    public static function random(int $depth, bool $ambush = false, bool $water = false, bool $bones = false, ?string $kind = null): ?array
     {
         $valid = [];
         $low = -1;
         $list = $bones ? self::$boneLurkers
             : ($water ? ($ambush ? self::$waterAmbush : self::$water) : ($ambush ? self::$ambush : self::$land));
+        if ($kind !== null) $list = array_filter(self::$land, fn($m) => self::hasType($m, $kind) && !self::hasTrait($m, 'LEADER'));
         foreach ($list as $m) {
             if ($m['minlevel'] > $depth) break;
             if (isset(self::$extinct[$m['hash']])) continue;     // wiped out by genocide
