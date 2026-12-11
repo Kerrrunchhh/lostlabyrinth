@@ -3,8 +3,9 @@
 // pb/languages/<lang>/language.txt through t(); these here have no counterpart there.
 //
 // The German text is the key: ui("Neues Spiel"), with {name} for values: ui("Ebene {n}", { n: 3 }).
-// English has a table; the other languages take a word of the original where it has the same one (ORIGINAL),
-// else the English text. The server sends its error messages the same way (text + args, see net.js).
+// English is the table below; the other languages have theirs in src/lang/<language>.json (loadUi), with the same
+// keys. Missing there: the original's own word (ORIGINAL), else English. The server sends its error messages the
+// same way (text + args, see net.js).
 
 import { t, language } from "./i18n.js";
 
@@ -270,14 +271,31 @@ export const ENGLISH = {
   "Kannibale braucht Ausgestoßen": "Cannibal needs Outcast", "Vampirismus braucht Ausgestoßen und Gottlos": "Vampirism needs Outcast and Godless",
 };
 
+let table = null;         // the interface texts of the chosen language (not German or English)
+let tableLang = null;
+
+/** Load src/lang/<lang>.json for ui() (German and English need none) */
+export async function loadUi(lang) {
+  table = null;
+  tableLang = lang;
+  if (lang === "german" || lang === "english") return;
+  try {
+    const res = await fetch(new URL(`./lang/${lang}.json`, import.meta.url));
+    if (res.ok && tableLang === lang) table = await res.json();
+  } catch {
+    // no table: English
+  }
+}
+
 /** The interface text in the chosen language, {name} filled from args */
 export function ui(text, args = null) {
   let s = text;
   const lang = language();
   if (lang !== "german") {
+    const own = lang === tableLang ? table?.[text] : null;
     const key = ORIGINAL[text];
     const original = key && lang !== "english" ? t(key) : null;
-    s = original && original !== key ? original.replace(/:\s*$/, "") : (ENGLISH[text] ?? text);
+    s = own ?? (original && original !== key ? original.replace(/:\s*$/, "") : (ENGLISH[text] ?? text));
   }
   return args ? s.replace(/\{(\w+)\}/g, (m, k) => (args[k] ?? m)) : s;
 }

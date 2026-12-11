@@ -459,7 +459,7 @@ export class Renderer {
     ];
     rows.forEach(([k, v], n) => {
       ctx.fillStyle = "#aaa";
-      ctx.fillText(k, SIDEBAR_X, 52 + n * 17);
+      ctx.fillText(k, SIDEBAR_X, 52 + n * 17, 54);
       ctx.fillStyle = "#fff";
       ctx.fillText(String(v), SIDEBAR_X + 60, 52 + n * 17);
     });
@@ -490,7 +490,7 @@ export class Renderer {
     const { ctx } = this;
     const x = left + labelW, h = 10;
     ctx.fillStyle = "#aaa";
-    ctx.fillText(label, left, y);
+    ctx.fillText(label, left, y, labelW - 6);         // a long word of another language is squeezed in
     ctx.fillStyle = "#222";
     ctx.fillRect(x, y - 9, w, h);
     if (max > 0) {

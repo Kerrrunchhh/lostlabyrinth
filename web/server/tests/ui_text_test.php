@@ -106,6 +106,23 @@ check('server: German pieces of messages in the log have a translation (the rest
     ok(!$miss, 'missing: ' . json_encode($miss, JSON_UNESCAPED_UNICODE));
 });
 
+check('the other languages: every text translated, with the same placeholders, nothing extra', function () use ($web, $english) {
+    $languages = ['french', 'spanish', 'norwegian', 'polish', 'hungarian', 'russian', 'chinese', 'japanese'];
+    $ph = function (string $s): array { preg_match_all('/\{\w+\}/', $s, $m); sort($m[0]); return $m[0]; };
+    foreach ($languages as $lang) {
+        $file = "$web/src/lang/$lang.json";
+        ok(is_file($file), "$lang: no file");
+        $table = json_decode(file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+        $missing = array_diff(array_keys($english), array_keys($table));
+        $extra = array_diff(array_keys($table), array_keys($english));
+        ok(!$missing && !$extra, "$lang: missing " . json_encode(array_values($missing), JSON_UNESCAPED_UNICODE) . ', extra ' . json_encode(array_values($extra), JSON_UNESCAPED_UNICODE));
+        foreach ($table as $de => $text) {
+            ok(trim($text) !== '' && $ph($text) === $ph($de), "$lang: " . json_encode([$de, $text], JSON_UNESCAPED_UNICODE));
+        }
+    }
+    ok(is_dir("$web/../pb/languages/french"), 'the languages of the original');
+});
+
 check('GameError: the text with its values, and apart for the browser', function () use ($web) {
     require_once "$web/server/lib/errors.php";
     $e = new GameError('Nicht genug Gold ({price} nötig)', ['price' => 40]);

@@ -7,7 +7,7 @@
 import { Level } from "../src/level.js";
 import { computeVisibility } from "../src/los.js";
 import { parseLanguage, loadLanguage, t } from "../src/i18n.js";
-import { ui, translatePage } from "../src/ui.js";
+import { ui, translatePage, loadUi } from "../src/ui.js";
 import { ITEMS, itemExplain, isMagic } from "../src/items.js";
 import { pressKey, touchEnabled } from "../src/touch.js";
 import { Renderer, VIEW, BAR, quickbarSlotAt } from "../src/render.js";
@@ -233,7 +233,7 @@ check("items: magic items explained (enchantments, spells, descriptions)", () =>
 
 // the web version's own interface in the chosen language (ui.js): English from its table, the other languages take
 // the original's word where it has one, else English; German as written. The server's errors come as text + values.
-await loadLanguage("english", "../../pb/languages");
+await Promise.all([loadLanguage("english", "../../pb/languages"), loadUi("english")]);
 check("interface language: English, values filled in, the page translated", () => {
   assert(ui("Neues Spiel") === "New game" && ui("Ebene {n}", { n: 3 }) === "Level 3", ui("Ebene {n}", { n: 3 }));
   assert(ui("Nicht genug Gold ({price} nötig)", { price: 40 }) === "Not enough gold (40 needed)", "server error");
@@ -244,12 +244,17 @@ check("interface language: English, values filled in, the page translated", () =
   assert(box.querySelector("button").textContent.trim() === "New game" && box.querySelector("button").title === "Game code", box.innerHTML);
   assert(box.querySelector("label").firstChild.nodeValue === "Your name " && box.querySelector("p").textContent === "Lost Labyrinth", box.innerHTML);
 });
-await loadLanguage("french", "../../pb/languages");
-check("interface language: French takes the original's words, else English", () => {
-  assert(ui("Spielstand laden") === t("MESSAGE_0405") && t("MESSAGE_0405") === "Charger un Jeu", ui("Spielstand laden"));
-  assert(ui("Stärke") === "Force" && ui("Neues Spiel") === "New game", ui("Stärke"));
+await Promise.all([loadLanguage("french", "../../pb/languages"), loadUi("french")]);
+check("interface language: French from src/lang/french.json, values filled in", () => {
+  assert(ui("Neues Spiel") === "Nouvelle partie" && ui("Stärke") === "Force", ui("Neues Spiel"));
+  assert(ui("Ebene {n}", { n: 4 }) === "Niveau 4" && ui(" (schläft)") === " (endormi)", ui(" (schläft)"));
+  assert(ui("ganz neu") === "ganz neu", "unknown texts stay");
 });
-await loadLanguage("german", "../../pb/languages");
+await Promise.all([loadLanguage("japanese", "../../pb/languages"), loadUi("japanese")]);
+check("interface language: Japanese too", () => {
+  assert(ui("Neues Spiel") === "新しいゲーム" && ui("Nicht genug Gold ({price} nötig)", { price: 9 }) === "ゴールドが足りません（9 必要）", ui("Neues Spiel"));
+});
+await Promise.all([loadLanguage("german", "../../pb/languages"), loadUi("german")]);
 check("interface language: German as written", () => {
   assert(ui("Neues Spiel") === "Neues Spiel" && ui("Ebene {n}", { n: 2 }) === "Ebene 2" && ui("Stärke") === "Stärke", ui("Stärke"));
 });

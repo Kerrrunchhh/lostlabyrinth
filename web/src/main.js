@@ -2,7 +2,7 @@
 
 import { loadAssets, images } from "./assets.js";
 import { loadLanguage, t } from "./i18n.js";
-import { ui, translatePage } from "./ui.js";
+import { ui, translatePage, loadUi } from "./ui.js";
 import { Game } from "./game.js";
 import { Renderer } from "./render.js";
 import { DIR } from "./neighbour.js";
@@ -44,7 +44,7 @@ async function start() {
   window.addEventListener("keydown", unlockSound);
   playMusic("archonsoflight");
   const lang = LANGUAGES[params.get("lang")] ? params.get("lang") : (LANGUAGES[localStorage.getItem("lostlaby:lang")] ? localStorage.getItem("lostlaby:lang") : "german");
-  await Promise.all([loadAssets(), loadLanguage(lang)]);
+  await Promise.all([loadAssets(), loadLanguage(lang), loadUi(lang)]);
   translatePage();                          // the start page, menus and dialogs of index.html (ui.js)
 
   const code = (params.get("game") || "").toUpperCase();

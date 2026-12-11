@@ -173,7 +173,8 @@ export function itemDetails(item) {
   if (!p) return "";
   const parts = [];
   const bonus = WORN_BONUS[p.key];
-  if (bonus && !itemText(item)) parts.push(ui(bonus).replaceAll("P", String(item.power ?? 0)).replaceAll("Q", String((item.power ?? 0) * 10)));
+  // P and Q only as a word of their own ("Perception +P": not the P of Perception)
+  if (bonus && !itemText(item)) parts.push(ui(bonus).replace(/(?<!\p{L})([PQ])(?!\p{L})/gu, (m) => String((item.power ?? 0) * (m === "Q" ? 10 : 1))));
   if (p.type === "WEAPON") parts.push(ui("Angriff {a}, Schaden {d}, Krit {c}%", { a: (p.a1 >= 0 ? "+" : "") + p.a1, d: p.a2, c: p.a3 }) + (p.a4 === 2 ? ui(", zweihändig") : ""));
   if (["ARMOR", "SHIELD", "HELMET", "GLOVE", "BOOTS", "MASK"].includes(p.type)) parts.push(ui("Rüstung {min}-{max}", { min: p.a2, max: p.a3 }) + (p.a1 ? ui(", Behinderung {n}", { n: p.a1 }) : ""));
   if (p.type === "BOW") parts.push(ui("Fernkampf: Angriff +{a}, Schaden {d}, Krit {c}% (Taste F)", { a: p.a1, d: p.a2, c: p.a3 }));

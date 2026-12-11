@@ -137,11 +137,12 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
 
 Die Bedienoberfläche der Web-Version (Startseite, Menüs, Dialoge, Seitenleiste, Fehlermeldungen des Servers) hat
 keine Entsprechung in den Sprachdateien: ihre Texte stehen deutsch im Code, `ui("…")` in `src/ui.js` übersetzt sie
-(der deutsche Text ist der Schlüssel, `{name}` ein Platzhalter). Englisch hat eine eigene Tabelle; die anderen
-Sprachen nehmen das Wort des Originals, wo es dasselbe gibt (Punkte, Stärke, Spielstand laden, …), sonst Englisch.
+(der deutsche Text ist der Schlüssel, `{name}` ein Platzhalter). Englisch steht in `ui.js`, die anderen acht
+Sprachen in `src/lang/<sprache>.json` mit denselben Schlüsseln (beim Start geladen); fehlt dort ein Text, das Wort
+des Originals, wo es dasselbe gibt, sonst Englisch. Ein neuer Text braucht einen Eintrag in jeder Tabelle.
 Die Seite `index.html` wird beim Start Textknoten für Textknoten übersetzt. Der Server wirft `GameError('Nicht genug
 Gold ({price} nötig)', ['price' => 40])` und schickt Text und Werte getrennt mit. `server/tests/ui_text_test.php`
-prüft, dass jeder Text eine englische Übersetzung hat.
+prüft, dass jeder Text eine englische Übersetzung hat und jede Sprachdatei alle Texte mit denselben Platzhaltern.
 
 ## Fahrplan
 
@@ -707,4 +708,8 @@ prüft, dass jeder Text eine englische Übersetzung hat.
    Originals, wo es sie gibt, sonst Englisch. Auch die wenigen deutschen Meldungen des Servers im Protokoll
    („Tipp: Taste I …“, „Du entdeckst eine Falle“, …) sind übersetzt; Zahlen (Gewicht in kg) im Format der Sprache.
    Die Fehlermeldungen tragen ihre Werte getrennt (`GameError` mit `{name}`-Platzhaltern, die Antwort hat `text`
-   und `args`). Noch nicht: eigene Tabellen für Französisch, Spanisch usw.
+   und `args`). Nachtrag: alle acht übrigen Sprachen haben eigene Tabellen (`src/lang/*.json`: Französisch,
+   Spanisch, Norwegisch, Polnisch, Ungarisch, Russisch, Chinesisch, Japanisch; die Fertigkeitsnamen wie in den
+   Sprachdateien des Originals), vorher zeigten sie fast alles englisch. Lange Wörter in der Seitenleiste werden auf
+   die Breite gestaucht. Die Platzhalter P/Q der getragenen Gegenstände ersetzen nur noch das eigene Wort (vorher
+   wurde auch das P in „Perception“ zur Zahl). Die Übersetzungen sind maschinell; ein Muttersprachler sollte gegenlesen.
