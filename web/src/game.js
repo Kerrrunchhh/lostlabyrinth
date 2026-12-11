@@ -375,7 +375,9 @@ export class Game {
     // the song of hope adds to the area (bonus.area)
     // a shape sees as far as its kind (bat 8, bird 7, cat 6, wolf 5, dragon 4), whatever the light
     const area = c.shapeSight ?? Math.sqrt(c.light) + 0.8;
-    let sight = Math.floor((area + (c.bonus?.area ?? 0)) * 24 + (c.perception + (c.bonus?.perception ?? 0)) * 4);
+    // drunk: perception -2, not for the drunken master (PlayerGetPerception)
+    const drunk = c.drunk > 0 && !c.skills.includes(SKILL_ID.DRUNKEN_MASTER) ? 2 : 0;
+    let sight = Math.floor((area + (c.bonus?.area ?? 0)) * 24 + (c.perception + (c.bonus?.perception ?? 0) - drunk) * 4);
     // night vision and the daylight outdoors: just enough to see every tile of the view (attributes.pbi)
     if (c.skills.includes(SKILL_ID.NACHTSICHT) || this.level?.outdoor) sight = Math.floor(32 * Math.sqrt(2 * (HALF - 1.5) ** 2)) + 1;
     if (c.skills.includes(SKILL_ID.KURZSICHTIG)) sight = Math.floor(sight / 2); // short sighted halves vision

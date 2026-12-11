@@ -41,7 +41,11 @@ const ACTIVE = [
   ["ARCANE_WRITINGS", "craft", "einen eigenen Zauber als Schriftrolle aufschreiben (Zirkel × 15 Gold + Mana)"],
   ["SCHMIEDEKUNST", "craft", "eine Waffe mit einem Edelstein verzaubern"],
   ["PFEILMACHER", "craft", "Munition mit einem Edelstein verzaubern"],
+  ["DRUNKEN_MASTER", "craft", "Trauben oder Kirschen zu Wein, Brot zu Bier, Honig zu Met, Äpfel und Birnen zu Cider"],
 ];
+
+/** BrewAlcohol (activate_skills.pbi): what the drunken master brews from what */
+const BREW = { TRAUBEN: "WEIN", KIRSCHEN: "WEIN", BROT: "BIER", HONIG: "MEAD", APFEL: "CIDER", APFEL_GRUEN: "CIDER", BIRNE: "CIDER" };
 
 export const skillsOpen = () => !$("skills").hidden;
 
@@ -175,6 +179,11 @@ function showCraft(game, skill) {
       const others = slots(["POTION"]).filter(([item, n]) => n !== slot && item.id !== inv[slot].id);
       choose(game, `${name(inv[slot])} mischen mit …`, others.map(([item, n]) => [name(item), "", n]), (w) => send({ slot, with: w }));
     });
+  }
+  if (skill === "DRUNKEN_MASTER") {
+    const brewable = inv.map((item, n) => [item, n]).filter(([item]) => BREW[ITEMS[item.id]?.key]);
+    const into = (key) => t(Object.values(ITEMS).find((i) => i.key === key)?.hash + "_name");
+    return choose(game, t("MESSAGE_BREW_ALCOHOL"), brewable.map(([item, n]) => [name(item), `wird ${into(BREW[ITEMS[item.id].key])}`, n]), (slot) => send({ slot }));
   }
   if (skill === "THAUMATURGIE") {
     return choose(game, t("MESSAGE_0604"), slots(["EMERALD"]).map(([g, n]) => [name(g), "wird ein Zauberstab", n]), (slot) => send({ slot }));

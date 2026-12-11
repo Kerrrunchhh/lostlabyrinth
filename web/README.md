@@ -360,7 +360,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    2 × mit Feilschen; es wird für immer Freund), Diebstahl (einmal pro Mensch, der nicht alarmiert ist: Geschick × 8
    + Glück × 6 %, schlafend + 30, blind + 50, höchstens 90 %; Beute nach Stufe und Schatz-Merkmalen; erwischt wird
    er alarmiert). Der Nexus gibt jetzt beim Beenden einer Gestalt das Leben richtig zurück.
-   (Klettern: Etappe 34.) Noch nicht: Giftkenntnis (im Original abgeschaltet), Trunkener Meister.
+   (Klettern: Etappe 34.) Noch nicht: Giftkenntnis (im Original abgeschaltet). (Trunkener Meister: Etappe 49.)
    Etappe 19 – Kampftechniken (im Fenster K, ohne Zug) mit der Waffe, die sie brauchen (sonst gilt „normal“):
    offensiv (halber Angriff, Schaden + Angriff/5), defensiv (halber Angriff, Ausweichen gegen Schläge + Angriff/2),
    durchschlagender Hammer (halber Angriff, Rüstung zählt nicht), Aufspießen (Stangenwaffe: halber Angriff, doppelte
@@ -536,8 +536,8 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    einmal mit (20 + Glück × 5) % einen Apfel; Labortische einen Trank und Bücherregale eine Schriftrolle, wenn man
    sie betritt (einmal; Fluch des Leprechaun: nichts); Grabsteine beim Betreten zu 30 % Untote, Gold oder einen
    Gegenstand; das Bierfass einen Schluck, der Schalter öffnet die Türen am Ausgang.
-   Abweichungen: Den Altar der Götter bedient man mit der Leertaste statt beim Betreten; Betrunkenheit fehlt noch
-   (das Bierfass löscht nur den Durst); die Ankertore des Zaubers fehlen.
+   Abweichungen: Den Altar der Götter bedient man mit der Leertaste statt beim Betreten; Betrunkenheit kam mit
+   Etappe 49; die Ankertore des Zaubers fehlen.
    Etappe 42 – Ebenen-Modifikatoren (`levels.pbi` SetLevelMods/HasLevelMod, `event_screen.pbi` levelmodtext): ab
    Ebene 26 hat eine Ebene mit 1 + (Ebene − 25) × 40 / 75 % einen Modifikator, ab Ebene 100 bis zu drei. Magische
    Dunkelheit halbiert die Sicht; gefährliche Fallen: dreimal so viele, doppelter Schaden; Monster: doppelt so viele und
@@ -666,3 +666,15 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    damit man einen laden kann (oder neu anfangen: der neue Charakter bekommt eine neue Welt).
    Fallen im Flug (`PlayerTriggerTrap`, `#TILE_FLYOVER`): Fallgrube und Nagelgrube werden jetzt auch in Vogel- und
    Fledermausform überflogen (bisher nur mit dem Zauber Fliegen); alle anderen Fallen lösen weiter aus.
+   Etappe 49 – Betrunkenheit und Trunkener Meister (`betrunken` in `itemtest.pbi`, `special_field.pbi`,
+   `attributes.pbi`, `movement.pbi`, `after_turn.pbi`): Alkohol macht für a1/2 + 0..a1/2 Züge betrunken (Bier 7–14,
+   Weinbrand 15–30), das Bierfass je nach Stärke (2 × 35 − Stärke × 5 %, 10–90 %) für 1–36 Züge; jeder Zug macht
+   einen Zug nüchterner. Betrunken: Angriff −2 (Nahkampf, Fernkampf, Patzer), Wahrnehmung −2 (auch die Sicht),
+   Ausweichen −20, Zauberchance −50, Schleichen −50, und 30 % der Schritte gehen in eine zufällige Richtung – auch in
+   ein Monster – oder auf der Stelle verloren („Alkohol bringt … vom Kurs ab“). Der Trunkene Meister bekommt
+   Angriff +5, Ausweichen +50, Zauberchance nur −20, behält seine Wahrnehmung, torkelt nur in 5 % der Schritte, und
+   jedes Getränk heilt ihn um 1–6. Er braut (Fenster K, ein Zug): Trauben und Kirschen zu Wein, Brot zu Bier, Honig
+   zu Met, Äpfel und Birnen zu Cider. Im Original bietet die Fertigkeit dafür nur Getränke an, die sich nicht brauen
+   lassen – es geht also nie –, und Honig ergäbe Honig; hier, was gemeint war. „Betrunken“ steht mit den Zügen in
+   der Effektliste. PlayerGetAttack ist wie im Original mindestens 1 (bisher konnte der Angriff im Tageslicht oder
+   mit Flüchen darunter fallen).

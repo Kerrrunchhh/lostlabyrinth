@@ -497,6 +497,17 @@ final class GameService
         if ($dir < 1 || $dir > 4) throw new GameError('invalid direction');
         self::action($token, function (array &$me, Level $level, int $gameId) use ($dir): bool {
             $me['face'] = [1 => 0, 2 => 1, 3 => 2, 4 => 3][$dir];
+            // drunk (CheckMovement): 30 % of the steps (the drunken master 5 %) go somewhere else - also into a
+            // monster - or nowhere (Random(4) includes the own tile); the face keeps the intended direction
+            $c = $me['character'];
+            if (Character::drunk($c) && rnd(99) < (Combat::has($c, 'DRUNKEN_MASTER') ? 5 : 30)) {
+                do $dir = rnd(4); while ($dir > 0 && $level->isImpassable($me['x'] + NEIGHBOUR[$dir][0], $me['y'] + NEIGHBOUR[$dir][1]));
+                self::event($gameId, $me['id'], 'MESSAGE_0199', null, 'GREEN');
+                if ($dir === 0) {                               // swayed on the spot: the step is gone
+                    $me['character']['speed']--;
+                    return $me['character']['speed'] < 1;
+                }
+            }
             $tx = $me['x'] + NEIGHBOUR[$dir][0];
             $ty = $me['y'] + NEIGHBOUR[$dir][1];
 
@@ -1545,9 +1556,14 @@ final class GameService
                 return false;
 
             case F('ALE_KEG'):
-                // an ale keg: a drink of ale (like a beer from the backpack), stat1 drinks left
-                Inventory::drink($me['character'], Items::get(Items::id('BIER'))['a1']);
-                self::event($gameId, $me['id'], 'ITEM_Beer_name', null, 'YELLOW');
+                // an ale keg: a drink of ale (like a beer from the backpack), stat1 drinks left; it may make drunk,
+                // less so the strong (special_field.pbi: 2 x 35 - strength x 5, 10..90 %)
+                $beer = Items::get(Items::id('BIER'));
+                Inventory::drink($me['character'], $beer['a1']);
+                self::event($gameId, $me['id'], 'ITEM_Beer_name', Combat::args(['anim' => [$me['x'], $me['y'], (int)$me['depth'], 'drink']]), 'YELLOW');
+                if (100 - (rnd(99) + 1) < max(10, min(90, $beer['a2'] * 2 - Character::strength($me['character']) * 5))) {
+                    $me['character']['drunk'] = Character::drunk($me['character']) + rnd($beer['a2']) + 1;
+                }
                 if (--$level->stat1[$i] <= 0) $level->clearTile($me['x'], $me['y']);
                 return true;
 
@@ -2240,7 +2256,7 @@ final class GameService
         } elseif (Combat::has($c, 'WAFFENLOSER_KAMPF')) {
             return false;
         }
-        $attack = $c['attack'] + Magic::enchantment($c, 'PRECISION');
+        $attack = Character::attackRating($c);                       // PlayerGetAttack
         if (rnd(10000) > 500 - $attack * 25 - Character::luck($c) * 10) return false;
 
         for ($tries = 0; $tries < 20; $tries++) {
@@ -2565,6 +2581,22 @@ final class GameService
             $item = $slot !== null ? ($inv[$slot] ?? null) : null;
             $type = $item ? Items::get($item['id'])['type'] : null;
             $say = fn(string $msg, ?string $arg = null, string $color = 'WHITE') => self::event($gameId, $me['id'], $msg, $arg, $color);
+
+            if ($skill === 'DRUNKEN_MASTER') {
+                // BrewAlcohol (activate_skills.pbi): grapes or cherries -> wine, bread -> beer, honey -> mead, apples
+                // and pears -> cider. (In the original the skill only offers drinks, which cannot be brewed, so it never
+                // works; honey even gives honey. Here what was meant.)
+                $brew = ['TRAUBEN' => 'WEIN', 'KIRSCHEN' => 'WEIN', 'BROT' => 'BIER', 'HONIG' => 'MEAD',
+                    'APFEL' => 'CIDER', 'APFEL_GRUEN' => 'CIDER', 'BIRNE' => 'CIDER'][$item ? Items::get($item['id'])['key'] : ''] ?? null;
+                if (!$brew) {
+                    $say('MESSAGE_1049', null, 'RED');
+                    return false;
+                }
+                Inventory::removeOne($c, $slot);
+                self::giveItem($me, $gameId, Items::spawn(Items::id($brew)));
+                self::event($gameId, $me['id'], '', Combat::args(['anim' => [$me['x'], $me['y'], (int)$me['depth'], 'drink']]), 'GREEN');
+                return true;
+            }
 
             if ($skill === 'ALCHEMIE') {
                 if ($type === 'MUSHROOM') {

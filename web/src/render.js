@@ -63,6 +63,8 @@ function effectList(c) {
       sheet: images.curses, x: (k.icon % 10) * 34, y: Math.floor(k.icon / 10) * 34, size: 32,
       name: t(k.hash + "_name"), turns: String(k.duration), color: "#aaaaaa",
     })),
+    // drunk (GenerateEffectList: picture 3 of the negative effects, green)
+    ...(c.drunk > 0 ? [{ sheet: images.curses, x: 3 * 34, y: 0, size: 32, name: t("MESSAGE_0699"), turns: String(c.drunk), color: "#01ff01" }] : []),
   ];
 }
 

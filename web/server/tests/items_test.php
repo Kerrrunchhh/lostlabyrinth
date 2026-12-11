@@ -120,6 +120,31 @@ check('eating, drinking, hunger and thirst', function () use ($slotOf, $effects)
     ok($c['thirst'] === 100 && $c['inventory'][$skin]['status'] === 4, 'waterskin: -60 thirst, one charge less');
 });
 
+check('drunk: alcohol makes drunk for a while; attack, perception, dodge, spells and sneaking suffer, the drunken master gains', function () use ($S, $effects) {
+    rng_seed(4);
+    $c = Character::build([], $effects);
+    $sober = [Character::attackRating($c), Character::perception($c), Combat::dodge($c, true), Character::sneakSkill($c, false)];
+    $beer = Inventory::add($c, Items::spawn(Items::id('BIER')));       // a1 15: 7 + 0..7 turns
+    $r = Inventory::useItem($c, $beer, $effects);
+    ok($r['endsTurn'] && $c['drunk'] >= 7 && $c['drunk'] <= 14, 'beer: drunk for 7-14 turns, got ' . ($c['drunk'] ?? 0));
+    $drunk = [Character::attackRating($c), Character::perception($c), Combat::dodge($c, true), Character::sneakSkill($c, false)];
+    ok($drunk[0] === max(1, $sober[0] - 2) && $drunk[1] === $sober[1] - 2 && $drunk[2] === $sober[2] - 20 && $drunk[3] === $sober[3] - 50,
+        'drunk: attack -2, perception -2, dodge -20, sneak -50: ' . json_encode([$sober, $drunk]));
+    $turns = $c['drunk'];
+    Inventory::endTurn($c, 'Bob');
+    ok($c['drunk'] === $turns - 1, 'not sobering up');
+    for ($i = 0; $i < 20; $i++) Inventory::endTurn($c, 'Bob');
+    ok($c['drunk'] === 0 && Character::attackRating($c) === $sober[0], 'still drunk after 20 turns');
+
+    $m = Character::build($S('DRUNKEN_MASTER'), $effects);
+    $soberM = [Character::attackRating($m), Character::perception($m), Combat::dodge($m, true)];
+    $m['life'] = 1;
+    $r = Inventory::useItem($m, Inventory::add($m, Items::spawn(Items::id('BRANDY'))), $effects);
+    ok($m['life'] >= 2 && $m['life'] <= 7 && in_array('MESSAGE_0039', array_column($r['events'], 0), true), 'drunken master: alcohol heals 1-6, got ' . $m['life']);
+    ok(Character::attackRating($m) === $soberM[0] + 5 && Character::perception($m) === $soberM[1] && Combat::dodge($m, true) === $soberM[2] + 50,
+        'drunken master: attack +5, perception as ever, dodge +50');
+});
+
 check('potions: unknown until drunk, effect per game', function () use ($effects) {
     $c = Character::build([], $effects);
     $heal = array_search('HEAL', $effects, true);

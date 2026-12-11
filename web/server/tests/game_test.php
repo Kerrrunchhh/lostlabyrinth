@@ -450,6 +450,61 @@ check('the last one dead and nothing saved: the game is over and deleted; with a
     ok(!empty(GameService::state($j['token'], 0, 0, -1, 0)['over']) && !q('SELECT COUNT(*) FROM games WHERE id = ?', [$gameId])->fetchColumn(), 'both dead: not over');
 });
 
+check('drunk: steps go astray (30 %), the ale keg makes drunk, the drunken master brews', function () {
+    $g = GameService::create('Zecher');
+    GameService::createCharacter($g['token'], 3, [Skills::id('DRUNKEN_MASTER')]);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$g['token']])->fetchColumn();
+    q('DELETE FROM monsters WHERE game_id = ?', [$gameId]);
+    $s = st($g['token']);
+    $p = me($s);
+    // an open floor of 7 x 7 around the adventurer
+    $l = serverLevel($s['level']['id']);
+    $cx = max(4, min($l->size - 5, $p['x']));
+    $cy = max(4, min($l->size - 5, $p['y']));
+    for ($dx = -3; $dx <= 3; $dx++) for ($dy = -3; $dy <= 3; $dy++) $l->setTile($cx + $dx, $cy + $dy, $l->floorType, 0);
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $s['level']['id']]);
+    q('DELETE FROM floor_items WHERE game_id = ?', [$gameId]);
+    $set = function (callable $fn) use ($g) {
+        $c = json_decode((string)q('SELECT character_data FROM players WHERE token = ?', [$g['token']])->fetchColumn(), true);
+        $fn($c);
+        q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $g['token']]);
+    };
+    $turn = fn() => q('UPDATE games SET turn_player = (SELECT id FROM players WHERE token = ?) WHERE id = ?', [$g['token'], $gameId]);
+
+    // brewing: bread becomes beer
+    $set(function (array &$c) { $c['inventory'] = []; Inventory::add($c, Items::spawn(Items::id('BROT'))); });
+    $turn();
+    GameService::craft($g['token'], 'DRUNKEN_MASTER', 0, null, null);
+    $keys = array_map(fn($i) => Items::get($i['id'])['key'], me(st($g['token']))['character']['inventory']);
+    ok($keys === ['BIER'], 'bread not brewed into beer: ' . json_encode($keys));
+
+    // a drunk without the skill: about 30 % of the steps go astray or sway on the spot
+    $astray = 0;
+    for ($i = 0; $i < 60; $i++) {
+        q('UPDATE players SET x = ?, y = ? WHERE token = ?', [$cx, $cy, $g['token']]);
+        $set(function (array &$c) { $c['skills'] = []; $c['drunk'] = 99; $c['speed'] = 7; });
+        $turn();
+        GameService::move($g['token'], 2);                  // east
+        $m = me(st($g['token']));
+        if ($m['x'] !== $cx + 1 || $m['y'] !== $cy) $astray++;
+    }
+    ok($astray >= 6 && $astray <= 35, "steps astray: $astray of 60");
+
+    // the ale keg: with little strength mostly drunk
+    $drunk = false;
+    for ($i = 0; $i < 20 && !$drunk; $i++) {
+        $l = serverLevel($s['level']['id']);
+        $l->setTile($cx, $cy, $l->floorType, F('ALE_KEG'), 5);
+        q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $s['level']['id']]);
+        q('UPDATE players SET x = ?, y = ? WHERE token = ?', [$cx, $cy, $g['token']]);
+        $set(function (array &$c) { $c['drunk'] = 0; $c['strength'] = 1; });
+        $turn();
+        GameService::activate($g['token']);
+        $drunk = (me(st($g['token']))['character']['drunk'] ?? 0) > 0;
+    }
+    ok($drunk, 'the ale keg never made drunk');
+});
+
 check('items: chest, equip, drop, pick up, eat, key', function () use (&$a, &$b) {
     $s = st($a['token']);
     $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
@@ -1887,7 +1942,7 @@ check('fumbles: a hopeless fighter fumbles instead of hitting and loses the turn
         $c['curses'] = [];
         $c['enchantments'] = [];
         $c['sneaking'] = false;
-        $c['attack'] = -400;                                       // 5 % + 100 %: always
+        $c['attack'] = 0;                                          // PlayerGetAttack is at least 1: 5 % - 0.25 %
         $c['inventory'] = $inventory;
         $c['skills'] = array_values(array_diff($c['skills'], array_map(fn($k) => Skills::id($k),
             ['WAFFENLOSER_KAMPF', 'WEAPONS_GRANDMASTERY', 'SCHWERTKAMPF', 'RUNDSCHLAG'])));
@@ -1895,11 +1950,16 @@ check('fumbles: a hopeless fighter fumbles instead of hitting and loses the turn
         q('UPDATE players SET x = ?, y = ?, character_data = ? WHERE token = ?', [$p['x'], $p['y'], json_encode($c), $a['token']]);
         q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
     };
-    $setup([], []);
-    GameService::move($a['token'], $dir);
-    $s2 = st($a['token']);
-    $msgs = array_column($s2['events'], 'msg');
-    ok(count(array_intersect(['MESSAGE_0843', 'MESSAGE_0844', 'MESSAGE_0845'], $msgs)) > 0, 'no fumble: ' . json_encode(array_slice($msgs, -4)));
+    // (about one blow in 20 of a fighter with attack 1 and no luck: try until it happens)
+    for ($try = 0; $try < 150; $try++) {
+        $setup([], []);
+        q('UPDATE players SET character_data = JSON_SET(character_data, "$.luck", 0) WHERE token = ?', [$a['token']]);
+        $before = (int)q('SELECT MAX(id) FROM events WHERE game_id = ?', [$gameId])->fetchColumn();
+        GameService::move($a['token'], $dir);
+        $msgs = q('SELECT msg FROM events WHERE game_id = ? AND id > ?', [$gameId, $before])->fetchAll(PDO::FETCH_COLUMN);
+        if (array_intersect(['MESSAGE_0843', 'MESSAGE_0844', 'MESSAGE_0845'], $msgs)) break;
+    }
+    ok(count(array_intersect(['MESSAGE_0843', 'MESSAGE_0844', 'MESSAGE_0845'], $msgs)) > 0, 'no fumble in 150 blows: ' . json_encode(array_slice($msgs, -4)));
     ok((int)q('SELECT hp FROM monsters WHERE game_id = ? AND depth = ? AND x = ? AND y = ?', [$gameId, $p['depth'], $x, $y])->fetchColumn() === 999,
         'the goblin was hit');
 
@@ -2203,6 +2263,7 @@ check('outdoors: down into the desert - daylight (seen afar, vampires weakened),
     ok(!empty($c['outdoor']), 'no daylight');
     ok(Ranged::canSee($c, 6, 6) && Character::vision($c) > 200, 'daylight does not show the far corner');
     $vampire = $c;
+    $vampire['attack'] = 8;                               // (above the least attack of 1 also in daylight)
     $vampire['skills'][] = Skills::id('VAMPIRISM');
     $night = $vampire;
     unset($night['outdoor']);

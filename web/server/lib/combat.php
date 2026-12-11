@@ -77,7 +77,7 @@ final class Combat
     {
         if (Curses::has($c, 'DES_ARES')) return 10;                  // the curse of Ares: 10 %
         // precision and the song of battles add to the attack
-        $rating = $c['attack'] + Magic::enchantment($c, 'PRECISION') + Magic::enchantment($c, 'SONG_OF_BATTLES') - Character::daylight($c);
+        $rating = Character::attackRating($c);                       // PlayerGetAttack (drunk: -2, drunken master +5)
         if (self::has($c, 'DUELIST')) $rating += intdiv(Character::dexterity($c), 2);
         if (self::has($c, 'BATTLELUST')) $rating += intdiv(Character::strength($c), 2);
         $attack = 40 + $rating * 10 + self::weaponSum($c, 'attack') * 10;
@@ -166,6 +166,7 @@ final class Combat
         $chance -= Inventory::encumbrance($c) * 10;
         if ($melee && self::style($c) === 'DEFENSIVE') $chance += intdiv(self::meleeAttack($c), 2);   // defensive style
         if (Magic::enchantment($c, 'HASTE')) $chance += 20;
+        if (Character::drunk($c)) $chance += self::has($c, 'DRUNKEN_MASTER') ? 50 : -20;   // the drunken master sways out of the way
         return $chance;
     }
 

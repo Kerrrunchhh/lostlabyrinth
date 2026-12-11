@@ -145,6 +145,7 @@ final class Character
         $shape = self::shape($c);
         if (self::curse($c, 'CHICKEN')) $chance = 0;
         elseif (isset(self::SHAPE_SNEAK[$shape])) $chance = self::SHAPE_SNEAK[$shape];
+        if (self::drunk($c)) $chance -= 50;                 // drunk: hard to be quiet
         $chance += self::luck($c) * 5;
         $chance += Inventory::bonus($c, 'stealth');
         if (!self::has($c, 'KAMPF_IN_RUESTUNG')) $chance -= Inventory::armour($c)[2] * 5;
@@ -205,11 +206,28 @@ final class Character
         return self::curse($c, 'VEXX') ? $c['mana'] : $c['maxMana'] + Inventory::bonus($c, 'mana');
     }
 
-    /** PlayerGetPerception: witch sight and blessings of the stars on top */
+    /** PlayerGetPerception: witch sight and blessings of the stars on top; drunk -2 (not the drunken master) */
     public static function perception(array $c): int
     {
         return $c['perception'] + Inventory::bonus($c, 'perception') + self::ench($c, 'WITCH_SIGHT') + self::ench($c, 'BLESSINGS_OF_THE_STARS')
-            - self::daylight($c);
+            - self::daylight($c) - (self::drunk($c) && !self::has($c, 'DRUNKEN_MASTER') ? 2 : 0);
+    }
+
+    /** betrunken: turns of drunkenness left (alcohol, the ale keg) */
+    public static function drunk(array $c): int
+    {
+        return max(0, (int)($c['drunk'] ?? 0));
+    }
+
+    /**
+     * PlayerGetAttack: the attack attribute with precision and the song of battles, less in daylight (vampires);
+     * drunk: -2, the drunken master +5. At least 1. (Melee, ranged attack and the fumble chance build on it.)
+     */
+    public static function attackRating(array $c): int
+    {
+        $attack = $c['attack'] + self::ench($c, 'PRECISION') + self::ench($c, 'SONG_OF_BATTLES') - self::daylight($c);
+        if (self::drunk($c)) $attack += self::has($c, 'DRUNKEN_MASTER') ? 5 : -2;
+        return max(1, $attack);
     }
 
     /**

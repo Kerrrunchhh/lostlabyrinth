@@ -434,7 +434,13 @@ final class Inventory
                 return $out;
 
             case 'ALCOHOLIC':
+                // drunk for a1/2 + 0..a1/2 turns; the drunken master heals 1-6 (itemtest.pbi)
                 self::drink($c, $p['a2']);
+                $c['drunk'] = max(0, (int)($c['drunk'] ?? 0)) + rnd(intdiv($p['a1'], 2)) + intdiv($p['a1'], 2);
+                if (self::has($c, 'DRUNKEN_MASTER')) {
+                    self::heal($c, rnd(5) + 1);
+                    $say('MESSAGE_0039', null, 'GREEN');
+                }
                 self::removeOne($c, $slot);
                 $out['endsTurn'] = true;
                 return $out;
@@ -655,6 +661,7 @@ final class Inventory
     public static function endTurn(array &$c, string $name): array
     {
         $events = [];
+        if (($c['drunk'] ?? 0) > 0) $c['drunk']--;            // sobering up (after_turn.pbi)
         // worn items with a limited spell (quality DURATION) wear out turn by turn
         foreach ($c['inventory'] ?? [] as $n => $i) {
             $p = Items::get($i['id']);

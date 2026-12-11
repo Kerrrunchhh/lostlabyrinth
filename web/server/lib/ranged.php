@@ -70,7 +70,7 @@ final class Ranged
     private static function basic(array $c, bool $throw): array
     {
         $dex = Character::dexterity($c);
-        $attack = 4 + $c['attack'] + Magic::enchantment($c, 'PRECISION') + Magic::enchantment($c, 'SONG_OF_BATTLES') - Character::daylight($c);
+        $attack = 4 + Character::attackRating($c);           // 4 + PlayerGetAttack
         $min = $max = 0;
         if (self::has($c, $throw ? 'WURFWAFFEN' : 'BOGENSCHIESSEN')) { $attack += 2; $min += 2; $max += 2; }
         $crit = Character::luck($c) + $dex;

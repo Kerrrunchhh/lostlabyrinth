@@ -340,6 +340,7 @@ final class Magic
         if (self::has($c, 'SORCERY')) $chance = max(99, $chance);
         if (self::has($c, 'NATIVE_MAGIE')) $chance = min(100, $chance + 25);
         if (!self::has($c, 'KAMPF_IN_RUESTUNG')) $chance -= Inventory::armour($c)[2] * 5;
+        if (Character::drunk($c)) $chance -= self::has($c, 'DRUNKEN_MASTER') ? 20 : 50;   // PlayerGetCastChance: drunk
         return max(0, $chance);
     }
 
