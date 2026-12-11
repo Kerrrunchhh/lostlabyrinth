@@ -505,6 +505,70 @@ check('drunk: steps go astray (30 %), the ale keg makes drunk, the drunken maste
     ok($drunk, 'the ale keg never made drunk');
 });
 
+check('telekinesis fetches gold and an item; insects swarm for a while', function () {
+    $g = GameService::create('Hexe');
+    GameService::createCharacter($g['token'], 4, [Skills::id('ILLUSIONSMAGIE'), Skills::id('DRUIDENMAGIE'), Skills::id('ERDMAGIE')]);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$g['token']])->fetchColumn();
+    q('DELETE FROM monsters WHERE game_id = ?', [$gameId]);
+    q('DELETE FROM floor_items WHERE game_id = ?', [$gameId]);
+    $s = st($g['token']);
+    $p = me($s);
+    $l = serverLevel($s['level']['id']);
+    $cx = max(4, min($l->size - 5, $p['x']));
+    $cy = max(4, min($l->size - 5, $p['y']));
+    for ($dx = -3; $dx <= 3; $dx++) for ($dy = -3; $dy <= 3; $dy++) $l->setTile($cx + $dx, $cy + $dy, $l->floorType, 0);
+    $l->setTile($cx + 3, $cy, $l->floorType, F('GOLD'));
+    q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $s['level']['id']]);
+    q('INSERT INTO floor_items (game_id, depth, x, y, item) VALUES (?, ?, ?, ?, ?)',
+        [$gameId, $p['depth'], $cx, $cy + 2, json_encode(Items::spawn(Items::id('BROT')))]);
+    q('UPDATE players SET x = ?, y = ?, gold = 0 WHERE token = ?', [$cx, $cy, $g['token']]);
+    $set = function (callable $fn) use ($g) {
+        $c = json_decode((string)q('SELECT character_data FROM players WHERE token = ?', [$g['token']])->fetchColumn(), true);
+        $fn($c);
+        q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $g['token']]);
+    };
+    $turn = fn() => q('UPDATE games SET turn_player = (SELECT id FROM players WHERE token = ?) WHERE id = ?', [$g['token'], $gameId]);
+    $master = function (array &$c) {
+        $c['circle'] = 15; $c['mana'] = $c['maxMana'] = 500; $c['inventory'] = []; $c['life'] = $c['maxLife'];
+        $c['power'] = $c['powerLimit'] = 5;              // the swarm lasts power x special turns: more than this one
+        foreach (['TELEKINESIS', 'SWARM', 'STONE_TO_FLESH'] as $k) $c['spellsKnown'][$k] = 100;
+    };
+
+    for ($i = 0; $i < 20 && me(st($g['token']))['gold'] === 0; $i++) {
+        $set($master);
+        $turn();
+        GameService::cast($g['token'], 'TELEKINESIS', $cx + 3, $cy);
+    }
+    $m = me(st($g['token']));
+    ok($m['gold'] > 0 && $m['x'] === $cx && $m['y'] === $cy, 'gold fetched, I stay: ' . json_encode([$m['gold'], $m['x'], $m['y']]));
+    ok(serverLevel($s['level']['id'])->getFg($cx + 3, $cy) === 0, 'the gold is gone from the floor');
+    for ($i = 0; $i < 20 && me(st($g['token']))['character']['inventory'] === []; $i++) {
+        $set(function (array &$c) use ($master) { $master($c); });
+        $turn();
+        GameService::cast($g['token'], 'TELEKINESIS', $cx, $cy + 2);
+    }
+    $keys = array_map(fn($it) => Items::get($it['id'])['key'], me(st($g['token']))['character']['inventory']);
+    ok($keys === ['BROT'], 'the bread came: ' . json_encode($keys));
+    ok((int)q('SELECT COUNT(*) FROM floor_items WHERE game_id = ?', [$gameId])->fetchColumn() === 0, 'not on the floor any more');
+
+    // swarm: status 5 with a duration that counts down each turn
+    q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, skilldrop) VALUES (?, ?, ?, ?, ?, 500, 0, 0)',
+        [$gameId, $p['depth'], $cx - 3, $cy, 'monsters/goblin/']);
+    $mon = fn() => q('SELECT status, duration FROM monsters WHERE game_id = ? AND x = ? AND y = ?', [$gameId, $cx - 3, $cy])->fetch();
+    for ($i = 0; $i < 20 && (int)$mon()['status'] !== Monsters::STATUS_SWARM; $i++) {
+        $set($master);
+        $turn();
+        GameService::cast($g['token'], 'SWARM', $cx - 3, $cy);
+    }
+    $before = $mon();
+    ok((int)$before['status'] === Monsters::STATUS_SWARM && (int)$before['duration'] > 0, 'swarmed: ' . json_encode($before));
+    ok(in_array(Monsters::STATUS_SWARM, array_column(st($g['token'])['monsters'], 'status'), true), 'the browser sees the swarm');
+    q('UPDATE monsters SET duration = 1 WHERE game_id = ? AND x = ? AND y = ?', [$gameId, $cx - 3, $cy]);
+    $turn();
+    GameService::skip($g['token']);
+    ok((int)$mon()['status'] === Monsters::STATUS_NORMAL, 'the insects are gone: ' . json_encode($mon()));
+});
+
 check('items: chest, equip, drop, pick up, eat, key', function () use (&$a, &$b) {
     $s = st($a['token']);
     $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
@@ -789,6 +853,43 @@ check('fear and blindness wear off turn by turn; the browser sees them', functio
     ok((int)$m[0]['status'] === 0 && (int)$m[0]['duration'] === 0, 'still blind: ' . json_encode($m[0]));
     ok((int)$m[1]['fear'] === 1, 'fear: ' . json_encode($m[1]));
     q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND x IN (0, 1) AND y = 0', [$gameId, $p['depth']]);
+});
+
+check('stone to flesh: a petrified fellow is shown as a statue and lives again with the life he had', function () use (&$a, &$b) {
+    $s = st($a['token']);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$a['token']])->fetchColumn();
+    $p = me($s);
+    $row = fn(string $token) => q('SELECT depth, x, y, character_data FROM players WHERE token = ?', [$token])->fetch();
+    $saved = [$a['token'] => $row($a['token']), $b['token'] => $row($b['token'])];
+    $char = fn(string $token) => json_decode((string)$row($token)['character_data'], true);
+    $put = fn(string $token, array $c) => q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $token]);
+    try {
+        // Alice and Bob side by side in the middle of the level, nothing in between
+        $l = serverLevel($s['level']['id']);
+        $p['x'] = $p['y'] = intdiv($l->size, 2);
+        $l->clearTile($p['x'], $p['y']);
+        $l->clearTile($p['x'] + 1, $p['y']);
+        q('UPDATE levels SET tiles = ? WHERE id = ?', [$l->packTiles(), $s['level']['id']]);
+        q('UPDATE players SET x = ?, y = ? WHERE token = ?', [$p['x'], $p['y'], $a['token']]);
+        q('DELETE FROM monsters WHERE game_id = ? AND depth = ? AND ABS(x - ?) + ABS(y - ?) <= 3', [$gameId, $p['depth'], $p['x'], $p['y']]);
+        q('UPDATE players SET depth = ?, x = ?, y = ? WHERE token = ?', [$p['depth'], $p['x'] + 1, $p['y'], $b['token']]);
+        $put($b['token'], ['life' => 0, 'dead' => true, 'petrified' => 17] + $char($b['token']));
+        $bob = array_values(array_filter(st($a['token'])['players'], fn($o) => $o['id'] !== $s['me'] && $o['x'] === $p['x'] + 1 && $o['y'] === $p['y']));
+        ok($bob && $bob[0]['petrified'] === true, 'shown as a statue: ' . json_encode($bob[0] ?? null));
+        for ($i = 0; $i < 20 && isset($char($b['token'])['petrified']); $i++) {
+            $c = $char($a['token']);
+            $c['life'] = 99; $c['dead'] = false; $c['circle'] = 15; $c['mana'] = $c['maxMana'] = 500;
+            $c['skills'][] = Skills::id('ERDMAGIE');
+            $c['spellsKnown']['STONE_TO_FLESH'] = 100;
+            $put($a['token'], $c);
+            q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+            GameService::cast($a['token'], 'STONE_TO_FLESH', $p['x'] + 1, $p['y']);
+        }
+        $c = $char($b['token']);
+        ok(!isset($c['petrified']) && $c['life'] === 17 && $c['dead'] === false, 'alive again: ' . json_encode([$c['life'], $c['dead'], $c['petrified'] ?? null]));
+    } finally {
+        foreach ($saved as $token => $r) q('UPDATE players SET depth = ?, x = ?, y = ?, character_data = ? WHERE token = ?', [$r['depth'], $r['x'], $r['y'], $r['character_data'], $token]);
+    }
 });
 
 check('a fire-breathing monster three tiles away burns the player at the end of the turn', function () use (&$a) {

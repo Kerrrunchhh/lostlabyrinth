@@ -60,6 +60,11 @@ export const ANIMS = {
   // the glimmer of a teleporter (Sternchen, procs_graphics.pbi): 20 stars of stars.png (5 frames of 9 px, row 4
   // green) twinkle up and down at random spots of the tile, 30 steps
   stars: { sheet: "stars", size: 9, row: 3, particles: 20, steps: 30, ms: 30 },
+  // the same stars in orange (row 5: stone to flesh) and cyan (row 6: swarm, create broomstick), check_spells.pbi
+  stars5: { sheet: "stars", size: 9, row: 4, particles: 20, steps: 30, ms: 30 },
+  stars6: { sheet: "stars", size: 9, row: 5, particles: 20, steps: 30, ms: 30 },
+  // a monster turned into a toad: the green cloud of animationen.png row 4, there and back (TOAD, check_spells.pbi)
+  toad: { sheet: "animations", size: 39, frames: grid40([[0, 4], [1, 4], [2, 4], [3, 4], [3, 4], [2, 4], [1, 4], [0, 4]]), loops: 1, ms: 70 },
 };
 export const animMs = (name) => {
   const a = ANIMS[name];
@@ -375,9 +380,8 @@ export class Game {
     // the song of hope adds to the area (bonus.area)
     // a shape sees as far as its kind (bat 8, bird 7, cat 6, wolf 5, dragon 4), whatever the light
     const area = c.shapeSight ?? Math.sqrt(c.light) + 0.8;
-    // drunk: perception -2, not for the drunken master (PlayerGetPerception)
-    const drunk = c.drunk > 0 && !c.skills.includes(SKILL_ID.DRUNKEN_MASTER) ? 2 : 0;
-    let sight = Math.floor((area + (c.bonus?.area ?? 0)) * 24 + (c.perception + (c.bonus?.perception ?? 0) - drunk) * 4);
+    // bonus.perception holds everything on top of the base, drunkenness included (PlayerGetPerception)
+    let sight = Math.floor((area + (c.bonus?.area ?? 0)) * 24 + (c.perception + (c.bonus?.perception ?? 0)) * 4);
     // night vision and the daylight outdoors: just enough to see every tile of the view (attributes.pbi)
     if (c.skills.includes(SKILL_ID.NACHTSICHT) || this.level?.outdoor) sight = Math.floor(32 * Math.sqrt(2 * (HALF - 1.5) ** 2)) + 1;
     if (c.skills.includes(SKILL_ID.KURZSICHTIG)) sight = Math.floor(sight / 2); // short sighted halves vision
@@ -589,8 +593,9 @@ export class Game {
       for (let i = 1; i <= 5; i++) {
         const x = me.x + dx * i, y = me.y + dy * i;
         // spells on players aim at the nearest living character I can see
+        // (stone to flesh: a petrified character, who counts as dead)
         const found = kind === "player"
-          ? this.othersHere().some((p) => p.x === x && p.y === y && !p.dead && this.isVisible(x, y))
+          ? this.othersHere().some((p) => p.x === x && p.y === y && (spell === "STONE_TO_FLESH" ? p.petrified : !p.dead) && this.isVisible(x, y))
           : this.visibleMonsterAt(x, y)?.status !== MONSTER_FRIEND && this.visibleMonsterAt(x, y);
         if (found) { if (!best || i < best.i) best = { x, y, i }; break; }
         if (level.blocksSight(x, y)) break;

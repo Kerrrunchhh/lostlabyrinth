@@ -55,6 +55,7 @@ final class Magic
     public const PROJECTILE = [
         'SPARK' => [0, 6], 'FIREBOLT' => [1, 6], 'FIREBALL' => [2, 6], 'DRAGONFIRE' => [3, 6], 'FROSTBOLT' => [1, 4],
         'POISON_BOLT' => [2, 4], 'ARCANE_BOLT' => [3, 4], 'BLIND' => [3, 4], 'LIGHTNING_BOLT' => [1, 8],
+        'SLEEP_POWDER' => [4, 6],                     // animate_projectile(134): (134 - 100) mod 5, div 5
     ];
 
     /**
@@ -64,7 +65,8 @@ final class Magic
      */
     private const ANIM = [
         'HEAL' => 'heal', 'EASE_PAIN' => 'heal', 'TRUE_HEALING' => 'heal', 'HEAL_OTHERS' => 'heal', 'HEAL_CREATURE' => 'heal', 'CURE_CREATURE_POISON' => 'heal',
-        'REMOVE_OTHERS_POISON' => 'heal', 'BREAK_OTHERS_CURSES' => 'heal', 'DRAIN_LIFE' => 'drain', 'WHIRLWIND' => 'whirlwind', 'DEAD_MANS_GOLD' => 'skull',
+        'REMOVE_OTHERS_POISON' => 'heal', 'BREAK_OTHERS_CURSES' => 'heal', 'DRAIN_LIFE' => 'drain', 'WHIRLWIND' => 'whirlwind', 'NIGHTMARE' => 'drain', 'SWARM' => 'stars6',
+        'TOAD' => 'toad', 'STONE_TO_FLESH' => 'stars5', 'CREATE_BROOMSTICK' => 'stars6', 'DEAD_MANS_GOLD' => 'skull',
     ];
 
     /** attack_area: damage on every tile around the caster (whole level: true) => [damage type, whole level] */
@@ -101,6 +103,9 @@ final class Magic
      * x, y, character]. Set by the caller before cast(); the spells change the characters in here.
      */
     public static array $players = [];
+
+    /** "x,y" => true for the tiles of the level with an item on the floor (telekinesis: #SELECT_COLLECTABLE); set by the caller */
+    public static array $floorItems = [];
 
     /** Warlock spells that conjure an item for spell duration x power x special turns, equipped at once */
     private const CONJURE = [
@@ -149,7 +154,7 @@ final class Magic
         'ENERGY_OF_STONES', 'SWORD_TO_PLOUGHSHARE', 'TRANSMIGRATION', 'CHEAT_DEATH', 'BREAK_CURSE', 'RESURRECTION',
         'DARK_MANA', 'CALM', 'STARSIGHT', 'SENSE_EARTH', 'FIND_NEXUS', 'FIND_SANCTUM', 'VANISH', 'STAR_MONEY', 'RAIN', 'AURORA',
         'EXORCISM', 'MIDAS_TOUCH', 'CALL_OF_THE_SIREN', 'FIRST_AID', 'LEYLINES', 'BATSHAPE_VAMPIRE', 'REMOVE_RUNES',
-        'FEATHERFALL'];
+        'FEATHERFALL', 'CREATE_BROOMSTICK'];
 
     /** Spells that are skills (ActivateSkill): first aid, contact to the leylines, the vampire's bat */
     public const SKILL_SPELLS = ['FIRST_AID' => 'HEILKUNDE', 'LEYLINES' => 'LEYKONTAKT', 'BATSHAPE_VAMPIRE' => 'VAMPIRISM'];
@@ -164,6 +169,8 @@ final class Magic
         'PETRIFY' => 'monster', 'VACUUM' => 'monster', 'ETERNAL_WINTER' => 'monster', 'BLOW_AWAY' => 'monster',
         'DISINTEGRATION' => 'wall', 'DISINTEGRATION_FIELD' => 'wall', 'BREAK_BOWLDER' => 'wall', 'HURRICANE' => 'free',
         'NEXUS' => 'tile', 'GENOCIDE' => 'monster',
+        'SLEEP_POWDER' => 'monster', 'NIGHTMARE' => 'monster', 'SWARM' => 'monster', 'TOAD' => 'monster',
+        'TELEKINESIS' => 'tile', 'STONE_TO_FLESH' => 'player',
         'HEAL_OTHERS' => 'player', 'REMOVE_OTHERS_POISON' => 'player', 'BREAK_OTHERS_CURSES' => 'player',
         'HEAL_CREATURE' => 'player', 'CURE_CREATURE_POISON' => 'player', 'DOPPELGANGER' => 'tile',
         'WORD_OF_DEATH' => 'monster', 'WITHER' => 'monster', 'CLOUD_OF_DEATH' => 'tile', 'NEUTRALIZE_POISON' => 'tile',
@@ -1187,6 +1194,15 @@ final class Magic
         }
 
         // ---- feather fall: on a mine shaft the caster floats down to the next level (check_spells.pbi)
+        // ---- create broomstick (check_spells.pbi): a broom in the backpack (the witches' mount)
+        if ($key === 'CREATE_BROOMSTICK') {
+            $special = self::castSuccess($c, $key, $say);
+            if (!$special) return 0;
+            $say('#s', $named($fx($me['x'], $me['y'])), 'CYAN');
+            if (Inventory::add($c, Items::spawn(Items::id('BESEN'))) === null) $say('MESSAGE_0428', null, 'RED');
+            return $special;
+        }
+
         if ($key === 'FEATHERFALL') {
             $special = self::castSuccess($c, $key, $say);
             if ($special && $level->getFg($me['x'], $me['y']) === F('SHAFT') && empty($me['creature'])) {
@@ -1581,6 +1597,133 @@ final class Magic
                 $say('MESSAGE_0599', null, 'BLUE');
             }
             $out['hits'][] = [$k, ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false, 'hit' => true]];
+            return $special;
+        }
+
+        // ---- sleep powder (check_spells.pbi): flies at the monster and puts it to sleep, no cast roll and no resistance;
+        // not the sleepless, not the bosses
+        if ($key === 'SLEEP_POWDER') {
+            if (!$visible) {
+                $say('MESSAGE_0600', null, 'BLUE');
+                return -1;
+            }
+            $def = Monsters::get($mon['kind']);
+            if (Monsters::hasTrait($def, 'SLEEPIMMUNE')) $say('MESSAGE_0480', null, 'BLUE');
+            elseif (Monsters::hasTrait($def, 'BOSSMONSTER')) $say('MESSAGE_1105', null, 'BLUE');
+            else {
+                $monsters["$tx,$ty"]['status'] = Monsters::STATUS_ASLEEP;
+                $say('#s', $named(['bolt' => [$me['x'], $me['y'], $tx, $ty, $depth, $s['icon'] ?? 0]]), 'CYAN');
+                $out['hits'][] = ["$tx,$ty", ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false, 'hit' => true]];
+            }
+            return 1;
+        }
+
+        // ---- nightmare: a sleeping monster dies of it (sog(), KillMonster); awake ones are no target
+        if ($key === 'NIGHTMARE') {
+            if (!$visible) {
+                $say('MESSAGE_0600', null, 'RED');
+                return -1;
+            }
+            if ($mon['status'] !== Monsters::STATUS_ASLEEP) {
+                $say('MESSAGE_1049', null, 'BLUE');
+                return -1;
+            }
+            $special = self::castSuccess($c, $key, $say);
+            if (!$special) return 0;
+            $k = "$tx,$ty";
+            if (self::resisted($monsters[$k], $say)) return $special;
+            $say('#s', $named($fx($tx, $ty)), 'CYAN');
+            $r = Combat::slay($c, $monsters[$k], $depth);
+            foreach ($r['events'] as $e) $out['events'][] = $e;
+            $monsters[$k]['dead'] = true;
+            $out['hits'][] = [$k, $r];
+            return $special;
+        }
+
+        // ---- swarm: insects buzz around the monster for special x power x weaving turns (at most 99): it defends
+        // itself only half as well (#MONSTERSTATUS_SCHWARM)
+        if ($key === 'SWARM') {
+            $special = self::castSuccess($c, $key, $say);
+            if (!$special) return 0;
+            $say('#s', $named($fx($tx, $ty)), 'CYAN');
+            if (!$visible) {
+                $say('MESSAGE_0600', null, 'BLUE');
+                return $special;
+            }
+            $k = "$tx,$ty";
+            if (self::resisted($monsters[$k], $say)) return $special;
+            $monsters[$k]['status'] = Monsters::STATUS_SWARM;
+            $monsters[$k]['duration'] = min(99, $special * self::power($c, $key) * self::weaving($c));
+            $out['hits'][] = [$k, ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false, 'hit' => true]];
+            return $special;
+        }
+
+        // ---- toad: a living monster with at most power x 10 life left becomes a toad (no ghosts, constructs,
+        // undead or plants)
+        if ($key === 'TOAD') {
+            $special = self::castSuccess($c, $key, $say);
+            if (!$special) return 0;
+            if (!$visible) {
+                $say('MESSAGE_0600', null, 'BLUE');
+                return $special;
+            }
+            $k = "$tx,$ty";
+            $def = Monsters::get($mon['kind']);
+            foreach (['GHOST', 'CONSTRUCT', 'UNDEAD', 'PLANT'] as $type) {
+                if (Monsters::hasType($def, $type)) {
+                    $say('MESSAGE_0200', null, 'BLUE');
+                    return $special;
+                }
+            }
+            if (self::resisted($monsters[$k], $say)) return $special;
+            if (self::power($c, $key) * 10 < $mon['hp']) {
+                $say('MESSAGE_0312', null, 'BLUE');
+                return $special;
+            }
+            $say('#s', $named($fx($tx, $ty)), 'CYAN');
+            $toad = 'monsters/toad/';
+            $monsters[$k] = ['kind' => $toad, 'hp' => Monsters::get($toad)['life'], 'status' => Monsters::STATUS_NORMAL, 'duration' => 0,
+                'fear' => 0, 'poison' => 0, 'skilldrop' => 0] + $monsters[$k];
+            $out['hits'][] = [$k, ['events' => [], 'killed' => false, 'gold' => 0, 'dropGold' => false, 'hit' => true]];
+            return $special;
+        }
+
+        // ---- telekinesis: gold, a chest (also under water) or an item on the floor comes from afar (the game picks it up)
+        if ($key === 'TELEKINESIS') {
+            $i = $level->idx($tx, $ty);
+            $collectable = in_array($level->fg[$i], [F('GOLD'), F('CHEST'), F('BLUECHEST2'), F('GREENCHEST2')], true)
+                || in_array($level->bg[$i], [F('WATER_GOLD'), F('WATER_CHEST'), F('WATER_GREEN_CHEST')], true)
+                || isset(self::$floorItems["$tx,$ty"]);
+            if (!$collectable || !self::inSight($level, $me['x'], $me['y'], $tx, $ty)) {
+                $say('MESSAGE_1049', null, 'BLUE');
+                return -1;
+            }
+            $special = self::castSuccess($c, $key, $say);
+            if (!$special) return 0;
+            $say('#s', $named(['bolt' => [$tx, $ty, $me['x'], $me['y'], $depth, $s['icon'] ?? 0]]), 'CYAN');
+            $out['telekinesis'] = [$tx, $ty];
+            return $special;
+        }
+
+        // ---- stone to flesh: a petrified fellow (PetrifyPlayer) lives again, with the life he had
+        if ($key === 'STONE_TO_FLESH') {
+            $id = null;
+            foreach (self::$players as $pid => $p) {
+                if ((int)$p['depth'] === $depth && $p['x'] === $tx && $p['y'] === $ty && isset($p['character']['petrified'])) $id = $pid;
+            }
+            if ($id === null || !self::inSight($level, $me['x'], $me['y'], $tx, $ty)) {
+                $say('MESSAGE_1049', null, 'RED');
+                return -1;
+            }
+            $special = self::castSuccess($c, $key, $say);
+            if (!$special) return 0;
+            $t = &self::$players[$id]['character'];
+            $t['life'] = max(1, (int)$t['petrified']);
+            $t['dead'] = false;
+            unset($t['petrified']);
+            unset($t);
+            $say('#s', $named($fx($tx, $ty)), 'CYAN');
+            $say('#p+: +MESSAGE_0176', ['p' => self::$players[$id]['name']], 'GREEN');
             return $special;
         }
 

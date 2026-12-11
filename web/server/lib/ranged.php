@@ -377,7 +377,7 @@ final class Ranged
 
         // to a monster that cannot see the invisible shooter it is the same as blind: no defence
         $blind = $mon['status'] === Monsters::STATUS_BLIND || (Magic::invisible($c) && !Monsters::hasTrait($def, 'SEE_INVISIBLE'));
-        if ($mon['status'] !== Monsters::STATUS_ASLEEP && !$blind) $attack -= $def['defense'] * 10;
+        if ($mon['status'] !== Monsters::STATUS_ASLEEP && !$blind) $attack -= $def['defense'] * ($mon['status'] === Monsters::STATUS_SWARM ? 5 : 10);
 
         $bonus = function (int $att, int $dam) use (&$attack, &$min, &$max) {
             $attack += $att;

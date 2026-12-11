@@ -230,7 +230,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Wegblasen, Desintegration und Desintegrationsfeld (zerstören auch Wände, nicht die Außenmauer), Felsbrocken
    zerschlagen (Steine, Stahlkugeln oder ein Edelstein), Hurrikan (Windschaden im Quadrat).
    (Wasserwandeln, Wasser gefrieren, Regen, Lava zu Stein, Erde spüren und Schatz ausgraben sind inzwischen da.)
-   (Federfall: Etappe 34.) Noch nicht: Stein zu Fleisch; der Hurrikan wirbelt noch nichts durcheinander, Windmeister wirkt nur auf den Zaubernden.
+   (Federfall: Etappe 34, Stein zu Fleisch: Etappe 50.) Noch nicht: der Hurrikan wirbelt noch nichts durcheinander, Windmeister wirkt nur auf den Zaubernden.
    Etappe 7: Reagenzien: Zauber mit Opfer fragen im Zauberbuch nach dem Gegenstand (passender Typ, Mindestwert;
    herbeigezauberte Dinge zählen nicht, der Geldbeutel zahlt mit Gold); das Opfer verschwindet nur bei Erfolg.
    Armageddon (Feuer) und Pestilenz (Gift) über die ganze Ebene, Energie der Steine (volles Mana), Schwerter zu
@@ -297,7 +297,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    ein Feld (noch einmal: entfernt, jeder Zauber nur auf einem Feld), im Spiel zaubert die Ziffer oder ein Klick
    darauf; blass = gerade nicht zauberbar (Mana, Grenze pro Ebene). Die Belegung gehört zum Charakter.
    Noch nicht: Fertigkeiten und Gegenstände auf der Leiste, die zehn umschaltbaren Reihen (Umschalt+F1–F10).
-   Noch nicht: Telekinese, Stein zu Fleisch, die Kartenkunde-Modi der Karte,
+   (Telekinese, Stein zu Fleisch: Etappe 50.) Noch nicht: die Kartenkunde-Modi der Karte,
    Ebenen wechseln auf der Karte.
 9. ⏳ Fernkampf der Spieler (Etappe 12): Taste F zielt mit Bogen, Armbrust oder Schleuder (Cursor wie beim Zaubern,
    F/Enter/Klick schießt, gerade Linie bis 5 Felder), Taste V den Arkanen Schuss (1 Mana statt Munition, Zaubermacht
@@ -639,7 +639,7 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Touch-Leisten sind hochkant niedriger (vier Spalten), der Hinweis „Gerät quer halten“ ist entfallen.
    Etappe 48 – Animationen aus den Original-Grafiken: Funke, Feuerpfeil, Feuerball, Drachenfeuer, Frostpfeil,
    Giftpfeil, Arkaner Pfeil, Blenden und Blitz fliegen als ihr Bild aus `projektile.png` (die Geschosstypen aus
-   `magic.pbi`; Schlafpuder gibt es im Web noch nicht). Aus `animationen.png`: die Heilringe (Heilen, Schmerzen lindern, Wahre Heilung,
+   `magic.pbi`; das Schlafpulver kam mit Etappe 50). Aus `animationen.png`: die Heilringe (Heilen, Schmerzen lindern, Wahre Heilung,
    Andere heilen, Kreatur heilen, Gift/Flüche anderer entfernen, heilende Monster), der dunkle Sog beim Lebensentzug (auch der der
    Monster, wie `sog()`; der Schaden erscheint danach) und der Wirbelsturm (die untere Reihe; das Original nahm die
    zweite). Rundschlag zeigt den Schwung aus `swing.png`, wenn mehr als ein Monster daneben steht (`movement.pbi`).
@@ -678,3 +678,16 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    lassen – es geht also nie –, und Honig ergäbe Honig; hier, was gemeint war. „Betrunken“ steht mit den Zügen in
    der Effektliste. PlayerGetAttack ist wie im Original mindestens 1 (bisher konnte der Angriff im Tageslicht oder
    mit Flüchen darunter fallen).
+   Etappe 50 – die fehlenden Einzelzauber (`check_spells.pbi`, `monster.pbi`, `attributes.pbi`):
+   Schlafpulver (der Gegenstand der Schleicher: fliegt als Bild aus `projektile.png`, schläfert ohne Zauberwurf und
+   ohne Widerstand ein, nicht die Schlaflosen und nicht die Endgegner), Albtraum (tötet nur ein schlafendes Monster,
+   ein waches ist kein Ziel), Schwarm (Insekten umschwirren das Monster Erfolg × Macht × Zauberweben Züge, höchstens
+   99; es verteidigt sich nur halb so gut, `#MONSTERSTATUS_SCHWARM`; die Insekten aus `fx.png` summen über ihm),
+   Kröte (ein lebendes Monster mit höchstens Macht × 10 Leben wird zur Kröte; nicht Geister, Konstrukte, Untote und
+   Pflanzen; die grüne Wolke aus `animationen.png`), Telekinese (Gold, eine Truhe – auch unter Wasser – oder ein
+   Gegenstand am Boden in Sicht kommt zum Zaubernden, der an seinem Platz bleibt), Stein zu Fleisch (ein versteinerter
+   Gefährte lebt wieder, mit dem Leben, das er beim Versteinern hatte; Statuen sind auf der Karte grau und lassen sich
+   anvisieren) und Besen erschaffen (ein Hexenbesen im Rucksack). Die Sterne von Stein zu Fleisch (orange), Schwarm
+   und Besen (türkis) sind die farbigen Reihen von `stars.png`. Die Sicht zog die Trunkenheit doppelt ab (der
+   Server rechnet sie schon in die Wahrnehmung ein); behoben.
+   Noch nicht: Monsterauge, Meta-Magie, die Zeitzauber, Gegenzauber, Tunnel, Wille der Peitsche.

@@ -1343,5 +1343,73 @@ check('summoning school: heal creature (creatures only), remove runes around', f
     Magic::$players = [];
 });
 
+check('sleep powder (an item): asleep without a roll, not the sleepless; nightmare kills only the sleeping', function () use ($goblin) {
+    rng_seed(5);
+    $me = master(['ILLUSIONSMAGIE']);
+    $level = room();
+    $mons = ['8,5' => $goblin(8, 5), '5,8' => $goblin(5, 8)];
+    $r = Magic::cast($me, 'SLEEP_POWDER', [8, 5], $level, $mons, [], null, 12);
+    ok($mons['8,5']['status'] === Monsters::STATUS_ASLEEP, 'asleep at once');
+    $bolt = array_values(array_filter(array_map(fn($e) => json_decode($e[1] ?? '{}', true)['bolt'] ?? null, $r['events'])))[0] ?? null;
+    ok($bolt && array_slice($bolt, 6) === [4, 6], 'the powder flies (projektile.png col 4, row 6): ' . json_encode($bolt));
+    $mons['8,5']['kind'] = 'monsters/skeleton/';
+    $mons['8,5']['status'] = Monsters::STATUS_NORMAL;
+    $def = Monsters::get('monsters/skeleton/');
+    $r = Magic::cast($me, 'SLEEP_POWDER', [8, 5], $level, $mons, [], null, 12);
+    if (Monsters::hasTrait($def, 'SLEEPIMMUNE')) ok($mons['8,5']['status'] === Monsters::STATUS_NORMAL && in_array('MESSAGE_0480', array_column($r['events'], 0), true), 'the sleepless');
+    // nightmare: an awake goblin is no target, a sleeping one dies
+    $r = Magic::cast($me, 'NIGHTMARE', [5, 8], $level, $mons, []);
+    ok(in_array('MESSAGE_1049', array_column($r['events'], 0), true) && empty($mons['5,8']['dead']), 'awake: no target');
+    $mons['5,8']['status'] = Monsters::STATUS_ASLEEP;
+    castUntil($me, 'NIGHTMARE', [5, 8], $level, $mons, fn($c, $m) => !empty($m['5,8']['dead']));
+});
+
+check('swarm: insects for a while, half defense; toad: weak living monsters only', function () use ($goblin) {
+    rng_seed(7);
+    $me = master(['DRUIDENMAGIE', 'HEXEREI']);
+    $level = room();
+    $mons = ['8,5' => $goblin(8, 5), '5,8' => $goblin(5, 8, 1), '2,5' => $goblin(2, 5, 1)];
+    castUntil($me, 'SWARM', [8, 5], $level, $mons, fn($c, $m) => $m['8,5']['status'] === Monsters::STATUS_SWARM);
+    ok($mons['8,5']['duration'] > 0 && $mons['8,5']['duration'] <= 99, 'duration ' . $mons['8,5']['duration']);
+    castUntil($me, 'TOAD', [5, 8], $level, $mons, fn($c, $m) => $m['5,8']['kind'] === 'monsters/toad/');
+    ok($mons['5,8']['hp'] === 1 && $mons['5,8']['skilldrop'] === 0 && $mons['5,8']['id'] === 1, 'a toad with 1 life, same id');
+    $mons['2,5']['kind'] = 'monsters/skeleton/';
+    for ($i = 0; $i < 20; $i++) {
+        $r = Magic::cast($me, 'TOAD', [2, 5], $level, $mons, []);
+        if (in_array('MESSAGE_0200', array_column($r['events'], 0), true)) break;
+    }
+    ok($i < 20 && $mons['2,5']['kind'] === 'monsters/skeleton/', 'undead stay');
+    // too strong: more life than power x 10
+    $mons['2,5'] = $goblin(2, 5, 5000);
+    for ($i = 0; $i < 20; $i++) Magic::cast($me, 'TOAD', [2, 5], $level, $mons, []);
+    ok($mons['2,5']['kind'] === 'monsters/goblin/', 'too strong');
+});
+
+check('create broomstick, telekinesis needs something to fetch, stone to flesh', function () {
+    rng_seed(9);
+    $me = master(['HEXEREI', 'ILLUSIONSMAGIE', 'ERDMAGIE']);
+    $level = room();
+    $mons = [];
+    castUntil($me, 'CREATE_BROOMSTICK', null, $level, $mons, fn($c) => in_array('BESEN', array_map(fn($it) => Items::get($it['id'])['key'], array_filter($c['inventory'] ?? [])), true));
+    $r = Magic::cast($me, 'TELEKINESIS', [8, 5], $level, $mons, []);
+    ok(in_array('MESSAGE_1049', array_column($r['events'], 0), true) && !isset($r['telekinesis']), 'nothing there');
+    $level->setTile(8, 5, F('EMPTY'), F('GOLD'));
+    $r = castUntil($me, 'TELEKINESIS', [8, 5], $level, $mons, fn() => true);
+    for ($i = 0; $i < 30 && !isset($r['telekinesis']); $i++) $r = Magic::cast($me, 'TELEKINESIS', [8, 5], $level, $mons, []);
+    ok(($r['telekinesis'] ?? null) === [8, 5], 'the gold comes');
+    Magic::$floorItems = ['3,5' => true];
+    for ($i = 0, $r = []; $i < 30 && !isset($r['telekinesis']); $i++) $r = Magic::cast($me, 'TELEKINESIS', [3, 5], $level, $mons, []);
+    ok(($r['telekinesis'] ?? null) === [3, 5], 'an item on the floor');
+    Magic::$floorItems = [];
+    Magic::$players = [7 => ['id' => 7, 'name' => 'Bob', 'depth' => 1, 'x' => 7, 'y' => 5,
+        'character' => ['life' => 0, 'dead' => true, 'petrified' => 23, 'maxLife' => 50, 'skills' => []]]];
+    castUntil($me, 'STONE_TO_FLESH', [7, 5], $level, $mons, fn() => !isset(Magic::$players[7]['character']['petrified']));
+    $b = Magic::$players[7]['character'];
+    ok($b['life'] === 23 && $b['dead'] === false, 'alive with the old life');
+    $r = Magic::cast($me, 'STONE_TO_FLESH', [7, 5], $level, $mons, []);
+    ok(in_array('MESSAGE_1049', array_column($r['events'], 0), true), 'not petrified any more');
+    Magic::$players = [];
+});
+
 echo $fail ? "\n$fail FAILED\n" : "\nall passed\n";
 exit($fail ? 1 : 0);

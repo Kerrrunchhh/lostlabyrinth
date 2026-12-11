@@ -236,6 +236,7 @@ final class GameService
                 $p['life'] = $c['life'];
                 $p['maxLife'] = $c['maxLife'];
                 $p['dead'] = !empty($c['dead']);
+                $p['petrified'] = !empty($c['dead']) && isset($c['petrified']);   // a statue (stone to flesh)
                 $p['freed'] = !empty($c['freed']);           // a creature set free (not died)
                 $p['inWater'] = !empty($c['inWater']);      // drawn half sunk
                 $p['shape'] = Character::shapeRow($c);       // drawn as a chicken, bat, wolf, ... (PlayerSpriteMacro)
@@ -1919,6 +1920,43 @@ final class GameService
         return true;
     }
 
+    /**
+     * Telekinesis (check_spells.pbi: gold(), chest(), objekt() on the target tile): gold, a chest - also under
+     * water - and an item on the floor come to the caster as if he stood there.
+     */
+    private static function telekinesis(array &$me, Level $level, int $gameId, int $x, int $y): void
+    {
+        [$ox, $oy] = [$me['x'], $me['y']];
+        [$me['x'], $me['y']] = [$x, $y];                    // (the pick-up works on "my" tile)
+        $i = $level->idx($x, $y);
+        if (in_array($level->bg[$i], [F('WATER_CHEST'), F('WATER_GREEN_CHEST')], true)) {
+            self::openChest($me, $level, $gameId);
+        } elseif ($level->bg[$i] === F('WATER_GOLD')) {
+            $level->setTile($x, $y, F('WATER'));
+            self::findGold($me, $gameId);
+        }
+        if ($level->fg[$i] === F('GOLD')) {
+            $level->clearTile($x, $y);
+            self::findGold($me, $gameId);
+        } elseif (in_array($level->fg[$i], [F('CHEST'), F('BLUECHEST2'), F('GREENCHEST2')], true)) {
+            self::openChest($me, $level, $gameId);
+        }
+        $floor = self::floorItem($gameId, $me['depth'], $x, $y);
+        if ($floor) {
+            $item = $floor['item'];
+            if (Items::get($item['id'])['key'] === 'BEUTEL') {
+                if (!Curses::has($me['character'], 'DES_LEPRECHAUN')) {
+                    self::event($gameId, $me['id'], 'MESSAGE_0006+#+MESSAGE_0008', (string)$item['amount'], 'YELLOW');
+                }
+                self::giveGold($me, $gameId, $item['amount']);
+                q('DELETE FROM floor_items WHERE id = ?', [$floor['id']]);
+            } elseif (self::giveItem($me, $gameId, $item)) {
+                q('DELETE FROM floor_items WHERE id = ?', [$floor['id']]);
+            }
+        }
+        [$me['x'], $me['y']] = [$ox, $oy];                  // (the action saves the level)
+    }
+
     /** PetrifyPlayer: stone skin against it (sense of earth, the protection spell), the gods' favour, luck - or stone */
     private static function petrify(array &$me, int $gameId): void
     {
@@ -1931,6 +1969,7 @@ final class GameService
             self::event($gameId, $me['id'], 'MESSAGE_0429', null, 'RED');
         } else {
             self::event($gameId, $me['id'], 'SPELL_Petrify_name+!', null, 'RED');
+            $c['petrified'] = max(1, $c['life']);            // a statue: stone to flesh brings it back with this life
             $c['life'] = 0;
         }
     }
@@ -3007,6 +3046,11 @@ final class GameService
                 'x' => (int)$p['x'], 'y' => (int)$p['y'], 'character' => json_decode($p['character_data'], true)];
         }
         $before = array_map(fn($p) => json_encode($p['character']), Magic::$players);
+        // the items on the floor here (telekinesis)
+        Magic::$floorItems = [];
+        foreach (q('SELECT x, y FROM floor_items WHERE game_id = ? AND depth = ?', [$gameId, $me['depth']])->fetchAll() as $f) {
+            Magic::$floorItems[$f['x'] . ',' . $f['y']] = true;
+        }
         $r = $cast($me, $monsters, Items::effects(self::seed($gameId)));
         foreach (Magic::$players as $id => $p) {
             if (json_encode($p['character']) !== $before[$id]) {
@@ -3022,6 +3066,7 @@ final class GameService
         }
         foreach ($r['events'] as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
         if (isset($r['summon'])) self::summonCreature($me, $gameId, ...$r['summon']);
+        if (isset($r['telekinesis'])) self::telekinesis($me, $level, $gameId, ...$r['telekinesis']);
         foreach ($r['hits'] as [$k, $hit]) {
             if ($hit['hit']) self::monsterHit($me, $level, $gameId, $monsters[$k], $hit);
         }
@@ -3059,8 +3104,10 @@ final class GameService
     private static function monsterHit(array &$me, Level $level, int $gameId, array $mon, array $r): void
     {
         if (!$r['killed']) {
-            q('UPDATE monsters SET x = ?, y = ?, hp = ?, status = ?, duration = ?, fear = ?, poison = ? WHERE id = ?',
-                [$mon['x'], $mon['y'], $mon['hp'], $mon['status'], $mon['duration'] ?? 0, $mon['fear'] ?? 0, $mon['poison'] ?? 0, $mon['id']]);
+            // (the kind too: the toad spell turns a monster into a toad)
+            q('UPDATE monsters SET kind = ?, x = ?, y = ?, hp = ?, status = ?, duration = ?, fear = ?, poison = ?, skilldrop = ? WHERE id = ?',
+                [$mon['kind'], $mon['x'], $mon['y'], $mon['hp'], $mon['status'], $mon['duration'] ?? 0, $mon['fear'] ?? 0, $mon['poison'] ?? 0,
+                 $mon['skilldrop'] ?? 0, $mon['id']]);
             return;
         }
         self::score($me, 'MONSTER_KILL');
@@ -3323,8 +3370,8 @@ final class GameService
 
         // fear, blindness and charms wear off (after_turn.pbi; a charm without duration lasts for ever)
         q('UPDATE monsters SET fear = fear - 1 WHERE game_id = ? AND depth = ? AND fear > 0', [$gameId, $depth]);
-        q('UPDATE monsters SET duration = duration - 1, status = IF(duration = 0, ?, status) WHERE game_id = ? AND depth = ? AND status IN (?, ?) AND duration > 0',
-            [Monsters::STATUS_NORMAL, $gameId, $depth, Monsters::STATUS_BLIND, Monsters::STATUS_FRIEND]);
+        q('UPDATE monsters SET duration = duration - 1, status = IF(duration = 0, ?, status) WHERE game_id = ? AND depth = ? AND status IN (?, ?, ?) AND duration > 0',
+            [Monsters::STATUS_NORMAL, $gameId, $depth, Monsters::STATUS_BLIND, Monsters::STATUS_FRIEND, Monsters::STATUS_SWARM]);
 
         self::duplicate($gameId, $depth, $level, $me);
 
@@ -3414,7 +3461,7 @@ final class GameService
         if ($c === null) return false;
         if (empty($c['dead'])) {
             if ($c['life'] >= 1) {
-                unset($c['mourned']);                          // alive (again, resurrected): may die once more
+                unset($c['mourned'], $c['petrified']);         // alive (again, resurrected): may die once more
                 return false;
             }
             foreach (Combat::killPlayer($c) as [$msg, $arg, $color]) {
@@ -3422,7 +3469,10 @@ final class GameService
                 if ($msg === 'MESSAGE_0083' && !empty($me['creature'])) $msg = Creatures::get($me['creature'])['hash'] . '_name+ ist gestorben!';
                 self::event($gameId, $me['id'], $msg, $arg, $color);
             }
-            if (empty($c['dead'])) return false;              // a heart stone or reincarnation
+            if (empty($c['dead'])) {                          // a heart stone or reincarnation
+                unset($c['petrified']);
+                return false;
+            }
         }
         if (($me['owner_id'] ?? null) === null && empty($c['mourned'])) {
             $c['mourned'] = true;

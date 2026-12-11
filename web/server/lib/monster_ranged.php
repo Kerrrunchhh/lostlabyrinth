@@ -169,8 +169,10 @@ final class MonsterRanged
                     $say('MESSAGE_0429', null, 'RED');
                 } else {
                     $say('MESSAGE_0318', null, 'RED');
+                    $c['petrified'] = max(1, $c['life']);    // a statue: stone to flesh brings it back with this life
                     $c['life'] = 0;
                     self::die($c, $say);
+                    if (empty($c['dead'])) unset($c['petrified']);   // a heart stone or reincarnation
                 }
                 break;
 

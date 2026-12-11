@@ -13,6 +13,7 @@ final class Monsters
     public const STATUS_ASLEEP = 2;
     public const STATUS_BLIND = 3;      // for 'duration' turns: attacks at half chance, cannot dodge
     public const STATUS_FRIEND = 4;
+    public const STATUS_SWARM = 5;      // #MONSTERSTATUS_SCHWARM: a swarm of insects for 'duration' turns, half the defence
     /** #MONSTERFLAG_PICKPOCKET: stolen from once already */
     public const FLAG_PICKPOCKET = 1;     // #MONSTERSTATUS_FREUND: charmed, attacks its neighbours instead; 'duration' turns, 0 = for ever
 

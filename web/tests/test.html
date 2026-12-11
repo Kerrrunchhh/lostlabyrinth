@@ -151,6 +151,28 @@ check("teleporter: stars on the old porter while the view stays there, then on t
   assert(steps.length === 30 && steps.some((st) => st.length > 10) && steps.flat().every(([x, y, f]) => x <= 32 && y <= 32 && f >= 0 && f <= 4), "stars");
 });
 
+// stone to flesh aims at a statue (a petrified, dead fellow), the other spells on players at the living; the new pictures
+check("spells: stone to flesh aims at a statue; toad and coloured stars fit their sheets", () => {
+  const game = new Game("TEST", "token");
+  game.version = 1;
+  const level = new Level({ size: 40 });
+  level.bg.fill(level.floorType);
+  level.id = 1;
+  game.level = level;
+  game.me = { id: 1, x: 20, y: 20, depth: 1, face: 1, hasCharacter: true, character: { light: 4, perception: 3, skills: [], enchantments: [] } };
+  game.players = [game.me,
+    { id: 2, x: 22, y: 20, depth: 1, hasCharacter: true, dead: true, petrified: true },
+    { id: 3, x: 20, y: 22, depth: 1, hasCharacter: true, dead: false }];
+  game.updateVisibility();
+  game.startAiming("STONE_TO_FLESH", "player");
+  assert(game.aim.x === 22 && game.aim.y === 20, "stone to flesh: " + JSON.stringify(game.aim));
+  game.startAiming("HEAL_OTHERS", "player");
+  assert(game.aim.x === 20 && game.aim.y === 22, "heal others: " + JSON.stringify(game.aim));
+  // stars.png 45 x 63 (7 rows of 9), animationen.png 160 x 240
+  for (const n of ["stars5", "stars6"]) assert(ANIMS[n].row * 9 + 9 <= 63 && animMs(n) === animMs("stars"), n);
+  assert(ANIMS.toad.frames.every(([x, y]) => x + 39 <= 160 && y + 39 <= 240) && animMs("toad") === 8 * 70, "toad");
+});
+
 // touch buttons send the same keys as the keyboard (touch.js), so every screen reacts as to the key
 check("touch: a button is a key press (keydown + keyup), ?touch overrides", () => {
   const seen = [];

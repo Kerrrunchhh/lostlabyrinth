@@ -111,6 +111,7 @@ check('petrifying gaze kills, unless luck or the protection saves', function () 
     $mons = ['10,6' => mon('monsters-extended/basilisk/', 10, 6)];
     $e = MonsterRanged::attack($me, '10,6', $level, $mons, $label);
     ok(!empty($me['character']['dead']) && in_array('MESSAGE_0318', $msgs($e), true), json_encode($e));
+    ok(($me['character']['petrified'] ?? 0) >= 1, 'a statue keeps the life it had (for stone to flesh)');
     $me = hero();
     ok(Magic::itemSpell($me['character'], 'PROTECTION_PETRIFY', 1), 'protection from petrification');
     $e = MonsterRanged::attack($me, '10,6', $level, $mons, $label);

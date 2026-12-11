@@ -196,7 +196,8 @@ final class Combat
         $attack = self::meleeAttack($c);
         // sleeping and blind monsters cannot dodge; to one that cannot see the invisible attacker it is the same as blind
         $blind = $mon['status'] === Monsters::STATUS_BLIND || (Magic::invisible($c) && !Monsters::hasTrait($def, 'SEE_INVISIBLE'));
-        if ($mon['status'] !== Monsters::STATUS_ASLEEP && !$blind) $attack -= $def['defense'] * 10;
+        // (a swarmed monster defends itself only half as well: #MONSTERSTATUS_SCHWARM)
+        if ($mon['status'] !== Monsters::STATUS_ASLEEP && !$blind) $attack -= $def['defense'] * ($mon['status'] === Monsters::STATUS_SWARM ? 5 : 10);
         Magic::disruptInvisibility($c);                               // attacking makes one visible
         if (self::has($c, 'COMBAT_TRAINING')) $attack += ($c['misses'] ?? 0) * 10;
 

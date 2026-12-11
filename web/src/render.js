@@ -217,6 +217,8 @@ export class Renderer {
         ctx.fillStyle = "#e03030";
         ctx.fillRect(sx + 2, by, Math.max(1, Math.round((bw * m.hp) / info.life)), 3);
       }
+      // a swarm of insects around it (fx.png 0,448, SWARM in check_spells.pbi)
+      if (m.status === 5 && images.fx) ctx.drawImage(images.fx, (Math.floor(now / 150) % 2) * 32, 448, 32, 32, sx, sy, 32, 32);
       // asleep, blind, charmed (a friend), frightened
       const mark = m.status === 2 ? ["z", "#aaf"] : m.status === 3 ? ["×", "#bbb"] : m.status === 4 ? ["♥", "#5f5"] : m.fear > 0 ? ["!", "#fd4"] : null;
       if (mark) {
@@ -432,11 +434,13 @@ export class Renderer {
     const h = p.inWater ? TILE / 2 : TILE;
     // a chicken or a shape: its row in monsteranim.png instead of the own figure
     const shaped = p.shape != null;
+    if (p.petrified) this.ctx.filter = "grayscale(1)";    // turned to stone: a grey statue
     this.ctx.drawImage(
       shaped ? images.shapes : images.characters,
       p.face * TILE * 2 + frame * TILE, (shaped ? p.shape : p.appearance) * TILE, TILE, h,
       sx, sy + (p.inWater ? 8 : 0), TILE, h
     );
+    this.ctx.filter = "none";
   }
 
   drawSidebar(game) {
