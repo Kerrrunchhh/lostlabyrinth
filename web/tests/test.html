@@ -10,7 +10,8 @@ import { parseLanguage, loadLanguage, t } from "../src/i18n.js";
 import { ui, translatePage, loadUi } from "../src/ui.js";
 import { ITEMS, itemExplain, isMagic } from "../src/items.js";
 import { pressKey, touchEnabled } from "../src/touch.js";
-import { Renderer, VIEW, BAR, quickbarSlotAt } from "../src/render.js";
+import { Renderer, VIEW, BAR, quickbarSlotAt, figure, shownItems } from "../src/render.js";
+import { images } from "../src/assets.js";
 import { TEMPLATES, SKILL_ID, STARTING_POINTS, blockedReason, canRemove, isValid, pointsLeft } from "../src/skills.js";
 import { Game, SPELL_FX_MS, ANIMS, animMs, LIGHT_GROW_MS, starSteps } from "../src/game.js";
 
@@ -205,6 +206,20 @@ check("render: portrait layout moves map and quick bar, landscape is the origina
   assert(tile && tile.x === 20 && tile.y === 20, "centre of the map is the player: " + JSON.stringify(tile));
   r.setPortrait(false);
   assert(r.canvas.width === 640 && VIEW.x === 16 && BAR.y === 446 && quickbarSlotAt(BAR.x + 1, BAR.y + 1) === 1, "back to landscape");
+});
+
+// the map (key M) draws creatures and shapes like the game view; the unobservant see no mushrooms (draw_item)
+check("render: creatures look the same on the map; no mushrooms for the unobservant", () => {
+  const skeleton = figure({ shape: 6, appearance: 3 }), alice = figure({ shape: null, appearance: 3 });
+  assert(skeleton.image === images.shapes && skeleton.row === 6, "creature not from monsteranim.png");
+  assert(alice.image === images.characters && alice.row === 3, "person not from characters.png");
+  const mushroom = Number(Object.keys(ITEMS).find((k) => ITEMS[k].type === "MUSHROOM"));
+  const sword = Number(Object.keys(ITEMS).find((k) => ITEMS[k].key === "LONGSWORD"));
+  const items = [{ id: mushroom, x: 1, y: 1 }, { id: sword, x: 2, y: 1 }];
+  const game = (skills) => ({ items, me: { character: { skills } } });
+  assert(shownItems(game([])).length === 2, "mushroom hidden from the observant");
+  const seen = shownItems(game([SKILL_ID.UNAUFMERKSAM]));
+  assert(seen.length === 1 && seen[0].id === sword, "unobservant sees: " + JSON.stringify(seen));
 });
 
 // magic items are explained like the tooltip of the original (DisplayItemTooltip, inventory.pbi)

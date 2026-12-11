@@ -713,3 +713,10 @@ prüft, dass jeder Text eine englische Übersetzung hat und jede Sprachdatei all
    Sprachdateien des Originals), vorher zeigten sie fast alles englisch. Lange Wörter in der Seitenleiste werden auf
    die Breite gestaucht. Die Platzhalter P/Q der getragenen Gegenstände ersetzen nur noch das eigene Wort (vorher
    wurde auch das P in „Perception“ zur Zahl). Die Übersetzungen sind maschinell; ein Muttersprachler sollte gegenlesen.
+   Fehlerbehebungen nach Spielberichten: Ein Vampir, der auf einem Rinnsal die Leertaste drückte, bekam einen
+   Serverfehler (statt dass nichts geschieht wie in `special_field.pbi`). Unaufmerksame sehen keine Pilze mehr am
+   Boden (`draw_item`, „Pilze nicht mit Unaufmerksam“); bisher waren sie zu sehen, ließen sich aber nicht aufheben.
+   Ein Teleporter wich vor der eigenen Kreatur auf dem Zielfeld aus, obwohl Spieler und Kreaturen sich Felder teilen;
+   jetzt landet man darauf. Steht ein Monster auf dem Ziel (Teleporter verbieten Monstern das Feld auch im Original
+   nicht), landet man weiter daneben – das Original setzte den Spieler auf das Monster. Die Karte (Taste M) zeigte
+   Kreaturen und Verwandelte als Abenteurer statt mit ihrem Bild aus `monsteranim.png` wie im Spielfeld.

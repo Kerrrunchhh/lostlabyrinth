@@ -1472,7 +1472,7 @@ final class GameService
 
             case F('TRICKLE'):
                 // a trickle of rain water: a drink (not for vampires)
-                if (Inventory::has($me['character'], 'VAMPIRISM')) return null;
+                if (Inventory::has($me['character'], 'VAMPIRISM')) return false;   // nothing happens, the turn goes on
                 self::event($gameId, $me['id'], 'MESSAGE_0700', null, 'YELLOW');
                 Inventory::drink($me['character'], 10);
                 $level->clearTile($me['x'], $me['y']);
@@ -3957,7 +3957,9 @@ final class GameService
         // TeleportPlayer (magic.pbi): the green stars glimmer on the old porter, then on the new one
         // (Sternchen(156, 156, 4)); my view stays on the old porter until its stars are over (hold)
         self::event($gameId, $me['id'], 'TILE_Teleporter_name', Combat::args(['anim' => [$me['x'], $me['y'], $depth, 'stars'], 'hold' => 1]), 'PURPLE');
-        $at = self::freeSpot($level, $gameId, $me['id'], $tx, $ty, $depth);
+        // the original puts the player on the partner whatever stands there; here a monster or another player
+        // there pushes to the nearest free tile, a summoned creature does not (it shares tiles like when walking)
+        $at = self::freeSpot($level, $gameId, $me['id'], $tx, $ty, $depth, true);
         [$me['x'], $me['y']] = [$at['x'], $at['y']];
         self::event($gameId, $me['id'], '', Combat::args(['anim' => [$me['x'], $me['y'], $depth, 'stars']]), 'PURPLE');
     }
@@ -4191,10 +4193,13 @@ final class GameService
      * Nearest walkable tile to x,y (breadth-first) that no monster and no other living character occupies.
      * @return array{x:int,y:int}
      */
-    private static function freeSpot(Level $level, int $gameId, int $exceptId, int $x, int $y, int $depth = 1): array
+    private static function freeSpot(Level $level, int $gameId, int $exceptId, int $x, int $y, int $depth = 1, bool $creaturesShare = false): array
     {
         $taken = [];
-        foreach (q('SELECT x, y FROM players WHERE game_id = ? AND depth = ? AND id <> ? AND ' . self::ALIVE,
+        // $creaturesShare: summoned creatures share tiles with everyone, as when walking (bump)
+        $who = !$creaturesShare ? '' : (q('SELECT owner_id FROM players WHERE id = ?', [$exceptId])->fetchColumn() !== null
+            ? ' AND FALSE' : ' AND owner_id IS NULL');
+        foreach (q('SELECT x, y FROM players WHERE game_id = ? AND depth = ? AND id <> ? AND ' . self::ALIVE . $who,
             [$gameId, $depth, $exceptId])->fetchAll() as $p) {
             $taken[$level->idx((int)$p['x'], (int)$p['y'])] = true;
         }

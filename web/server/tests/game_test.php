@@ -2346,6 +2346,62 @@ check('special levels: the spider lair teleporter leads down into a spider lair 
         && $args[1]['anim'] === [$p['x'], $p['y'], $p['depth'], 'stars'], 'teleporter stars: ' . json_encode($args));
 });
 
+check('teleporter: a creature on the partner is shared, a monster there pushes aside; a vampire at a trickle stays thirsty without an error', function () {
+    $g = GameService::create('Porterin');
+    GameService::createCharacter($g['token'], 2, []);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$g['token']])->fetchColumn();
+    $s = st($g['token']);
+    $l = serverLevel($s['level']['id']);
+    $p = me($s);
+    [$cx, $cy] = [max(4, min($l->size - 5, $p['x'])), max(4, min($l->size - 5, $p['y']))];
+    for ($dx = -3; $dx <= 3; $dx++) for ($dy = -3; $dy <= 3; $dy++) $l->setTile($cx + $dx, $cy + $dy, $l->floorType);
+    [$tx, $ty, $fx, $fy] = [$cx + 1, $cy, $cx - 2, $cy + 3];
+    $l->setTile($tx, $ty, $l->floorType, F('TELEPORTER'), $fx, $fy);
+    $l->setTile($fx, $fy, $l->floorType, F('TELEPORTER'), $tx, $ty);
+    q('UPDATE levels SET tiles = ?, version = version + 1 WHERE id = ?', [$l->packTiles(), $s['level']['id']]);
+    q('DELETE FROM monsters WHERE game_id = ?', [$gameId]);
+    q('DELETE FROM floor_items WHERE game_id = ?', [$gameId]);
+    $c = $p['character'];
+    $c['levelUps'] = 0;
+    $c['speed'] = 5;
+    q('UPDATE players SET x = ?, y = ?, character_data = ? WHERE token = ?', [$cx, $cy, json_encode($c), $g['token']]);
+    // my creature waits on the partner (CREATE TABLE players: owner_id, creature)
+    q("INSERT INTO players (game_id, owner_id, creature, token, name, seat, depth, x, y, face, appearance, character_data)
+       VALUES (?, ?, 'SKELETON', ?, 'Knochen', 9, 1, ?, ?, 0, 0, ?)", [$gameId, $s['me'], bin2hex(random_bytes(16)), $fx, $fy,
+        json_encode($c + ['creature' => 'SKELETON'])]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    GameService::move($g['token'], 2);
+    $me = me(st($g['token']));
+    ok([$me['x'], $me['y']] === [$fx, $fy], "not on the partner with my creature there: {$me['x']},{$me['y']}");
+
+    // a monster on the partner: next to it
+    q('DELETE FROM players WHERE owner_id = ?', [$s['me']]);
+    q('INSERT INTO monsters (game_id, depth, x, y, kind, hp, status, duration, skilldrop) VALUES (?, 1, ?, ?, ?, 2, 0, 0, 0)',
+        [$gameId, $tx, $ty, 'monsters/goblin/']);
+    q('UPDATE players SET x = ?, y = ? WHERE token = ?', [$fx, $fy - 1, $g['token']]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    GameService::move($g['token'], 3);
+    $me = me(st($g['token']));
+    ok(abs($me['x'] - $tx) + abs($me['y'] - $ty) === 1, "not next to the monster on the partner: {$me['x']},{$me['y']}");
+
+    // special_field.pbi #FIELD_TRICKLE: a vampire does not drink, nothing happens, the turn goes on
+    q('DELETE FROM monsters WHERE game_id = ?', [$gameId]);
+    $l = serverLevel($s['level']['id']);
+    $l->setTile($cx, $cy, $l->floorType, F('TRICKLE'));
+    q('UPDATE levels SET tiles = ?, version = version + 1 WHERE id = ?', [$l->packTiles(), $s['level']['id']]);
+    $c = me(st($g['token']))['character'];
+    $c['skills'][] = Skills::id('VAMPIRISM');
+    $c['thirst'] = 30;
+    $c['speed'] = 5;
+    q('UPDATE players SET x = ?, y = ?, character_data = ? WHERE token = ?', [$cx, $cy, json_encode($c), $g['token']]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    $turn = (int)q('SELECT turn FROM games WHERE id = ?', [$gameId])->fetchColumn();
+    GameService::activate($g['token']);
+    $s2 = st($g['token']);
+    ok(me($s2)['character']['thirst'] === 30 && serverLevel($s['level']['id'])->getFg($cx, $cy) === F('TRICKLE'), 'the vampire drank');
+    ok((int)q('SELECT turn FROM games WHERE id = ?', [$gameId])->fetchColumn() === $turn && $s2['turnPlayer'] === $s['me'], 'the turn ended');
+});
+
 check('outdoors: down into the desert - daylight (seen afar, vampires weakened), a campfire burns', function () {
     $g = GameService::create('Wüstenfuchs');
     GameService::createCharacter($g['token'], 2, []);

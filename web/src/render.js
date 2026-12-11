@@ -51,6 +51,23 @@ export function quickbarSlotAt(px, py) {
 
 // how long a damage splash stays on the map
 
+/**
+ * The picture of a figure (PlayerSpriteMacro): a chicken, a shape or a summoned creature has its row in
+ * monsteranim.png, everyone else the own figure in characters.png
+ */
+export function figure(p) {
+  return p.shape != null ? { image: images.shapes, row: p.shape } : { image: images.characters, row: p.appearance };
+}
+
+/**
+ * The items on the floor that are drawn: the unobservant do not see mushrooms (draw_item in procs_graphics.pbi,
+ * "Pilze nicht mit Unaufmerksam")
+ */
+export function shownItems(game) {
+  if (!game.me?.character?.skills?.includes(SKILL_ID.UNAUFMERKSAM)) return game.items;
+  return game.items.filter((it) => ITEMDATA.items[it.id]?.type !== "MUSHROOM");
+}
+
 /** Sneaking, the active enchantments and the curses with their pictures and turns left (GenerateEffectList) */
 function effectList(c) {
   return [
@@ -190,7 +207,7 @@ export class Renderer {
     }
 
     // items on the floor (DrawTile: the item picture over the tile)
-    for (const it of game.items) {
+    for (const it of shownItems(game)) {
       if (!game.isVisible(it.x, it.y)) continue;
       const icon = itemIcon(it.id);
       const sx = VIEW.x + (it.x - player.x + HALF - 2) * TILE + offX;
@@ -395,7 +412,7 @@ export class Renderer {
     }
     const inView = (x, y) => x >= x0 && y >= y0 && x < x0 + cols && y < y0 + rows;
     if (mode === 3) {                  // star sight shows the monsters and the items too
-      for (const it of game.items) {
+      for (const it of shownItems(game)) {
         if (!inView(it.x, it.y)) continue;
         const icon = itemIcon(it.id);
         ctx.drawImage(images.items, icon.x, icon.y, TILE, TILE, (it.x - x0) * S, (it.y - y0) * S, S, S);
@@ -408,7 +425,8 @@ export class Renderer {
     }
     for (const p of [...game.othersHere().filter((o) => !o.dead), game.player]) {
       if (!inView(p.x, p.y)) continue;
-      ctx.drawImage(images.characters, p.face * TILE * 2, p.appearance * TILE, TILE, TILE, (p.x - x0) * S, (p.y - y0) * S, S, S);
+      const f = figure(p);            // creatures and shapes as in the game view
+      ctx.drawImage(f.image, p.face * TILE * 2, f.row * TILE, TILE, TILE, (p.x - x0) * S, (p.y - y0) * S, S, S);
       if (p.id === game.me.id && Math.floor(now / 400) % 2) {
         ctx.strokeStyle = "#ffff55";
         ctx.lineWidth = 1;
@@ -433,12 +451,11 @@ export class Renderer {
   /** A figure; in the water only its upper half, 8 px lower (PlayerSpriteMacro: ysize 16, yoff 8) */
   drawCharacter(p, sx, sy, frame) {
     const h = p.inWater ? TILE / 2 : TILE;
-    // a chicken or a shape: its row in monsteranim.png instead of the own figure
-    const shaped = p.shape != null;
+    const f = figure(p);
     if (p.petrified) this.ctx.filter = "grayscale(1)";    // turned to stone: a grey statue
     this.ctx.drawImage(
-      shaped ? images.shapes : images.characters,
-      p.face * TILE * 2 + frame * TILE, (shaped ? p.shape : p.appearance) * TILE, TILE, h,
+      f.image,
+      p.face * TILE * 2 + frame * TILE, f.row * TILE, TILE, h,
       sx, sy + (p.inWater ? 8 : 0), TILE, h
     );
     this.ctx.filter = "none";
