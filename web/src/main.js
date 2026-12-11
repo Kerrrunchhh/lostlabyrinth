@@ -2,6 +2,7 @@
 
 import { loadAssets, images } from "./assets.js";
 import { loadLanguage, t } from "./i18n.js";
+import { ui, translatePage } from "./ui.js";
 import { Game } from "./game.js";
 import { Renderer } from "./render.js";
 import { DIR } from "./neighbour.js";
@@ -44,6 +45,7 @@ async function start() {
   playMusic("archonsoflight");
   const lang = LANGUAGES[params.get("lang")] ? params.get("lang") : (LANGUAGES[localStorage.getItem("lostlaby:lang")] ? localStorage.getItem("lostlaby:lang") : "german");
   await Promise.all([loadAssets(), loadLanguage(lang)]);
+  translatePage();                          // the start page, menus and dialogs of index.html (ui.js)
 
   const code = (params.get("game") || "").toUpperCase();
   let session = null;
@@ -137,7 +139,7 @@ function lobby(prefillCode) {
       const how = e.submitter?.value ?? (joinCode ? "join" : "single");   // Enter in the code field: join
       $("lobby-error").textContent = "";
       if (how === "join" && !joinCode) {
-        $("lobby-error").textContent = "Bitte den Spiel-Code eingeben (er steht im Einladungslink).";
+        $("lobby-error").textContent = ui("Bitte den Spiel-Code eingeben (er steht im Einladungslink).");
         return;
       }
       try {
@@ -173,9 +175,9 @@ async function continueList(form, resolve) {
     const b = document.createElement("button");
     b.type = "button";
     const sub = document.createElement("small");
-    sub.textContent = [g.waiting ? "im Warteraum" : g.dead ? "tot" : g.life ? `Leben ${g.life[0]}/${g.life[1]}` : "ohne Charakter",
-      g.waiting ? null : `Ebene ${g.depth}`, g.mode === "single" ? "Einzelspieler" : `${g.players} Spieler`,
-      g.saves ? `${g.saves} Spielstände` : null].filter(Boolean).join(" · ");
+    sub.textContent = [g.waiting ? ui("im Warteraum") : g.dead ? ui("tot") : g.life ? ui("Leben {a}/{b}", { a: g.life[0], b: g.life[1] }) : ui("ohne Charakter"),
+      g.waiting ? null : ui("Ebene {n}", { n: g.depth }), g.mode === "single" ? ui("Einzelspieler") : ui("{n} Spieler", { n: g.players }),
+      g.saves ? ui("{n} Spielstände", { n: g.saves }) : null].filter(Boolean).join(" · ");
     b.append(`${g.code} – ${g.name}`, sub);
     b.onclick = () => {
       form.hidden = true;
@@ -225,7 +227,7 @@ function waitingRoom(session, room) {
   $("waiting-copy").onclick = async () => {
     try {
       await navigator.clipboard.writeText(link);
-      $("waiting-copy").textContent = "Kopiert!";
+      $("waiting-copy").textContent = ui("Kopiert!");
     } catch {
       $("waiting-link").select();               // no clipboard (http): selected for Ctrl+C
     }
@@ -237,17 +239,17 @@ function waitingRoom(session, room) {
       $("waiting-players").replaceChildren(...r.players.map((p) => {
         const li = document.createElement("li");
         li.textContent = p.name;
-        if (p.host) li.append(Object.assign(document.createElement("small"), { textContent: " – eröffnet das Spiel" }));
+        if (p.host) li.append(Object.assign(document.createElement("small"), { textContent: ui(" – eröffnet das Spiel") }));
         if (p.id === r.me) li.className = "me";
         return li;
       }));
       const host = r.players.find((p) => p.host)?.name ?? "";
       $("waiting-start").hidden = !r.host;
-      $("waiting-leave").textContent = r.host ? "Zur Startseite" : "Verlassen";
+      $("waiting-leave").textContent = ui(r.host ? "Zur Startseite" : "Verlassen");
       $("waiting-note").textContent = r.host
-        ? (r.players.length > 1 ? "Sind alle da? Dann starte das Spiel – danach erstellt jeder seinen Charakter."
+        ? ui(r.players.length > 1 ? "Sind alle da? Dann starte das Spiel – danach erstellt jeder seinen Charakter."
           : "Noch niemand da. Du kannst auch allein starten; wer später kommt, steigt mit dem Link noch ein.")
-        : `Warte, bis ${host} das Spiel startet …`;
+        : ui("Warte, bis {host} das Spiel startet …", { host });
     };
     const done = () => {
       clearInterval(timer);
@@ -311,7 +313,7 @@ function run(game, mode = "multi") {
     if (game.over) {
       tokens.remove(game.code);
       $("dead-new").hidden = $("dead-load").hidden = true;
-      $("dead-text").textContent = "Alle Abenteurer sind tot – das Spiel ist vorbei und wurde gelöscht.";
+      $("dead-text").textContent = ui("Alle Abenteurer sind tot – das Spiel ist vorbei und wurde gelöscht.");
     }
   };
 
@@ -329,7 +331,7 @@ function run(game, mode = "multi") {
       mourned.add(p.id);
       const owner = game.players.find((o) => o.id === person);
       if (p.freed || owner?.dead) continue;            // set free, or died with me (my own death screen)
-      $("creature-dead-title").textContent = `${t(p.creatureName)} ist gestorben!`;
+      $("creature-dead-title").textContent = ui("{name} ist gestorben!", { name: t(p.creatureName) });
       const ctx = $("creature-dead-pic").getContext("2d");
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, 64, 64);
@@ -354,7 +356,7 @@ function run(game, mode = "multi") {
   // the score (PlayerGetHighScore) on the death and the victory screen
   const scoreLine = () => {
     const p = game.me.character?.points;
-    return p ? `Punkte: ${p.total} (Ebenen ${p.level}, Gold ${p.gold}, Kampf ${p.combat}, Abenteuer ${p.adventure}, Stab ${p.staff})` : "";
+    return p ? ui("Punkte: {total} (Ebenen {level}, Gold {gold}, Kampf {combat}, Abenteuer {adventure}, Stab {staff})", p) : "";
   };
   game.onChange(() => {
     $("dead-score").textContent = scoreLine();
@@ -397,9 +399,9 @@ function run(game, mode = "multi") {
     const tr = game.trainer;
     $("trainer-title").textContent = tr.hire ? `${t(tr.hire)}` : t(`TRAINER_${tr.which}`);
     $("trainer-text").textContent = tr.refused ? t("MESSAGE_0327") : tr.done ? t("MESSAGE_0232")
-      : tr.hire ? `Er begleitet dich für ${tr.cost} Gold (er ersetzt eine Kreatur, die du hast) · Du hast ${game.me.gold} Gold`
-      : `${t("MESSAGE_0213")}${tr.cost} Gold · ${t("MESSAGE_0216")} ${tr.value} · Du hast ${game.me.gold} Gold`;
-    $("trainer-yes").textContent = tr.hire ? "Anheuern" : "Trainieren";
+      : tr.hire ? ui("Er begleitet dich für {cost} Gold (er ersetzt eine Kreatur, die du hast) · Du hast {gold} Gold", { cost: tr.cost, gold: game.me.gold })
+      : `${t("MESSAGE_0213")}${ui("{n} Gold", { n: tr.cost })} · ${t("MESSAGE_0216")} ${tr.value} · ${ui("Du hast {gold} Gold", { gold: game.me.gold })}`;
+    $("trainer-yes").textContent = ui(tr.hire ? "Anheuern" : "Trainieren");
     $("trainer-yes").disabled = tr.refused || tr.done || game.me.gold < tr.cost;
     trainer.hidden = false;
   };
@@ -418,7 +420,7 @@ function run(game, mode = "multi") {
     const c = game.me.character;
     $("choice-title").textContent = t(ch.title);
     const lines = ch.text.map((k) => t(k));
-    if (ch.items) lines.push(`Mindestwert: ${ch.min} Gold`);
+    if (ch.items) lines.push(ui("Mindestwert: {min} Gold", { min: ch.min }));
     $("choice-text").textContent = lines.join(" ");
     const options = ch.items
       ? (c.inventory ?? []).map((item, n) => [itemName(item.id, game.me.known ?? {}, item, c.scrolls ?? []) + (item.amount > 1 ? ` (${item.amount})` : ""), n])

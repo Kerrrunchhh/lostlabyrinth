@@ -6,6 +6,7 @@
 // music; set on the start page) are kept in localStorage.
 
 import { SPELLS } from "./spells.js";
+import { ui } from "./ui.js";
 
 const MODES = ["all", "sounds", "off"];
 let mode = localStorage.getItem("lostlaby:sound") || "all";
@@ -81,7 +82,7 @@ export function cycleSound() {
   mode = MODES[(MODES.indexOf(mode) + 1) % MODES.length];
   localStorage.setItem("lostlaby:sound", mode);
   updateMusic();
-  return { all: "Ton: Musik und Geräusche", sounds: "Ton: nur Geräusche", off: "Ton: aus" }[mode];
+  return ui({ all: "Ton: Musik und Geräusche", sounds: "Ton: nur Geräusche", off: "Ton: aus" }[mode]);
 }
 
 // ---- which sound goes with an event -------------------------------------------------------------

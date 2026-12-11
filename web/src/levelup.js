@@ -2,6 +2,7 @@
 // Arrow keys + Enter/Space or a click choose it; it opens by itself while one is waiting.
 
 import { t } from "./i18n.js";
+import { ui } from "./ui.js";
 import { SKILL_ID } from "./skills.js";
 import { SPELLS, spellName } from "./spells.js";
 
@@ -52,11 +53,11 @@ function showFreeMagic(game, root, list) {
   spellPos = Math.min(Math.max(spellPos, 0), list.length - 1);
   const desc = (key) => t(SPELLS[key].hash + "_text");
   root.innerHTML = `
-    <h2>${esc(t("SKILL_Free_Magic_name"))}: ${game.me.freeMagic.circle}. Zirkel</h2>
+    <h2>${esc(t("SKILL_Free_Magic_name"))}: ${ui("{n}. Zirkel", { n: game.me.freeMagic.circle })}</h2>
     <table>${list.map((key, i) => `<tr class="${i === spellPos ? "sel" : ""}" data-i="${i}">
       <td>${esc(spellName(key))}</td></tr>`).join("")}</table>
     <p class="desc">${esc(desc(list[spellPos]))}</p>
-    <p class="dim">Einen Zauber wählen, den du ab jetzt beherrschst · Pfeiltasten + Enter oder Klick</p>`;
+    <p class="dim">${ui("Einen Zauber wählen, den du ab jetzt beherrschst · Pfeiltasten + Enter oder Klick")}</p>`;
   root.hidden = false;
   root.querySelectorAll("tr[data-i]").forEach((tr) => {
     tr.onmouseenter = () => { root.querySelector(".desc").textContent = desc(list[Number(tr.dataset.i)]); };
@@ -86,10 +87,10 @@ export function showLevelUp(game) {
 
   root.innerHTML = `
     <h2>${esc(t("MESSAGE_0050"))} ${esc(t("MESSAGE_0051"))}</h2>
-    ${c.levelUps > 1 ? `<div class="dim">noch ${c.levelUps} Verbesserungen</div>` : ""}
+    ${c.levelUps > 1 ? `<div class="dim">${ui("noch {n} Verbesserungen", { n: c.levelUps })}</div>` : ""}
     <table>${rows}</table>
     <p class="desc">${esc(describe(list[pos - 1], c))}</p>
-    <p class="dim">Pfeiltasten + Enter oder Klick</p>`;
+    <p class="dim">${ui("Pfeiltasten + Enter oder Klick")}</p>`;
   root.hidden = false;
 
   root.querySelectorAll("tr[data-stat]").forEach((tr) => {

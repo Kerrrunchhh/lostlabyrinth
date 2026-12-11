@@ -4,6 +4,8 @@
 // (Share -> "Zum Home-Bildschirm"), so there the button explains that. Elsewhere a full screen button in the
 // touch bar (Fullscreen API; Safari on the iPhone does not have it for pages).
 
+import { ui } from "./ui.js";
+
 let installPrompt = null;
 
 /** Started as an installed app (from the home screen) */
@@ -49,9 +51,7 @@ export function initInstall(showHint) {
       }
       update();
     } else if (isIOS()) {
-      showHint("In Safari unten (iPad: oben) auf „Teilen“ tippen, dann „Zum Home-Bildschirm“. "
-        + "Die App startet ohne Browserleisten. Sie hat eine eigene Spieleliste: Spiele, die du in Safari begonnen "
-        + "hast, erscheinen dort nicht.");
+      showHint(ui("In Safari unten (iPad: oben) auf „Teilen“ tippen, dann „Zum Home-Bildschirm“. Die App startet ohne Browserleisten. Sie hat eine eigene Spieleliste: Spiele, die du in Safari begonnen hast, erscheinen dort nicht."));
     }
   };
 }

@@ -2,6 +2,7 @@
 
 import { ITEMDATA } from "./data/items.js";
 import { t } from "./i18n.js";
+import { ui } from "./ui.js";
 import { SKILLS, SKILL_ID, schoolName } from "./skills.js";
 
 export const ITEMS = ITEMDATA.items;
@@ -34,19 +35,19 @@ export function itemIcon(id) {
 export function useLabel(item) {
   const p = ITEMS[item.id];
   if (!p) return null;
-  if (p.type === "LIGHT") return item.equipped ? "Löschen" : "Anzünden";
-  if (["POTION", "ALCOHOLIC"].includes(p.type) || p.key === "WASSERSCHLAUCH" || p.key === "BLOOD") return "Trinken";
-  if (["FOOD", "MUSHROOM"].includes(p.type) || p.key === "KRAEUTER") return "Essen";
-  if (p.key === "HORN") return "Benutzen";
-  if (p.type === "SCROLL") return "Lesen";
-  if (p.key === "GOLDENER_SCHLUESSEL" || p.key === "SILBERNER_SCHLUESSEL") return "Aufschließen";
+  if (p.type === "LIGHT") return ui(item.equipped ? "Löschen" : "Anzünden");
+  if (["POTION", "ALCOHOLIC"].includes(p.type) || p.key === "WASSERSCHLAUCH" || p.key === "BLOOD") return ui("Trinken");
+  if (["FOOD", "MUSHROOM"].includes(p.type) || p.key === "KRAEUTER") return ui("Essen");
+  if (p.key === "HORN") return ui("Benutzen");
+  if (p.type === "SCROLL") return ui("Lesen");
+  if (p.key === "GOLDENER_SCHLUESSEL" || p.key === "SILBERNER_SCHLUESSEL") return ui("Aufschließen");
   // wands and tools (ActivateItem): MESSAGE_0551 "Benutzen?", 0559 "Hinabsteigen?", 0560 "Hier angeln?", 0561 "Graben?"
-  if (p.type === "BASTON") return "Zaubern";
+  if (p.type === "BASTON") return ui("Zaubern");
   const tools = { SPITZHACKE: "Hacken", SCHAUFEL: "Graben", ANGEL: "Angeln", SEIL: "Hinabklettern", SEIL_MAGISCH: "Hinabklettern",
     KALLIGRAFIE_SET: "Abschreiben" };
-  if (tools[p.key]) return tools[p.key];
-  if (["DIETRICHE", "FALLENWERKZEUG", "ZAUBEREI", "KESSEL", "BUCH", "FORCE_SHIELD"].includes(p.key)) return "Benutzen";
-  if (p.quality === "CHARGED" && p.use === "USE" && p.a2 > 0) return "Benutzen";
+  if (tools[p.key]) return ui(tools[p.key]);
+  if (["DIETRICHE", "FALLENWERKZEUG", "ZAUBEREI", "KESSEL", "BUCH", "FORCE_SHIELD"].includes(p.key)) return ui("Benutzen");
+  if (p.quality === "CHARGED" && p.use === "USE" && p.a2 > 0) return ui("Benutzen");
   return null;
 }
 
@@ -172,18 +173,18 @@ export function itemDetails(item) {
   if (!p) return "";
   const parts = [];
   const bonus = WORN_BONUS[p.key];
-  if (bonus && !itemText(item)) parts.push(bonus.replaceAll("P", String(item.power ?? 0)).replaceAll("Q", String((item.power ?? 0) * 10)));
-  if (p.type === "WEAPON") parts.push(`Angriff ${p.a1 >= 0 ? "+" : ""}${p.a1}, Schaden ${p.a2}, Krit ${p.a3}%${p.a4 === 2 ? ", zweihändig" : ""}`);
-  if (["ARMOR", "SHIELD", "HELMET", "GLOVE", "BOOTS", "MASK"].includes(p.type)) parts.push(`Rüstung ${p.a2}-${p.a3}${p.a1 ? `, Behinderung ${p.a1}` : ""}`);
-  if (p.type === "BOW") parts.push(`Fernkampf: Angriff +${p.a1}, Schaden ${p.a2}, Krit ${p.a3}% (Taste F)`);
-  if (p.type === "AMMUNITION") parts.push(`${p.key === "STEINE" || p.key === "STAHLKUGELN" ? "für die Schleuder" : "für Bögen"}: Angriff +${p.a2}, Schaden +${p.a3}, Krit +${p.a4}%`);
-  if (p.type === "LIGHT") parts.push(`brennt noch ${item.status} Runden`);
-  if (p.type === "SCROLL" && item.status > 0) parts.push(`Zauberstufe ${Math.max(1, (item.power ?? 0) & 255)}`);
-  if (p.key === "WASSERSCHLAUCH") parts.push(`${item.status} Schlucke`);
-  if (p.type === "FOOD" && p.a1) parts.push(`sättigt ${p.a1}`);
-  if (item.duration > 0) parts.push(`herbeigezaubert, verschwindet in ${item.duration} Runden`); // MESSAGE_0526
-  if (p.durability && item.durability < p.durability / 2) parts.push(item.durability === 0 ? "kaputt" : "beschädigt");
-  parts.push(`${(p.weight * item.amount / 1000).toLocaleString("de-DE")} kg`);
+  if (bonus && !itemText(item)) parts.push(ui(bonus).replaceAll("P", String(item.power ?? 0)).replaceAll("Q", String((item.power ?? 0) * 10)));
+  if (p.type === "WEAPON") parts.push(ui("Angriff {a}, Schaden {d}, Krit {c}%", { a: (p.a1 >= 0 ? "+" : "") + p.a1, d: p.a2, c: p.a3 }) + (p.a4 === 2 ? ui(", zweihändig") : ""));
+  if (["ARMOR", "SHIELD", "HELMET", "GLOVE", "BOOTS", "MASK"].includes(p.type)) parts.push(ui("Rüstung {min}-{max}", { min: p.a2, max: p.a3 }) + (p.a1 ? ui(", Behinderung {n}", { n: p.a1 }) : ""));
+  if (p.type === "BOW") parts.push(ui("Fernkampf: Angriff +{a}, Schaden {d}, Krit {c}% (Taste F)", { a: p.a1, d: p.a2, c: p.a3 }));
+  if (p.type === "AMMUNITION") parts.push(ui("{for}: Angriff +{a}, Schaden +{d}, Krit +{c}%", { for: ui(p.key === "STEINE" || p.key === "STAHLKUGELN" ? "für die Schleuder" : "für Bögen"), a: p.a2, d: p.a3, c: p.a4 }));
+  if (p.type === "LIGHT") parts.push(ui("brennt noch {n} Runden", { n: item.status }));
+  if (p.type === "SCROLL" && item.status > 0) parts.push(ui("Zauberstufe {n}", { n: Math.max(1, (item.power ?? 0) & 255) }));
+  if (p.key === "WASSERSCHLAUCH") parts.push(ui("{n} Schlucke", { n: item.status }));
+  if (p.type === "FOOD" && p.a1) parts.push(ui("sättigt {n}", { n: p.a1 }));
+  if (item.duration > 0) parts.push(ui("herbeigezaubert, verschwindet in {n} Runden", { n: item.duration })); // MESSAGE_0526
+  if (p.durability && item.durability < p.durability / 2) parts.push(ui(item.durability === 0 ? "kaputt" : "beschädigt"));
+  parts.push(`${(p.weight * item.amount / 1000).toLocaleString(document.documentElement.lang)} kg`);
   return parts.join(" · ");
 }
 

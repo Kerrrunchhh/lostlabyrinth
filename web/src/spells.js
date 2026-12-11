@@ -3,6 +3,7 @@
 // to aiming on the map (select_field): arrow keys move the cursor, Enter/Space casts, Esc aborts,
 // a click on a tile casts there.
 
+import { ui } from "./ui.js";
 import { images } from "./assets.js";
 import { t } from "./i18n.js";
 import { ITEMDATA } from "./data/items.js";
@@ -57,8 +58,8 @@ function ordered(book) {
 /** Can the spell be cast right now? Returns the reason why not, or "" */
 function blocked(game, key) {
   const b = game.me.spellbook[key];
-  if (!b.ready) return "noch nicht in der Web-Version";
-  if (b.limit) return "auf dieser Ebene schon zu oft";
+  if (!b.ready) return ui("noch nicht in der Web-Version");
+  if (b.limit) return ui("auf dieser Ebene schon zu oft");
   if (game.me.character.mana < b.cost) return t("MESSAGE_0194");
   return "";
 }
@@ -91,9 +92,9 @@ export function showSpells(game, open) {
       <td><div class="icon" style="background:url(${sheetUrl}) -${icon.x}px -${icon.y}px">${quickbarSlotOf(game, key)
         ? `<span class="qslot">${quickbarSlotOf(game, key) % 10}</span>` : ""}</div></td>
       <td><b>${esc(spellName(key))}</b>${why ? `<div class="dim">${esc(why)}</div>` : ""}</td>
-      <td class="num" title="Zirkel">${s.level}</td>
-      <td class="num" title="Mana">${b.cost}</td>
-      <td class="num" title="Erfolgschance">${b.chance}%</td></tr>`;
+      <td class="num" title="${ui("Zirkel")}">${s.level}</td>
+      <td class="num" title="${ui("Mana")}">${b.cost}</td>
+      <td class="num" title="${ui("Erfolgschance")}">${b.chance}%</td></tr>`;
   }).join("");
 
   const active = (c.enchantments ?? []).map((e) => {
@@ -112,21 +113,21 @@ export function showSpells(game, open) {
   const sel = SPELLS[selected];
   root.innerHTML = `
     <header>
-      <h2>${esc(t("MESSAGE_0580"))} <span class="dim">Zirkel ${c.circle} · Zauberkraft ${c.power}</span></h2>
-      <div>Mana <b>${c.mana}/${c.maxManaNow ?? c.maxMana}</b></div>
+      <h2>${esc(t("MESSAGE_0580"))} <span class="dim">${ui("Zirkel {c} · Zauberkraft {p}", { c: c.circle, p: c.power })}</span></h2>
+      <div>${ui("Mana")} <b>${c.mana}/${c.maxManaNow ?? c.maxMana}</b></div>
     </header>
     ${active || curses ? `<div class="active">${active}${curses}</div>` : ""}
     <div class="list"><table>
-      <tr class="cols"><td></td><td></td><td class="num">Zirkel</td><td class="num">Mana</td><td class="num">Chance</td></tr>
-      ${rows || `<tr><td colspan="5"><i>Du kennst keine Zauber.</i></td></tr>`}
+      <tr class="cols"><td></td><td></td><td class="num">${ui("Zirkel")}</td><td class="num">${ui("Mana")}</td><td class="num">${ui("Chance")}</td></tr>
+      ${rows || `<tr><td colspan="5"><i>${ui("Du kennst keine Zauber.")}</i></td></tr>`}
     </table></div>
     <footer>
-      <div class="desc">${sel ? `<b>${esc(spellName(selected))}</b>: ${esc(t(sel.hash + "_text"))}${weaves(game) && sel.weavable ? ` <span class="dim">(webbar)</span>` : ""}` : ""}</div>
+      <div class="desc">${sel ? `<b>${esc(spellName(selected))}</b>: ${esc(t(sel.hash + "_text"))}${weaves(game) && sel.weavable ? ` <span class="dim">${ui("(webbar)")}</span>` : ""}` : ""}</div>
       ${weavingPanel(game)}
       ${reagentPicker(game)}
-      <button id="spells-cast" ${!sel || blocked(game, selected) ? "disabled" : ""}>Zaubern</button>
+      <button id="spells-cast" ${!sel || blocked(game, selected) ? "disabled" : ""}>${ui("Zaubern")}</button>
     </footer>
-    <p class="dim">↑↓ wählen, Enter zaubert, 1–0 legt den Zauber auf die Schnellleiste (noch einmal: entfernt), ${weaves(game) ? "+/− oder Ziffernblock 1–9: Zauberweben, " : ""}Z oder Esc schließt. Gezielte Zauber: Ziel mit den Pfeiltasten oder per Klick wählen.</p>`;
+    <p class="dim">${ui("↑↓ wählen, Enter zaubert, 1–0 legt den Zauber auf die Schnellleiste (noch einmal: entfernt), ")}${weaves(game) ? ui("+/− oder Ziffernblock 1–9: Zauberweben, ") : ""}${ui("Z oder Esc schließt. Gezielte Zauber: Ziel mit den Pfeiltasten oder per Klick wählen.")}</p>`;
   root.hidden = false;
 
   root.querySelectorAll("tr[data-key]").forEach((tr) => {
@@ -164,7 +165,7 @@ function weavingPanel(game) {
   const w = weaving(game);
   return `<div class="weaving">${esc(t("SKILL_Spellweaving_name"))}: <button id="weave-down" ${w <= 1 ? "disabled" : ""}>−</button>
     <b>${w}</b> <button id="weave-up" ${w >= 9 ? "disabled" : ""}>+</button>
-    <span class="dim">(Zauberkraft ${w * game.me.character.power})</span>
+    <span class="dim">${ui("(Zauberkraft {n})", { n: w * game.me.character.power })}</span>
     <button id="weave-reset">${esc(t("MESSAGE_0271"))} ${esc(t(RESET_TEXT[game.me.character.weaveReset ?? "OFF"]))}</button></div>`;
 }
 
@@ -177,8 +178,8 @@ function reagentPicker(game) {
   const known = game.me.known ?? {};
   const options = choices.map(([slot, item]) =>
     `<option value="${slot}" ${slot === reagentSlot ? "selected" : ""}>${esc(itemName(item.id, known, item, game.me.character.scrolls ?? []))}${item.amount > 1 ? ` (${item.amount})` : ""}</option>`).join("");
-  return `<label class="reagent">Opfer${min ? ` (Wert ≥ ${min})` : ""}: ${options
-    ? `<select id="spells-reagent">${options}</select>` : "<i>nichts Passendes im Rucksack</i>"}</label>`;
+  return `<label class="reagent">${ui("Opfer")}${min ? ui(" (Wert ≥ {min})", { min }) : ""}: ${options
+    ? `<select id="spells-reagent">${options}</select>` : `<i>${ui("nichts Passendes im Rucksack")}</i>`}</label>`;
 }
 
 /** Cast the spell, or start aiming if it needs a target */
@@ -209,7 +210,7 @@ function quickbarSlotOf(game, key) {
 
 /** Why a quick bar spell cannot be cast now ("" = it can; UpdateQuickbarSpells greys these) */
 export function quickbarBlocked(game, key) {
-  if (!game.me.spellbook?.[key]) return "nicht mehr im Zauberbuch";
+  if (!game.me.spellbook?.[key]) return ui("nicht mehr im Zauberbuch");
   return blocked(game, key);
 }
 

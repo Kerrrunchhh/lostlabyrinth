@@ -2,6 +2,7 @@
 // Equipping takes no turn; using and dropping usually end it (the server decides).
 
 import { images } from "./assets.js";
+import { ui } from "./ui.js";
 import { ITEMS, itemName, itemIcon, useLabel, equippable, itemDetails, itemExplain, isMagic, needs } from "./items.js";
 
 const el = () => document.getElementById("inventory");
@@ -28,12 +29,12 @@ function staffBar(game) {
   const slots = Array.from({ length: 9 }, (_, n) => {
     const id = ITEMS.find?.((p) => p?.key === `STAFF_LAST_COVENANT_${n + 1}`)?.id ?? 403 + n;
     const icon = itemIcon(id);
-    return `<div class="staff-slot" title="Teil ${n + 1}">${found.has(n + 1)
+    return `<div class="staff-slot" title="${ui("Teil {n}", { n: n + 1 })}">${found.has(n + 1)
       ? `<div class="icon" style="background:url(${sheetUrl}) -${icon.x}px -${icon.y}px"></div>` : ""}</div>`;
   }).join("");
   const done = found.size === 9;
-  return `<div class="staff" title="Der Stab des letzten Bundes: ${found.size} von 9 Teilen">${slots}
-    ${done && !game.staff?.won ? `<button id="staff-assemble" type="button">Stab zusammensetzen</button>` : ""}</div>`;
+  return `<div class="staff" title="${ui("Der Stab des letzten Bundes: {n} von 9 Teilen", { n: found.size })}">${slots}
+    ${done && !game.staff?.won ? `<button id="staff-assemble" type="button">${ui("Stab zusammensetzen")}</button>` : ""}</div>`;
 }
 
 function doll(inv, known, scrolls, skills) {
@@ -49,7 +50,7 @@ function doll(inv, known, scrolls, skills) {
     const item = slot != null ? inv[slot] : null;
     const icon = item ? itemIcon(item.id) : null;
     const name = item ? [itemName(item.id, known, item, scrolls), ...itemExplain(item, known, scrolls, skills)].join("\n")
-      : SLOT_NAMES[type];
+      : ui(SLOT_NAMES[type]);
     return `<div class="place${item ? " worn" : ""}" style="left:${x}px;top:${y + 8}px" title="${esc(name)}"
       ${item ? `data-slot="${slot}"` : ""}>${icon ? `<div class="icon" style="background:url(${sheetUrl}) -${icon.x}px -${icon.y}px"></div>` : ""}</div>`;
   }).join("");
@@ -95,37 +96,36 @@ export function showInventory(game, open) {
       buttons.push(`<button data-act="${act}" data-slot="${slot}">${use}</button>`);
     }
     // scroll lore: learn the spell of the scroll instead (no turn)
-    if (me.scrollUse?.[slot]?.learn) buttons.push(`<button data-act="learn" data-slot="${slot}">Lernen</button>`);
-    if (me.throwable?.includes(slot)) buttons.push(`<button data-act="throw" data-slot="${slot}">Werfen</button>`);
-    if (equippable(item)) buttons.push(`<button data-act="equip" data-slot="${slot}">${item.equipped ? "Ablegen" : "Anlegen"}</button>`);
+    if (me.scrollUse?.[slot]?.learn) buttons.push(`<button data-act="learn" data-slot="${slot}">${ui("Lernen")}</button>`);
+    if (me.throwable?.includes(slot)) buttons.push(`<button data-act="throw" data-slot="${slot}">${ui("Werfen")}</button>`);
+    if (equippable(item)) buttons.push(`<button data-act="equip" data-slot="${slot}">${ui(item.equipped ? "Ablegen" : "Anlegen")}</button>`);
     const repair = me.combat?.repair?.[slot];                // crafting: mend it for gold (one turn)
-    if (repair != null) buttons.push(`<button data-act="repair" data-slot="${slot}">Reparieren (${repair} Gold)</button>`);
-    buttons.push(`<button data-act="drop" data-slot="${slot}" class="dim-btn">Hinlegen</button>`);
+    if (repair != null) buttons.push(`<button data-act="repair" data-slot="${slot}">${ui("Reparieren ({gold} Gold)", { gold: repair })}</button>`);
+    buttons.push(`<button data-act="drop" data-slot="${slot}" class="dim-btn">${ui("Hinlegen")}</button>`);
     return `<tr class="${item.equipped ? "equipped" : ""}">
       <td><div class="icon" style="background:url(${sheetUrl}) -${icon.x}px -${icon.y}px"></div></td>
-      <td><b class="${isMagic(item) ? "magic" : ""}">${item.amount > 1 ? item.amount + " × " : ""}${esc(itemName(item.id, known, item, c.scrolls ?? []))}</b>${item.equipped ? ' <span class="tag">angelegt</span>' : ""}
+      <td><b class="${isMagic(item) ? "magic" : ""}">${item.amount > 1 ? item.amount + " × " : ""}${esc(itemName(item.id, known, item, c.scrolls ?? []))}</b>${item.equipped ? ` <span class="tag">${ui("angelegt")}</span>` : ""}
         ${itemExplain(item, known, c.scrolls ?? [], c.skills ?? []).map((line) => `<div class="explain">${esc(line)}</div>`).join("")}
         <div class="dim">${esc(itemDetails(item))}</div></td>
       <td class="acts">${buttons.join("")}</td></tr>`;
   }).join("");
 
   const status = needs(c).map(([text, color]) => `<span style="color:${color}">${esc(text)}</span>`).join(" · ");
-  const armour = cb.armour ? `Rüstung ${cb.armour[0]}-${cb.armour[1]}` : "";
-  const weight = cb.weight != null ? `${(cb.weight / 1000).toLocaleString("de-DE")} kg` : "";
+  const armour = cb.armour ? ui("Rüstung {min}-{max}", { min: cb.armour[0], max: cb.armour[1] }) : "";
+  const weight = cb.weight != null ? `${(cb.weight / 1000).toLocaleString(document.documentElement.lang)} kg` : "";
 
   root.innerHTML = `
     <header>
-      <h2>Rucksack <span class="dim">${inv.length}/${cb.backpack ?? 40}</span></h2>
-      <div>${[armour, weight, cb.encumbrance ? `<span style="color:#ff5555">Behinderung ${cb.encumbrance}</span>` : ""].filter(Boolean).join(" · ")}</div>
+      <h2>${ui("Rucksack")} <span class="dim">${inv.length}/${cb.backpack ?? 40}</span></h2>
+      <div>${[armour, weight, cb.encumbrance ? `<span style="color:#ff5555">${ui("Behinderung {n}", { n: cb.encumbrance })}</span>` : ""].filter(Boolean).join(" · ")}</div>
     </header>
     ${status ? `<div>${status}</div>` : ""}
     <div class="inv-body">
       ${staffBar(game)}
       ${doll(inv, known, c.scrolls ?? [], c.skills ?? [])}
-      <div class="list"><table>${rows || "<tr><td><i>leer</i></td></tr>"}</table></div>
+      <div class="list"><table>${rows || `<tr><td><i>${ui("leer")}</i></td></tr>`}</table></div>
     </div>
-    <p class="dim">Anlegen kostet keinen Zug, Essen, Trinken, Lesen und Hinlegen schon. Doppelklick auf einen
-      Platz der Figur legt ab. I oder Esc schließt.</p>`;
+    <p class="dim">${ui("Anlegen kostet keinen Zug, Essen, Trinken, Lesen und Hinlegen schon. Doppelklick auf einen Platz der Figur legt ab. I oder Esc schließt.")}</p>`;
   root.hidden = false;
 
   // the adventurer: hovering shows the item in the list, a double click takes it off

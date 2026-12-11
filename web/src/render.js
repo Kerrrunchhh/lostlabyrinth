@@ -8,6 +8,7 @@ import { HALF, MATRIX_SIZE } from "./los.js";
 import { itemIcon, needs } from "./items.js";
 import { ITEMDATA } from "./data/items.js";
 import { t } from "./i18n.js";
+import { ui } from "./ui.js";
 import { SKILL_ID } from "./skills.js";
 import { HOP_MS, BOLT_MS, SPELL_FX_MS, SPLASH_MS, ANIMS, starSteps, monsterSeen } from "./game.js";
 import { spellIcon, SPELLS, quickbar, quickbarBlocked, QUICKBAR } from "./spells.js";
@@ -420,11 +421,11 @@ export class Renderer {
     ctx.font = "13px sans-serif";
     ctx.fillStyle = "#e8d8a8";
     ctx.textAlign = "left";
-    ctx.fillText(`Ebene ${game.me.depth}${title ? " · " + t(title) : ""}`, 8, rows * S + 20);
+    ctx.fillText(`${ui("Ebene {n}", { n: game.me.depth })}${title ? " · " + t(title) : ""}`, 8, rows * S + 20);
     ctx.fillStyle = "#888";
     ctx.textAlign = "right";
-    ctx.fillText(this.portrait ? "Pfeile verschieben · Tippen oder ● schließt"
-      : "Pfeiltasten verschieben · Enter: zu mir · M, Esc oder Klick schließt", L.w - 8, rows * S + 20);
+    ctx.fillText(ui(this.portrait ? "Pfeile verschieben · Tippen oder ● schließt"
+      : "Pfeiltasten verschieben · Enter: zu mir · M, Esc oder Klick schließt"), L.w - 8, rows * S + 20);
     ctx.textAlign = "left";
   }
 
@@ -452,9 +453,9 @@ export class Renderer {
     ctx.font = "13px monospace";
     const c = game.me.character;
     const rows = [
-      ["Spiel", game.code],
-      ["Ebene", `${game.depth}   Runde ${game.turn}`],
-      ["Gold", game.player.gold],
+      [ui("Spiel"), game.code],
+      [ui("Ebene"), `${game.depth}   ${ui("Runde {n}", { n: game.turn })}`],
+      [ui("Gold"), game.player.gold],
     ];
     rows.forEach(([k, v], n) => {
       ctx.fillStyle = "#aaa";
@@ -462,11 +463,11 @@ export class Renderer {
       ctx.fillStyle = "#fff";
       ctx.fillText(String(v), SIDEBAR_X + 60, 52 + n * 17);
     });
-    this.drawBar("Leben", c.life, c.maxLifeNow ?? c.maxLife, "#d03030", 52 + 3 * 17);
-    this.drawBar("Mana", c.mana, c.maxManaNow ?? c.maxMana, "#3060e0", 52 + 4 * 17);
+    this.drawBar(ui("Leben"), c.life, c.maxLifeNow ?? c.maxLife, "#d03030", 52 + 3 * 17);
+    this.drawBar(ui("Mana"), c.mana, c.maxManaNow ?? c.maxMana, "#3060e0", 52 + 4 * 17);
     // steps left in this turn (speed / max speed, the original's orange counter)
     const max = game.me.combat?.maxSpeed ?? c.maxSpeed;
-    this.drawBar("Schritte", c.speed, max, "#ef832c", 52 + 5 * 17);
+    this.drawBar(ui("Schritte"), c.speed, max, "#ef832c", 52 + 5 * 17);
 
     // players, turn marker in front, idle players greyed out
     ctx.font = "12px monospace";
@@ -476,12 +477,12 @@ export class Renderer {
       const turn = p.id === game.turnPlayer;
       ctx.fillStyle = turn ? "#ffff55" : p.active ? "#ddd" : "#666";
       const where = p.depth === game.depth ? "" : ` (E${p.depth})`;
-      const status = !p.hasCharacter ? " (erstellt Charakter)" : p.dead ? " (tot)" : where;
+      const status = !p.hasCharacter ? ui(" (erstellt Charakter)") : p.dead ? ui(" (tot)") : where;
       ctx.fillText(`${turn ? "▶" : " "} ${game.playerName(p.id)}${p.id === game.me.id ? " *" : ""}${status}`, SIDEBAR_X - 4, y);
     });
     if (game.listedPlayers().length > 4) {
       ctx.fillStyle = "#888";
-      ctx.fillText(`+${game.listedPlayers().length - 3} weitere`, SIDEBAR_X + 8, 52 + 6 * 17 + 4 + 3 * 15);
+      ctx.fillText(ui("+{n} weitere", { n: game.listedPlayers().length - 3 }), SIDEBAR_X + 8, 52 + 6 * 17 + 4 + 3 * 15);
     }
   }
 
@@ -512,8 +513,8 @@ export class Renderer {
     const c = game.me.character;
     const [, , , starve] = ITEMDATA.starving;
     const [, , parch] = ITEMDATA.dehydration;
-    this.drawBar("Hunger", c.hunger ?? 0, starve, "#c88000", PANEL.y);
-    this.drawBar("Durst", c.thirst ?? 0, parch, "#3aa0d0", PANEL.y + 17);
+    this.drawBar(ui("Hunger"), c.hunger ?? 0, starve, "#c88000", PANEL.y);
+    this.drawBar(ui("Durst"), c.thirst ?? 0, parch, "#3aa0d0", PANEL.y + 17);
     let y = PANEL.y + 34;
     let x = SIDEBAR_X;
     ctx.font = "12px monospace";
@@ -555,19 +556,19 @@ export class Renderer {
     const c = game.me.character;
     const P = PORTRAIT;
     ctx.font = "11px monospace";
-    this.drawBar("Leben", c.life, c.maxLifeNow ?? c.maxLife, "#d03030", P.y, P.left, 56, 112);
-    this.drawBar("Mana", c.mana, c.maxManaNow ?? c.maxMana, "#3060e0", P.y + P.line, P.left, 56, 112);
-    this.drawBar("Schritte", c.speed, game.me.combat?.maxSpeed ?? c.maxSpeed, "#ef832c", P.y + 2 * P.line, P.left, 56, 112);
+    this.drawBar(ui("Leben"), c.life, c.maxLifeNow ?? c.maxLife, "#d03030", P.y, P.left, 56, 112);
+    this.drawBar(ui("Mana"), c.mana, c.maxManaNow ?? c.maxMana, "#3060e0", P.y + P.line, P.left, 56, 112);
+    this.drawBar(ui("Schritte"), c.speed, game.me.combat?.maxSpeed ?? c.maxSpeed, "#ef832c", P.y + 2 * P.line, P.left, 56, 112);
     const [, , , starve] = ITEMDATA.starving;
     const [, , parch] = ITEMDATA.dehydration;
-    this.drawBar("Hunger", c.hunger ?? 0, starve, "#c88000", P.y, P.right, 50, 120);
-    this.drawBar("Durst", c.thirst ?? 0, parch, "#3aa0d0", P.y + P.line, P.right, 50, 120);
+    this.drawBar(ui("Hunger"), c.hunger ?? 0, starve, "#c88000", P.y, P.right, 50, 120);
+    this.drawBar(ui("Durst"), c.thirst ?? 0, parch, "#3aa0d0", P.y + P.line, P.right, 50, 120);
 
     // third line on the right: gold, the stages (hungry, poisoned ...), then the effects as pictures
     let x = P.right;
     const y = P.y + 2 * P.line;
     ctx.fillStyle = "#ffff55";
-    const gold = `${game.player.gold} Gold`;
+    const gold = ui("{n} Gold", { n: game.player.gold });
     ctx.fillText(gold, x, y);
     x += ctx.measureText(gold).width + 6;
     for (const [text, color] of needs(c)) {
@@ -602,7 +603,7 @@ export class Renderer {
       ctx.fillText(text, VIEW.x + 4, sy + 12, VIEW.size - 8);
     };
     ctx.font = "12px monospace";
-    if (!game.myTurn) strip(`${game.playerName(game.turnPlayer)} ist am Zug ...`, VIEW.y, "#ffff55");
+    if (!game.myTurn) strip(ui("{name} ist am Zug ...", { name: game.playerName(game.turnPlayer) }), VIEW.y, "#ffff55");
     if (hover) strip(hover, VIEW.y + VIEW.size - 16, "#ddd");
   }
 
@@ -647,7 +648,7 @@ export class Renderer {
     }
     if (!game.myTurn) {
       ctx.fillStyle = "#ffff55";
-      ctx.fillText(`${game.playerName(game.turnPlayer)} ist am Zug ...`, SIDEBAR_X, PANEL.y + PANEL.size + 38);
+      ctx.fillText(ui("{name} ist am Zug ...", { name: game.playerName(game.turnPlayer) }), SIDEBAR_X, PANEL.y + PANEL.size + 38);
     }
   }
 }

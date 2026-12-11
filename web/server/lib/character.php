@@ -3,6 +3,8 @@
 // attributes (SpawnPlayer in laby.pb + InitializePlayer in advance.pbi).
 // and starting equipment (InitializePlayer).
 
+require_once __DIR__ . '/errors.php';
+
 final class Skills
 {
     public static array $data = [];
@@ -43,25 +45,32 @@ final class Character
      */
     public static function validate(array $skillIds): ?string
     {
+        $e = self::selectionError($skillIds);
+        return $e ? GameError::fill(...$e) : null;
+    }
+
+    /** validate(): [German text with {name} placeholders, values] for GameError (the browser translates it), or null */
+    public static function selectionError(array $skillIds): ?array
+    {
         $skillIds = array_values(array_unique(array_map('intval', $skillIds)));
         $known = array_flip($skillIds);
         $points = Skills::$data['startingPoints'];
 
         foreach ($skillIds as $id) {
-            if (!Skills::selectable($id)) return "Fertigkeit $id gibt es nicht";
+            if (!Skills::selectable($id)) return ['Fertigkeit {id} gibt es nicht', ['id' => $id]];
             $points -= Skills::$byId[$id]['cost'];
         }
-        if ($points < 0) return 'Zu wenig Fertigkeitspunkte';
+        if ($points < 0) return ['Zu wenig Fertigkeitspunkte', []];
 
         foreach (Skills::$data['exclusive'] as [$a, $b]) {
-            if (isset($known[$a], $known[$b])) return 'Fertigkeiten schließen sich aus: ' . Skills::$byId[$a]['hash'] . ' / ' . Skills::$byId[$b]['hash'];
+            if (isset($known[$a], $known[$b])) return ['Fertigkeiten schließen sich aus: {a} / {b}', ['a' => Skills::$byId[$a]['hash'], 'b' => Skills::$byId[$b]['hash']]];
         }
 
         // Cannibal and Vampirism require Outcast, Vampirism also Forsaken (AddSkill)
         $outcast = isset($known[Skills::id('AUSGESTOSSEN')]);
-        if (isset($known[Skills::id('CANNIBAL')]) && !$outcast) return 'Kannibale braucht Ausgestoßen';
+        if (isset($known[Skills::id('CANNIBAL')]) && !$outcast) return ['Kannibale braucht Ausgestoßen', []];
         if (isset($known[Skills::id('VAMPIRISM')]) && (!$outcast || !isset($known[Skills::id('GOTTLOS')]))) {
-            return 'Vampirismus braucht Ausgestoßen und Gottlos';
+            return ['Vampirismus braucht Ausgestoßen und Gottlos', []];
         }
         return null;
     }

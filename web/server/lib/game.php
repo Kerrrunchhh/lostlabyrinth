@@ -442,8 +442,8 @@ final class GameService
     public static function createCharacter(string $token, int $appearance, array $skills): void
     {
         if ($appearance < 0 || $appearance >= Character::APPEARANCES) throw new GameError('Ungültiges Aussehen');
-        $error = Character::validate($skills);
-        if ($error) throw new GameError($error);
+        $error = Character::selectionError($skills);
+        if ($error) throw new GameError(...$error);
 
         db()->beginTransaction();
         try {
@@ -2685,7 +2685,7 @@ final class GameService
                 }
                 $price = $s['level'] * 15;
                 $mana = Magic::cost($c, $spell);
-                if ($me['gold'] < $price) throw new GameError("Nicht genug Gold ($price nötig)");
+                if ($me['gold'] < $price) throw new GameError('Nicht genug Gold ({price} nötig)', ['price' => $price]);
                 if ($c['mana'] < $mana) throw new GameError('Nicht genug Mana');
                 if (count($inv) >= Inventory::size($c)) throw new GameError('Dein Rucksack ist voll');
                 $me['gold'] -= $price;
@@ -2750,7 +2750,7 @@ final class GameService
             }
             $me['gold'] -= $cost;
             $c['inventory'][$slot]['durability'] = $p['durability'];
-            self::event($gameId, $me['id'], $p['hash'] . '_name+: repariert (−' . $cost . ' +MESSAGE_0156+)', null, 'WHITE');
+            self::event($gameId, $me['id'], $p['hash'] . '_name+: repariert (−+#+ +MESSAGE_0156+)', (string)$cost, 'WHITE');
             return true;
         });
     }

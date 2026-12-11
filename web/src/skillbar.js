@@ -3,6 +3,7 @@
 
 import { SKILLS, SKILL_ID } from "./skills.js";
 import { t } from "./i18n.js";
+import { ui } from "./ui.js";
 import { api } from "./net.js";
 import { ITEMS, itemName } from "./items.js";
 import { SPELLS, spellName } from "./spells.js";
@@ -67,10 +68,10 @@ export function showSkills(game) {
   const list = activeSkills(game);
   const h = document.createElement("header");
   const title = document.createElement("h2");
-  title.textContent = "Fertigkeiten";
+  title.textContent = ui("Fertigkeiten");
   const close = document.createElement("button");
   close.type = "button";
-  close.textContent = "Schließen (Esc)";
+  close.textContent = ui("Schließen (Esc)");
   close.onclick = closeSkills;
   h.append(title, close);
   const rows = list.map(([key, target, text], n) => {
@@ -80,7 +81,7 @@ export function showSkills(game) {
     const name = document.createElement("b");
     name.textContent = `${n + 1}. ${t(SKILLS.get(SKILL_ID[key]).hash + "_name")}`;
     const info = document.createElement("small");
-    info.textContent = text;
+    info.textContent = ui(text);
     b.append(name, info);
     b.onclick = () => {
       if (target === "craft") return showCraft(game, key);
@@ -104,7 +105,7 @@ export function showSkills(game) {
       const name = document.createElement("b");
       name.textContent = styleName(st);
       const info = document.createElement("small");
-      info.textContent = STYLE_TEXT[st] ?? "";
+      info.textContent = ui(STYLE_TEXT[st] ?? "");
       b.append(name, info);
       b.onclick = async () => {
         try {
@@ -120,9 +121,9 @@ export function showSkills(game) {
   }
   const fixed = document.createElement("p");
   fixed.className = "dim";
-  fixed.textContent = "Immer: L Schleichen an/aus · F Schießen" + (game.me.ranged?.arcane ? " · V Arkaner Schuss" : "");
+  fixed.textContent = ui("Immer: L Schleichen an/aus · F Schießen") + (game.me.ranged?.arcane ? ui(" · V Arkaner Schuss") : "");
   const none = document.createElement("p");
-  none.textContent = list.length || styles.length > 1 ? "" : "Du hast keine Fertigkeit, die man auslösen kann.";
+  none.textContent = list.length || styles.length > 1 ? "" : ui("Du hast keine Fertigkeit, die man auslösen kann.");
   box.replaceChildren(h, ...rows, styleBox, none, fixed);
   box.hidden = false;
 }
@@ -137,7 +138,7 @@ function choose(game, title, choices, pick) {
   head.textContent = title;
   const back = document.createElement("button");
   back.type = "button";
-  back.textContent = "Zurück";
+  back.textContent = ui("Zurück");
   back.onclick = () => showSkills(game);
   h.append(head, back);
   const list = document.createElement("div");
@@ -155,7 +156,7 @@ function choose(game, title, choices, pick) {
     list.append(b);
   }
   const none = document.createElement("p");
-  none.textContent = choices.length ? "" : "Nichts Passendes im Rucksack.";
+  none.textContent = choices.length ? "" : ui("Nichts Passendes im Rucksack.");
   box.replaceChildren(h, list, none);
 }
 
@@ -169,31 +170,31 @@ function showCraft(game, skill) {
     closeSkills();
     game.send("craft", { skill, ...data });
   };
-  const gemsFor = (slot) => choose(game, "Welcher Edelstein?", slots(["EMERALD"]).map(([g, n]) => [name(g), "", n]),
+  const gemsFor = (slot) => choose(game, ui("Welcher Edelstein?"), slots(["EMERALD"]).map(([g, n]) => [name(g), "", n]),
     (gem) => send({ slot, with: gem }));
 
   if (skill === "ALCHEMIE") {
-    return choose(game, "Was brauen oder mischen?", slots(["MUSHROOM", "POTION"]).map(([item, n]) =>
-      [name(item), ITEMS[item.id].type === "MUSHROOM" ? "zu einem Trank brauen" : "mit einem anderen Trank mischen", n]), (slot) => {
+    return choose(game, ui("Was brauen oder mischen?"), slots(["MUSHROOM", "POTION"]).map(([item, n]) =>
+      [name(item), ui(ITEMS[item.id].type === "MUSHROOM" ? "zu einem Trank brauen" : "mit einem anderen Trank mischen"), n]), (slot) => {
       if (ITEMS[inv[slot].id].type === "MUSHROOM") return send({ slot });
       const others = slots(["POTION"]).filter(([item, n]) => n !== slot && item.id !== inv[slot].id);
-      choose(game, `${name(inv[slot])} mischen mit …`, others.map(([item, n]) => [name(item), "", n]), (w) => send({ slot, with: w }));
+      choose(game, ui("{item} mischen mit …", { item: name(inv[slot]) }), others.map(([item, n]) => [name(item), "", n]), (w) => send({ slot, with: w }));
     });
   }
   if (skill === "DRUNKEN_MASTER") {
     const brewable = inv.map((item, n) => [item, n]).filter(([item]) => BREW[ITEMS[item.id]?.key]);
     const into = (key) => t(Object.values(ITEMS).find((i) => i.key === key)?.hash + "_name");
-    return choose(game, t("MESSAGE_BREW_ALCOHOL"), brewable.map(([item, n]) => [name(item), `wird ${into(BREW[ITEMS[item.id].key])}`, n]), (slot) => send({ slot }));
+    return choose(game, t("MESSAGE_BREW_ALCOHOL"), brewable.map(([item, n]) => [name(item), ui("wird {item}", { item: into(BREW[ITEMS[item.id].key]) }), n]), (slot) => send({ slot }));
   }
   if (skill === "THAUMATURGIE") {
-    return choose(game, t("MESSAGE_0604"), slots(["EMERALD"]).map(([g, n]) => [name(g), "wird ein Zauberstab", n]), (slot) => send({ slot }));
+    return choose(game, t("MESSAGE_0604"), slots(["EMERALD"]).map(([g, n]) => [name(g), ui("wird ein Zauberstab"), n]), (slot) => send({ slot }));
   }
   if (skill === "ARCANE_WRITINGS") {
     const book = game.me.spellbook ?? {};
     const list = Object.keys(book).filter((k) => SPELLS[k].level >= 1 && SPELLS[k].level <= 15 && SPELLS[k].school !== "BARD")
       .sort((a, b) => SPELLS[a].level - SPELLS[b].level || spellName(a).localeCompare(spellName(b)));
-    return choose(game, "Welchen Zauber aufschreiben?", list.map((k) =>
-      [spellName(k), `Zirkel ${SPELLS[k].level} · ${SPELLS[k].level * 15} Gold · ${book[k].cost} Mana`, k]), (spell) => send({ spell }));
+    return choose(game, ui("Welchen Zauber aufschreiben?"), list.map((k) =>
+      [spellName(k), ui("Zirkel {c} · {gold} Gold · {mana} Mana", { c: SPELLS[k].level, gold: SPELLS[k].level * 15, mana: book[k].cost }), k]), (spell) => send({ spell }));
   }
   const types = skill === "SCHMIEDEKUNST" ? ["WEAPON"] : ["AMMUNITION"];
   const fresh = slots(types).filter(([item]) => (item.enchantments ?? ITEMS[item.id].enchantments ?? 0) <= (ITEMS[item.id].enchantments ?? 0));

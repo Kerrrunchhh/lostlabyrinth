@@ -1,6 +1,7 @@
 // Character creation screen: playing piece (SelectApperance), class templates and
 // skill selection with 14 points (SelectSkills). Resolves with {appearance, skills}.
 
+import { ui } from "./ui.js";
 import { images } from "./assets.js";
 import { t } from "./i18n.js";
 import {
@@ -65,7 +66,7 @@ export function characterScreen(name, taken, submit) {
   }
   const reset = document.createElement("button");
   reset.type = "button";
-  reset.textContent = "Zurücksetzen";
+  reset.textContent = ui("Zurücksetzen");
   reset.addEventListener("click", () => { selected.clear(); render(); });
   tpl.append(reset);
 
@@ -117,9 +118,9 @@ export function characterScreen(name, taken, submit) {
     $("create-info-text").textContent = text;
     const why = id != null ? blockedReason(selected, id) : null;
     let note = "";
-    if (why?.exclusiveWith) note = `Nicht zusammen mit: ${skillName(why.exclusiveWith)}`;
-    else if (why?.points) note = "Nicht genug Punkte";
-    else if (why?.requires) note = `Benötigt: ${why.requires.map(skillName).join(", ")}`;
+    if (why?.exclusiveWith) note = ui("Nicht zusammen mit: {skill}", { skill: skillName(why.exclusiveWith) });
+    else if (why?.points) note = ui("Nicht genug Punkte");
+    else if (why?.requires) note = ui("Benötigt: {skills}", { skills: why.requires.map(skillName).join(", ") });
     $("create-info-note").textContent = note;
   }
 
@@ -140,7 +141,7 @@ export function characterScreen(name, taken, submit) {
   }
 
   render();
-  showInfo("Fertigkeiten", `Du hast ${STARTING_POINTS} Punkte. Schwächen geben Punkte zurück. Wähle eine Vorlage oder stelle selbst zusammen.`);
+  showInfo(ui("Fertigkeiten"), ui("Du hast {n} Punkte. Schwächen geben Punkte zurück. Wähle eine Vorlage oder stelle selbst zusammen.", { n: STARTING_POINTS }));
 
   // back to the start page (like "Hauptmenü" in the game): the game stays on the server, "continue" there
   // brings me back to this screen

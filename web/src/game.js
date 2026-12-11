@@ -5,6 +5,7 @@ import { FIELD, FIELDS } from "./data/fields.js";
 import { Level } from "./level.js";
 import { FACE } from "./neighbour.js";
 import { t } from "./i18n.js";
+import { ui } from "./ui.js";
 import { aStar } from "./astar.js";
 import { computeVisibility, HALF } from "./los.js";
 import { api } from "./net.js";
@@ -272,7 +273,8 @@ export class Game {
     // arg is either the value for "#" parts, or JSON {"a": ...} for #a placeholders in the text;
     // values starting with "@" are language keys themselves (monster names, damage types)
     const named = e.arg?.startsWith("{") ? JSON.parse(e.arg) : null;
-    let text = e.msg.split("+").map((k) => (k === "#" ? e.arg ?? "" : t(k))).join("");
+    // a piece that is no language key is German text of the web version: in the chosen language (ui.js)
+    let text = e.msg.split("+").map((k) => (k === "#" ? e.arg ?? "" : t(k) !== k ? t(k) : ui(k))).join("");
     if (this.version && !this.loading) eventSound(e.msg, named);      // LabyPlaySound for new events only
     if (named) {
       for (const [k, v] of Object.entries(named)) {
@@ -471,7 +473,7 @@ export class Game {
   async send(action, data = {}) {
     if (this.busy || this.switchTimer) return;
     if (!this.myTurn) {
-      this.message(`${this.playerName(this.turnPlayer)} ist am Zug`, COLOR.GREY);
+      this.message(ui("{name} ist am Zug", { name: this.playerName(this.turnPlayer) }), COLOR.GREY);
       this.path = [];
       return;
     }
@@ -661,8 +663,8 @@ export class Game {
       return;
     }
     if (r.cost == null) return this.poll();
-    const pay = r.gold >= r.cost && confirm(`${t(r.monster)} für ${r.cost} Gold bestechen? (Du hast ${r.gold} Gold.)`);
-    if (r.gold < r.cost) this.message(`Zu wenig Gold: ${r.cost} nötig`, COLOR.RED);
+    const pay = r.gold >= r.cost && confirm(ui("{monster} für {cost} Gold bestechen? (Du hast {gold} Gold.)", { monster: t(r.monster), cost: r.cost, gold: r.gold }));
+    if (r.gold < r.cost) this.message(ui("Zu wenig Gold: {cost} nötig", { cost: r.cost }), COLOR.RED);
     if (pay) return this.send("skill", { skill, x, y, confirm: 1 });
     return this.poll();
   }
@@ -737,8 +739,9 @@ export class Game {
   tileName(x, y) {
     const m = this.visibleMonsterAt(x, y);
     if (m) {
-      const hurt = MONSTERS[m.kind] && m.hp < MONSTERS[m.kind].life ? " (verletzt)" : "";
-      const state = m.status === 2 ? " (schläft)" : m.status === 3 ? " (blind)" : m.status === 4 ? " (Freund)" : m.fear > 0 ? " (verängstigt)" : "";
+      const hurt = MONSTERS[m.kind] && m.hp < MONSTERS[m.kind].life ? ui(" (verletzt)") : "";
+      const state = ui(m.status === 2 ? " (schläft)" : m.status === 3 ? " (blind)" : m.status === 4 ? " (Freund)" : m.status === 5 ? " (Schwarm)"
+        : m.fear > 0 ? " (verängstigt)" : "");
       return t(m.kind) + state + hurt;
     }
     const item = this.visibleItemAt(x, y);

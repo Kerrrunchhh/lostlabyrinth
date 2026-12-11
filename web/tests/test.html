@@ -6,7 +6,8 @@
 <script type="module">
 import { Level } from "../src/level.js";
 import { computeVisibility } from "../src/los.js";
-import { parseLanguage, loadLanguage } from "../src/i18n.js";
+import { parseLanguage, loadLanguage, t } from "../src/i18n.js";
+import { ui, translatePage } from "../src/ui.js";
 import { ITEMS, itemExplain, isMagic } from "../src/items.js";
 import { pressKey, touchEnabled } from "../src/touch.js";
 import { Renderer, VIEW, BAR, quickbarSlotAt } from "../src/render.js";
@@ -229,6 +230,30 @@ check("items: magic items explained (enchantments, spells, descriptions)", () =>
   assert(itemExplain(herbs).includes("Heilen 1-6 Lebenspunkte"), "herbs: " + itemExplain(herbs));
   assert(itemExplain(herbs, {}, [], [SKILL_ID.VAMPIRISM])[0].startsWith("Vampire"), "vampire herbs");
 });
+
+// the web version's own interface in the chosen language (ui.js): English from its table, the other languages take
+// the original's word where it has one, else English; German as written. The server's errors come as text + values.
+await loadLanguage("english", "../../pb/languages");
+check("interface language: English, values filled in, the page translated", () => {
+  assert(ui("Neues Spiel") === "New game" && ui("Ebene {n}", { n: 3 }) === "Level 3", ui("Ebene {n}", { n: 3 }));
+  assert(ui("Nicht genug Gold ({price} nötig)", { price: 40 }) === "Not enough gold (40 needed)", "server error");
+  assert(ui("ganz neu") === "ganz neu", "unknown texts stay");
+  const box = document.createElement("div");
+  box.innerHTML = `<button title="Spiel-Code">  Neues Spiel </button><label>Dein Name <input placeholder="CODE"></label><p>Lost Labyrinth</p>`;
+  translatePage(box);
+  assert(box.querySelector("button").textContent.trim() === "New game" && box.querySelector("button").title === "Game code", box.innerHTML);
+  assert(box.querySelector("label").firstChild.nodeValue === "Your name " && box.querySelector("p").textContent === "Lost Labyrinth", box.innerHTML);
+});
+await loadLanguage("french", "../../pb/languages");
+check("interface language: French takes the original's words, else English", () => {
+  assert(ui("Spielstand laden") === t("MESSAGE_0405") && t("MESSAGE_0405") === "Charger un Jeu", ui("Spielstand laden"));
+  assert(ui("Stärke") === "Force" && ui("Neues Spiel") === "New game", ui("Stärke"));
+});
+await loadLanguage("german", "../../pb/languages");
+check("interface language: German as written", () => {
+  assert(ui("Neues Spiel") === "Neues Spiel" && ui("Ebene {n}", { n: 2 }) === "Ebene 2" && ui("Stärke") === "Stärke", ui("Stärke"));
+});
+document.documentElement.lang = "en";
 
 document.getElementById("out").textContent = results.join("\n");
 </script>

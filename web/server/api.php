@@ -173,7 +173,7 @@ try {
             reply(['error' => 'unknown action'], 400);
     }
 } catch (GameError $e) {
-    reply(['error' => $e->getMessage()], 409);
+    reply(['error' => $e->getMessage(), 'text' => $e->text, 'args' => (object)$e->args], 409);
 } catch (JsonException $e) {
     reply(['error' => 'invalid JSON'], 400);
 } catch (Throwable $e) {

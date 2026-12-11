@@ -3,6 +3,7 @@
 
 import { api } from "./net.js";
 import { COLOR } from "./game.js";
+import { ui } from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -36,8 +37,8 @@ export async function showSaves(game) {
   const others = game.players.filter((p) => p.hasCharacter && p.id !== game.me.id).length;
   const note = document.createElement("p");
   note.className = "dim";
-  note.textContent = (others ? "Laden setzt das Spiel für alle Mitspieler zurück. " : "")
-    + `Umschalt+Q: Schnellspeichern auf Platz ${QUICKSAVE_SLOT}.`;
+  note.textContent = (others ? ui("Laden setzt das Spiel für alle Mitspieler zurück. ") : "")
+    + ui("Umschalt+Q: Schnellspeichern auf Platz {n}.", { n: QUICKSAVE_SLOT });
   const table = document.createElement("div");
   table.className = "save-slots";
   table.append(...rows);
@@ -47,16 +48,16 @@ export async function showSaves(game) {
 function header() {
   const h = document.createElement("header");
   const title = document.createElement("h2");
-  title.textContent = "Speichern / Laden";
+  title.textContent = ui("Speichern / Laden");
   const close = document.createElement("button");
   close.type = "button";
-  close.textContent = "Schließen (Esc)";
+  close.textContent = ui("Schließen (Esc)");
   close.onclick = closeSaves;
   // back to the start page; the game is kept on the server (every turn) and stays in "continue"
   const menu = document.createElement("button");
   menu.type = "button";
-  menu.textContent = "Hauptmenü";
-  menu.title = "Zur Startseite – das Spiel bleibt gespeichert und lässt sich dort fortsetzen";
+  menu.textContent = ui("Hauptmenü");
+  menu.title = ui("Zur Startseite – das Spiel bleibt gespeichert und lässt sich dort fortsetzen");
   menu.onclick = () => { location.href = location.pathname; };
   const buttons = document.createElement("div");
   buttons.className = "save-buttons";
@@ -75,7 +76,7 @@ function errorLine(text) {
 
 function formatDate(sql) {
   const d = new Date(sql.replace(" ", "T"));
-  return isNaN(d) ? sql : d.toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" });
+  return isNaN(d) ? sql : d.toLocaleString(document.documentElement.lang, { dateStyle: "short", timeStyle: "short" });
 }
 
 function row(game, slot, save) {
@@ -87,27 +88,27 @@ function row(game, slot, save) {
   const name = document.createElement("input");
   name.maxLength = 40;
   name.value = save?.name ?? "";
-  name.placeholder = "freier Platz";
+  name.placeholder = ui("freier Platz");
   const info = document.createElement("span");
   info.className = "save-info";
   info.textContent = save
-    ? `Ebene ${save.depth} · Zug ${save.turn} · ${formatDate(save.date)}${save.player ? " · " + save.player : ""}${save.valid ? "" : " · alte Version"}`
+    ? `${ui("Ebene {depth} · Zug {turn} · {date}", { depth: save.depth, turn: save.turn, date: formatDate(save.date) })}${save.player ? " · " + save.player : ""}${save.valid ? "" : ui(" · alte Version")}`
     : "";
   const saveBtn = document.createElement("button");
   saveBtn.type = "button";
-  saveBtn.textContent = "Speichern";
+  saveBtn.textContent = ui("Speichern");
   saveBtn.onclick = () => {
-    if (save && !confirm(`Platz ${slot} („${save.name}“) überschreiben?`)) return;
-    act(game, "save", { slot, name: name.value.trim() || new Date().toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }) });
+    if (save && !confirm(ui("Platz {n} („{name}“) überschreiben?", { n: slot, name: save.name }))) return;
+    act(game, "save", { slot, name: name.value.trim() || new Date().toLocaleString(document.documentElement.lang, { dateStyle: "short", timeStyle: "short" }) });
   };
   name.addEventListener("keydown", (e) => { if (e.key === "Enter") saveBtn.click(); });
   const loadBtn = document.createElement("button");
   loadBtn.type = "button";
-  loadBtn.textContent = "Laden";
+  loadBtn.textContent = ui("Laden");
   loadBtn.disabled = !save || !save.valid;
   loadBtn.onclick = () => {
     const others = game.players.filter((p) => p.hasCharacter && p.id !== game.me.id).length;
-    if (!confirm(`„${save.name}“ laden?` + (others ? " Das Spiel wird für alle Mitspieler zurückgesetzt." : " Der aktuelle Stand geht verloren, wenn er nicht gespeichert ist."))) return;
+    if (!confirm(ui("„{name}“ laden?", { name: save.name }) + ui(others ? " Das Spiel wird für alle Mitspieler zurückgesetzt." : " Der aktuelle Stand geht verloren, wenn er nicht gespeichert ist."))) return;
     act(game, "load", { slot }, true);
   };
   r.append(nr, name, info, saveBtn, loadBtn);
@@ -132,7 +133,7 @@ async function act(game, action, data, close = false) {
 /** Umschalt+Q (MESSAGE_KEY_QUICKSAVE): straight into the last slot */
 export async function quicksave(game) {
   try {
-    await api("save", { slot: QUICKSAVE_SLOT, name: "Schnellspeicher" }, game.token);
+    await api("save", { slot: QUICKSAVE_SLOT, name: ui("Schnellspeicher") }, game.token);
   } catch (err) {
     game.message(err.message, COLOR.RED);
     return;

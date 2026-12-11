@@ -4,6 +4,7 @@
 import { images } from "./assets.js";
 import { itemName, itemIcon, itemDetails, itemExplain, isMagic } from "./items.js";
 import { t } from "./i18n.js";
+import { ui } from "./ui.js";
 
 const el = () => document.getElementById("shop");
 let sheetUrl = null;
@@ -68,7 +69,7 @@ export function showShop(game) {
   };
 
   // what is selected: name, details, price
-  let info = `<span class="dim">Ware oder eigenen Gegenstand anklicken.</span>`;
+  let info = `<span class="dim">${ui("Ware oder eigenen Gegenstand anklicken.")}</span>`;
   let buy = false, sell = false;
   if (selected?.side === "buy" && wares.get(selected.slot)) {
     const w = wares.get(selected.slot);
@@ -92,15 +93,15 @@ export function showShop(game) {
       <div style="color:#ffff55">${esc(t("MESSAGE_0883"))}${me.gold}</div>
     </header>
     <div class="shop-body">
-      <div><h3>Händler${shop.wares.length ? "" : ' <span class="dim">– ausverkauft, er hat nichts mehr</span>'}</h3><div class="grid">${left}</div></div>
-      <div><h3>Dein Rucksack</h3><div class="grid">${right}</div></div>
+      <div><h3>${ui("Händler")}${shop.wares.length ? "" : ` <span class="dim">${ui(" – ausverkauft, er hat nichts mehr").trim()}</span>`}</h3><div class="grid">${left}</div></div>
+      <div><h3>${ui("Dein Rucksack")}</h3><div class="grid">${right}</div></div>
     </div>
     <div class="info">${info}</div>
     <footer>
-      <button data-act="buy" ${buy ? "" : "disabled"}>Kaufen</button>
-      <button data-act="sell" ${sell ? "" : "disabled"}>Verkaufen</button>
-      <span class="dim">Doppelklick kauft / verkauft · Esc verlässt den Händler (beendet den Zug)</span>
-      <button data-act="leave">Verlassen</button>
+      <button data-act="buy" ${buy ? "" : "disabled"}>${ui("Kaufen")}</button>
+      <button data-act="sell" ${sell ? "" : "disabled"}>${ui("Verkaufen")}</button>
+      <span class="dim">${ui("Doppelklick kauft / verkauft · Esc verlässt den Händler (beendet den Zug)")}</span>
+      <button data-act="leave">${ui("Verlassen")}</button>
     </footer>`;
   root.hidden = false;
 

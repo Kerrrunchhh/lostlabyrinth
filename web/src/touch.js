@@ -4,6 +4,7 @@
 // The original has no touch input; its keys are those of the help line (and of the "Bewegen: ..." text below the map).
 
 import { canFullscreen, toggleFullscreen } from "./pwa.js";
+import { ui } from "./ui.js";
 
 const MODE_KEY = "lostlaby:touch";
 
@@ -67,10 +68,10 @@ function button(code, symbol, label, title) {
   b.type = "button";
   b.tabIndex = -1;                        // never take the focus from a text field (save game name)
   b.dataset.key = code;
-  b.title = title ?? label;
+  b.title = ui(title ?? label);
   b.innerHTML = `<span class="sym"></span>${label ? `<span class="lbl"></span>` : ""}`;
   b.querySelector(".sym").textContent = symbol;
-  if (label) b.querySelector(".lbl").textContent = label;
+  if (label) b.querySelector(".lbl").textContent = ui(label);
   return b;
 }
 

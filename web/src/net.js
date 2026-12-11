@@ -1,5 +1,7 @@
 // Talks to the PHP API (server/api.php).
 
+import { ui } from "./ui.js";
+
 const API = "server/api.php";
 
 export class ApiError extends Error {}
@@ -14,9 +16,10 @@ export async function api(action, data = {}, token = "") {
   try {
     body = await res.json();
   } catch {
-    throw new ApiError(`Server antwortet nicht korrekt (HTTP ${res.status})`);
+    throw new ApiError(ui("Server antwortet nicht korrekt (HTTP {status})", { status: res.status }));
   }
-  if (!res.ok) throw new ApiError(body.error || `HTTP ${res.status}`);
+  // a rule broken: the server's message (German text + values) in the chosen language
+  if (!res.ok) throw new ApiError(body.text ? ui(body.text, body.args ?? null) : (body.error || `HTTP ${res.status}`));
   return body;
 }
 

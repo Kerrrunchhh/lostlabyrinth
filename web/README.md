@@ -135,14 +135,22 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
 (`MESSAGE_hit` = "#a trifft #b: #d") bekommen ihre Werte als JSON (`{"a":"Alice","b":"@monsters/goblin/"}`,
 `@` = selbst ein Sprachschlüssel).
 
+Die Bedienoberfläche der Web-Version (Startseite, Menüs, Dialoge, Seitenleiste, Fehlermeldungen des Servers) hat
+keine Entsprechung in den Sprachdateien: ihre Texte stehen deutsch im Code, `ui("…")` in `src/ui.js` übersetzt sie
+(der deutsche Text ist der Schlüssel, `{name}` ein Platzhalter). Englisch hat eine eigene Tabelle; die anderen
+Sprachen nehmen das Wort des Originals, wo es dasselbe gibt (Punkte, Stärke, Spielstand laden, …), sonst Englisch.
+Die Seite `index.html` wird beim Start Textknoten für Textknoten übersetzt. Der Server wirft `GameError('Nicht genug
+Gold ({price} nötig)', ['price' => 40])` und schickt Text und Werte getrennt mit. `server/tests/ui_text_test.php`
+prüft, dass jeder Text eine englische Übersetzung hat.
+
 ## Fahrplan
 
 1. ✅ Labyrinth-Generator, Rendering, Bewegung, Sicht, Automap, Treppen, Gold, Türen
 2. ✅ Server (PHP + MySQL), Lobby mit Spiel-Code, rundenbasierter Mehrspieler.
    Startseite (Hauptmenü): Name, neues Spiel als Einzelspieler oder Mehrspieler, einem Spiel per Code beitreten,
    die Spiele dieses Browsers fortsetzen, Bestenliste, Einstellungen (Ton, Musik- und Geräuschlautstärke,
-   Laufgeschwindigkeit, Sprache) und die zehn Sprachen des Originals als Flaggen – die Sprache gilt für alle Texte
-   aus den Sprachdateien, die Bedienoberfläche der Web-Version bleibt deutsch. Ein Einzelspieler-Spiel kann niemand
+   Laufgeschwindigkeit, Sprache) und die zehn Sprachen des Originals als Flaggen – die Sprache gilt für alles
+   (Bedienoberfläche: Etappe 51). Ein Einzelspieler-Spiel kann niemand
    betreten. Ein Mehrspieler-Spiel beginnt im Warteraum (Migration 014): Einladungslink zum Kopieren, die Liste der
    Mitspieler, die über den Link beitreten; wer das Spiel eröffnet hat, startet es, danach erstellt jeder seinen
    Charakter. Gäste können den Warteraum wieder verlassen; nach dem Start kann man über den Link weiterhin einsteigen.
@@ -691,3 +699,12 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    und Besen (türkis) sind die farbigen Reihen von `stars.png`. Die Sicht zog die Trunkenheit doppelt ab (der
    Server rechnet sie schon in die Wahrnehmung ein); behoben.
    Noch nicht: Monsterauge, Meta-Magie, die Zeitzauber, Gegenzauber, Tunnel, Wille der Peitsche.
+   Etappe 51 – die Bedienoberfläche in der gewählten Sprache: Der Sprachumschalter (Flaggen der Startseite,
+   Einstellungen) wechselte bisher nur die Texte der Original-Sprachdateien; Startseite, Warteraum, Einstellungen,
+   Charaktererstellung, Seitenleiste, Rucksack, Händler, Zauberbuch, Fertigkeiten, Charakterbogen, Speichern/Laden,
+   Bestenliste, Tod und Sieg, Touch-Leisten, Hilfezeile und die Fehlermeldungen des Servers blieben deutsch. Jetzt
+   kommen sie über `src/ui.js` (siehe oben): Englisch vollständig, die anderen acht Sprachen mit den Wörtern des
+   Originals, wo es sie gibt, sonst Englisch. Auch die wenigen deutschen Meldungen des Servers im Protokoll
+   („Tipp: Taste I …“, „Du entdeckst eine Falle“, …) sind übersetzt; Zahlen (Gewicht in kg) im Format der Sprache.
+   Die Fehlermeldungen tragen ihre Werte getrennt (`GameError` mit `{name}`-Platzhaltern, die Antwort hat `text`
+   und `args`). Noch nicht: eigene Tabellen für Französisch, Spanisch usw.
