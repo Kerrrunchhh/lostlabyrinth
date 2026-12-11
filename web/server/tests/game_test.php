@@ -567,6 +567,16 @@ check('traps: spotted, triggered, trapdoor', function () use (&$a, &$b) {
         'no spear flying out of the wall: ' . json_encode($shot));
     ok($s2['turnPlayer'] !== $s2['me'], 'trap did not end the turn');
 
+    // in bird shape over the trapdoor: flown over, nothing happens (traps.pbi: #TILE_FLYOVER, also bat shape and fly)
+    [$s, $dir, $x, $y] = $setup(F('TRAPDOOR2'), 99, 99);
+    $depth = me($s)['depth'];
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.enchantments", CAST(? AS JSON)) WHERE token = ?',
+        [json_encode([['spell' => 'BIRDSHAPE', 'power' => 1, 'turns' => 50]]), $a['token']]);
+    GameService::move($a['token'], $dir);
+    $s2 = st($a['token']);
+    ok(me($s2)['depth'] === $depth && me($s2)['x'] === $x && me($s2)['y'] === $y, 'the bird fell through the trapdoor');
+    q('UPDATE players SET character_data = JSON_SET(character_data, "$.enchantments", JSON_ARRAY()) WHERE token = ?', [$a['token']]);
+
     // trapdoor: one level down
     [$s, $dir, $x, $y] = $setup(F('TRAPDOOR2'), 99, 99);
     $depth = me($s)['depth'];

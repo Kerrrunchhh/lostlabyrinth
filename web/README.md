@@ -664,3 +664,5 @@ Meldungen speichert der Server als Sprachschlüssel (`MESSAGE_0006+#+MESSAGE_000
    Monstern, Gegenständen und Meldungen; die Bestenliste bleibt. Der Todesbildschirm zeigt dann nur noch Punkte,
    Bestenliste und Hauptmenü, das Spiel verschwindet aus „Spiel fortsetzen“. Gibt es Spielstände, bleibt das Spiel,
    damit man einen laden kann (oder neu anfangen: der neue Charakter bekommt eine neue Welt).
+   Fallen im Flug (`PlayerTriggerTrap`, `#TILE_FLYOVER`): Fallgrube und Nagelgrube werden jetzt auch in Vogel- und
+   Fledermausform überflogen (bisher nur mit dem Zauber Fliegen); alle anderen Fallen lösen weiter aus.

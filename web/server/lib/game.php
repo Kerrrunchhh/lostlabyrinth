@@ -3614,10 +3614,10 @@ final class GameService
         $dodgeDiff = $level->stat1[$i];
         $dodge = Traps::dodgeChance($c, $depth);
 
-        // the song of magic waltzes over rune traps, flying over pits and nets: nothing happens,
-        // the trap is neither found nor gone
+        // the song of magic waltzes over rune traps; flying (the spell, bat or bird shape) over the pits (trapdoor
+        // and nail pit, #TILE_FLYOVER): nothing happens, the trap is neither found nor gone (traps.pbi)
         if (($flags & Traps::RUNETRAP) && Magic::enchantment($c, 'SONG_OF_MAGIC')) return false;
-        if (($flags & Traps::FLYOVER) && Magic::enchantment($c, 'FLY')) return false;
+        if (($flags & Traps::FLYOVER) && self::flying($c)) return false;
 
         if ($level->stat2[$i] < 0) {                       // already found
             $dodge += 30;
