@@ -220,7 +220,7 @@ export const ENGLISH = {
   "Lädt …": "Loading …", "Schließen": "Close", "Alle": "All",
   "Ebenen {level} · Gold {gold} · Kampf {combat} · Abenteuer {adventure} · Stab {staff}":
     "Levels {level} · gold {gold} · combat {combat} · adventure {adventure} · staff {staff}",
-  "Sieg": "Victory", "{n} Gold": "{n} gold", "Stufe {n}": "Rank {n}", "Tiefe": "Depth", "Spieler": "Players",
+  "Sieg": "Victory", "{n} Gold": "{n} gold", "Stufe {n}": "Rank {n}", "Stufe": "Rank", "Ein Klick auf einen Eintrag zeigt Werte und Fertigkeiten.": "Click an entry to see its attributes and skills.", "Tiefe": "Depth", "Spieler": "Players",
   "Noch keine Einträge – wer stirbt oder den Stab zusammensetzt, kommt auf die Liste.":
     "No entries yet – who dies or puts the staff together gets onto the list.",
   "Punkte: 10 je erreichter Ebene, dazu Gold/50, Kampf- und Abenteuerpunkte (je höchstens so viel wie die Ebenenpunkte) und 100 je gefundenem Stabteil.":

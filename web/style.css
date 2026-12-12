@@ -1601,6 +1601,32 @@ html {
   background: #4a3c20;
 }
 
+#highscores tr.entry {
+  cursor: pointer;
+}
+
+#highscores tr.entry:hover {
+  background: #3a3020;
+}
+
+/* one entry (show_detail): the figure beside its values, the skills in columns of eight */
+#highscores .hs-detail {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+#highscores .hs-detail table {
+  width: auto;
+}
+
+#highscores .hs-skills {
+  columns: 3;
+  margin: 10px 0;
+  padding-left: 48px;
+  list-style: none;
+}
+
 #highscores .tabs {
   display: flex;
   gap: 4px;

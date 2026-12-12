@@ -19,7 +19,7 @@ import { quickbarSlotAt } from "./render.js";
 import { showSaves, savesOpen, closeSaves, quicksave } from "./saves.js";
 import { showSkills, skillsOpen, skillsKey } from "./skillbar.js";
 import { unlockSound, cycleSound, playMusic, playSound, soundSettings, setSoundSettings } from "./sound.js";
-import { showHighscores, highscoresOpen, closeHighscores } from "./highscores.js";
+import { showHighscores } from "./highscores.js";
 import { applyTouch, initTouchBars, longPress, touchSetting, setTouchSetting } from "./touch.js";
 import { initInstall } from "./pwa.js";
 
@@ -494,11 +494,6 @@ function run(game, mode = "multi") {
     }
     if (skillsOpen()) {
       skillsKey(game, e.code);
-      e.preventDefault();
-      return;
-    }
-    if (highscoresOpen()) {            // the high score list: any key of these closes it
-      if (["Escape", "Enter", "Space"].includes(e.code)) closeHighscores();
       e.preventDefault();
       return;
     }

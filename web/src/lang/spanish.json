@@ -427,5 +427,7 @@
   "Zu wenig Fertigkeitspunkte": "No hay suficientes puntos de habilidad",
   "Fertigkeiten schließen sich aus: {a} / {b}": "Estas habilidades se excluyen: {a} / {b}",
   "Kannibale braucht Ausgestoßen": "Caníbal requiere Abandonado",
-  "Vampirismus braucht Ausgestoßen und Gottlos": "Vampirismo requiere Abandonado y Desamparado"
+  "Vampirismus braucht Ausgestoßen und Gottlos": "Vampirismo requiere Abandonado y Desamparado",
+  "Stufe": "Rango",
+  "Ein Klick auf einen Eintrag zeigt Werte und Fertigkeiten.": "Un clic en una entrada muestra los valores y las habilidades."
 }

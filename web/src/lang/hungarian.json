@@ -427,5 +427,7 @@
   "Zu wenig Fertigkeitspunkte": "Kevés a képességpont",
   "Fertigkeiten schließen sich aus: {a} / {b}": "A képességek kizárják egymást: {a} / {b}",
   "Kannibale braucht Ausgestoßen": "A Kanibál képességhez Kívülálló kell",
-  "Vampirismus braucht Ausgestoßen und Gottlos": "A Vámpirizmushoz Kívülálló és Hitetlen kell"
+  "Vampirismus braucht Ausgestoßen und Gottlos": "A Vámpirizmushoz Kívülálló és Hitetlen kell",
+  "Stufe": "Fokozat",
+  "Ein Klick auf einen Eintrag zeigt Werte und Fertigkeiten.": "Egy bejegyzésre kattintva látod az értékeket és a képességeket."
 }

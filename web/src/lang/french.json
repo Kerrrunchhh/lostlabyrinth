@@ -427,5 +427,7 @@
   "Zu wenig Fertigkeitspunkte": "Pas assez de points de compétence",
   "Fertigkeiten schließen sich aus: {a} / {b}": "Ces compétences s'excluent : {a} / {b}",
   "Kannibale braucht Ausgestoßen": "Cannibale nécessite Hors la Loi",
-  "Vampirismus braucht Ausgestoßen und Gottlos": "Vampirisme nécessite Hors la Loi et Maudit de Dieux"
+  "Vampirismus braucht Ausgestoßen und Gottlos": "Vampirisme nécessite Hors la Loi et Maudit de Dieux",
+  "Stufe": "Rang",
+  "Ein Klick auf einen Eintrag zeigt Werte und Fertigkeiten.": "Un clic sur une entrée montre les valeurs et les compétences."
 }

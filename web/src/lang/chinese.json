@@ -427,5 +427,7 @@
   "Zu wenig Fertigkeitspunkte": "技能点不足",
   "Fertigkeiten schließen sich aus: {a} / {b}": "技能互相排斥：{a} / {b}",
   "Kannibale braucht Ausgestoßen": "食人族需要放逐者",
-  "Vampirismus braucht Ausgestoßen und Gottlos": "吸血鬼需要放逐者和被遗弃者"
+  "Vampirismus braucht Ausgestoßen und Gottlos": "吸血鬼需要放逐者和被遗弃者",
+  "Stufe": "等级",
+  "Ein Klick auf einen Eintrag zeigt Werte und Fertigkeiten.": "点击条目可查看属性和技能。"
 }

@@ -720,3 +720,8 @@ prüft, dass jeder Text eine englische Übersetzung hat und jede Sprachdatei all
    jetzt landet man darauf. Steht ein Monster auf dem Ziel (Teleporter verbieten Monstern das Feld auch im Original
    nicht), landet man weiter daneben – das Original setzte den Spieler auf das Monster. Die Karte (Taste M) zeigte
    Kreaturen und Verwandelte als Abenteurer statt mit ihrem Bild aus `monsteranim.png` wie im Spielfeld.
+   Bestenliste mit Einzelansicht (`show_detail` in `highscore.pbi`): Ein Klick auf einen Eintrag zeigt Figur, Name,
+   Stufe, Tiefe, Gold, getötete Monster, Punkte, die Werte (Angriff bis Zirkel), die Stabteile und die Fertigkeiten in
+   der Farbe ihrer Gruppe; Esc, Enter oder Leertaste führen zurück zur Liste. Rundenzahl und Todesgrund zeigt das
+   Original auch; die Web-Version speichert sie (noch) nicht. Die Tasten der Bestenliste wirken jetzt auch in der
+   Lobby (vorher nur im laufenden Spiel).

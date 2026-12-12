@@ -427,5 +427,7 @@
   "Zu wenig Fertigkeitspunkte": "For få ferdighetspoeng",
   "Fertigkeiten schließen sich aus: {a} / {b}": "Ferdighetene utelukker hverandre: {a} / {b}",
   "Kannibale braucht Ausgestoßen": "Kannibal krever Bannlyst",
-  "Vampirismus braucht Ausgestoßen und Gottlos": "Vampyrisme krever Bannlyst og Hedning"
+  "Vampirismus braucht Ausgestoßen und Gottlos": "Vampyrisme krever Bannlyst og Hedning",
+  "Stufe": "Trinn",
+  "Ein Klick auf einen Eintrag zeigt Werte und Fertigkeiten.": "Klikk på en oppføring for å se verdier og ferdigheter."
 }

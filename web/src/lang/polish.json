@@ -427,5 +427,7 @@
   "Zu wenig Fertigkeitspunkte": "Za mało punktów umiejętności",
   "Fertigkeiten schließen sich aus: {a} / {b}": "Te umiejętności się wykluczają: {a} / {b}",
   "Kannibale braucht Ausgestoßen": "Kanibal wymaga umiejętności Wyrzutek",
-  "Vampirismus braucht Ausgestoßen und Gottlos": "Wampiryzm wymaga umiejętności Wyrzutek i Zapomniany"
+  "Vampirismus braucht Ausgestoßen und Gottlos": "Wampiryzm wymaga umiejętności Wyrzutek i Zapomniany",
+  "Stufe": "Stopień",
+  "Ein Klick auf einen Eintrag zeigt Werte und Fertigkeiten.": "Kliknięcie wpisu pokazuje wartości i umiejętności."
 }

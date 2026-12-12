@@ -427,5 +427,7 @@
   "Zu wenig Fertigkeitspunkte": "Недостаточно очков навыков",
   "Fertigkeiten schließen sich aus: {a} / {b}": "Навыки исключают друг друга: {a} / {b}",
   "Kannibale braucht Ausgestoßen": "Для навыка Канибал нужен навык Неприкасаемый",
-  "Vampirismus braucht Ausgestoßen und Gottlos": "Для навыка Вампиризм нужны навыки Неприкасаемый и Отринутый"
+  "Vampirismus braucht Ausgestoßen und Gottlos": "Для навыка Вампиризм нужны навыки Неприкасаемый и Отринутый",
+  "Stufe": "Ранг",
+  "Ein Klick auf einen Eintrag zeigt Werte und Fertigkeiten.": "Щелчок по записи показывает характеристики и навыки."
 }

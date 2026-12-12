@@ -427,5 +427,7 @@
   "Zu wenig Fertigkeitspunkte": "スキルポイントが足りません",
   "Fertigkeiten schließen sich aus: {a} / {b}": "スキルが互いに排他的です：{a} / {b}",
   "Kannibale braucht Ausgestoßen": "人肉喰いには追放されし者が必要です",
-  "Vampirismus braucht Ausgestoßen und Gottlos": "吸血鬼には追放されし者と罰当たりが必要です"
+  "Vampirismus braucht Ausgestoßen und Gottlos": "吸血鬼には追放されし者と罰当たりが必要です",
+  "Stufe": "ランク",
+  "Ein Klick auf einen Eintrag zeigt Werte und Fertigkeiten.": "項目をクリックすると能力値とスキルが表示されます。"
 }
