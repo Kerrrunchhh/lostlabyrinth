@@ -725,3 +725,6 @@ prüft, dass jeder Text eine englische Übersetzung hat und jede Sprachdatei all
    der Farbe ihrer Gruppe; Esc, Enter oder Leertaste führen zurück zur Liste. Rundenzahl und Todesgrund zeigt das
    Original auch; die Web-Version speichert sie (noch) nicht. Die Tasten der Bestenliste wirken jetzt auch in der
    Lobby (vorher nur im laufenden Spiel).
+   Crysolith ließ sich nicht benutzen (der Rucksack bot keinen Knopf an, der Server kannte ihn nicht). Jetzt wie in
+   `itemtest.pbi`: 1–6 Mana zurück, mit Zauberei 2–12, höchstens bis zum Maximum; er wird verbraucht und beendet den
+   Zug; mit „Keine Verbrauchsgüter“ geht es nicht.

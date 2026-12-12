@@ -38,7 +38,7 @@ export function useLabel(item) {
   if (p.type === "LIGHT") return ui(item.equipped ? "Löschen" : "Anzünden");
   if (["POTION", "ALCOHOLIC"].includes(p.type) || p.key === "WASSERSCHLAUCH" || p.key === "BLOOD") return ui("Trinken");
   if (["FOOD", "MUSHROOM"].includes(p.type) || p.key === "KRAEUTER") return ui("Essen");
-  if (p.key === "HORN") return ui("Benutzen");
+  if (p.key === "HORN" || p.key === "CRYSOLIT") return ui("Benutzen");
   if (p.type === "SCROLL") return ui("Lesen");
   if (p.key === "GOLDENER_SCHLUESSEL" || p.key === "SILBERNER_SCHLUESSEL") return ui("Aufschließen");
   // wands and tools (ActivateItem): MESSAGE_0551 "Benutzen?", 0559 "Hinabsteigen?", 0560 "Hier angeln?", 0561 "Graben?"

@@ -8,7 +8,7 @@ import { Level } from "../src/level.js";
 import { computeVisibility } from "../src/los.js";
 import { parseLanguage, loadLanguage, t } from "../src/i18n.js";
 import { ui, translatePage, loadUi } from "../src/ui.js";
-import { ITEMS, itemExplain, isMagic } from "../src/items.js";
+import { ITEMS, itemExplain, isMagic, useLabel } from "../src/items.js";
 import { pressKey, touchEnabled } from "../src/touch.js";
 import { Renderer, VIEW, BAR, quickbarSlotAt, figure, shownItems } from "../src/render.js";
 import { images } from "../src/assets.js";
@@ -237,6 +237,12 @@ check("high scores: an entry shows its values and skills", () => {
   const skills = [...div.querySelectorAll(".hs-skills li")];
   assert(skills.length === 2 && skills[0].textContent === "Vampirismus", "skills: " + skills.map((l) => l.textContent));
   assert(skills[1].style.color === "rgb(150, 150, 150)", "flaw not grey: " + skills[1].style.color);
+});
+
+// crysolite gives mana back (itemtest.pbi): the backpack must offer it
+check("items: crysolite and the unicorn horn can be used", () => {
+  const id = (key) => Number(Object.keys(ITEMS).find((k) => ITEMS[k].key === key));
+  assert(useLabel({ id: id("CRYSOLIT") }) === "Benutzen" && useLabel({ id: id("HORN") }) === "Benutzen", "no use button");
 });
 
 check("items: magic items explained (enchantments, spells, descriptions)", () => {

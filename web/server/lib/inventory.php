@@ -481,6 +481,16 @@ final class Inventory
                 $out['endsTurn'] = true;
                 return $out;
 
+            case 'CRYSOLIT':                                     // itemtest.pbi: 1-6 mana, twice with sorcery
+                if ($noConsume) { $say('MESSAGE_0802', null, 'RED'); return $out; }
+                $amount = rnd(5) + 1;                            // get_chance(#CHANCE_CRYSOLITE): 1..6
+                if (self::has($c, 'SORCERY')) $amount *= 2;
+                $c['mana'] = min(Character::maxMana($c), $c['mana'] + $amount);
+                self::removeOne($c, $slot);
+                $say('MESSAGE_0043', null, 'BLUE');
+                $out['endsTurn'] = true;
+                return $out;
+
             case 'HORN':
                 self::heal($c, rnd(15) + 5);
                 $c['poison'] = 0;

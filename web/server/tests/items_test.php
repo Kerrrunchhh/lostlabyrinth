@@ -120,6 +120,27 @@ check('eating, drinking, hunger and thirst', function () use ($slotOf, $effects)
     ok($c['thirst'] === 100 && $c['inventory'][$skin]['status'] === 4, 'waterskin: -60 thirst, one charge less');
 });
 
+check('crysolite: 1-6 mana back (2-12 with sorcery), used up, ends the turn; not with no consumption', function () use ($S, $effects) {
+    rng_seed(5);
+    foreach ([[[], 1, 6], [$S('SORCERY'), 2, 12]] as [$skills, $min, $max]) {
+        $c = Character::build($skills, $effects);
+        $c['maxMana'] = 50;
+        $c['mana'] = 0;
+        $slot = Inventory::add($c, Items::spawn(Items::id('CRYSOLIT'), 2));
+        $r = Inventory::useItem($c, $slot, $effects);
+        ok($r['endsTurn'] && $c['mana'] >= $min && $c['mana'] <= $max && in_array('MESSAGE_0043', array_column($r['events'], 0), true),
+            "mana $min-$max, got {$c['mana']}");
+        ok($c['inventory'][$slot]['amount'] === 1, 'not used up');
+    }
+    $c['mana'] = Character::maxMana($c);
+    Inventory::useItem($c, $slot, $effects);
+    ok($c['mana'] === Character::maxMana($c), 'mana over the maximum');
+    $n = Character::build($S('NO_CONSUMPTION'), $effects);
+    $slot = Inventory::add($n, Items::spawn(Items::id('CRYSOLIT')));
+    $r = Inventory::useItem($n, $slot, $effects);
+    ok(!$r['endsTurn'] && $r['events'][0][0] === 'MESSAGE_0802' && isset($n['inventory'][$slot]), 'no consumption: still used');
+});
+
 check('drunk: alcohol makes drunk for a while; attack, perception, dodge, spells and sneaking suffer, the drunken master gains', function () use ($S, $effects) {
     rng_seed(4);
     $c = Character::build([], $effects);
