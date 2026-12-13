@@ -677,9 +677,12 @@ final class Inventory
             $p = Items::get($i['id']);
             if ($i['equipped'] && $p['quality'] === 'DURATION' && $p['a1'] > 0 && $i['status'] > 0) $c['inventory'][$n]['status']--;
         }
+        // 'self': the damage splash over the character, in the colour of its type (DisplayDamage: hunger and thirst
+        // are true damage, poison and disease inner poison); the caller puts in where the character stands
         $hurt = function (int $amount, string $reason, string $type) use (&$c, &$events, $name) {
             $c['life'] -= $amount;
-            $events[] = ["MESSAGE_DAMAGE_SUFFERED+ (+$type+)", json_encode(['m' => "@$reason", 'p' => $name, 'd' => (string)$amount]), 'RED'];
+            $events[] = ["MESSAGE_DAMAGE_SUFFERED+ (+$type+)", json_encode(['m' => "@$reason", 'p' => $name, 'd' => (string)$amount,
+                'self' => [$amount, substr($type, strlen('MESSAGE_DAMAGE_TYPE_'))]]), 'RED'];
         };
         [$d1, $d2, $d3, $d4] = Items::$data['dehydration'];
         [$s1, $s2, $s3, $s4, $s5] = Items::$data['starving'];

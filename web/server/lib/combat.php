@@ -352,7 +352,7 @@ final class Combat
         $mon['hp'] -= $amount;
         $out['events'][] = ['MESSAGE_hit', self::args([
             'a' => $name, 'b' => '@' . $def['hash'], 'd' => '@MESSAGE_damage_type', 'x' => (string)$amount, 't' => '@' . $typeKey,
-            'at' => [$mon['x'], $mon['y'], $depth, $amount],
+            'at' => [$mon['x'], $mon['y'], $depth, $amount, $type],
         ]), 'WHITE'];
 
         if ($mon['hp'] < 1) {

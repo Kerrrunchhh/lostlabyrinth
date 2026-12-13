@@ -96,7 +96,7 @@ final class MonsterRanged
             $done = Combat::damagePlayer($c, $amount, $type);
             $key = ['FIRE' => 'FIRE', 'COLD' => 'COLD', 'LIGHTNING' => 'LIGHTNING', 'POISON' => 'POISON', 'DRAIN' => 'ARCANE', 'TRUE' => 'TRUE'][$type] ?? 'PHYSICAL';
             $say("MESSAGE_DAMAGE_TAKEN+ (+MESSAGE_DAMAGE_TYPE_$key+)", ['m' => '@' . $def['hash'], 'p' => $me['name'], 'd' => (string)$done,
-                'at' => [$me['x'], $me['y'], $depth, $done]], 'RED');
+                'at' => [$me['x'], $me['y'], $depth, $done, $type === 'DRAIN' ? 'MAGIC' : $type]], 'RED');
             if ($c['life'] < 1) self::die($c, $say);
             return $done;
         };

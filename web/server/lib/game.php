@@ -3183,7 +3183,15 @@ final class GameService
         if (self::checkDeath($me, $gameId)) return;
         // the level modifier "mana drain" (MANASCHWUND): one point of mana a turn
         if (LevelMods::has($level, LevelMods::MANA_DRAIN) && $me['character']['mana'] > 0) $me['character']['mana']--;
-        foreach (Inventory::endTurn($me['character'], $me['name']) as [$msg, $arg, $color]) self::event($gameId, $me['id'], $msg, $arg, $color);
+        foreach (Inventory::endTurn($me['character'], $me['name']) as [$msg, $arg, $color]) {
+            $a = $arg !== null && str_starts_with($arg, '{') ? json_decode($arg, true) : null;
+            if (isset($a['self'])) {                     // hunger, thirst, poison: the splash where I stand
+                [$amount, $type] = $a['self'];
+                unset($a['self']);
+                $arg = Combat::args($a + ['at' => [$me['x'], $me['y'], (int)$me['depth'], $amount, $type]]);
+            }
+            self::event($gameId, $me['id'], $msg, $arg, $color);
+        }
         Magic::tick($me['character']);
         if (($me['character']['weaveReset'] ?? 'OFF') === 'TURN') $me['character']['spellweaving'] = 1;   // #WEAVING_RESET_END_TURN
         if (self::checkDeath($me, $gameId)) return;
@@ -3651,7 +3659,7 @@ final class GameService
         $typeKey = ['NORMAL' => 'MESSAGE_DAMAGE_TYPE_PHYSICAL', 'FIRE' => 'MESSAGE_DAMAGE_TYPE_FIRE', 'COLD' => 'MESSAGE_DAMAGE_TYPE_COLD',
                     'POISON' => 'MESSAGE_DAMAGE_TYPE_POISON', 'TRUE' => 'MESSAGE_DAMAGE_TYPE_TRUE'][$type];
         self::event($gameId, $me['id'], "MESSAGE_DAMAGE_SUFFERED+ (+$typeKey+)", Combat::args([
-            'm' => '@' . $source, 'p' => $me['name'], 'd' => (string)$done, 'at' => [$me['x'], $me['y'], (int)$me['depth'], $done],
+            'm' => '@' . $source, 'p' => $me['name'], 'd' => (string)$done, 'at' => [$me['x'], $me['y'], (int)$me['depth'], $done, $type],
         ]), 'RED');
         return $done;
     }

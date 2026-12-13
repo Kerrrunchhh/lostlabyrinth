@@ -354,7 +354,10 @@ export class Game {
       // damage splash on the map (DisplayDamage), together with the hop of the attacker
       const at = named.at;
       if (at && fresh && at[2] === this.me?.depth) {
-        this.splashes.push({ x: at[0], y: at[1], amount: at[3], start: Math.max(hop ? start + HOP_MS / 2 : start, this.fxFree) });
+        // several on one tile (hunger, then poison) one after the other, as DamagePlayer shows each in turn
+        const after = Math.max(0, ...this.splashes.filter((sp) => sp.x === at[0] && sp.y === at[1]).map((sp) => sp.start + SPLASH_MS));
+        this.splashes.push({ x: at[0], y: at[1], amount: at[3], type: at[4] ?? null,
+          start: Math.max(hop ? start + HOP_MS / 2 : start, this.fxFree, after) });
       }
     }
     if (!e.msg) return;           // only a picture (the fireballs of an inferno)

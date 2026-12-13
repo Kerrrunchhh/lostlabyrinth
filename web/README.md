@@ -728,3 +728,8 @@ prüft, dass jeder Text eine englische Übersetzung hat und jede Sprachdatei all
    Crysolith ließ sich nicht benutzen (der Rucksack bot keinen Knopf an, der Server kannte ihn nicht). Jetzt wie in
    `itemtest.pbi`: 1–6 Mana zurück, mit Zauberei 2–12, höchstens bis zum Maximum; er wird verbraucht und beendet den
    Zug; mit „Keine Verbrauchsgüter“ geht es nicht.
+   Schaden durch Hunger, Durst, Gift und Krankheit erscheint jetzt wie ein Treffer als Fleck mit der Zahl über dem
+   Charakter. Die Flecken haben die Farbe ihrer Schadensart wie in `DisplayDamage` (`procs_graphics.pbi`, Bilder aus
+   `projektile.png`): Hunger und Durst türkis mit schwarzer Zahl (wahrer Schaden), Gift und Krankheit grün, Feuer rot,
+   Kälte dunkelblau, Blitz gelb, Magie violett, Hiebe grau. Das gilt auch für Zauberschaden an Monstern, Fernangriffe
+   der Monster und Fallen; mehrere Flecken auf einem Feld kommen nacheinander.

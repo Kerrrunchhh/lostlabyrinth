@@ -10,7 +10,7 @@ import { parseLanguage, loadLanguage, t } from "../src/i18n.js";
 import { ui, translatePage, loadUi } from "../src/ui.js";
 import { ITEMS, itemExplain, isMagic, useLabel } from "../src/items.js";
 import { pressKey, touchEnabled } from "../src/touch.js";
-import { Renderer, VIEW, BAR, quickbarSlotAt, figure, shownItems } from "../src/render.js";
+import { Renderer, VIEW, BAR, quickbarSlotAt, figure, shownItems, splashLook } from "../src/render.js";
 import { images } from "../src/assets.js";
 import { entryDetail } from "../src/highscores.js";
 import { TEMPLATES, SKILL_ID, STARTING_POINTS, blockedReason, canRemove, isValid, pointsLeft } from "../src/skills.js";
@@ -225,6 +225,14 @@ check("render: creatures look the same on the map; no mushrooms for the unobserv
 
 // magic items are explained like the tooltip of the original (DisplayItemTooltip, inventory.pbi)
 await loadLanguage("german", "../../pb/languages");
+// damage splashes in the colour of their type (DisplayDamage): hunger/thirst true damage, poison green
+check("render: damage splashes by type - true damage cyan with a black number, poison green, a blow grey", () => {
+  assert(JSON.stringify(splashLook("TRUE")) === JSON.stringify([2, 7, "#000"]), "true damage");
+  assert(JSON.stringify(splashLook("POISON")) === JSON.stringify([1, 7, "#fff"]), "poison");
+  assert(JSON.stringify(splashLook("FIRE")) === JSON.stringify([0, 7, "#fff"]), "fire");
+  assert(JSON.stringify(splashLook(null)) === JSON.stringify([4, 5, "#fff"]) && JSON.stringify(splashLook("NORMAL")) === JSON.stringify([4, 5, "#fff"]), "blow");
+});
+
 // a high score entry in detail (show_detail in highscore.pbi): values and the skills in their group's colour
 check("high scores: an entry shows its values and skills", () => {
   const html = entryDetail({ name: "Kerrrunchhh", depth: 6, gold: 120, score: 77, appearance: 2,

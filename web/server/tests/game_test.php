@@ -2402,6 +2402,31 @@ check('teleporter: a creature on the partner is shared, a monster there pushes a
     ok((int)q('SELECT turn FROM games WHERE id = ?', [$gameId])->fetchColumn() === $turn && $s2['turnPlayer'] === $s['me'], 'the turn ended');
 });
 
+check('hunger, thirst and poison show their damage over the character like a blow, in their colour (DisplayDamage)', function () {
+    $g = GameService::create('Hungrig');
+    GameService::createCharacter($g['token'], 2, []);
+    $gameId = (int)q('SELECT game_id FROM players WHERE token = ?', [$g['token']])->fetchColumn();
+    $s = st($g['token']);
+    q('DELETE FROM monsters WHERE game_id = ?', [$gameId]);
+    $c = me($s)['character'];
+    [$c['hunger'], $c['thirst'], $c['poison'], $c['life']] = [400, 10, 30, 99];
+    $c['levelUps'] = 0;
+    q('UPDATE players SET character_data = ? WHERE token = ?', [json_encode($c), $g['token']]);
+    q('UPDATE games SET turn_player = ? WHERE id = ?', [$s['me'], $gameId]);
+    $last = (int)(end($s['events'])['id'] ?? 0);
+    GameService::skip($g['token']);
+    $p = me(st($g['token']));
+    $at = [];
+    foreach (GameService::state($g['token'], 0, 0, -1, $last)['events'] as $e) {
+        $a = json_decode($e['arg'] ?? '', true);
+        if (isset($a['at'])) $at[] = $a['at'];
+        ok(!isset($a['self']), 'the marker reached the browser');
+    }
+    $types = array_column($at, 4);
+    ok(in_array('TRUE', $types, true) && in_array('POISON', $types, true), 'splashes: ' . json_encode($at));
+    foreach ($at as $a) ok([$a[0], $a[1], $a[2]] === [$p['x'], $p['y'], $p['depth']] && $a[3] > 0, 'splash not on me: ' . json_encode($a));
+});
+
 check('outdoors: down into the desert - daylight (seen afar, vampires weakened), a campfire burns', function () {
     $g = GameService::create('Wüstenfuchs');
     GameService::createCharacter($g['token'], 2, []);

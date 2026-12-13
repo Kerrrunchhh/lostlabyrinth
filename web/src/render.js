@@ -52,6 +52,23 @@ export function quickbarSlotAt(px, py) {
 // how long a damage splash stays on the map
 
 /**
+ * The blot of a damage splash in projektile.png and the colour of its number, by the type of damage
+ * (DisplayDamage in procs_graphics.pbi): physical grey, fire red, cold dark blue, true damage cyan (black
+ * number: hunger, thirst), poison green (also disease), lightning yellow (black number), magic violet
+ */
+export function splashLook(type) {
+  switch (type) {
+    case "FIRE": return [0, 7, "#fff"];
+    case "ICE": case "COLD": return [4, 7, "#fff"];
+    case "TRUE": return [2, 7, "#000"];
+    case "POISON": return [1, 7, "#fff"];
+    case "LIGHTNING": return [4, 4, "#000"];
+    case "MAGIC": case "ARCANE": case "BANISH": return [4, 6, "#fff"];
+    default: return [4, 5, "#fff"];
+  }
+}
+
+/**
  * The picture of a figure (PlayerSpriteMacro): a chicken, a shape or a summoned creature has its row in
  * monsteranim.png, everyone else the own figure in characters.png
  */
@@ -337,11 +354,11 @@ export class Renderer {
       const sx = VIEW.x + (s.x - player.x + HALF - 2) * TILE + offX;
       const sy = VIEW.y + (s.y - player.y + HALF - 2) * TILE + offY;
       const critical = s.amount < 0;
-      const [cx, cy] = critical ? [3, 7] : [4, 5];
+      const [cx, cy, ink] = critical ? [3, 7, "#fff"] : splashLook(s.type);
       ctx.drawImage(images.projectiles, cx * TILE, cy * TILE, TILE, TILE, sx, sy, TILE, TILE);
       if (!critical) {
-        ctx.fillStyle = "#fff";
-        ctx.strokeStyle = "#000";
+        ctx.fillStyle = ink;
+        ctx.strokeStyle = ink === "#000" ? "rgba(255,255,255,0.6)" : "#000";
         ctx.lineWidth = 3;
         ctx.strokeText(String(s.amount), sx + 16, sy + 21);
         ctx.fillText(String(s.amount), sx + 16, sy + 21);
